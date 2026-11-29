@@ -85,3 +85,43 @@ test('native executor impacts only the currently marked group, and genuine engin
   s.player.x=(p.safeLane[0]+p.safeLane[1])/2;s.player.y=530;assert(!N.hit(s));
  }
 });
+
+test('each priority cast paints its real impact at the lowest mobile player position and leaves an escape',()=>{
+ const {createCanvas}=require('@napi-rs/canvas');
+ const ctx=createCanvas(A.WIDTH,A.HEIGHT).getContext('2d'),floor=A.HEIGHT-14;
+ assert.equal(N.hit({}),false);
+ for(const [actor,slot] of Object.entries(N.slots)){
+  const s=state(actor,'gentle',{compact:true});s.player.invulnerableUntil=1e6;
+  for(const theme of slot.themes){
+   const cue=until(s,v=>v.theme===theme&&v.phase==='telegraph');
+   const laneX=(cue.safeLane[0]+cue.safeLane[1])/2;
+   s.player.x=laneX;s.player.y=floor;
+   let lowWarning=false;
+   for(let i=0;i<cue.timing[0];i++){
+    assert.equal(N.hit(s),false,theme+' warning');
+    if(!lowWarning&&i%8===0){
+     ctx.clearRect(0,0,A.WIDTH,A.HEIGHT);assert(N.paint(ctx,s));
+     const pixels=ctx.getImageData(8,floor-3,A.WIDTH-16,7).data;
+     lowWarning=pixels.some((alpha,index)=>index%4===3&&alpha>=26);
+    }
+    isolate(s);
+   }
+   assert(lowWarning,theme+' must telegraph in the bottom player lane');
+   let visibleContact=false;
+   for(let i=0;i<cue.timing[1];i++){
+    s.player.x=laneX;s.player.y=floor;assert.equal(N.hit(s),false,theme+' escape');
+    for(let x=8;!visibleContact&&x<=A.WIDTH-8;x+=3){
+     s.player.x=x;
+     if(!N.hit(s))continue;
+     ctx.clearRect(0,0,A.WIDTH,A.HEIGHT);assert(N.paint(ctx,s));
+     // Antialiasing at the edge of a source pixel may cover the adjacent sample.
+     const pixels=ctx.getImageData(x-1,floor-1,3,3).data;
+     visibleContact=pixels.some((alpha,index)=>index%4===3&&alpha>=80);
+    }
+    isolate(s);
+   }
+   assert(visibleContact,theme+' must put visible, damaging ink on the last reachable row');
+   assert.equal(N.hit(s),false,theme+' recovery');
+  }
+ }
+});

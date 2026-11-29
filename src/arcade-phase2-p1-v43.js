@@ -106,7 +106,23 @@
       (q.seg===29&&(!Array.isArray(art.contact)||art.contact.length!==24||art.contact[16]?.length!==271))))return null;
   if((q.stage===4||q.stage===5||q.stage===6||q.stage===7||q.stage===8||q.stage===9)&&(!source?.ready(art.image)||art.frameCount!==24||art.columns!==6||!castleRuns(art,a)))return null;
   const ar=Object.freeze({...art,cells:art.cells&&Object.freeze(art.cells.map(c=>Object.freeze([...c]))),framesByPhase:art.framesByPhase&&Object.freeze(Object.fromEntries(Object.entries(art.framesByPhase).map(([k,v])=>[k,Object.freeze([...v])])))});
-  return Object.freeze({actor:q.actor,seg:q.seg,start:s.tick,plan:p,art:ar,offlineOnly:!nativeOnly,p1Native:nativeOnly,stage2Source:q.stage===2,stage3Source:q.stage===3,...(q.stage===4?{stage4Source:true}:q.stage===5?{stage5Source:true}:q.stage===6?{stage6Source:true}:q.stage===7?{stage7Source:true}:q.stage===8?{stage8Source:true}:q.stage===9?{stage9Source:true}:{})});
+  return Object.freeze({actor:q.actor,seg:q.seg,start:s.tick,plan:impactRows[q.seg]===undefined?p:landSource(p,ar),art:ar,offlineOnly:!nativeOnly,p1Native:nativeOnly,stage2Source:q.stage===2,stage3Source:q.stage===3,...(q.stage===4?{stage4Source:true}:q.stage===5?{stage5Source:true}:q.stage===6?{stage6Source:true}:q.stage===7?{stage7Source:true}:q.stage===8?{stage8Source:true}:q.stage===9?{stage9Source:true}:{})});
+ }
+ // Source pixel rows occupied by the authored attack strokes. Project these through
+ // the hero's last playable row rather than aligning the bottom of a transparent cell.
+ const impactRows=Object.freeze({
+  13:120,16:208,18:216,29:80,32:254,34:273,44:100,47:109,49:161,53:110,56:131,58:134,
+  62:86,65:115,67:107,74:121,89:125,92:116,94:106,100:109,103:165,105:167
+ });
+ const sourceArea=Object.freeze({...area,y1:A.HEIGHT});
+ function landSource(plan,art){
+  const [x,fromY,w,originalHeight]=plan.draw,row=impactRows[plan.seg],floor=A.HEIGHT-14;
+  // The two full-field glass patterns grow from the top edge. Keep their upper
+  // strokes in view as the lower strokes arrive at the last playable row.
+  const fullField=w===A.WIDTH;
+  const h=fullField?(floor-fromY)*art.cellHeight/(row+.5):originalHeight;
+  const y=fullField?fromY:Math.round(floor-(row+.5)*h/art.cellHeight);
+  return Object.freeze({...plan,area:sourceArea,fromY,draw:Object.freeze([x,y,w,h])});
  }
  const fit=(x,a,b)=>Math.max(a,Math.min(b,x));
  function stage2Plan(q,s,side){
@@ -139,7 +155,7 @@
  function stage5Plan(q,s,side){
   if(!Object.hasOwn(B.target,s.difficulty))return null;
   const clock=s.difficulty==='hell'?[65,16,25]:s.difficulty==='normal'?[76,19,28]:[88,22,32];
-  const mid=q.seg===53,w=mid?306:318,h=mid?353:q.seg===56?416:453;
+  const mid=q.seg===53,w=mid?306:318,h=mid?353:q.seg===56?416:192;
   const x=fit(Number(s.boss?.x)||180,mid?162:174,mid?198:186)-w/2;
   const y=mid?fit((Number(s.boss?.y)||108)-44,61,119):q.seg===56?89:77;
   return Object.freeze({ok:true,theme:q.theme,difficulty:s.difficulty,stage5Source:true,area,
@@ -194,6 +210,25 @@
   while(lo<=hi){const mid=(lo+hi)>>1,j=mid*2;if(point<ranges[j])hi=mid-1;else if(point>ranges[j+1])lo=mid+1;else return true;}
   return false;
  }
+ // Each of the seven falling embers has a hand-marked glowing core. Include the
+ // opaque rim of that same ember while keeping its thin smoke and the gaps harmless.
+ let emberBounds;
+ function nearEmberCore(art,frame,x,y){
+  if(!emberBounds){
+   emberBounds=art.contactRuns.map(runs=>{
+    const bounds=Array(7).fill(null);
+    for(let i=0;i<runs.length;i+=2){
+     const x0=runs[i]%192,x1=runs[i+1]%192,row=Math.floor(runs[i]/192),lane=Math.floor(x0*7/192);
+     const box=bounds[lane]||(bounds[lane]=[x0,row,x1,row]);
+     box[0]=Math.min(box[0],x0);box[1]=Math.min(box[1],row);
+     box[2]=Math.max(box[2],x1);box[3]=Math.max(box[3],row);
+    }
+    return bounds;
+   });
+  }
+  const b=emberBounds[frame][Math.floor(x*7/192)];
+  return b&&x>=b[0]-4&&x<=b[2]+4&&y>=b[1]-4&&y<=b[3]+4;
+ }
  function stage2Frame(e,s){
   if(!(e?.stage2Source||e?.stage3Source||e?.stage4Source||e?.stage5Source||e?.stage6Source||e?.stage7Source||e?.stage8Source||e?.stage9Source)||s?.seg!==e.seg||s.stage!=='card'||s.cardEnding||(s.cardDown&&s.cardDown<e.start)||!(s.boss?.hp>0)||s.boss.actor!==e.actor)return null;
   const f=B.phaseAt(e.plan,s.tick-e.start);if(!f)return null;
@@ -202,10 +237,25 @@
  }
  function stage2Paint(ctx,e,s){
   const it=stage2Frame(e,s);if(!it)return false;
-  const a=e.art,f=it.frame,[x,y,w,h]=e.plan.draw,{x0,y0,x1,y1}=area;
+  const a=e.art,f=it.frame,[x,impactY,w,h]=e.plan.draw,{x0,y0,x1,y1}=e.plan.area;
+  // The anticipation travels from the caster, then rests at the exact impact
+  // position for most of the warning. Full-field source patterns are already staged.
+  const ph=B.phaseAt(e.plan,s.tick-e.start),advance=ph.name==='telegraph'&&w<360?Math.min(1,ph.local/(ph.duration*.33)):1;
+  const y=impactY+(e.plan.fromY-impactY)*(1-advance)*(1-advance);
   ctx.save();try{
    ctx.beginPath();ctx.rect(x0,y0,x1-x0,y1-y0);ctx.clip();
    if(e.plan.side<0){ctx.translate(x*2+w,0);ctx.scale(-1,1);}
+   if(ph.name==='telegraph'&&advance>=1){
+    // Sparse source warnings sometimes end above the feet. Preview the lower part
+    // of the impending stroke; leave the field and its authored gaps otherwise clear.
+    const preview=a.framesByPhase.active[1],strength=Math.min(1,(ph.local-ph.duration*.33)/(ph.duration*.22));
+    if(strength>0){
+     ctx.save();ctx.beginPath();ctx.rect(x0,A.HEIGHT-72,x1-x0,72);ctx.clip();
+     ctx.globalAlpha=.18+.28*strength;
+     ctx.drawImage(a.image,(preview%a.columns)*a.cellWidth,Math.floor(preview/a.columns)*a.cellHeight,a.cellWidth,a.cellHeight,x,impactY,w,h);
+     ctx.restore();
+    }
+   }
    ctx.drawImage(a.image,(f%a.columns)*a.cellWidth,Math.floor(f/a.columns)*a.cellHeight,a.cellWidth,a.cellHeight,x,y,w,h);
   }finally{ctx.restore();}
   return true;
@@ -216,7 +266,8 @@
   if(e.seg===13||e.seg===29||e.stage4Source||e.stage5Source||e.stage6Source||e.stage7Source||e.stage8Source||e.stage9Source){
    const [dx,dy,w,h]=e.plan.draw,a=e.art;
    const ix=Math.floor((e.plan.side<0?dx+w-x:x-dx)*a.cellWidth/w),iy=Math.floor((y-dy)*a.cellHeight/h);
-   if(ix<0||iy<0||ix>=a.cellWidth||iy>=a.cellHeight||!((e.stage4Source||e.stage5Source||e.stage6Source||e.stage7Source||e.stage8Source||e.stage9Source)?castleHas(a.contactRuns[f.frame],ix,iy):a.contact[f.frame].includes(iy*a.cellWidth+ix)))return false;
+   if(ix<0||iy<0||ix>=a.cellWidth||iy>=a.cellHeight)return false;
+   if(!(e.seg===65?nearEmberCore(a,f.frame,ix,iy):(e.stage4Source||e.stage5Source||e.stage6Source||e.stage7Source||e.stage8Source||e.stage9Source)?castleHas(a.contactRuns[f.frame],ix,iy):a.contact[f.frame].includes(iy*a.cellWidth+ix)))return false;
   }
   // Chromium DPR2 rendered the silk's fine fringe below the visible hit floor
   // even at predicted alpha 106. Keep contact in its more opaque source ink.

@@ -95,7 +95,8 @@ module.exports=async function stage9Browser(browser,uri,out){
           const lanes=seg===105?[[85,104]]:[[76,116]];
           for(const [lo,hi] of lanes){
             let samples=0,gapHits=0,maxAlpha=0;
-            for(let v=1;v<q.sh;v+=3)for(let u=lo+2;u<hi-2;u+=2){
+            // Check every visible source row even when the landing clips the lower part of the atlas.
+            for(let v=1;v<q.sh;v++)for(let u=lo+2;u<hi-2;u+=2){
               const x=q.e+(k[3]*(u+.5)-k[2]*(v+.5))/det;
               const y=q.f+(-k[1]*(u+.5)+k[0]*(v+.5))/det;
               if(x<8||x>=352||y<40||y>=626)continue;

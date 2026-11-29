@@ -94,7 +94,8 @@ module.exports=async function stage5Browser(browser,uri,out){
         if(seg===56&&rec.draws.length===1){
           const q=rec.draws[0],k=q.k,det=k[0]*k[3]-k[1]*k[2];
           let samples=0,gapHits=0,maxAlpha=0;
-          for(let v=1;v<q.sh;v+=3)for(let u=80;u<=108;u+=3){
+          // Sample every authored row: part of the mound is below the screen after landing.
+          for(let v=1;v<q.sh;v++)for(let u=80;u<=108;u+=3){
             const x=q.e+(k[3]*(u+.5)-k[2]*(v+.5))/det;
             const y=q.f+(-k[1]*(u+.5)+k[0]*(v+.5))/det;
             if(x<8||x>=352||y<40||y>=626)continue;

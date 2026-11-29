@@ -126,6 +126,18 @@
       return b;
     });
     $('board').replaceChildren(...cards);
+    const preview=$('formation-preview');
+    const heart=preview.querySelector('.formation-heart');
+    preview.replaceChildren(heart,...slots.map(slot=>{
+      const kind=kindAt(slot);
+      const key=kind==='archon'&&save.lineage!=='time'?(save.lineage==='gravity'?'archonGravity':'archonNeural'):kind;
+      const portrait=sprite(key,'formation-ally');
+      const offset=window.HapilPartyFormation.offsets[slot];
+      portrait.style.left=(50+offset.x*.66)+'%';
+      portrait.style.top=(55+offset.y*.66)+'%';
+      portrait.classList.toggle('selected',chosenSlot===slot);
+      return portrait;
+    }));
     $('board-help').textContent=chosenSlot?kindNames[kindAt(chosenSlot)]+' · '+describe(kindAt(chosenSlot),chosenSlot)+' 다른 자리를 눌러 교대하세요.':(message||'동료 넷 중 셋이 출격합니다. 두 자리를 차례로 눌러 교대하세요.');
     localize($('home'));
   }

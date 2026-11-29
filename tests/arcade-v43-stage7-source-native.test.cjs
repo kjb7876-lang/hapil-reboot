@@ -117,7 +117,7 @@ test('actual A.step player contact: attack reduces life only on visible source',
  const s=run(seg,'hell');N.fixtureAtlas(s,t=>atlases.get(t));s.player.invulnerableUntil=100000;
  until(s,()=>N.inspect(s)?.phase==='active'&&N.inspect(s).local>=4);
  const saveTick=s.tick;s.tick++;let point=null;
- for(let y=100;y<545&&!point;y++)for(let x=30;x<330&&!point;x++){s.player.x=x+.5;s.player.y=y+.5;if(N.hit(s))point=[x+.5,y+.5];}
+ for(let y=100;y<A.HEIGHT-14&&!point;y++)for(let x=30;x<330&&!point;x++){s.player.x=x+.5;s.player.y=y+.5;if(N.hit(s))point=[x+.5,y+.5];}
  assert(point);s.tick=saveTick;s.player.x=point[0];s.player.y=point[1];s.player.invulnerableUntil=0;
  const before=s.player.hp,hits=s.hits;
  A.step(s,{});assert.equal(s.player.hp,before-1);assert.equal(s.hits,hits+1);assert.equal(s.bombsUsed,0);assert.equal(s.autoBombs,0);

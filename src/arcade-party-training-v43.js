@@ -6,7 +6,8 @@
   const HERO_NAMES = {memory:'기억사수', seoha:'수련생 윤서하', awakened:'각성 윤서하'};
   const KINDS = {archon:'아르콘', drone:'드론', angel:'천사', archer:'성궁수'};
   const angelRecovery = '후방에서 탄을 막거나 다친 영웅을 전투 중 8초간 지키면 치유 1점. 3점으로 목숨 1 회복. 헬에서는 스테이지당 한 번';
-  const POSITIONS = {front:[0,-67], wing:[64,-17], rear:[-40,26]};
+  const formation = typeof module==='object'&&module.exports ? require('./arcade-party-formation-v43.js') : root.HapilPartyFormation;
+  const POSITIONS = formation.offsets;
   const RULES = {gentle:{lives:5,bombs:3,period:1.22,speed:.85,rank:2},normal:{lives:3,bombs:2,period:1,speed:1,rank:3},hell:{lives:2,bombs:1,period:.88,speed:1.12,rank:4}};
   const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -32,6 +33,8 @@
   function restoreRoles(s) {
     if (!s) return s;
     s.boons.archerDamage ??= 1;
+    if(!Number.isFinite(s.center?.x)||!Number.isFinite(s.center?.y))s.center=formation.anchor(s.hero,W,H);
+    placeSeats(s,false);
     for (const p of s.allies) {
       p.guards ??= 0; p.skillBlocks ??= 0; p.chargeGranted ??= 0;
       if (p.kind === 'angel') p.careTicks ??= 0;
@@ -92,10 +95,10 @@
     const lineup=Array.isArray(config.companions)?config.companions:defaults;
     const allies=[], slots=new Set(), kinds=new Set();
     for (const c of lineup) {
-      if (!c || !KINDS[c.kind] || !POSITIONS[c.slot] || slots.has(c.slot) || kinds.has(c.kind)) continue;
+      if (!c || !KINDS[c.kind] || !Object.hasOwn(POSITIONS,c.slot) || slots.has(c.slot) || kinds.has(c.kind)) continue;
       slots.add(c.slot); kinds.add(c.kind);
       const offset=POSITIONS[c.slot],slot=allies.length+1;
-      allies.push(Object.assign(makeActor(slot,hero.x+offset[0],hero.y+offset[1]),{kind:c.kind,hero:c.kind,name:KINDS[c.kind],position:c.slot,
+      allies.push(Object.assign(makeActor(slot,hero.x+offset.x,hero.y+offset.y),{kind:c.kind,hero:c.kind,name:KINDS[c.kind],position:c.slot,
         stars:integer(c.stars||1,1,7),gear:integer(c.gear,0,2),supply:integer(c.supply,0,3),cooldown:c.kind==='archon'?3:1.5,link:false}));
     }
     const stage=[40,41,42].includes(config.stage)?config.stage:42;
@@ -152,6 +155,7 @@
     p.lives--;p.alive=p.lives>0;effect(s,p.alive?'hurt':'out',p,0,1);
     if(!p.alive){s.phase='lost';return;}
     p.bombs=Math.max(p.bombs,s.rules.bombs);p.invuln=3.25;p.respawn=.5;p.x=W*.5;p.y=H*.84;
+    s.center=formation.anchor(p,W,H);placeSeats(s,false);
   }
   function warn(s, kind, side, target, lead, cross) {
     const x = s.boss.x + (kind === 'rank' ? side * 22 : 0), y = s.boss.y + 26;
@@ -203,13 +207,8 @@
     const damage=p.bot?({archon:1.1,drone:1.9*s.boons.droneDamage,angel:.75,archer:3.15*s.boons.archerDamage}[p.kind])*strength(p)*slotBonus:(boost?3:2);
     const doubled=p.kind==='archer'&&p.chargedArrow;
     if(doubled)p.chargedArrow=false;
+    if(p.kind==='archer')root.HapilPartyCues?.announce(s,p.slot,'arrow',s.tick);
     s.shots.push({id:++s.serial,x:p.x,y:p.y-12,vx:Math.cos(a)*420,vy:Math.sin(a)*420,slot:p.slot,kind:p.kind,boost:boost||doubled,damage:damage*(doubled?2:1)});
-  }
-  function anchor(s,p) {
-    if(!p.bot)return {x:s.boss.x,y:H*.81};
-    const d=POSITIONS[p.position];
-    const flank=p.position==='wing' && s.hero.x>W*.72 ? -1:1;
-    return {x:clamp(s.hero.x+d[0]*flank,14,W-14),y:clamp(s.hero.y+d[1],125,H-15)};
   }
   // Evaluate a short flight in each direction. A pilot on automatic needs the formation to read farther ahead.
   const DIRS=[[0,0],[1,0],[-1,0],[0,-1],[0,1],[.707,-.707],[-.707,-.707],[.707,.707],[-.707,.707]];
@@ -218,7 +217,8 @@
     return {archon:.22,drone:.13,angel:.085,archer:.085}[front.kind]+(front.stars-1)*.008;
   }
   function autoMove(s,p) {
-    const goal=anchor(s,p);
+    const d=POSITIONS[p.position];
+    const goal=p.bot?{x:s.center.x+d.x,y:s.center.y+d.y}:{x:s.boss.x,y:H*.81};
     // Step into the predicted path in front of the pilot. Off-axis fire still passes.
     if(p.kind==='archon' && p.position==='front' && s.tick>=p.guardReady && !p.invuln){
       const b=threat(s,s.hero,1);
@@ -266,8 +266,9 @@
     return closest;
   }
   function lineEffect(s,kind,p,target) {
-    effect(s,kind,p,p.slot,.6);
+    effect(s,kind,p,p.slot,kind==='wardHit' ? .27 : .38);
     Object.assign(s.effects[s.effects.length-1],{endX:target.x,endY:target.y});
+    root.HapilPartyCues?.announce(s,p.slot,kind,s.tick);
   }
   function rewardRescue(s,owner) {
     const h=s.hero;
@@ -275,9 +276,11 @@
     const charge=Math.min(8,s.power.max-s.power.charge);
     if(charge>0){
       s.power.charge+=charge;owner.chargeGranted+=charge;
-      s.power.ready=s.power.charge>=s.power.max;lineEffect(s,'charge',owner,h);
+      s.power.ready=s.power.charge>=s.power.max;
     }
+    const lives=h.lives;
     grantHealingPoint(s,owner);
+    if(charge>0 && h.lives===lives)lineEffect(s,'charge',owner,h);
   }
   function grantHealingPoint(s,owner) {
     const h=s.hero;
@@ -303,8 +306,11 @@
     f.capacity--;
     if(f.kind==='barrier'){
       const p=s.players[f.slot];p.blocks++;
+      if(s.tick>=(f.impactReady || 0)){
+        lineEffect(s,'wardHit',p,b);f.impactReady=s.tick+9;
+      }
       if(s.hero.alive&&s.hero.invuln<=0&&incoming(b,s.hero,.75,HIT_RADIUS+1)!==Infinity){
-        p.assists++;rewardRescue(s,p);lineEffect(s,'assist',p,s.hero);
+        p.assists++;rewardRescue(s,p);
       }
     }
     return true;
@@ -340,7 +346,7 @@
       const f=field(s,kind,p,x,Math.max(96,h.y-(active?63:82)),active?150:97,duration,0);
       f.factor=active?.48:.64;f.pull=(active?112:74)*(linked?1.35:1);target=f;
     }
-    p.casts++;lineEffect(s,active?'power':'control',p,target);
+    p.casts++;lineEffect(s,kind,p,target);
     if(active)s.power.active=duration;
     return true;
   }
@@ -380,8 +386,8 @@
       s.bullets.splice(s.bullets.indexOf(near),1);
       p.casts++;p.intercepts++;p.assists++;lineEffect(s,'intercept',p,near);p.cooldown=2.1*cadence;
     }else if(near&&h.invuln<=0&&dist(h,p)<120){
-      field(s,'barrier',p,h.x,h.y-12,35+p.stars*1.2,1.15,(p.position==='rear'?2:1)+s.boons.wardCapacity);
-      p.casts++;lineEffect(s,'barrier',p,h);p.cooldown=8.5*cadence;
+      const ward=field(s,'barrier',p,h.x,h.y-12,35+p.stars*1.2,1.15,(p.position==='rear'?2:1)+s.boons.wardCapacity);
+      p.casts++;lineEffect(s,'ward',p,ward);p.cooldown=8.5*cadence;
     }
   }
   function guard(s,tank,b){
@@ -407,6 +413,35 @@
     });
   }
 
+  function placeSeats(s,trackTravel) {
+    for(const p of s.allies){
+      const seat=POSITIONS[p.position],x=s.center.x+seat.x,y=s.center.y+seat.y;
+      if(trackTravel&&p.alive){
+        const moved=Math.hypot(x-p.x,y-p.y);
+        if(moved>.1)p.moveTick=s.tick;
+        p.travel+=moved;
+      }
+      p.x=x;p.y=y;
+    }
+  }
+  function moveFormation(s) {
+    // All deployed allies sidestep the same short distance. A threatened
+    // front tank reads the shot first and can bring its shield into the lane.
+    if(s.tick%6===0){
+      s.shiftX=0;s.shiftY=0;
+      const tank=s.allies.find(p=>p.kind==='archon'&&p.position==='front'&&p.alive);
+      const reader=tank && threat(s,s.hero,.8) ? tank
+        : s.allies.find(p=>p.alive&&threat(s,p,.34));
+      if(reader){
+        const step=autoMove(s,reader);
+        s.shiftX=step.dx*12;s.shiftY=step.dy*12;
+      }
+    }
+    const lead=s.allies[0],offset=POSITIONS[lead.position];
+    s.center.x=lead.x-offset.x;s.center.y=lead.y-offset.y;
+    formation.anchor(s.hero,W,H,s.center,s.shiftX||0,s.shiftY||0);
+    placeSeats(s,true);
+  }
   function tick(s,controls) {
     s.tick++;s.time=s.tick*DT;
     const h=s.hero;
@@ -423,30 +458,30 @@
     for(const p of s.players){
       p.invuln=Math.max(0,p.invuln-DT);p.respawn=Math.max(0,p.respawn-DT);
       p.recovery=Math.max(0,p.recovery-DT);p.boost=automated(p)?0:Math.max(0,p.boost-DT);
+      if(p===s.allies[0])moveFormation(s);
       if(p.bot){
         p.cooldown=Math.max(0,p.cooldown-DT);
         if(!p.alive&&p.respawn<=0){
           p.alive=true;if(p.kind==='archon'){p.integrity=p.maxIntegrity;p.excessWounds=0;}
-          const goal=anchor(s,p);p.x=goal.x;p.y=goal.y;p.invuln=1.15;effect(s,'reform',p,p.slot,.6);
+          p.invuln=1.15;effect(s,'reform',p,p.slot,.6);
         }
       }
       if(!p.alive||p.respawn>0)continue;
-      // A given AI formation makes one steering decision per 6 ticks; a weak automatic pilot reacts less often.
-      const leader=s.allies.find(a=>a.position==='front'&&a.alive);
-      const reaction=p.bot?6:leader?{archon:8,drone:17,angel:23,archer:23}[leader.kind]:26;
-      if(automated(p) && (!p.steer||s.tick%reaction===p.slot)){
-        p.steer=autoMove(s,p);
+      if(!p.bot){
+        const leader=s.allies.find(a=>a.position==='front'&&a.alive);
+        const reaction=leader?{archon:8,drone:17,angel:23,archer:23}[leader.kind]:26;
+        if(p.auto && (!p.steer||s.tick%reaction===0))p.steer=autoMove(s,p);
+        const input=p.auto?p.steer:controls;
+        if(!p.auto)p.steer=null;
+        p.focus=!!input.focus;
+        const dx=clamp(Number(input.dx)||0,-1,1),dy=clamp(Number(input.dy)||0,-1,1);
+        const speed=(p.focus?85:160)/Math.max(1,Math.hypot(dx,dy));
+        const x=clamp(p.x+speed*dx*DT,9,W-9),y=clamp(p.y+speed*dy*DT,108,H-12);
+        const moved=Math.hypot(x-p.x,y-p.y);
+        if(moved>.1)p.moveTick=s.tick;
+        p.travel+=moved;p.x=x;p.y=y;
+        if(p.bombQueued)bomb(s,p,false);
       }
-      const input=automated(p)?p.steer:controls;
-      if(!automated(p))p.steer=null;
-      p.focus=!!input.focus;
-      const dx=clamp(Number(input.dx)||0,-1,1),dy=clamp(Number(input.dy)||0,-1,1);
-      const speed=(p.bot?145:p.focus?85:160)/Math.max(1,Math.hypot(dx,dy));
-      const x=clamp(p.x+speed*dx*DT,9,W-9),y=clamp(p.y+speed*dy*DT,108,H-12);
-      const moved=Math.hypot(x-p.x,y-p.y);
-      if(moved>.1)p.moveTick=s.tick;
-      p.travel+=moved;p.x=x;p.y=y;
-      if(!p.bot&&p.bombQueued)bomb(s,p,false);
       p.shotCd-=DT;
       if(p.shotCd<=0){
         if(p.recovery<=0)fire(s,p);
@@ -522,7 +557,7 @@
 
   function snapshot(s) {
     const players=s.players.map(p=>pick(p,'id slot name hero kind position stars gear supply bot auto x y alive lives maxLives bombs hits bombsUsed autoBombs evades assists dmg boost invuln respawn recovery focus attackLevel bombLevel fragments casts intercepts blocks rescues disruptions slowed redirected delayed link shotsFired guards skillBlocks chargeGranted integrity maxIntegrity'));
-    return {w:W,h:H,time:round(s.time),tick:s.tick,stage:s.stage,difficulty:s.difficulty,phase:s.phase,hero:players[0],allies:players.slice(1),players,power:{...s.power},linkUsed:s.linkUsed,
+    return {w:W,h:H,time:round(s.time),tick:s.tick,stage:s.stage,difficulty:s.difficulty,phase:s.phase,notice:root.HapilPartyCues?.currentNotice(s,s.tick),hero:players[0],allies:players.slice(1),players,power:{...s.power},linkUsed:s.linkUsed,
       boss:pick(s.boss,'x y hp maxHp alive'),
       shots:s.shots.map(b=>pick(b,'id x y vx vy slot kind boost')),
       bullets:s.bullets.map(b=>pick(b,'id x y r vx vy kind side targetSlot')),
