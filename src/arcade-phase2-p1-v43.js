@@ -116,8 +116,12 @@
  });
  const sourceArea=Object.freeze({...area,y1:A.HEIGHT});
  function landSource(plan,art){
-  const [x,fromY,w,h]=plan.draw,row=impactRows[plan.seg];
-  const y=Math.round(A.HEIGHT-14-(row+.5)*h/art.cellHeight);
+  const [x,fromY,w,originalHeight]=plan.draw,row=impactRows[plan.seg],floor=A.HEIGHT-14;
+  // The two full-field glass patterns grow from the top edge. Keep their upper
+  // strokes in view as the lower strokes arrive at the last playable row.
+  const fullField=w===A.WIDTH;
+  const h=fullField?(floor-fromY)*art.cellHeight/(row+.5):originalHeight;
+  const y=fullField?fromY:Math.round(floor-(row+.5)*h/art.cellHeight);
   return Object.freeze({...plan,area:sourceArea,fromY,draw:Object.freeze([x,y,w,h])});
  }
  const fit=(x,a,b)=>Math.max(a,Math.min(b,x));
