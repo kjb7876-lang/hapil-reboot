@@ -2050,7 +2050,14 @@
     var phone=s.entranceAll&&s.compact,warn=RUNE_WARN+(phone?24:0);
     var spin=sig.spin*RUNE_SPIN*(s.entranceAll?(s.difficulty==='gentle'?RUNE_SLOW_EASY:RUNE_SLOW)*mobileSpin(s):1),lead=spin*TICK*.35*warn; // 켜지는 순간 두 고리 모두 틈 하나가 바로 아래(영웅 쪽)를 보게 한다(심사: 화면 안에서 틈이 보여야 한다)
     var layers=(s.difficulty==='gentle'?[2,3,3,3]:[5,6,6,6])[cast||0],rings=[]; // 점층(심사 11-16): 다섯 겹 → 여섯 겹(11-20: 예고·지속을 늘려 짧은 카드엔 두 번만 들어가므로 둘째에서 여섯 겹 도달)(사용자 11-16 "한자문고리6겹해")으로 쌓아 올린 뒤 육망성으로 넘어간다
-    for(var k=0;k<layers;k++){var dir=k%2?-1:1,r=RUNE_RADII[k];rings.push({r:r,n:3,gap:Math.min(1.2,Math.max(.62*172/Math.max(120,r)+.04*k,64/r))*(phone?1.18:1),dir:dir,phase:Math.PI/2-dir*lead});} // 안쪽 고리일수록 틈 각도를 넓혀 틈 폭(px)을 비슷하게
+    // The outer inscription crosses the last playable row once the boss descends.
+    // Its three open arcs and the inner rings keep their original dodge windows.
+    var outerReach=H-(BOSS_DESCEND+40)+12;
+    for(var k=0;k<layers;k++){
+      var dir=k%2?-1:1,r=s.entranceAll&&k===0?outerReach:RUNE_RADII[k];
+      var gap=Math.min(1.2,Math.max(.62*172/Math.max(120,r)+.04*k,64/r))*(phone?1.18:1);
+      rings.push({r:r,n:3,gap:gap,dir:dir,phase:Math.PI/2-dir*lead});
+    } // 안쪽 고리일수록 틈 각도를 넓혀 틈 폭(px)을 비슷하게
     var rf={kind:'runes',cx:s.boss.x,cy:s.boss.y,fit:1,follow:true,rings:rings,turn:0,spin:spin,grow:0,width:RUNE_W*s.rules.beam,warn:warn,active:RUNE_WARN+RUNE_ACTIVE-warn,age:0,color:sigilColor(s,sig),r:0,grazed:false};runeCentre(rf,s.boss);s.figures.push(rf);
     note(s,'figure');
   }
@@ -2785,6 +2792,7 @@
     if(s.stage==='won'||s.stage==='lost'){s.stageTick++;return s;}
     s.tick++;s.stageTick++;if(s.party)input=PARTY.steer(s,input);movePlayer(s,input);enemyClock(s);patternClock(s);
     if(s.stage==='bossClear'){
+      if(s.party)PARTY.follow(s);
       if(s.tick>=s.bossClear.readyTick)advance(s);
       return s; // 격파 연출 2초 동안 공격·피격·아이템·필살을 모두 멈춘다. 다음 구간은 다음 틱부터 움직인다.
     }

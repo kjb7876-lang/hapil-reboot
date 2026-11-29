@@ -121,7 +121,29 @@ button:not(:disabled):active, a.cta:active { transform: translateY(1px); }
   border-block: 1px solid #ad9f87;
   box-shadow: 0 1px 0 #fff9ec;
 }
-.hero-copy { width: 65%; overflow-wrap: anywhere; }
+.hero-copy { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.formation-preview {
+  position: relative;
+  flex: none;
+  width: clamp(78px, 22vw, 104px);
+  aspect-ratio: 1;
+  margin-inline-start: 6px;
+  background: radial-gradient(ellipse, #fbf3e0ef 18%, #f7edd9b3 52%, transparent 75%);
+}
+.formation-ally, .formation-heart {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.formation-ally { width: 31%; height: 31%; object-fit: contain; }
+.formation-ally.selected { outline: 1px solid var(--seal); border-radius: 50%; }
+.formation-heart {
+  left: 50%;
+  top: 55%;
+  font-size: 13px;
+  color: var(--seal);
+  text-shadow: 0 0 2px #fff9ee;
+}
 .hero-copy h1 { margin-top: 4px; text-wrap: balance; text-shadow: 0 1px 4px #f9eed7; }
 .kicker { display: block; color: var(--seal); font-size: 12px; font-weight: 750; }
 .mission-brief { margin: 7px 0 12px; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }

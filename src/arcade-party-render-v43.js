@@ -131,7 +131,13 @@
       ctx.fillStyle = col;
       ctx.beginPath(); ctx.moveTo(0, -11); ctx.lineTo(-6, 9); ctx.lineTo(0, 6); ctx.lineTo(6, 9); ctx.closePath(); ctx.fill();
     }
-    ctx.globalAlpha = 1;
+    ctx.restore();
+  }
+
+  function hitpoint(ctx,p) {
+    if (p.lives <= 0 || p.respawn > 0 || !p.alive) return;
+    ctx.save();ctx.translate(p.x,p.y);
+    const col=seal;
     const r = p.hitRadius || p.hitR || 3;
     ctx.strokeStyle = paper;
     ctx.lineWidth = 2.75;
@@ -272,19 +278,12 @@
     const color=['hurt','out','bossDown'].includes(e.kind)?seal:actionColor(state,slot);
     ctx.save();ctx.strokeStyle=color;ctx.fillStyle=color;
     ctx.globalAlpha=(reduced?.58:.92)*(1-t);ctx.lineWidth=1.15;
-    const actor=state.players && state.players.find(p=>p.slot===slot);
-    const startX=actor ? actor.x : e.x, startY=actor ? actor.y : e.y;
-    if(['assist','intercept','barrier','control','power','rescue','link','guard','charge','heal'].includes(e.kind)){
-      const hasEnd=Number.isFinite(e.endX)&&Number.isFinite(e.endY);
-      const x0=hasEnd?e.x:startX, y0=hasEnd?e.y:startY, x1=hasEnd?e.endX:e.x, y1=hasEnd?e.endY:e.y;
-      if (!window.HapilPartyCues?.action(ctx,e.kind,x0,y0,x1,y1,reduced?.5:t)) {
-        if (Math.hypot(x1-x0,y1-y0)>6) {
-          ctx.setLineDash([2,4]);
-          ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y1);ctx.stroke();ctx.setLineDash([]);
-        }
-        circle(ctx,x1,y1,3+(reduced?.4:t)*10);ctx.stroke();
-      }
-    } else if(['hurt','out','disrupt','bossDown','evade','reform','impact'].includes(e.kind)){
+    // Saved flights can still contain the previous control/barrier event names.
+    const kind=e.kind==='control'||e.kind==='power'?state.power.lineage:e.kind==='barrier'?'ward':e.kind;
+    const hasEnd=Number.isFinite(e.endX)&&Number.isFinite(e.endY);
+    if(hasEnd) {
+      brush.action(ctx,kind,e.x,e.y,e.endX,e.endY,reduced?.5:t);
+    } else if(['hurt','out','disrupt','bossDown','evade','reform','impact'].includes(kind)){
       const end=e.kind==='bossDown'?44:e.kind==='impact'?4:13;
       if(e.kind==='impact')ctx.globalAlpha*=.4;
       if(e.kind==='reform'||e.kind==='disrupt'||e.kind==='evade')ctx.setLineDash([3,4]);
@@ -308,14 +307,19 @@
     ctx.setTransform(scale,0,0,scale,(pw-w*scale)/2,(ph-h*scale)/2);
     ctx.save();ctx.beginPath();ctx.rect(0,0,w,h);ctx.clip();
     stage(ctx,w,h,s.stage);
-    for (const mark of s.warnings || []) warning(ctx,mark,w,h,s.difficulty);
     captain(ctx,s.boss,(s.warnings || []).length>0,time,reduced,s.stage);
     for (const f of s.fields || []) field(ctx,f);
     for (const a of s.shots || []) shot(ctx,a,s);
     for (const a of allies) companion(ctx,a,time,reduced,s.power?.lineage);
     if (hero) player(ctx,hero,time,reduced);
     for(const e of s.effects || []) effect(ctx,e,s,reduced);
+    if(s.notice && hero){
+      const actor=s.players.find(p=>p.slot===s.notice.slot);
+      brush.caption(ctx,s.notice,actor,hero,w,h,s.tick);
+    }
+    for(const mark of s.warnings || []) warning(ctx,mark,w,h,s.difficulty);
     for(const b of s.bullets || []) bullet(ctx,b);
+    if(hero) hitpoint(ctx,hero);
     ctx.restore();
   }
   window.PartyRenderer={draw};

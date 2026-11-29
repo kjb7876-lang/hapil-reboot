@@ -94,3 +94,37 @@ test('the bullet wipe when a pattern ends happens at most once a minute; in betw
   assert(!s.figures.length&&!s.lasers.filter(l=>!l.floor).length,'boss lasers and figures still end with the pattern');
   s.lastWipe=s.tick-3600;assert.equal(breakNow(),0,'after a minute the wipe is back');
 });
+
+test('the live mobile outer inscription reaches the last playable row and leaves a way through',()=>{
+  const segment=A.SEGMENTS.findIndex(g=>g.actor==='balrog'&&g.name==='불덩이');
+  const floor=A.HEIGHT-14;
+  for(const difficulty of ['gentle','normal','hell'])for(const standOnBand of [true,false]){
+    const s=A.createRun({segment,difficulty,seed:43,compact:true,entranceAll:true,pacing:true,distort:false});
+    s.player.invulnerableUntil=Infinity;
+    for(let t=0;t<900&&s.stage!=='card';t++)A.step(s,{});
+    s.boss.hp=s.boss.maxHp=1e6;s.bombs=0;s.sp.start=2500;
+    // Enter the same queue as a named spell requesting its first inscription.
+    s.figPend={fn:'runes',args:[A.SIGNATURES.balrog,0],seg:s.seg};
+    let checked=false;
+    for(let t=0;t<400&&!checked;t++){
+      A.step(s,{});
+      const f=s.figures.find(g=>g.kind==='runes');
+      if(!f||A.figurePhase(f,s.tick)!=='on'||A.figurePhase({...f,age:f.age+1},s.tick+1)!=='on')continue;
+      const crossings=[];
+      for(const [x1,y1,x2,y2] of A.figureSegments(f)){
+        if((y1<floor)===(y2<floor))continue;
+        const x=x1+(x2-x1)*(floor-y1)/(y2-y1);
+        if(x>=8&&x<=A.WIDTH-8)crossings.push(x);
+      }
+      if(!crossings.length)continue;
+      const x=standOnBand?crossings[0]:[30,90,180,270,330].find(x=>crossings.every(hit=>Math.abs(x-hit)>60));
+      if(x===undefined)continue;
+      Object.assign(s.player,{x,y:floor,invulnerableUntil:0});
+      const before=s.hits;
+      A.step(s,{});
+      assert.equal(s.hits-before,standOnBand?1:0,difficulty+' at x='+x);
+      checked=true;
+    }
+    assert(checked,difficulty+' has an actual crossing with room to dodge');
+  }
+});

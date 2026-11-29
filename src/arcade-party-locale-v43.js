@@ -56,7 +56,7 @@
 계약·보급|Contracts & supplies|契約・補給|契约与补给|契約與補給|Contratos y suministros|Contratos e suprimentos
 42 훈련에서 배치 시험|Test formation in stage 42|第42面で編成を試す|在第42关测试阵型|在第42關測試陣形|Probar formación en la fase 42|Testar formação na fase 42
 본편으로|Back to story|本編に戻る|返回正篇|返回正篇|Volver a la historia|Voltar à história
-동료 배치|Formation|仲間の配置|同伴站位|同伴站位|Formación|Formação
+정삼각 편대|Triangle formation|正三角形の陣形|正三角编队|正三角編隊|Formación triangular|Formação triangular
 탄막 제어|Bullet control|弾幕制御|弹幕控制|彈幕控制|Control de balas|Controle de balas
 공격·요격|Fire & intercept|攻撃・迎撃|攻击与拦截|攻擊與攔截|Fuego e intercepción|Ataque e interceptação
 방어막·회복|Shield & heal|防壁・回復|护盾与恢复|護盾與恢復|Escudo y curación|Escudo e cura

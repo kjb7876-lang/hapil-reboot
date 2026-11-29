@@ -65,7 +65,7 @@
       p1Bundle();
       const counts=new Map(),taken=new Set();
       for(const e of [...bySegment.values(),...(extraSlots||[]),...(p1Slots||[])]){counts.set(e.actor,(counts.get(e.actor)||0)+e.themes.length);taken.add(e.segment);}
-      sheets=bindSheets(native(),sheetsArt,{taken});
+      sheets=bindSheets(native(),sheetsArt,{taken,source:Source});
       const allowed=new Set();
       for(const e of Object.values(sheets.specs)){
         if(e.encore)continue;
@@ -214,24 +214,108 @@
     const side=s.player.x<=180?1:-1;
     const event=slot.sheet?sheetBundle().make(s,{art:spec,side}):slot.p1?p1Bundle().make(s,{art:spec,side}):slot.extra?extension().make(s,{art:spec,side}):(P.make(s,{...args,side})||P.make(s,{...args,side:-side}));
     if(!event){rec.skipped.push(theme);rec.index++;return false;}
-    rec.event=event;rec.settle=0;
+    rec.event=event;rec.reach=bottomProjection(event);rec.hintStrip=null;rec.settle=0;
     return true;
   }
   function active(s){const r=encounters.get(s);return !!r?.event&&r.seg===s.seg&&s.stage==='card'&&!s.cardEnding&&s.boss?.present&&!s.boss.leaving;}
   function holding(s){const r=encounters.get(s);return !!r&&r.seg===s.seg&&r.openingTick===s.tick&&!r.openingFallback&&!r.event&&
     s.stage==='card'&&!s.cardDown&&!s.cardEnding&&s.boss?.present&&s.boss.hp>0;}
   function eventPainter(e){return e.sheetSource?sheetBundle().paint:e.p1Native?p1Bundle().paint:e.extension?extension().paint:P.paint;}
-  function hit(s){const e=encounters.get(s)?.event;return !!e&&(e.sheetSource?sheetBundle().hit(e,s):(e.stage2Source||e.stage3Source||e.stage4Source||e.stage5Source||e.stage6Source||e.stage7Source||e.stage8Source||e.stage9Source)?p1Bundle().hit(e,s):P.hit(e,s,eventPainter(e)));}
+  // An arena-sized atlas includes transparent margins. These are authored impact rows in
+  // its original 360×640 composition, sampled against source alpha, phase clips and both
+  // mirrored dodge lanes on all three difficulties. Align real ink with the last player row.
+  const impactRows=Object.freeze({
+    'flame-cone':606,'machine-tentacles':546,'giant-kiss':470,'broken-heart':466,
+    'meteor':446,'spatial-slash':446,'time-acceleration':406,'gravity':406,'falling-vehicles':507,
+    'split-fire-corridor':454,'asymmetric-memory-gates':494,'return-coordinate-grid':394,
+    'asymmetric-noiron-cables':422,'reversing-rooftop-route':474,'cause-lock-shutters':454,
+    'root-tracer':406,'sequential-rootlets':538,'single-heavy-root':502,
+    'feather-erasure':498,'inscription-collapse':482,'hope-mask-peel':422
+  });
+  function bottomProjection(e){
+    const floor=native().HEIGHT-14,row=impactRows[e.plan.theme];
+    if(row===undefined)return null;
+    // Keep fire attached to the mouth. Cables, climbing roots and falling vehicles
+    // travel from the upper edge. Detached stamps retain their proportions.
+    let anchor;
+    if(e.art.style==='coneFan')anchor=e.plan.origin.y;
+    else if(e.art.style==='vehicleLand')anchor=e.plan.area.y0-10; // P.paintApproach's takeoff height
+    else if(e.art.style==='cableFan'||e.plan.theme==='root-tracer'||e.plan.theme==='single-heavy-root')anchor=e.plan.area.y0;
+    const scale=anchor===undefined?1:(floor-anchor)/(row-anchor);
+    return {scale,dy:floor-scale*row};
+  }
+  function contact(rec,s,x,y,tick){
+    const e=rec?.event;if(!e)return false;
+    // Replay the original ink/mask at the inverse of the exact canvas transform.
+    const probe=rec.probe||(rec.probe=Object.assign(Object.create(s),{player:{}}));
+    probe.tick=tick;probe.player.x=x;probe.player.y=rec.reach?(y-rec.reach.dy)/rec.reach.scale:y;
+    if(e.sheetSource)return sheetBundle().hit(e,probe);
+    if(e.p1Native)return p1Bundle().hit(e,probe);
+    return P.hit(e,probe,eventPainter(e));
+  }
+  function hit(s){
+    const rec=encounters.get(s),p=s?.player;
+    return !!(rec?.event&&p)&&contact(rec,s,p.x,p.y,s.tick);
+  }
+  function project(ctx,rec){
+    if(rec.reach){ctx.translate(0,rec.reach.dy);ctx.scale(1,rec.reach.scale);}
+  }
+  // These windups grow from smaller artwork. Foreshadow the actual incoming ink
+  // in the bottom 56px, where their early frames otherwise offer no local tell.
+  const hintBeat=Object.freeze({
+    'sequential-rootlets':.90,'single-heavy-root':.37,'giant-kiss':.3,
+    'flame-cone':.28,'machine-tentacles':.26,'return-coordinate-grid':.67,
+    'asymmetric-noiron-cables':.33
+  });
+  function floorHint(ctx,rec,s){
+    const e=rec.event,beat=hintBeat[e.plan.theme],age=s.tick-e.start,[warn,activeTicks]=e.plan.timing;
+    if(beat===undefined||age<0||age>=warn)return;
+    const arena=native(),height=56,top=arena.HEIGHT-height;
+    function draw(c){
+      const future=Object.create(s);future.tick=e.start+warn+Math.round((activeTicks-1)*beat);
+      c.save();
+      try{project(c,rec);eventPainter(e)(c,e,future);}finally{c.restore();}
+    }
+    // Cache one small transparent strip per cast. Reusing it avoids replaying the
+    // row clips/atlas on each mobile warning frame, and keeps the same ink as the attack.
+    const doc=ctx.canvas?.ownerDocument;
+    if(!rec.hintStrip&&doc){
+      const strip=doc.createElement('canvas');strip.width=arena.WIDTH;strip.height=height;
+      const c=strip.getContext('2d');
+      if(c){
+        c.save();c.translate(0,-top);draw(c);c.restore();
+        const fade=c.createLinearGradient(0,0,0,height);
+        fade.addColorStop(0,'transparent');fade.addColorStop(.55,'black');
+        c.globalCompositeOperation='destination-in';c.fillStyle=fade;c.fillRect(0,0,strip.width,height);
+        rec.hintStrip=strip;
+      }
+    }
+    ctx.save();
+    try{
+      ctx.globalAlpha*=Math.min(1,(age+1)/12)*(.28+.16*age/warn);
+      if(rec.hintStrip)ctx.drawImage(rec.hintStrip,0,top);
+      else{
+        ctx.beginPath();ctx.rect(0,top,arena.WIDTH,height);ctx.clip();
+        draw(ctx);
+      }
+    }finally{ctx.restore();}
+  }
   function paint(ctx,s){
-    const e=encounters.get(s)?.event;
-    if(!e||!eventPainter(e)(ctx,e,s))return false;
-    if(P.paintApproach&&!e.sheetSource)P.paintApproach(ctx,e,s);
+    const rec=encounters.get(s),e=rec?.event;
+    if(!e)return false;
+    ctx.save();
+    try{
+      project(ctx,rec);
+      if(!eventPainter(e)(ctx,e,s))return false;
+      if(P.paintApproach&&!e.sheetSource)P.paintApproach(ctx,e,s);
+    }finally{ctx.restore();}
+    floorHint(ctx,rec,s);
     return true;
   }
-  // Read-only QA/diagnostic projection of the first contact beat; never affects the live clock or collision.
+  // Read-only projection of the first actual contact beat.
   function firstContactAt(s,x,y){
-    const e=encounters.get(s)?.event;if(!e)return false;
-    const probe={...s,tick:e.start+e.plan.timing[0],player:{x,y}};return e.sheetSource?sheetBundle().hit(e,probe):(e.stage2Source||e.stage3Source||e.stage4Source||e.stage5Source||e.stage6Source||e.stage7Source||e.stage8Source||e.stage9Source)?p1Bundle().hit(e,probe):P.hit(e,probe,eventPainter(e));
+    const rec=encounters.get(s),e=rec?.event;
+    return !!e&&contact(rec,s,x,y,e.start+e.plan.timing[0]);
   }
   function inspect(s){
     const r=encounters.get(s),p=r?.event?.plan,ph=phase(r,s);

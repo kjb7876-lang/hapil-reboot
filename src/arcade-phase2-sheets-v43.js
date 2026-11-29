@@ -1,20 +1,35 @@
 (function(root,factory){
  if(typeof module==='object'&&module.exports)module.exports=factory;
  else root.HapilPhase2Sheets=factory;
-})(typeof globalThis!=='undefined'?globalThis:this,function bind(A,art,{taken=new Set()}={}){
+})(typeof globalThis!=='undefined'?globalThis:this,function bind(A,art,{taken=new Set(),source=null}={}){
  /* 닷츠 CX-0191BS 보스 스킬 시트(11~52스테이지, 사용자 11-25 "교만보스랑 연산핵등 여러보스 프레임애니메이션 이펙트 스킬패턴이 적용 안되어 있는데?").
   * 보스마다 시트 주제와 이름이 같은 스펠 카드(없으면 그 보스의 첫 스펠)를 및 같은 모습의 다른 스펠에서: 예고(0~7칸, 판정 없음) → 공격(8~15칸) → 사라짐(16~23칸).
-  * 시트는 판 전체(8,40)~(352,626)에 펼친다. 가운데 세로 길(약 54px)은 24칸 내내 비어 있어 피할 수 있다.
+  * 공격 먹이 영웅의 최하단까지 닿도록 시트의 투명 여백을 제외해 펼친다. 가운데 세로 길(약 54px)은 24칸 내내 비어 있어 피할 수 있다.
   * 판정은 그림 알파(174 이상, 닷츠 규격)를 48×64 격자로 미리 줄인 비트표(art.mask)로 본다 → 노드·브라우저가 같은 결과.
   * 시그니처가 도는 동안 보스는 쏘지 않고 카드 시계도 멈춘다(엔진 sweeping). */
  if(!A?.SEGMENTS||!A?.STAGES)throw Error('native routes required');
- const area=Object.freeze({x0:8,x1:352,y0:40,y1:626}),AW=area.x1-area.x0,AH=area.y1-area.y0;
+ const area=Object.freeze({x0:8,x1:352,y0:40,y1:A.HEIGHT}),AW=area.x1-area.x0,AH=area.y1-area.y0;
  const TIMING=Object.freeze({gentle:[110,46,36],easy:[110,46,36],normal:[96,48,36],hell:[84,50,36]}); // 예고·공격·사라짐 틱
  const B64='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
  function unpack(str){
   const out=new Uint8Array(Math.floor(str.replace(/=+$/,'').length*3/4));let bits=0,acc=0,j=0;
   for(const ch of str){if(ch==='=')break;const v=B64.indexOf(ch);if(v<0)throw Error('bad mask');acc=(acc<<6)|v;bits+=6;if(bits>=8){bits-=8;out[j++]=(acc>>bits)&255;}}
   return out;
+ }
+ // Match the last playable row to a substantial band of actual ink, not the transparent
+ // bottom margin of the WebP. Measure the imported grids just once per boss.
+ function projection(mask){
+  const frames=Object.entries(mask.frames);
+  for(let y=mask.h-2;y>=0;y--){
+   let legible=0,preview=null;
+   for(const [frame,bits] of frames){
+    let cells=0;
+    for(let x=0;x<mask.w;x++){const i=y*mask.w+x;if(bits[i>>3]&(1<<(i&7)))cells++;}
+    if(cells>=Math.ceil(mask.w*.12)){legible++;if(preview===null)preview=Number(frame);}
+   }
+   if(legible>=Math.ceil(frames.length*.625))return {drawHeight:(A.HEIGHT-14-area.y0)*mask.h/(y+.5),preview};
+  }
+  return {drawHeight:AH,preview:Number(frames[0][0])};
  }
  const finals={};
  A.STAGES.forEach((g,i)=>{finals[g.part]=Math.max(finals[g.part]??-1,i);});
@@ -37,7 +52,8 @@
     role:si===finals[st.part]?'episode':'main',mid:false,encore:i!==seg,waitForClear:true});
   }
   const fr={};for(const [k,v] of Object.entries(d.mask.frames))fr[k]=unpack(v);
-  masks[d.theme]=Object.freeze({w:d.mask.w,h:d.mask.h,frames:Object.freeze(fr)});
+  const mask={w:d.mask.w,h:d.mask.h,frames:Object.freeze(fr)};
+  masks[d.theme]=Object.freeze(Object.assign(mask,projection(mask)));
  }
  Object.freeze(specs);
  function identity(seg){
@@ -63,24 +79,26 @@
  }
  function at(m,frame,x,y){
   const bits=m.frames[frame];if(!bits)return false;
-  const gx=Math.floor((x-area.x0)*m.w/AW),gy=Math.floor((y-area.y0)*m.h/AH);
+  if(y>=area.y1)return false;
+  const gx=Math.floor((x-area.x0)*m.w/AW),gy=Math.floor((y-area.y0)*m.h/m.drawHeight);
   if(gx<0||gy<0||gx>=m.w||gy>=m.h)return false;
   const i=gy*m.w+gx;return !!(bits[i>>3]&(1<<(i&7)));
  }
  function hit(e,s){
   const f=frameOf(e,s),p=s.player;if(f?.phase!=='active'||!p||!Number.isFinite(p.x)||!Number.isFinite(p.y))return false;
-  return at(masks[e.plan.theme],f.frame,p.x,p.y);
+  return at(masks[e.plan.theme],f.frame,p.x,p.y)&&
+   (!source||source.test({event:e,state:s,painter:paint,x:p.x,y:p.y,threshold:120}));
  }
  function paint(ctx,e,s){
   const f=frameOf(e,s);if(!f)return false;
   const a=e.art,k=f.frame;
   ctx.save();try{
    ctx.beginPath();ctx.rect(area.x0,area.y0,AW,AH);ctx.clip();
-   const ph=phase(e,s),cell=n=>[(n%a.columns)*a.cellWidth,Math.floor(n/a.columns)*a.cellHeight,a.cellWidth,a.cellHeight,area.x0,area.y0,AW,AH];
+   const ph=phase(e,s),cell=n=>[(n%a.columns)*a.cellWidth,Math.floor(n/a.columns)*a.cellHeight,a.cellWidth,a.cellHeight,area.x0,area.y0,AW,masks[e.plan.theme].drawHeight];
    if(f.phase==='telegraph'){
     // 예고(심사 11-25 "예고가 너무 옅다"): 곧 닫힐 벽(공격 첫 칸)의 그림자를 점점 짙게 미리 보이고, 피할 길 양 끝에 인주색 안내 눈금(플레이어를 돕는 표시).
     const u=ph.local/Math.max(1,ph.duration-1);
-    ctx.globalAlpha=(.12+.3*u)*Math.min(1,(ph.local+1)/8);ctx.drawImage(a.image,...cell(a.framesByPhase.active[0]));
+    ctx.globalAlpha=(.12+.3*u)*Math.min(1,(ph.local+1)/8);ctx.drawImage(a.image,...cell(masks[e.plan.theme].preview));
     ctx.globalAlpha=1;ctx.drawImage(a.image,...cell(k));
     const [l0,l1]=e.plan.safeLane,blink=.78-.22*Math.cos(ph.local*.10);
     ctx.globalAlpha=blink*(.5+.5*u);ctx.fillStyle='#c8442f';

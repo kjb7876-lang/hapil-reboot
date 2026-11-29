@@ -1,7 +1,8 @@
 /* One pilot owns all stocks. AI companions operate on the actual campaign projectile field. */
 (function (root) {
   'use strict';
-  const positions = {front:[-18,-72], wing:[58,-20], rear:[-43,26]};
+  const formation = typeof module==='object'&&module.exports ? require('./arcade-party-formation-v43.js') : root.HapilPartyFormation;
+  const positions = formation.offsets;
   const types = ['archon','drone','angel','archer'];
   const clamp = (n,min,max) => Math.max(min,Math.min(max,n));
   const integer = (n,min,max) => Number.isFinite(n) ? clamp(Math.floor(n),min,max) : min;
@@ -9,17 +10,18 @@
   function create(config, player, auto) {
     if (!config || !Array.isArray(config.companions)) return null;
     const allies = [], slots = new Set(), roster = new Set();
+    const center=formation.anchor(player,360,640);
     for (const c of config.companions) {
       if (!c || !types.includes(c.kind) || !Object.prototype.hasOwnProperty.call(positions,c.slot) || slots.has(c.slot) || roster.has(c.kind)) continue;
       slots.add(c.slot); roster.add(c.kind);
       const stars = integer(c.stars,1,7), gear = integer(c.gear,0,2), supply = integer(c.supply,0,3);
       const health = 2 + Math.floor((stars-1)/3) + (c.slot==='rear'?1:0) + (c.kind==='archon'&&c.slot==='front'?2:0);
-      const [ox,oy] = positions[c.slot];
-      allies.push({kind:c.kind,slot:c.slot,stars,gear,supply,x:player.x+ox,y:player.y+oy,
+      const offset = positions[c.slot];
+      allies.push({kind:c.kind,slot:c.slot,stars,gear,supply,x:center.x+offset.x,y:center.y+offset.y,
         integrity:health,maxIntegrity:health,excessWounds:0,ready:36+allies.length*12,nextShot:0,reform:0,invuln:0,guardReady:0,
-        evadeX:0,evadeY:0,action:null,blocks:0,damage:0,disabled:0,casts:0});
+        action:null,blocks:0,damage:0,disabled:0,casts:0});
     }
-    return {allies,reserve:{},frontGuard:allies.find(a=>a.kind==='archon'&&a.slot==='front'),healer:allies.find(a=>a.kind==='angel'),
+    return {allies,center,shiftX:0,shiftY:0,reserve:{},frontGuard:allies.find(a=>a.kind==='archon'&&a.slot==='front'),healer:allies.find(a=>a.kind==='angel'),
       effects:{...neutralEffects,...config.effects},auto:!!auto,lineage:['time','gravity','neural'].includes(config.lineage)?config.lineage:'time',
       charge:100,powerUses:0,autoPowers:0,linkUsed:false,neuralUntil:0,field:null,ward:null,rescue:0,extends:0,boostUntil:0,recoverUntil:0,evades:0,rewardNext:0,
       moveX:player.x,moveY:player.y,lastMove:-100,autoX:0,autoY:0,guardTick:-100,wasAuto:!!auto,
@@ -81,35 +83,41 @@
     }
     return {dx:q.autoX*3.25,dy:q.autoY*3.25,bomb:!!(input&&input.bomb),focus:!!(input&&input.focus)};
   }
-  function mark(a,kind,tick,x,y){
+  function mark(s,a,kind,x,y){
+    const tick=s.tick;
     if(kind==='shot'&&a.action&&a.action.kind!=='shot'&&a.action.until>tick)return;
     if((kind==='charge'||kind==='ward')&&a.action?.kind==='heal'&&a.action.until>tick)return;
-    a.action={kind,from:tick,until:tick+(kind==='shot'?8:22),x,y};
+    a.action={kind,from:tick,until:tick+(kind==='shot'?8:22),startX:a.x,startY:a.y,x,y};
+    if(kind!=='shot')root.HapilPartyCues?.announce(s.party,a.slot,kind,tick);
   }
   function field(s,manual,source) {
     const q=s.party,p=s.player,linked=manual&&!q.linkUsed&&q.allies.some(a=>a.kind==='archon'&&!a.reform)&&
       q.allies.some(a=>a.kind==='drone'&&!a.reform)&&q.allies.some(a=>(a.kind==='archon'||a.kind==='drone')&&a.stars===7&&!a.reform);
     const radius=manual?150:97, clock=s.tick+(manual?144:81)+(linked?39:0);
-    const x=q.lineage==='gravity'?clamp(p.x+(p.x>180?84:-84),20,340):p.x, y=Math.max(96,p.y-(manual?63:82));
+    let x=q.lineage==='gravity'?clamp(p.x+(p.x>180?84:-84),20,340):p.x, y=Math.max(96,p.y-(manual?63:82));
     if(!manual&&q.field&&q.field.manual&&s.tick<q.field.until)return false;
     if(q.lineage==='neural'){
       const delay=(manual?66:33)+(linked?27:0);
       const l=s.lasers.find(b=>b.age<b.warn&&!b.partyDelayed);
-      if(l){l.warn+=delay;l.partyDelayed=true;}
-      else if(s.stage==='card'&&!s.cardEnding&&!s.cardDown){q.neuralUntil=Math.max(q.neuralUntil,s.tick+delay);}
+      if(l){l.warn+=delay;l.partyDelayed=true;x=l.x;y=l.y;}
+      else if(s.stage==='card'&&!s.cardEnding&&!s.cardDown){q.neuralUntil=Math.max(q.neuralUntil,s.tick+delay);x=s.boss.x;y=s.boss.y;}
       else {
         const mob=s.mobs.find(m=>m.hp>0&&!m.retreat&&m.y>=0&&!m.brood);
         if(!mob)return false;
         mob.next=Math.max(mob.age,Number.isFinite(mob.next)?mob.next:mob.first||0)+delay;
         if(mob.cueAt>s.tick)mob.cueAt+=delay;
+        x=mob.x;y=mob.y;
       }
     }
-    q.field={x,y,radius,until:clock,strength:manual?.52:.36,lineage:q.lineage,manual,source};
+    q.field={x,y,radius,until:clock,strength:manual?.52:.36,lineage:q.lineage,manual,source,
+      from:s.tick,startX:source.x,startY:source.y};
+    if(manual)root.HapilPartyCues?.announce(q,'hero',q.lineage,s.tick);
     if(linked)q.linkUsed=true;
     else if(manual&&!q.linkUsed){
       const angel=q.allies.find(a=>a.kind==='angel'&&a.stars===7&&!a.reform);
       if(angel&&q.allies.some(a=>a!==angel&&!a.reform)){
         q.linkUsed=true;q.ward={x:p.x,y:p.y-12,capacity:2+q.effects.wardCapacity,radius:42,until:s.tick+87,owner:angel};
+        mark(s,angel,'ward',q.ward.x,q.ward.y);
       } else if(q.allies.some(a=>a.kind==='archer'&&a.stars===7&&!a.reform)&&q.allies.some(a=>a.kind!=='archer'&&!a.reform)){
         q.linkUsed=true;q.arrowReady=true;
       }
@@ -133,10 +141,13 @@
       const wounds=old.maxIntegrity-old.integrity+old.excessWounds;
       Object.assign(old,{slot:n.slot,stars:n.stars,gear:n.gear,supply:n.supply,maxIntegrity:n.maxIntegrity});
       applyWounds(old,wounds);
-      Object.assign(n,old);
+      Object.assign(n,old);n.action=null;
     }
+    root.HapilPartyCues?.clear(q);
     q.allies=next.allies;q.frontGuard=next.frontGuard;q.healer=next.healer;
-    q.lineage=next.lineage;q.effects=next.effects;q.field=null;q.ward=null;q.linkUsed=false;q.arrowReady=false;q.laserRead=null;q.guardBeam=null;
+    q.center=next.center;q.shiftX=0;q.shiftY=0;
+    if(q.allies.length>1)follow(s);
+    q.lineage=next.lineage;q.effects=next.effects;q.field=null;q.ward=null;q.wardHit=null;q.linkUsed=false;q.arrowReady=false;q.laserRead=null;q.guardBeam=null;
   }
   // Checkpoints reopen the current segment with the same remaining support resources.
   // Store relative durations because the restored engine starts its clock at zero.
@@ -178,14 +189,14 @@
     const q=s.party,p=s.player,bx=s.bx[i],by=s.by[i];
     if(a.kind==='drone'){
       tools.removeBullet(s,i);a.blocks++;
-      mark(a,'intercept',s.tick,bx,by);
+      mark(s,a,'intercept',bx,by);
     } else if(a.kind==='archon'){
       if(!field(s,false,a))return false;
-      mark(a,'control',s.tick,q.field.x,q.field.y);
+      mark(s,a,q.lineage,q.field.x,q.field.y);
     } else {
       q.ward={x:p.x,y:p.y-12,capacity:(a.slot==='rear'?2:1)+q.effects.wardCapacity,radius:35+a.stars*1.2,
         until:s.tick+69,owner:a};
-      mark(a,'ward',s.tick,p.x,p.y);
+      mark(s,a,'ward',q.ward.x,q.ward.y);
     }
     a.casts++;
     const base=a.kind==='drone'?126:a.kind==='archon'?480*q.effects.archonCooldown:510;
@@ -211,7 +222,7 @@
     if(++q.rescue<3)return;
     q.rescue=0;q.healTicks=0;q.healedStage=s.stageIndex;q.extends++;p.hp++;
     if(s.events.length<48)s.events.push('extend');
-    mark(angel,'heal',s.tick,p.x,p.y);
+    mark(s,angel,'heal',p.x,p.y);
   }
   function tendPilot(s) {
     const q=s.party,p=s.player,angel=q.healer;
@@ -221,6 +232,30 @@
       s.stage==='wave'&&s.mobs.some(m=>m.hp>0&&m.y>=0&&m.y<=640&&!m.retreat);
     if(enemyPresent&&++q.healTicks>=480){
       q.healTicks=0;healingPoint(s,angel);
+    }
+  }
+  function follow(s) {
+    const q=s.party;
+    // The compact HUD keeps its touch targets at the two bottom corners.
+    const corner=s.compact?clamp((Math.abs(s.player.x-180)-64)/42,0,1):0;
+    const arenaHeight=640-44*corner;
+    q.center=formation.anchor(s.player,360,arenaHeight,q.center,q.shiftX,q.shiftY);
+    for(const ally of q.allies){
+      const offset=positions[ally.slot];
+      ally.x=q.center.x+offset.x;ally.y=q.center.y+offset.y;
+    }
+  }
+  function dodgeTogether(s) {
+    const q=s.party;
+    if(s.tick%6!==0)return;
+    q.shiftX=0;q.shiftY=0;
+    for(const ally of q.allies){
+      if(ally.reform||ally===q.frontGuard)continue;
+      const i=danger(s,ally.x,ally.y,78,false);
+      if(i<0)continue;
+      const [dx,dy]=away(s,i,ally.x,ally.y);
+      q.shiftX=dx*12;q.shiftY=dy*12;
+      break;
     }
   }
   function update(s,tools) {
@@ -248,21 +283,13 @@
       const line=s.lasers.find(l=>l.age<l.warn&&rayDistance(l,p.x,p.y)<=l.width*.5+p.r);
       if(line)q.laserRead={line,x:p.x,y:p.y,hits:s.hits,bombs:s.bombsUsed};
     }
+    dodgeTogether(s);follow(s);
     for(let index=0;index<q.allies.length;index++){
       const a=q.allies[index];
       if(a.reform){
         if(s.tick<a.reform)continue;
-        a.reform=0;a.integrity=a.maxIntegrity;a.excessWounds=0;a.invuln=s.tick+60;a.x=p.x;a.y=p.y;
+        a.reform=0;a.integrity=a.maxIntegrity;a.excessWounds=0;a.invuln=s.tick+60;
       }
-      if(a===q.frontGuard){a.evadeX=0;a.evadeY=0;}
-      else if((s.tick+index)%6===0){
-        const i=danger(s,a.x,a.y,78,false);
-        if(i>=0)[a.evadeX,a.evadeY]=away(s,i,a.x,a.y);
-        else {a.evadeX=0;a.evadeY=0;}
-      }
-      const [ox,oy]=positions[a.slot],tx=clamp(p.x+ox+a.evadeX*36,12,348),ty=clamp(p.y+oy+a.evadeY*32,34,625);
-      const angle=Math.atan2(ty-a.y,tx-a.x),dist=Math.min(3.5,Math.hypot(tx-a.x,ty-a.y));
-      a.x+=Math.cos(angle)*dist;a.y+=Math.sin(angle)*dist;
       if(!active)continue;
       if(a.kind!=='archer' && s.tick>=a.ready && (s.tick+index)%4===0){
         const i=danger(s,p.x,p.y,a.kind==='archon'?135:96,true,a.kind==='drone');
@@ -281,7 +308,7 @@
       a.damage+=Math.min(hit,target.hp);
       tools.hitFoe(s,target,hit);
       a.nextShot=s.tick+(archer?32:a.kind==='drone'?23:43);
-      mark(a,archer?'arrow':'shot',s.tick,target.x,target.y);
+      mark(s,a,archer?'arrow':'shot',target.x,target.y);
     }
     q.wasFocus=p.focus;
   }
@@ -303,7 +330,7 @@
   function guardImpact(s,a,x,y) {
     a.guardReady=s.tick+150;a.blocks++;s.party.guardTick=s.tick;
     wound(s,a);
-    mark(a,'guard',s.tick,x,y);
+    mark(s,a,'guard',x,y);
   }
   function guardLaser(s,l) {
     const q=s.party,a=q.frontGuard,p=s.player;
@@ -335,13 +362,16 @@
       const dx=x-w.x,dy=y-w.y,D=w.radius+r;
       if(dx*dx+dy*dy<=D*D){
         w.owner.blocks++;q.guardTick=s.tick;
+        q.wardHit={x,y,from:s.tick};
         if(--w.capacity<=0)q.ward=null;
         const vx=Math.cos(s.ba[i])*s.bs[i]/60,vy=Math.sin(s.ba[i])*s.bs[i]/60;
         const t=clamp(((p.x-x)*vx+(p.y-y)*vy)/(vx*vx+vy*vy||1),0,45);
         const saved=Math.hypot(x+t*vx-p.x,y+t*vy-p.y)<=r*s.rules.hitScale+p.r+1;
         if(saved&&s.tick>=p.invulnerableUntil&&p.hp>0){
-          q.charge=Math.min(100,q.charge+8);
-          mark(w.owner,'charge',s.tick,p.x,p.y);
+          if(q.charge<100){
+            q.charge=Math.min(100,q.charge+8);
+            mark(s,w.owner,'charge',p.x,p.y);
+          }
           healingPoint(s,w.owner);
         }
         return true;
@@ -382,7 +412,18 @@
     if(!q||s.stage==='lost'||s.stage==='won')return;
     const cues=root.HapilPartyCues;
     ctx.save();ctx.lineWidth=1.2;
-    if(cues&&q.field){ctx.globalAlpha=.59;cues.field(ctx,q.field.x,q.field.y,q.field.radius,q.field.lineage);}
+    if(cues&&q.field){
+      const f=q.field;
+      if(f.lineage!=='neural'){ctx.globalAlpha=.51;cues.field(ctx,f.x,f.y,f.radius,f.lineage);}
+      if(f.manual && s.tick-f.from<24){
+        ctx.globalAlpha=.8;
+        cues.action(ctx,f.lineage,f.startX,f.startY,f.x,f.y,cues.reducedMotion?.5:(s.tick-f.from)/24);
+      }
+    }
+    if(cues&&q.wardHit && s.tick-q.wardHit.from<18){
+      const hit=q.wardHit;ctx.globalAlpha=.8*(1-(s.tick-hit.from)/18);
+      cues.action(ctx,'wardHit',hit.x,hit.y,hit.x,hit.y,0);
+    }
     if(cues&&q.ward){ctx.globalAlpha=.77;cues.field(ctx,q.ward.x,q.ward.y,q.ward.radius,'barrier');}
     if(q.boostUntil>s.tick||q.recoverUntil>s.tick){
       const x=s.player.x,y=s.player.y,recover=q.recoverUntil>s.tick;
@@ -393,7 +434,12 @@
       if(cues)cues.line(ctx,recover?'#6d6558':'#9c4638',1.4);
     }
     for(const a of q.allies){
-      if(a.reform)continue;
+      if(a.reform){
+        if(cues&&a.action?.kind==='guard' && a.action.until>s.tick){
+          ctx.globalAlpha=.83;cues.action(ctx,'guard',a.action.startX,a.action.startY,a.action.x,a.action.y,0);
+        }
+        continue;
+      }
       const key=a.kind==='archon'?{time:'archon',gravity:'archonGravity',neural:'archonNeural'}[q.lineage]:a.kind;
       const col=cues?cues.roles[a.kind]:'#534d43',img=sprites&&(sprites[key]||sprites[a.kind]);
       ctx.globalAlpha=s.tick<a.invuln?.58:.9;
@@ -408,19 +454,24 @@
         ctx.globalAlpha=cue.kind==='arrow'?.85:.9-.5*progress;
         if(cue.kind==='shot'){
           // Short allied tracers leave the continuous lines to enemy beam warnings.
-          const dx=cue.x-a.x,dy=cue.y-a.y,scale=Math.min(1,8/(Math.hypot(dx,dy)||1));
-          const x=a.x+dx*progress,y=a.y+dy*progress;
+          const dx=cue.x-cue.startX,dy=cue.y-cue.startY,scale=Math.min(1,8/(Math.hypot(dx,dy)||1));
+          const x=cue.startX+dx*progress,y=cue.startY+dy*progress;
           ctx.globalAlpha=.67;ctx.beginPath();
           ctx.moveTo(x-dx*scale,y-dy*scale);ctx.lineTo(x,y);if(cues)cues.line(ctx,col,1);
-        }else if(!cues||!cues.action(ctx,cue.kind,a.x,a.y,cue.x,cue.y,progress)){
-          ctx.globalAlpha=.45*(1-progress);
-          ctx.strokeStyle=col;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(cue.x,cue.y);ctx.stroke();
+        }else if(cues){
+          const t=cues.reducedMotion && cue.kind!=='arrow' ? .5 : progress;
+          cues.action(ctx,cue.kind,cue.startX,cue.startY,cue.x,cue.y,t);
         }
       }
     }
+    const notice=cues?.currentNotice(q,s.tick);
+    if(notice){
+      const actor=notice.slot==='hero'?s.player:q.allies.find(a=>a.slot===notice.slot);
+      cues.caption(ctx,notice,actor,s.player,360,640,s.tick);
+    }
     ctx.restore();
   }
-  const api={create,refit,checkpoint,restore,steer,update,fieldSpeed,contact,guardLaser,finish,draw};
+  const api={create,refit,checkpoint,restore,steer,follow,update,fieldSpeed,contact,guardLaser,finish,draw};
   if(typeof module==='object'&&module.exports)module.exports=api;
   root.HapilArcadeParty=api;
 })(typeof globalThis==='object'?globalThis:this);

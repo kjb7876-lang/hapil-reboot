@@ -87,7 +87,7 @@ test('actual A.step player contact: attack reduces life only on visible source',
  const s=run(16,'hell');N.fixtureAtlas(s,t=>atlases.get(t));s.player.invulnerableUntil=100000;
  until(s,()=>N.inspect(s)?.phase==='active'&&N.inspect(s).local>=4);
  const saveTick=s.tick;s.tick++;let point=null;
- for(let y=100;y<520&&!point;y++)for(let x=30;x<330&&!point;x++){s.player.x=x+.5;s.player.y=y+.5;if(N.hit(s))point=[x+.5,y+.5];}
+ for(let y=100;y<A.HEIGHT-14&&!point;y++)for(let x=30;x<330&&!point;x++){s.player.x=x+.5;s.player.y=y+.5;if(N.hit(s))point=[x+.5,y+.5];}
  assert(point);s.tick=saveTick;s.player.x=point[0];s.player.y=point[1];s.player.invulnerableUntil=0;
  const before=s.player.hp;
  A.step(s,{});assert.equal(s.player.hp,before-1);
@@ -130,13 +130,14 @@ test('eight-leg silk excludes the two exact weak Chromium fringe contacts withou
  for(let i=0;i<7;i++)A.step(s,{});
  assert.equal(N.inspect(s)?.local,7);
  const rec=Source.createRecorder();assert(N.paint(rec,s));assert(rec.complete);
- for(const p of [[246.75,394.75],[142.75,272.75]]){
+ const shift=rec.draws[0].f-93; // The same source pixels, in their projected landing.
+ for(const p of [[246.75,394.75+shift],[142.75,272.75+shift]]){
   const predicted=Math.max(...rec.draws.map(q=>Source.sample(q,...p)));
   assert(predicted>=104&&predicted<124,'addresses a real former positive fringe');
   [s.player.x,s.player.y]=p;assert.equal(N.hit(s),false);
  }
  const start=s.tick;s.tick++;let point=null;
- for(let y=100;y<546&&!point;y+=2)for(let x=32;x<328&&!point;x+=2){
+ for(let y=100;y<A.HEIGHT-14&&!point;y+=2)for(let x=32;x<328&&!point;x+=2){
   s.player.x=x+.75;s.player.y=y+.75;if(N.hit(s))point=[s.player.x,s.player.y];
  }
  assert(point,'an opaque source contact remains');
