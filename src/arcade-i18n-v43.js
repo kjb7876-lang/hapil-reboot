@@ -87,6 +87,7 @@
     // HTML translations contain only bundled markup. Interpolated/user text is never inserted here.
     root.querySelectorAll('[data-i18n-html]').forEach(function(el){el.innerHTML=t(el.getAttribute('data-i18n-html'));});
     root.querySelectorAll('[data-i18n-label]').forEach(function(el){el.setAttribute('aria-label',t(el.getAttribute('data-i18n-label')));});
+    root.querySelectorAll('[data-i18n-title]').forEach(function(el){el.setAttribute('title',t(el.getAttribute('data-i18n-title')));}); // 툴팁·iframe 제목도 고른 언어로(12-05 검수: 편대 편성 창 title 이 한글로 남음)
     root.querySelectorAll('[data-i18n-content]').forEach(function(el){el.setAttribute('content',t(el.getAttribute('data-i18n-content')));});
     var policy=root.getElementById&&root.getElementById('arcade-privacy');
     if(policy)policy.setAttribute('href','privacy.html?lang='+lang);

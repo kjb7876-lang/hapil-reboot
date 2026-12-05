@@ -173,3 +173,9 @@
   #party-stop-dialog .pstop-art { width: 34px; height: 34px; }
   #party-stop-dialog .pstop-actions { padding: 7px 9px max(7px,env(safe-area-inset-bottom)); }
 }
+/* 12-05 실플레이 검수: 360폭 포르투갈어·스페인어에서 아래 단추 낱말이 중간에서 꺾였다(Formaçã/o, Supriment/os).
+   낱말은 쪼개지 않고, 단추 폭은 글자 길이에 맞춰 나누며, 좁으면 글자만 조금 줄인다. */
+#party-stop-dialog .pstop-actions button { overflow-wrap: normal; word-break: normal; min-width: min-content; font-size: clamp(12px,3.7vw,14px); padding: 6px 7px; }
+#party-stop-dialog .pstop-actions .pstop-workshop { flex: 0 1 auto; }
+#party-stop-dialog .pstop-actions .pstop-reel { flex: 0 1 auto; }
+#party-stop-dialog .pstop-actions .pstop-launch { flex: 1 1 auto; }
