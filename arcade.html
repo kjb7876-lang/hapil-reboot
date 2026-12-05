@@ -58,7 +58,7 @@
     .hudx .name{font-weight:600}.hudx .lives{color:#ff6a8a;font-size:14px;letter-spacing:1px}.hudx .bombs{color:#7dffb0;font-size:14px;white-space:nowrap}.hudx .bombs .slot{opacity:.5}.hudx .tag{font-size:10px;letter-spacing:0;margin-right:5px;color:rgba(255,255,255,.92);font-weight:600}.hudx .lives .tag{display:inline-block;min-width:24px}.hudx .bombs .tag{background:rgba(20,90,60,.88);border:1px solid #7dffb0;color:#eafff3;border-radius:9px;padding:0 6px;font-weight:700}.hudx .bombs .num{font-weight:700;margin-right:2px}.hudx .score{font-weight:600;font-size:15px;color:#fff}.hudx .graze{font-size:10px;opacity:.75}
     .hudx .gauge{width:64px;height:3px;background:rgba(255,255,255,.18)}.hudx .gauge i{display:block;height:3px;background:#7dffb0}.hudx .levels{font-size:10px;margin-top:3px;opacity:.85;white-space:nowrap}.hudx.side .levels{font-size:13px;margin-top:6px}
     .hudx.side{flex-direction:column;justify-content:space-between;gap:16px;min-height:200px;padding:16px 18px;box-sizing:border-box;background:linear-gradient(180deg,rgba(14,10,22,.82),rgba(6,4,10,.72));border:1px solid rgba(214,180,120,.45);border-radius:4px;box-shadow:0 0 24px rgba(0,0,0,.6);font-size:14px}
-    .hudx.side .name{font-size:16px;word-break:keep-all}.hudx.side .best{font-size:15px;color:rgba(255,255,255,.7);letter-spacing:1px}.hudx.side .lives{font-size:20px}.hudx.side .bombs{font-size:18px}.hudx.side .score{font-size:24px;letter-spacing:1px}.hudx.side .graze{font-size:12px}.hudx.side .gauge{width:150px;height:4px;margin-top:4px}.hudx.side .gauge i{height:4px}.hudx.side .spell{font:italic 15px/1.4 serif;color:#f3e3b5;border-left:3px solid;padding-left:7px;word-break:keep-all;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}.hudx.side .bosshp{width:150px;height:6px;background:rgba(255,255,255,.14);margin-top:4px}.hudx.side .progress{width:150px;height:4px;background:rgba(255,255,255,.14);margin-top:4px}.hudx.side .bosshp i{display:block;height:6px}.hudx.side .progress i{display:block;height:4px;background:#d6b478}.hudx.side .route,.hudx.side .cards{font-size:12px;line-height:1.7;color:rgba(255,255,255,.55);margin-top:6px}.hudx.side .route{}.hudx.side .cards{}.hudx.side .route>div{max-width:164px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hudx.side .gauge,.hudx.side .progress{margin-left:auto}.hudx.side .route .cur,.hudx.side .cards .cur{font-weight:600}.hudx.side .stack{display:flex;flex:1;flex-direction:column;gap:22px;justify-content:flex-start;padding-bottom:28px}.hudx.side .portrait{width:150px;height:120px;object-fit:contain;border-bottom:2px solid;opacity:.85;-webkit-mask-image:linear-gradient(180deg,#000 70%,transparent);mask-image:linear-gradient(180deg,#000 70%,transparent)}.hudx.side .keys{font-size:12px;line-height:1.6;color:rgba(255,255,255,.6)}
+    .hudx.side .name{font-size:16px;word-break:keep-all}.hudx.side .best{font-size:15px;color:rgba(255,255,255,.7);letter-spacing:1px}.hudx.side .lives{font-size:20px}.hudx.side .bombs{font-size:18px}.hudx.side .score{font-size:24px;letter-spacing:1px}.hudx.side .graze{font-size:12px}.hudx.side .gauge{width:150px;height:4px;margin-top:4px}.hudx.side .gauge i{height:4px}.hudx.side .spell{font:italic 15px/1.4 serif;color:#f3e3b5;border-left:3px solid;padding-left:7px;word-break:keep-all;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}.hudx.side .bosshp{width:150px;height:6px;background:rgba(255,255,255,.14);margin-top:4px}.hudx.side .progress{width:150px;height:4px;background:rgba(255,255,255,.14);margin-top:4px}.hudx.side .bosshp i{display:block;height:6px}.hudx.side .progress i{display:block;height:4px;background:#d6b478}.hudx.side .route,.hudx.side .cards{font-size:12px;line-height:1.7;color:rgba(255,255,255,.55);margin-top:6px}.hudx.side .route{}.hudx.side .cards{}.hudx.side .route>div{max-width:164px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hudx.side .gauge,.hudx.side .progress{margin-left:auto}.hudx.side .route .cur,.hudx.side .cards .cur{font-weight:600}.hudx.side .stack{display:flex;flex:1;flex-direction:column;gap:22px;justify-content:flex-start;padding-bottom:28px}.hudx.side .portrait{width:150px;height:auto;max-height:200px;object-fit:contain;border-bottom:2px solid;opacity:.85;-webkit-mask-image:linear-gradient(180deg,#000 88%,transparent);mask-image:linear-gradient(180deg,#000 88%,transparent)}.hudx.side .keys{font-size:12px;line-height:1.6;color:rgba(255,255,255,.6)}
     .hudx .lbl{font-size:10px;letter-spacing:2px;color:rgba(214,180,120,.85);margin-top:6px}
     select{appearance:none;border:1px solid #4a4666;background:#15152a;color:inherit;font:inherit;border-radius:10px;padding:10px 14px;min-height:44px;max-width:100%}
     .screen{overflow-y:auto;touch-action:pan-y}
@@ -171,6 +171,7 @@
     .hudx.mobile-player{text-align:right}
     .hudx.mobile-boss[hidden],.hudx.mobile-player[hidden]{display:none}
     .mobile-boss .name,.mobile-boss .spell,.mobile-boss .mobile-bonus{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .mobile-boss .name.wrap2{white-space:normal;font-size:10px;line-height:1.12;letter-spacing:-.2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere} /* 영어·스페인어의 아주 긴 이름은 두 줄로(12-05 검수: 'The Angel's Mask and the Priest-Physician' 이 줄임표로 잘림) */
     .mobile-boss .name{font-size:13px}.mobile-boss .name.long{font-size:11.5px;letter-spacing:-.2px}.mobile-boss .name.longer{font-size:10.5px;letter-spacing:-.3px} /* 360폭에서 긴 스테이지·보스 이름이 잘리던 것(11-25 조사): 길이에 따라 글자를 줄인다 */
     .mobile-boss .mobile-meta,.mobile-player .graze,.mobile-player .levels{font-size:10px;opacity:.9;margin:0}
     .mobile-boss .bosshp{height:2px;margin:4px 0;background:rgba(244,236,218,.3)}
@@ -195,6 +196,7 @@
     #result-cross{display:none;position:absolute;right:max(14px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));width:30px;height:40px;background:transparent!important;margin:0;pointer-events:none} /* 이스터에그처럼 오른쪽 아래에 작게(사용자 11-17) */
     #arcade-result.fallen #result-cross{display:block}
     @media (min-width:700px){#result-cross{width:42px;height:55px}}
+    html.ink #arcade-result:not(.fallen){background:rgba(242,233,214,.95)} /* 완주·클리어 결과: 뒤 판의 잭팟 표·탄이 글자 사이로 비쳐 어수선했다(12-05 검수) */
     #arcade-result.fallen,html.ink #arcade-result.fallen{background:linear-gradient(180deg,rgba(8,7,6,.08),rgba(8,7,6,.28))}
     #arcade-result.fallen h2,html.ink #arcade-result.fallen h2,#arcade-result.fallen .screen .score,html.ink #arcade-result.fallen .score{color:#efe5cf}
     #arcade-result.fallen .note,html.ink #arcade-result.fallen .note,#arcade-result.fallen .kicker,html.ink #arcade-result.fallen .kicker{color:rgba(239,229,207,.72)}
@@ -269,11 +271,24 @@
     [data-language-picker]{appearance:auto;min-height:44px;padding:5px 8px;max-width:65%}
     .language-row [data-language-picker]{max-width:none}
     html:lang(es) #arcade-title .row.diff,html:lang(pt) #arcade-title .row.diff{flex-wrap:wrap}
+    /* 난이도 단추: 좁은 화면·긴 낱말(일본어 イージー, 영어 Handicap)에서 글자가 단추 안에서 꺾이던 것(12-05 실플레이 검수). 한 줄로 두고 좁으면 글자·여백을 줄인다 */
+    #arcade-title .row.diff{max-width:100%}#arcade-title .row.diff button{white-space:nowrap;padding-left:clamp(7px,2.8vw,12px);padding-right:clamp(7px,2.8vw,12px);font-size:clamp(13px,4.1vw,16px)}
+    .language-row>span{white-space:nowrap}
+    /* PC 옆 패널의 여정 목록: 영어·스페인어 등 긴 스테이지 이름이 줄임표로 잘렸다(12-05 검수) → 두 줄까지 */
+    .hudx.side .route>div{white-space:normal;line-height:1.3;margin:3px 0 3px auto;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:break-word;word-break:keep-all}
+    /* 가로로 눕힌 폰: 판 비율(9:16) 기둥이 220px 안팎이라 메뉴가 한 글자씩 꺾였다 → 메뉴·일시정지·결과 화면은 화면 전체를 쓰고 가운데 520px 안에 둔다(이야기 컷인·영웅 선택은 자체 가로 배치가 있다) */
+    @media(max-height:500px) and (orientation:landscape){
+      .screen:not(#arcade-story){position:fixed;inset:0;z-index:6;justify-content:flex-start;padding:16px max(20px,calc(50vw - 260px)) 20px}
+      #arcade-title{padding-top:14px}
+      #arcade-result{justify-content:center}
+      /* 가로 폰: 뒤의 좁은 게임 화면이 띠로 비치지 않게 바탕을 한 장으로 덮고, 위쪽 먹 번짐과 가장자리 어둠으로 깊이를 준다(심사 지적) */.screen:not(#arcade-story){background:radial-gradient(90% 120% at 50% 0%,rgba(74,52,110,.45),rgba(11,10,20,0) 62%),#0b0a14}html.ink .screen:not(#arcade-story),html.ink #arcade-result:not(.fallen){background:radial-gradient(90% 120% at 50% 0%,rgba(120,104,84,.34),rgba(239,230,210,0) 60%),radial-gradient(140% 140% at 50% 50%,rgba(239,230,210,0) 55%,rgba(96,82,64,.22)),#efe6d2}
+      #arcade-result.fallen,html.ink #arcade-result.fallen{background:radial-gradient(80% 110% at 50% 45%,#221c19,#0e0c0b 70%)}.screen:not(#arcade-story)>*{max-width:min(600px,100%)!important}
+    }
     html:not(:lang(ko)) .screen button{white-space:normal;overflow-wrap:anywhere}
     html:not(:lang(ko)) #arcade-title .note,html:not(:lang(ko)) #story-text{word-break:normal;overflow-wrap:anywhere}
     html:not(:lang(ko)) #arcade-boss-select{width:min(100%,320px)}
   </style>
-  <link rel="stylesheet" href="src/arcade-party-stop-v43.css?v=20261129-signature-formation">
+  <link rel="stylesheet" href="src/arcade-party-stop-v43.css?v=20261205-playtest">
 </head>
 <body>
   <div id="arcade-bleed" aria-hidden="true"></div>
@@ -469,65 +484,65 @@
   </div>
   <dialog id="arcade-party-dialog" aria-labelledby="arcade-party-dialog-title">
     <button type="button" id="arcade-party-dialog-close" data-i18n="back">돌아가기</button>
-    <iframe id="arcade-party-workshop" title="편대 편성" data-i18n-label="partyPrepare"></iframe>
+    <iframe id="arcade-party-workshop" title="편대 편성" data-i18n-title="partyPrepare" data-i18n-label="partyPrepare"></iframe>
     <span hidden id="arcade-party-dialog-title" data-i18n="partyPrepare">편대 편성</span>
   </dialog>
-  <script src="src/rain-hit-bank-v43.js?v=20261129-signature-formation"></script>
-  <script src="src/audio-v37.js?v=20261129-signature-formation"></script>
-  <script src="src/arcade-parts-v43/p1.js?v=20261129-signature-formation"></script>
-  <script src="src/arcade-parts-v43/p2.js?v=20261129-signature-formation"></script>
-  <script src="src/arcade-parts-v43/p3.js?v=20261129-signature-formation"></script>
-  <script src="src/arcade-parts-v43/p4.js?v=20261129-signature-formation"></script>
-  <script src="src/arcade-parts-v43/p5.js?v=20261129-signature-formation"></script>
-  <script src="src/arcade-parts-v43/p6.js?v=20261129-signature-formation"></script>
-  <script src="src/arcade-parts-v43/p7.js?v=20261129-signature-formation"></script>
-  <script src="src/arcade-parts-v43/p8.js?v=20261129-signature-formation"></script>
-  <script src="src/arcade-boss-intros-v43.js?v=20261129-signature-formation"></script>
-  <script src="src/arcade-boss-lines-v43.js?v=20261129-signature-formation"></script>
-  <script src="src/arcade-heroes-v43.js?v=20261129-signature-formation"></script>
-  <script src="src/arcade-boss-rhythm-v43.js?v=20261129-signature-formation"></script>
-  <script src="src/arcade-encounter-phases-v43.js?v=20261129-signature-formation"></script>
-  <script src="src/arcade-boss-phases-v43.js?v=20261129-signature-formation"></script>
-  <script src="src/arcade-laser-rhythm-v43.js?v=20261129-signature-formation"></script>
-  <script src="src/arcade-party-formation-v43.js?v=20261129-signature-formation"></script>
-  <script src="src/arcade-party-forge-v43.js?v=20261129-signature-formation"></script>
-  <script src="src/arcade-party-cues-v43.js?v=20261129-signature-formation"></script>
-  <script src="src/arcade-party-expedition-v43.js?v=20261129-signature-formation"></script>
-  <script src="src/arcade-party-stop-v43.js?v=20261129-signature-formation"></script>
-  <script src="src/arcade-party-link-v43.js?v=20261129-signature-formation"></script>
-  <script src="src/arcade-party-v43.js?v=20261129-signature-formation"></script>
-  <script src="src/arcade-v43.js?v=20261129-signature-formation"></script>
-  <script src="src/arcade-skins-v43.js?v=20261129-signature-formation"></script>
-  <script src="src/ink-v43.js?v=20261129-signature-formation"></script>
-  <script src="src/arcade-phase2-art-v43.js?v=20261129-signature-formation"></script>
-  <script src="src/arcade-phase2-source-ink-v43.js?v=20261129-signature-formation"></script>
-  <script src="src/arcade-phase2-signatures-v43.js?v=20261129-signature-formation"></script>
-  <script src="src/arcade-phase2-extra-v43.js?v=20261129-signature-formation"></script>
-  <script src="src/arcade-phase2-extra-art-v43.js?v=20261129-signature-formation"></script>
-  <script src="src/arcade-phase2-p1-v43.js?v=20261129-signature-formation"></script>
-  <script src="src/arcade-phase2-p1-art-v43.js?v=20261129-signature-formation"></script>
-  <script src="src/arcade-phase2-sheets-v43.js?v=20261129-signature-formation"></script>
-  <script src="src/arcade-phase2-sheets-art-v43.js?v=20261129-signature-formation"></script>
-  <script src="src/arcade-phase2-native-v43.js?v=20261129-signature-formation"></script>
-  <script src="src/ink-motifs-v43.js?v=20261129-signature-formation"></script>
-  <script src="src/hero-memory-v43.js?v=20261129-signature-formation"></script>
-  <script src="src/arcade-i18n-ui-v43.js?v=20261129-signature-formation"></script>
-  <script src="src/arcade-i18n-story-v43.js?v=20261129-signature-formation"></script>
-  <script src="src/arcade-i18n-world-v43.js?v=20261129-signature-formation"></script>
-  <script src="src/arcade-i18n-combat-v43.js?v=20261129-signature-formation"></script>
-  <script src="src/arcade-i18n-menus-v43.js?v=20261129-signature-formation"></script>
-  <script src="src/arcade-i18n-progress-v43.js?v=20261129-signature-formation"></script>
-  <script src="src/arcade-i18n-v43.js?v=20261129-signature-formation"></script>
-  <script src="src/arcade-music-v43.js?v=20261129-signature-formation"></script>
-  <script src="src/arcade-mobile-v43.js?v=20261129-signature-formation"></script>
-  <script src="src/arcade-eyes-v43.js?v=20261129-signature-formation"></script>
-  <script src="src/arcade-story-v43.js?v=20261129-signature-formation"></script>
-  <script src="src/arcade-chapters-v43.js?v=20261129-signature-formation"></script>
-  <script src="src/arcade-grove-v43.js?v=20261129-signature-formation"></script>
-  <script src="src/arcade-hero-select-v43.js?v=20261129-signature-formation"></script>
-  <script src="src/arcade-hero-visibility-v43.js?v=20261129-signature-formation"></script>
-  <script src="src/arcade-spirit-v43.js?v=20261129-signature-formation"></script>
-  <script src="src/arcade-cues-v43.js?v=20261129-signature-formation"></script>
-  <script src="src/arcade-app-v43.js?v=20261129-signature-formation"></script>
+  <script src="src/rain-hit-bank-v43.js?v=20261205-playtest"></script>
+  <script src="src/audio-v37.js?v=20261205-playtest"></script>
+  <script src="src/arcade-parts-v43/p1.js?v=20261205-playtest"></script>
+  <script src="src/arcade-parts-v43/p2.js?v=20261205-playtest"></script>
+  <script src="src/arcade-parts-v43/p3.js?v=20261205-playtest"></script>
+  <script src="src/arcade-parts-v43/p4.js?v=20261205-playtest"></script>
+  <script src="src/arcade-parts-v43/p5.js?v=20261205-playtest"></script>
+  <script src="src/arcade-parts-v43/p6.js?v=20261205-playtest"></script>
+  <script src="src/arcade-parts-v43/p7.js?v=20261205-playtest"></script>
+  <script src="src/arcade-parts-v43/p8.js?v=20261205-playtest"></script>
+  <script src="src/arcade-boss-intros-v43.js?v=20261205-playtest"></script>
+  <script src="src/arcade-boss-lines-v43.js?v=20261205-playtest"></script>
+  <script src="src/arcade-heroes-v43.js?v=20261205-playtest"></script>
+  <script src="src/arcade-boss-rhythm-v43.js?v=20261205-playtest"></script>
+  <script src="src/arcade-encounter-phases-v43.js?v=20261205-playtest"></script>
+  <script src="src/arcade-boss-phases-v43.js?v=20261205-playtest"></script>
+  <script src="src/arcade-laser-rhythm-v43.js?v=20261205-playtest"></script>
+  <script src="src/arcade-party-formation-v43.js?v=20261205-playtest"></script>
+  <script src="src/arcade-party-forge-v43.js?v=20261205-playtest"></script>
+  <script src="src/arcade-party-cues-v43.js?v=20261205-playtest"></script>
+  <script src="src/arcade-party-expedition-v43.js?v=20261205-playtest"></script>
+  <script src="src/arcade-party-stop-v43.js?v=20261205-playtest"></script>
+  <script src="src/arcade-party-link-v43.js?v=20261205-playtest"></script>
+  <script src="src/arcade-party-v43.js?v=20261205-playtest"></script>
+  <script src="src/arcade-v43.js?v=20261205-playtest"></script>
+  <script src="src/arcade-skins-v43.js?v=20261205-playtest"></script>
+  <script src="src/ink-v43.js?v=20261205-playtest"></script>
+  <script src="src/arcade-phase2-art-v43.js?v=20261205-playtest"></script>
+  <script src="src/arcade-phase2-source-ink-v43.js?v=20261205-playtest"></script>
+  <script src="src/arcade-phase2-signatures-v43.js?v=20261205-playtest"></script>
+  <script src="src/arcade-phase2-extra-v43.js?v=20261205-playtest"></script>
+  <script src="src/arcade-phase2-extra-art-v43.js?v=20261205-playtest"></script>
+  <script src="src/arcade-phase2-p1-v43.js?v=20261205-playtest"></script>
+  <script src="src/arcade-phase2-p1-art-v43.js?v=20261205-playtest"></script>
+  <script src="src/arcade-phase2-sheets-v43.js?v=20261205-playtest"></script>
+  <script src="src/arcade-phase2-sheets-art-v43.js?v=20261205-playtest"></script>
+  <script src="src/arcade-phase2-native-v43.js?v=20261205-playtest"></script>
+  <script src="src/ink-motifs-v43.js?v=20261205-playtest"></script>
+  <script src="src/hero-memory-v43.js?v=20261205-playtest"></script>
+  <script src="src/arcade-i18n-ui-v43.js?v=20261205-playtest"></script>
+  <script src="src/arcade-i18n-story-v43.js?v=20261205-playtest"></script>
+  <script src="src/arcade-i18n-world-v43.js?v=20261205-playtest"></script>
+  <script src="src/arcade-i18n-combat-v43.js?v=20261205-playtest"></script>
+  <script src="src/arcade-i18n-menus-v43.js?v=20261205-playtest"></script>
+  <script src="src/arcade-i18n-progress-v43.js?v=20261205-playtest"></script>
+  <script src="src/arcade-i18n-v43.js?v=20261205-playtest"></script>
+  <script src="src/arcade-music-v43.js?v=20261205-playtest"></script>
+  <script src="src/arcade-mobile-v43.js?v=20261205-playtest"></script>
+  <script src="src/arcade-eyes-v43.js?v=20261205-playtest"></script>
+  <script src="src/arcade-story-v43.js?v=20261205-playtest"></script>
+  <script src="src/arcade-chapters-v43.js?v=20261205-playtest"></script>
+  <script src="src/arcade-grove-v43.js?v=20261205-playtest"></script>
+  <script src="src/arcade-hero-select-v43.js?v=20261205-playtest"></script>
+  <script src="src/arcade-hero-visibility-v43.js?v=20261205-playtest"></script>
+  <script src="src/arcade-spirit-v43.js?v=20261205-playtest"></script>
+  <script src="src/arcade-cues-v43.js?v=20261205-playtest"></script>
+  <script src="src/arcade-app-v43.js?v=20261205-playtest"></script>
 </body>
 </html>

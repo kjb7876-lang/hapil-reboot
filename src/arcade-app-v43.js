@@ -654,7 +654,8 @@
       bonus='<div class="mobile-bonus">'+esc(seal)+'</div>';
     }
     if(s.spellOnly)stageLabel=localText('스펠 연습');
-    setHud(hi,'hi','<div class="name'+(name.length>11?' longer':name.length>7?' long':'')+'" title="'+esc(name)+'">'+esc(name)+'</div>'+meter+
+    var nameUnits=0;for(var ni=0;ni<name.length;ni++)nameUnits+=name.charCodeAt(ni)>0x2e7f?1:.52; // 한글·한자·가나는 한 칸, 로마자는 반 칸 남짓: 언어마다 이름 폭이 달라 글자 수만으로는 못 맞춘다
+    setHud(hi,'hi','<div class="name'+(nameUnits>12.2?' wrap2':nameUnits>11?' longer':nameUnits>7?' long':'')+'" title="'+esc(name)+'">'+esc(name)+'</div>'+meter+
       '<div class="mobile-meta">'+stageLabel+phaseLabel+'</div>'+
       (card&&down?'<div class="mobile-meta">'+localText('마지막 공격')+'</div>':'')+spell+bonus);
 
@@ -696,8 +697,30 @@
   function bossPortrait(actor,color){ // 오른쪽 패널의 보스 초상: 보스·그림 로드 상태가 바뀔 때만 한 번 굽는다(심사 6.60: 패널 가운데가 비었다)
     var key=actor+'|'+(images[actor]?1:0);if(key===portraitKey)return portraitUrl;portraitKey=key;portraitUrl='';
     if(!images[actor]||!document.createElement)return '';
-    var c=document.createElement('canvas');c.width=300;c.height=240;var saved=ctx;
-    try{ctx=c.getContext('2d');ctx.scale(300/150,240/120);ctx.globalAlpha=1;ctx.filter='none';drawArt(actor,75,74,false,color,0,null,1,null,Math.min(tallOf(actor),TALL_ACTOR));portraitUrl=c.toDataURL('image/png');}catch(e){portraitUrl='';}
+    // 넉넉한 밑그림(600×480)에 먼저 그려 실제 그림 범위를 잰다: 큰 몸(늑대·슬라임·돔 로봇)은 칸 밖이 잘렸고, 첫 칸이 옆날인 동전(16스테이지 중간보스)은 막대로만 보였다(12-05 검수).
+    var big=document.createElement('canvas');big.width=600;big.height=480;var saved=ctx,box=null,phases=[0,1,2,3,4,5,6,7],pi,used=0,frameCount=Math.max(1,sheetOf(actor,images[actor]).frames|0);
+    try{
+      ctx=big.getContext('2d');
+      for(pi=0;pi<phases.length;pi++){
+        ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,600,480);ctx.setTransform(2,0,0,2,150,120);ctx.globalAlpha=1;ctx.filter='none';
+        drawArt(actor,75,74,false,color,phases[pi],null,1,null,Math.min(tallOf(actor),TALL_ACTOR));
+        var d=ctx.getImageData(0,0,600,480).data,x0=600,y0=480,x1=-1,y1=-1,px,py,rows=[],gap=0;
+        for(py=0;py<480;py+=2){rows[py>>1]=0;for(px=0;px<600;px+=2)if(d[(py*600+px)*4+3]>5){rows[py>>1]=1;if(px<x0)x0=px;if(px>x1)x1=px;if(py<y0)y0=py;if(py>y1)y1=py;}}
+        // 발밑 그림자 아래로 떨어져 있는 조각(시트 칸 아래쪽에 묻어 온 문양 끝)은 뺀다: 몸 절반 아래에서 빈 줄이 6px 넘게 이어지면 거기서 끊는다
+        for(py=y0+((y1-y0)>>1);py<=y1;py+=2){if(rows[py>>1])gap=0;else if(++gap>=3){y1=py-6;break;}}
+        if(x1>=0&&gap>=3){x0=600;x1=-1;for(py=y0;py<=y1;py+=2)for(px=0;px<600;px+=2)if(d[(py*600+px)*4+3]>5){if(px<x0)x0=px;if(px>x1)x1=px;}}
+        if(x1<0)continue;var bw=x1-x0+2,bh=y1-y0+2;
+        if(!box||bw>box.w*1.5){box={x:x0,y:y0,w:bw,h:bh,phase:phases[pi],cut:gap>=3};}
+        used=phases[pi];if((!pi&&bw>=bh*.75)||pi+1>=frameCount)break; // 첫 칸이 가늘 때(옆날 동전 등)만 시트의 다른 칸들을 돌아보고, 첫 칸보다 1.5배 넘게 넓은 칸이 있을 때만 그 칸을 쓴다(걷는 사람 칸으로 바뀌지 않게)
+      }
+      if(box&&box.phase!==used){ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,600,480);ctx.setTransform(2,0,0,2,150,120);drawArt(actor,75,74,false,color,box.phase,null,1,null,Math.min(tallOf(actor),TALL_ACTOR));}
+      // 초상 칸 높이는 그림 비율을 따른다(선 사람은 300×400, 넓은 몸은 300×240). 늘 그림 범위를 칸에 맞춰 키우거나 줄여 보스마다 크기가 고르게 보이게 한다(심사: 전신을 넣자 작아졌다).
+      var ch=!box?240:box.h>box.w*1.15?400:box.h>box.w*.85?320:240;
+      var c=document.createElement('canvas');c.width=300;c.height=ch;var pc=c.getContext('2d');
+      if(!box)pc.drawImage(big,150,120,300,240,0,0,300,240);
+      else{var k=Math.min(1.5,284/box.w,(ch-12)/box.h),dw=box.w*k,dh=box.h*k;pc.imageSmoothingQuality='high';pc.drawImage(big,box.x,box.y,box.w,box.h,(300-dw)/2,Math.max(4,ch-4-dh),dw,dh);}
+      portraitUrl=c.toDataURL('image/png');
+    }catch(e){portraitUrl='';}
     ctx=saved;return portraitUrl;
   }
   function spellFit(name){return Math.max(12,Math.min(20,Math.floor(150/Math.max(1,String(name).length+1))));} // 패널 폭(124px)에 한 줄로
@@ -2595,14 +2618,15 @@
     var diff=s.mode||s.difficulty,bl=$('result-bests'),none=localText('기록 없음');
     if(bl){
       var bestOne=bestOf(diff,'one'),practice=bestOf(diff,'practice');
-      bl.textContent=localText('{difficulty} 원코인 최고 {one} · 연습 최고 {practice}',{difficulty:T(diff),one:bestOne?pad(bestOne):none,practice:practice?pad(practice):none});
+      // 편대 원정(헬 본편 포함)은 최고 점수에 넣지 않는다(recordBestScore). 52스테이지를 다 깨고도 '기록 없음'만 보여 어리둥절했다(12-05 검수) → 그 사실을 적는다
+      bl.textContent=s.party?localText('{difficulty} · 편대 원정 점수는 최고 점수에 넣지 않습니다',{difficulty:T(diff)}):localText('{difficulty} 원코인 최고 {one} · 연습 최고 {practice}',{difficulty:T(diff),one:bestOne?pad(bestOne):none,practice:practice?pad(practice):none});
     }
     var detail=$('result-detail'),pieces=[];
     if(s.spellOnly){
       pieces.push(localText('스펠 연습 「{spell}」 · 스침 {graze} · 피격 {hits} · 연습 점수는 최고점에 넣지 않는다',{spell:localText((Arcade.SEGMENTS[s.spellSeg]||{}).name),graze:s.graze,hits:s.hits}));
     }else{
       if(!won)pieces.push(localText('STAGE {n} {name}',{n:s.stageIndex+1,name:localText(Arcade.STAGES[s.stageIndex].name)}));
-      pieces.push(localText(oneCreditEligible?'원코인 여정':'연습/이어하기'));
+      pieces.push(s.party?T('partyEnabled'):localText(oneCreditEligible?'원코인 여정':'연습/이어하기'));
       pieces.push(localText('깬 스테이지 {stages} · 별 {stars} · 봉인 {seals} · 스침 {graze} · 피격 {hits}',{stages:s.results.length,stars:stars,seals:s.captures,graze:s.graze,hits:s.hits}));
     }
     if(s.groveRun&&s.groveRun.sap&&!devMode)pieces.push(localText('성장나무 양분 +{n}',{n:s.groveRun.sap}));
