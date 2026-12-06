@@ -26,7 +26,7 @@
     if((m=/^rgba?\(([^)]+)\)$/.exec(v))){var p=m[1].split(/[\s,\/]+/).filter(Boolean).map(parseFloat);if(p.length<3)return null;return [p[0],p[1],p[2],p.length>3?p[3]:1];}
     return NAMED[v]||null;
   }
-  function deepen(k){return mono&&k[0]-k[2]<40?[Math.round(k[0]*.58+INK[0]*.42),Math.round(k[1]*.58+INK[1]*.42),Math.round(k[2]*.58+INK[2]*.42)]:k;} // 먹 화면의 탄은 잿빛 몹·배경보다 한 단계 짙게
+  function deepen(k){return mono&&k[0]-k[2]<40?[Math.round(k[0]*.42+INK[0]*.58),Math.round(k[1]*.42+INK[1]*.58),Math.round(k[2]*.42+INK[2]*.58)]:k;} // 12-06 심사(색채·UX: 회색 탄이 배경 선화에 묻힌다) 42%→58% 먹 // 먹 화면의 탄은 잿빛 몹·배경보다 한 단계 짙게
   function toInk(r,g,b,al){ // 밝은 색 → 짙은 먹/안료, 어두운 색 → 한지
     var mx=Math.max(r,g,b)/255,mn=Math.min(r,g,b)/255,l=(mx+mn)/2,d=mx-mn,s=d?d/(1-Math.abs(2*l-1)):0,h=0;
     if(d){if(mx===r/255)h=((g-b)/255/d)%6;else if(mx===g/255)h=(b-r)/255/d+2;else h=(r-g)/255/d+4;h*=60;}
