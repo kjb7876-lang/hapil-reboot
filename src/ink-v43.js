@@ -106,21 +106,24 @@
     // 번짐: 가로·세로 상자 흐림 두 번(세로는 위아래를 감아 이음매를 지킨다)
     function blur(src,dst,rad){var acc,k;for(y=0;y<h;y++){acc=0;for(k=-rad;k<=rad;k++)acc+=src[y*w+Math.min(w-1,Math.max(0,k))];for(x=0;x<w;x++){T[y*w+x]=acc/(rad*2+1);acc+=src[y*w+Math.min(w-1,x+rad+1)]-src[y*w+Math.max(0,x-rad)];}}
       for(x=0;x<w;x++){acc=0;for(k=-rad;k<=rad;k++)acc+=T[((k+h)%h)*w+x];for(y=0;y<h;y++){dst[y*w+x]=acc/(rad*2+1);acc+=T[((y+rad+1)%h)*w+x]-T[((y-rad+h)%h)*w+x];}}}
-    blur(L,B,3);blur(B,B,3);blur(B,B,2); // 넓게 풀어 번짐 면을 만든다(잔무늬·돋을새김 느낌을 없앤다)
+    /* 12-06 판매 품질 심사(환경 4.6: "뭉개진 얼룩이라 장소가 안 읽힌다"): 넓게 풀어 6단으로 묶던 번짐을 버리고 원화의 윤곽을 가는 붓선으로 살린다.
+       가운데 통로는 한지 여백으로 비우고(탄이 읽힌다) 양옆에만 그림이 선다. 옅은 담묵 면은 넓은 번짐에서만 얻는다. */
+    var D=new Float32Array(n),W6=new Float32Array(n);
+    blur(L,D,1);blur(L,W6,7);blur(W6,W6,7);
     var mr=0,mg=0,mb=0;for(i=0;i<n;i+=7){mr+=p[i*4];mg+=p[i*4+1];mb+=p[i*4+2];}
-    var mM=Math.max(mr,mg,mb)||1,T=mono?[.88,.87,.85]:[.74+.26*mr/mM,.74+.26*mg/mM,.74+.26*mb/mM]; // 지역 담채: 원화의 주된 색 기운을 옅게 곱한다
-    for(i=0;i<n;i++)hist[Math.min(255,B[i]|0)]++;
+    var mM=Math.max(mr,mg,mb)||1,T=mono?[.80+.20*mr/mM,.80+.20*mg/mM,.80+.20*mb/mM]:[.70+.30*mr/mM,.70+.30*mg/mM,.70+.30*mb/mM]; // 지역 담채: 원화의 주된 색 기운을 옅게 곱한다(먹 화면에서도 스테이지마다 종이 기운이 조금 다르게)
+    for(i=0;i<n;i++)hist[Math.min(255,D[i]|0)]++;
     var rank=new Float32Array(256),acc=0;for(i=0;i<256;i++){acc+=hist[i];rank[i]=acc/n;}
     for(y=0;y<h;y++)for(x=0;x<w;x++){i=y*w+x;
       var up=((y-1+h)%h)*w,dn=((y+1)%h)*w,xl=Math.max(0,x-1),xr=Math.min(w-1,x+1);
-      var gx=(B[up+xr]+2*B[y*w+xr]+B[dn+xr])-(B[up+xl]+2*B[y*w+xl]+B[dn+xl]),gy=(B[dn+xl]+2*B[dn+x]+B[dn+xr])-(B[up+xl]+2*B[up+x]+B[up+xr]);
-      var mag=Math.sqrt(gx*gx+gy*gy),edge=Math.max(0,Math.min(1,(mag-14)/46)),r=rank[Math.min(255,B[i]|0)];
-      var tone=.5+.5*Math.pow(r,.6);             // 대부분은 옅은 담묵(탄보다 늘 옅게)
-      var q=tone*6,f=Math.floor(q),fr=q-f;fr=fr<.3?0:fr>.7?1:(fr-.3)/.4;tone=(f+fr*fr*(3-2*fr))/6; // 농담을 몇 단으로 묶어 번진 면으로
-      tone-=edge*.3;                              // 큰 덩어리의 경계에만 붓선 한 겹(어두운 쪽으로만)
-      tone+=(rnd()-.5)*.03;                       // 먹 입자
-      tone=Math.max(.2,Math.min(1,tone));
-      var o=i*4,sh=.45+.55*(1-tone);             // 담채는 짙은 곳에 더 밴다
+      var gx=D[y*w+xr]-D[y*w+xl],gy=D[dn+x]-D[up+x],norm=W6[i]*.5+18;
+      var line=Math.max(0,Math.min(1,(Math.sqrt(gx*gx+gy*gy)/norm-.10)/.45)),dark=Math.max(0,Math.min(1,((W6[i]-D[i])/norm-.06)*1.6));
+      var lane=Math.max(0,Math.min(1,(Math.abs(x/w-.5)*2-.48)/.40));lane=lane*lane*(3-2*lane); // 0 가운데 통로 → 1 양옆
+      var tone=1-(.20*(1-rank[Math.min(255,W6[i]|0)])+.16*(1-rank[Math.min(255,D[i]|0)]))*(.5+.5*lane);
+      tone-=(line*.5+dark*.42)*(.3+.7*lane);
+      tone+=(rnd()-.5)*.02;                       // 먹 입자
+      tone=Math.max(.12,Math.min(1,tone));
+      var o=i*4,sh=.25+.9*(1-tone);              // 담채는 짙은 곳에 더 밴다
       p[o]=(INK[0]+(PAPER[0]-INK[0])*tone)*(1-sh*(1-T[0]));p[o+1]=(INK[1]+(PAPER[1]-INK[1])*tone)*(1-sh*(1-T[1]));p[o+2]=(INK[2]+(PAPER[2]-INK[2])*tone)*(1-sh*(1-T[2]));p[o+3]=255;}
     g.putImageData(data,0,0);return c;
   }
