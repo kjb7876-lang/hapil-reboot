@@ -287,6 +287,34 @@
     html:not(:lang(ko)) .screen button{white-space:normal;overflow-wrap:anywhere}
     html:not(:lang(ko)) #arcade-title .note,html:not(:lang(ko)) #story-text{word-break:normal;overflow-wrap:anywhere}
     html:not(:lang(ko)) #arcade-boss-select{width:min(100%,320px)}
+    /* ── 12-06 판매 품질 개선: 타이틀을 '설정 화면'에서 '표지'로(심사: 키아트 없음·버튼 12개 나열·아래 잘림). DOM 은 그대로 두고 순서·크기만 바꾼다 ── */
+    html.ink #arcade-title{gap:9px;padding:0 22px 18px;overflow-y:auto;overflow-x:hidden;background:#f2e9d6}
+    html.ink #arcade-title::before{content:"";order:-10;flex:none;width:calc(100% + 44px);height:clamp(170px,30dvh,270px);margin-bottom:-74px;
+      background:url("media/arcade-v43-cutin/cultist-awake.webp") 50% 16%/auto 132% no-repeat,url("media/arcade-v43-party/expedition-landscape.webp") 78% 50%/cover no-repeat;
+      filter:grayscale(1) sepia(.22) contrast(1.08);-webkit-mask-image:linear-gradient(#000 0 52%,transparent 96%);mask-image:linear-gradient(#000 0 52%,transparent 96%);pointer-events:none}
+    html.ink #arcade-title .kicker{order:-9;position:relative;font-size:10px;letter-spacing:.34em;background:rgba(242,233,214,.82);padding:3px 10px;border-radius:2px}
+    html.ink #arcade-title h1{order:-8;position:relative;font-size:clamp(50px,15vw,64px);letter-spacing:.16em;margin-bottom:2px;text-shadow:0 0 14px #f2e9d6,0 0 26px #f2e9d6,0 2px 0 rgba(242,233,214,.9)}
+    html.ink #arcade-continue{order:-7;min-width:240px}html.ink #continue-note{order:-7}
+    html.ink #arcade-start{order:-6;min-width:240px;min-height:58px;font-size:19px;letter-spacing:.08em;box-shadow:0 3px 0 rgba(30,26,24,.28)}
+    html.ink #arcade-title .row.diff{order:-5}html.ink #handicap-speed{order:-5}html.ink #handicap-speed-note{order:-5}
+    html.ink #difficulty-note{order:-4;font-size:12px;line-height:1.45;max-width:320px}
+    html.ink #arcade-chapters,html.ink #arcade-grove{order:-3;min-width:0!important;width:min(100%,320px);min-height:44px;padding:8px 14px}
+    html.ink #arcade-party-settings{order:-2;background:transparent;border-block:1px solid rgba(138,124,104,.55);font-size:14px}
+    html.ink #arcade-title .row.pick{order:-1}
+    html.ink #arcade-title .language-row{order:3;font-size:13px}
+    html.ink #arcade-title>.note[data-i18n-html="controls"]{order:4;font-size:11.5px;line-height:1.5;opacity:.82;max-width:330px}
+    html.ink #arcade-title>.row button{min-height:44px;padding:8px 12px;font-size:14px}
+    html.ink #arcade-title select{appearance:none;-webkit-appearance:none;min-height:44px;padding:8px 30px 8px 12px;font-size:14px;
+      background:#ebe0c8 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%231e1a18' stroke-width='1.6'/%3E%3C/svg%3E") right 10px center no-repeat}
+    html.ink #arcade-title .language-row>span[aria-hidden]{display:none}
+    html.ink #arcade-party-settings input[type=checkbox],html.ink #arcade-pause input[type=checkbox]{appearance:none;-webkit-appearance:none;width:20px;height:20px;margin:0;border:1.5px solid #5a5048;border-radius:4px 3px 4px 3px;background:#f2e9d6;display:inline-grid;place-items:center}
+    html.ink #arcade-party-settings input[type=checkbox]:checked,html.ink #arcade-pause input[type=checkbox]:checked{background:#b23a2c;border-color:#8c2f26}
+    html.ink #arcade-party-settings input[type=checkbox]:checked::after,html.ink #arcade-pause input[type=checkbox]:checked::after{content:"";width:9px;height:5px;border:2px solid #f2e9d6;border-top:0;border-right:0;transform:rotate(-45deg) translateY(-1px)}
+    html.ink #arcade-bleed{background-image:url("media/arcade-v43-party/expedition-landscape.webp");background-color:#e9dfc8;filter:grayscale(1) sepia(.25) brightness(.93) blur(1.5px)}
+    html.ink #arcade-bleed.washed{filter:sepia(.12) brightness(.86) blur(1.2px)}
+    @media(min-aspect-ratio:1/1){html.ink #arcade-bleed.washed{background-size:auto 100%;background-repeat:repeat-x;background-position:center}}
+    html.ink #arcade-title>.row:not(.diff):not(.speedx):not(.pick){display:grid;grid-template-columns:1fr 1fr;width:min(100%,320px);gap:7px}html.ink #arcade-title>.row:not(.diff):not(.speedx):not(.pick)>*{min-width:0}
+    @media(max-height:500px) and (orientation:landscape){html.ink #arcade-title::before{height:120px;margin-bottom:-60px}}
   </style>
   <link rel="stylesheet" href="src/arcade-party-stop-v43.css?v=20261205-playtest">
 </head>

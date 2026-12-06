@@ -445,8 +445,9 @@
   var bleedKey='';
   function setBleed(index){
     var el=global.document&&global.document.getElementById('arcade-bleed');if(!el)return;
-    var k=loopOf(index)||('bg-'+themeOf(index).bg);if(k===bleedKey)return;bleedKey=k;
-    el.style.backgroundImage=k&&k!=='bg-'?'url("'+fileOf(k)+'")':'none';
+    var k=loopOf(index)||('bg-'+themeOf(index).bg),im=Ink&&Ink.wash&&images[k]&&images[k].complete?images[k]:null,key=k+(im?'#w':'');if(key===bleedKey)return;bleedKey=key;
+    if(im){try{var wc=Ink.wash(im);if(wc&&wc.toDataURL){el.style.backgroundImage='url("'+wc.toDataURL('image/jpeg',.8)+'")';el.classList.add('washed');return;}}catch(e){}} // 12-06 심사(환경·구도: PC 양옆이 흐린 얼룩 벽지): 여백에도 판과 같은 붓선 그림을 잇는다
+    el.classList.remove('washed');el.style.backgroundImage=k&&k!=='bg-'?'url("'+fileOf(k)+'")':'none';
   }
   function buildBackground(index){
     setBleed(index);
@@ -2028,7 +2029,11 @@
       ctx.beginPath();ctx.moveTo(lx,ly);ctx.lineTo(x2,y2);
       if(l.age<l.warn){
         var t=l.age/l.warn,blink=.5+.5*Math.sin(l.age*(.25+t*.5));
-        ctx.globalCompositeOperation='source-over';ctx.globalAlpha=(Ink&&cue?(l.solid?.12+.5*t*t:.55+.35*t):WARN_RED?.22+.26*t:.10+.16*t)*(cues?.6:1);ctx.strokeStyle=Ink&&cue||WARN_RED||l.role?'#c9406e':color;ctx.lineWidth=Ink&&cue&&!l.solid?Math.max(2.6,l.width*(.25+.75*t)):l.role&&l.solid?l.width:l.width*(.25+.75*t);ctx.setLineDash([]);ctx.stroke();
+        ctx.globalCompositeOperation='source-over';var wideCue=Ink&&cue&&l.solid&&l.width>20;ctx.globalAlpha=(Ink&&cue?(l.solid?(wideCue?.07+.2*t*t:.12+.5*t*t):.55+.35*t):WARN_RED?.22+.26*t:.10+.16*t)*(cues?.6:1);ctx.strokeStyle=Ink&&cue||WARN_RED||l.role?'#c9406e':color;ctx.lineWidth=Ink&&cue&&!l.solid?Math.max(2.6,l.width*(.25+.75*t)):l.role&&l.solid?l.width:l.width*(.25+.75*t);ctx.setLineDash([]);ctx.stroke();
+        if(wideCue){ // 12-06 심사(색채·VFX: "납작한 분홍 사각형이 화면의 1/3~1/2 을 덮는다"): 넓은 예고 띠는 면을 옅게 풀고 양 가장자리 인주 붓선으로 폭을 알린다. 판정·시간은 그대로
+          var nx=-Math.sin(angle)*l.width/2,ny=Math.cos(angle)*l.width/2;ctx.globalAlpha=(.5+.45*t)*(cues?.6:1);ctx.strokeStyle='#c9406e';ctx.lineWidth=1.6+1.6*t;
+          for(var sd=-1;sd<=1;sd+=2){ctx.beginPath();ctx.moveTo(lx+nx*sd,ly+ny*sd);ctx.lineTo(x2+nx*sd,y2+ny*sd);ctx.stroke();}
+          ctx.beginPath();ctx.moveTo(lx,ly);ctx.lineTo(x2,y2);}
         ctx.globalAlpha=.45+.5*blink;ctx.strokeStyle='#ffffff';ctx.lineWidth=1;ctx.setLineDash([7,6]);ctx.stroke();
       }else{
         var over=l.age-l.warn-l.active,k=over>0?Math.max(0,1-over/Arcade.BEAM_FADE):Math.min(1,(l.age-l.warn+1)/4),pulse=1+Math.sin(visual*40+i)*.06;

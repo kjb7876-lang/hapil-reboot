@@ -144,6 +144,7 @@
     if(!c){hold++;try{c=/\/bg-[^\/]*$/.test(img.src)?washPaper(img):/\/arcade-v43-laser\//.test(img.src)?washGlow(img):washSprite(img);}catch(e){c=img;}hold--;washed.set(img,c);}
     return c;
   }
+  global.HapilInk.wash=function(img){return inkOf(img);}; // 플레이 칸 밖 여백(arcade-bleed)에도 같은 먹그림을 깐다
   var paperBg=false; // 배경 그림을 구운 뒤에 덮는 어두운 막(탄 읽히라고 누르던 것)은 한지에서는 필요 없다
   proto.drawImage=function(src){
     if(!hold&&global.HTMLImageElement&&src instanceof global.HTMLImageElement){
