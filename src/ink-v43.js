@@ -111,7 +111,7 @@
     var D=new Float32Array(n),W6=new Float32Array(n);
     blur(L,D,1);blur(L,W6,7);blur(W6,W6,7);
     var mr=0,mg=0,mb=0;for(i=0;i<n;i+=7){mr+=p[i*4];mg+=p[i*4+1];mb+=p[i*4+2];}
-    var mM=Math.max(mr,mg,mb)||1,T=mono?[.80+.20*mr/mM,.80+.20*mg/mM,.80+.20*mb/mM]:[.70+.30*mr/mM,.70+.30*mg/mM,.70+.30*mb/mM]; // 지역 담채: 원화의 주된 색 기운을 옅게 곱한다(먹 화면에서도 스테이지마다 종이 기운이 조금 다르게)
+    var mM=Math.max(mr,mg,mb)||1,T=mono?[.72+.28*mr/mM,.72+.28*mg/mM,.72+.28*mb/mM]:[.70+.30*mr/mM,.70+.30*mg/mM,.70+.30*mb/mM]; // 지역 담채: 원화의 주된 색 기운을 옅게 곱한다(먹 화면에서도 스테이지마다 종이 기운이 조금 다르게)
     for(i=0;i<n;i++)hist[Math.min(255,D[i]|0)]++;
     var rank=new Float32Array(256),acc=0;for(i=0;i<256;i++){acc+=hist[i];rank[i]=acc/n;}
     for(y=0;y<h;y++)for(x=0;x<w;x++){i=y*w+x;
