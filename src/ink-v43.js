@@ -293,8 +293,8 @@
   var hcloud=null;
   function buildHeroCloud(){var Wd=128,Hd=64,c=canvasOf(Wd,Hd),g=c.getContext('2d'),i;hold++;
     var L=[[26,40,15],[46,31,19],[68,28,21],[90,33,17],[106,41,13],[58,42,17],[80,43,16],[38,44,13]];
-    g.fillStyle='rgba(60,54,50,.16)';g.beginPath();g.ellipse(64,50,54,9,0,0,6.283);g.fill();           // 아래 옅은 그늘
-    g.strokeStyle='rgba(30,26,24,.85)';g.lineWidth=3.2;g.lineJoin='round';
+    g.fillStyle='rgba(40,34,30,.36)';g.beginPath();g.ellipse(64,51,58,11,0,0,6.283);g.fill();           // 아래 옅은 그늘
+    g.strokeStyle='rgba(30,26,24,.95)';g.lineWidth=5;g.lineJoin='round'; // 12-06 심사(색채: 흰 구름 영웅이 한지에 묻힌다) 윤곽 먹선을 굵게
     for(i=0;i<L.length;i++){g.beginPath();g.arc(L[i][0],L[i][1],L[i][2],0,6.283);g.stroke();}            // 윤곽(안쪽은 흰색으로 덮여 바깥 선만 남는다)
     g.fillStyle='#fffdf6';for(i=0;i<L.length;i++){g.beginPath();g.arc(L[i][0],L[i][1],L[i][2],0,6.283);g.fill();}
     g.strokeStyle='rgba(30,26,24,.4)';g.lineWidth=1.4;g.lineCap='round';                                   // 소용돌이 붓선 몇 가닥
