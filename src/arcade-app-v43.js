@@ -520,7 +520,7 @@
   }
   /* 12-06 심사(연출·환경: 1→52 스테이지 고조감 없음, 보스전에도 배경이 그대로): 양옆 가장자리에 먹 그늘을 드리운다. 부(챕터)가 깊어질수록, 보스 카드 중에는 더 짙게.
      가운데 통로는 건드리지 않아 탄 가독성은 그대로다. */
-  var BOSS_PRESENCE=1.14,edgeShade=null,edgeK=0;
+  var BOSS_PRESENCE=1.24,edgeShade=null,edgeK=0;
   function drawEdgeShade(s){
     if(!Ink)return;var st=Arcade.STAGES[s.stageIndex],part=st&&st.part||1,want=.05+.022*(part-1)+(s.stage==='card'&&s.boss&&s.boss.present&&!s.boss.mid?.13:0);
     edgeK+=(want-edgeK)*.04;if(edgeK<.01)return;
