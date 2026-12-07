@@ -4,6 +4,7 @@
  * - arcade.html → www/index.html, 화면이 싣는 src/*.js, media/arcade-v43*·music·gunner.
  * - 출시 빌드라 개발자 모드 버튼을 숨긴다(DEV_VISIBLE=false). 저장소 원본은 바꾸지 않는다.
  * - 닷츠 QA_HOLD 그림은 기본 포함(사용자 확인 11-15). 빼야 하면 --exclude-held.
+ * - 앱 아이콘은 tools/build-app-icons.py 가 원본 한 장에서 만든다(웹·안드로이드·iOS).
  * 사용: node tools/build-app-www.cjs [출력 폴더, 기본 app/www] [--exclude-held] */
 const fs=require('fs'),path=require('path');
 const root=path.join(__dirname,'..'),outArg=process.argv.slice(2).find(a=>!a.startsWith('--')),out=outArg?path.resolve(process.cwd(),outArg):path.join(root,'app/www'); // 인자는 지금 폴더 기준
@@ -25,6 +26,7 @@ for(const style of new Set(styles))copy(style);
 const appParty=partyHtml.replaceAll('./arcade.html','./index.html');
 fs.writeFileSync(path.join(out,'party.html'),appParty);bytes+=Buffer.byteLength(appParty);files++;
 copy('src/arcade-i18n-privacy-v43.js');
+copy('manifest.webmanifest');for(const f of fs.readdirSync(path.join(root,'media/icons')))if(/\.(png|ico)$/.test(f))copy('media/icons/'+f); // 앱 아이콘(원본 source/ 는 묶음에서 뺀다)
 copy('privacy.html'); // 앱 안 개인정보처리방침 링크(스토어 제출용 공개 주소는 따로 필요)
 copy('docs/v43/canonical-story.txt'); // 규칙 메뉴의 정본 원문: 오프라인 앱에서도 읽을 수 있게 포함한다.
 copy('media/combat/boss01-purple-sword-spider-angel-cutin.webp'); // 보라검 천사 본보스 전용 컷인.
