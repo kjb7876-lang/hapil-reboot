@@ -26,7 +26,7 @@
     if((m=/^rgba?\(([^)]+)\)$/.exec(v))){var p=m[1].split(/[\s,\/]+/).filter(Boolean).map(parseFloat);if(p.length<3)return null;return [p[0],p[1],p[2],p.length>3?p[3]:1];}
     return NAMED[v]||null;
   }
-  function deepen(k){return mono&&k[0]-k[2]<40?[Math.round(k[0]*.58+INK[0]*.42),Math.round(k[1]*.58+INK[1]*.42),Math.round(k[2]*.58+INK[2]*.42)]:k;} // 먹 화면의 탄은 잿빛 몹·배경보다 한 단계 짙게
+  function deepen(k){return mono&&k[0]-k[2]<40?[Math.round(k[0]*.42+INK[0]*.58),Math.round(k[1]*.42+INK[1]*.58),Math.round(k[2]*.42+INK[2]*.58)]:k;} // 12-06 심사(색채·UX: 회색 탄이 배경 선화에 묻힌다) 42%→58% 먹 // 먹 화면의 탄은 잿빛 몹·배경보다 한 단계 짙게
   function toInk(r,g,b,al){ // 밝은 색 → 짙은 먹/안료, 어두운 색 → 한지
     var mx=Math.max(r,g,b)/255,mn=Math.min(r,g,b)/255,l=(mx+mn)/2,d=mx-mn,s=d?d/(1-Math.abs(2*l-1)):0,h=0;
     if(d){if(mx===r/255)h=((g-b)/255/d)%6;else if(mx===g/255)h=(b-r)/255/d+2;else h=(r-g)/255/d+4;h*=60;}
@@ -106,21 +106,24 @@
     // 번짐: 가로·세로 상자 흐림 두 번(세로는 위아래를 감아 이음매를 지킨다)
     function blur(src,dst,rad){var acc,k;for(y=0;y<h;y++){acc=0;for(k=-rad;k<=rad;k++)acc+=src[y*w+Math.min(w-1,Math.max(0,k))];for(x=0;x<w;x++){T[y*w+x]=acc/(rad*2+1);acc+=src[y*w+Math.min(w-1,x+rad+1)]-src[y*w+Math.max(0,x-rad)];}}
       for(x=0;x<w;x++){acc=0;for(k=-rad;k<=rad;k++)acc+=T[((k+h)%h)*w+x];for(y=0;y<h;y++){dst[y*w+x]=acc/(rad*2+1);acc+=T[((y+rad+1)%h)*w+x]-T[((y-rad+h)%h)*w+x];}}}
-    blur(L,B,3);blur(B,B,3);blur(B,B,2); // 넓게 풀어 번짐 면을 만든다(잔무늬·돋을새김 느낌을 없앤다)
+    /* 12-06 판매 품질 심사(환경 4.6: "뭉개진 얼룩이라 장소가 안 읽힌다"): 넓게 풀어 6단으로 묶던 번짐을 버리고 원화의 윤곽을 가는 붓선으로 살린다.
+       가운데 통로는 한지 여백으로 비우고(탄이 읽힌다) 양옆에만 그림이 선다. 옅은 담묵 면은 넓은 번짐에서만 얻는다. */
+    var D=new Float32Array(n),W6=new Float32Array(n);
+    blur(L,D,1);blur(L,W6,7);blur(W6,W6,7);
     var mr=0,mg=0,mb=0;for(i=0;i<n;i+=7){mr+=p[i*4];mg+=p[i*4+1];mb+=p[i*4+2];}
-    var mM=Math.max(mr,mg,mb)||1,T=mono?[.88,.87,.85]:[.74+.26*mr/mM,.74+.26*mg/mM,.74+.26*mb/mM]; // 지역 담채: 원화의 주된 색 기운을 옅게 곱한다
-    for(i=0;i<n;i++)hist[Math.min(255,B[i]|0)]++;
+    var mM=Math.max(mr,mg,mb)||1,T=mono?[.72+.28*mr/mM,.72+.28*mg/mM,.72+.28*mb/mM]:[.70+.30*mr/mM,.70+.30*mg/mM,.70+.30*mb/mM]; // 지역 담채: 원화의 주된 색 기운을 옅게 곱한다(먹 화면에서도 스테이지마다 종이 기운이 조금 다르게)
+    for(i=0;i<n;i++)hist[Math.min(255,D[i]|0)]++;
     var rank=new Float32Array(256),acc=0;for(i=0;i<256;i++){acc+=hist[i];rank[i]=acc/n;}
     for(y=0;y<h;y++)for(x=0;x<w;x++){i=y*w+x;
       var up=((y-1+h)%h)*w,dn=((y+1)%h)*w,xl=Math.max(0,x-1),xr=Math.min(w-1,x+1);
-      var gx=(B[up+xr]+2*B[y*w+xr]+B[dn+xr])-(B[up+xl]+2*B[y*w+xl]+B[dn+xl]),gy=(B[dn+xl]+2*B[dn+x]+B[dn+xr])-(B[up+xl]+2*B[up+x]+B[up+xr]);
-      var mag=Math.sqrt(gx*gx+gy*gy),edge=Math.max(0,Math.min(1,(mag-14)/46)),r=rank[Math.min(255,B[i]|0)];
-      var tone=.5+.5*Math.pow(r,.6);             // 대부분은 옅은 담묵(탄보다 늘 옅게)
-      var q=tone*6,f=Math.floor(q),fr=q-f;fr=fr<.3?0:fr>.7?1:(fr-.3)/.4;tone=(f+fr*fr*(3-2*fr))/6; // 농담을 몇 단으로 묶어 번진 면으로
-      tone-=edge*.3;                              // 큰 덩어리의 경계에만 붓선 한 겹(어두운 쪽으로만)
-      tone+=(rnd()-.5)*.03;                       // 먹 입자
-      tone=Math.max(.2,Math.min(1,tone));
-      var o=i*4,sh=.45+.55*(1-tone);             // 담채는 짙은 곳에 더 밴다
+      var gx=D[y*w+xr]-D[y*w+xl],gy=D[dn+x]-D[up+x],norm=W6[i]*.5+18;
+      var line=Math.max(0,Math.min(1,(Math.sqrt(gx*gx+gy*gy)/norm-.10)/.45)),dark=Math.max(0,Math.min(1,((W6[i]-D[i])/norm-.06)*1.6));
+      var lane=Math.max(0,Math.min(1,(Math.abs(x/w-.5)*2-.48)/.40));lane=lane*lane*(3-2*lane); // 0 가운데 통로 → 1 양옆
+      var tone=1-(.20*(1-rank[Math.min(255,W6[i]|0)])+.16*(1-rank[Math.min(255,D[i]|0)]))*(.5+.5*lane);
+      tone-=(line*.5+dark*.42)*(.3+.7*lane);
+      tone+=(rnd()-.5)*.02;                       // 먹 입자
+      tone=Math.max(.12,Math.min(1,tone));
+      var o=i*4,sh=.25+.9*(1-tone);              // 담채는 짙은 곳에 더 밴다
       p[o]=(INK[0]+(PAPER[0]-INK[0])*tone)*(1-sh*(1-T[0]));p[o+1]=(INK[1]+(PAPER[1]-INK[1])*tone)*(1-sh*(1-T[1]));p[o+2]=(INK[2]+(PAPER[2]-INK[2])*tone)*(1-sh*(1-T[2]));p[o+3]=255;}
     g.putImageData(data,0,0);return c;
   }
@@ -141,6 +144,7 @@
     if(!c){hold++;try{c=/\/bg-[^\/]*$/.test(img.src)?washPaper(img):/\/arcade-v43-laser\//.test(img.src)?washGlow(img):washSprite(img);}catch(e){c=img;}hold--;washed.set(img,c);}
     return c;
   }
+  global.HapilInk.wash=function(img){return inkOf(img);}; // 플레이 칸 밖 여백(arcade-bleed)에도 같은 먹그림을 깐다
   var paperBg=false; // 배경 그림을 구운 뒤에 덮는 어두운 막(탄 읽히라고 누르던 것)은 한지에서는 필요 없다
   proto.drawImage=function(src){
     if(!hold&&global.HTMLImageElement&&src instanceof global.HTMLImageElement){
@@ -289,8 +293,8 @@
   var hcloud=null;
   function buildHeroCloud(){var Wd=128,Hd=64,c=canvasOf(Wd,Hd),g=c.getContext('2d'),i;hold++;
     var L=[[26,40,15],[46,31,19],[68,28,21],[90,33,17],[106,41,13],[58,42,17],[80,43,16],[38,44,13]];
-    g.fillStyle='rgba(60,54,50,.16)';g.beginPath();g.ellipse(64,50,54,9,0,0,6.283);g.fill();           // 아래 옅은 그늘
-    g.strokeStyle='rgba(30,26,24,.85)';g.lineWidth=3.2;g.lineJoin='round';
+    g.fillStyle='rgba(40,34,30,.36)';g.beginPath();g.ellipse(64,51,58,11,0,0,6.283);g.fill();           // 아래 옅은 그늘
+    g.strokeStyle='rgba(30,26,24,.95)';g.lineWidth=5;g.lineJoin='round'; // 12-06 심사(색채: 흰 구름 영웅이 한지에 묻힌다) 윤곽 먹선을 굵게
     for(i=0;i<L.length;i++){g.beginPath();g.arc(L[i][0],L[i][1],L[i][2],0,6.283);g.stroke();}            // 윤곽(안쪽은 흰색으로 덮여 바깥 선만 남는다)
     g.fillStyle='#fffdf6';for(i=0;i<L.length;i++){g.beginPath();g.arc(L[i][0],L[i][1],L[i][2],0,6.283);g.fill();}
     g.strokeStyle='rgba(30,26,24,.4)';g.lineWidth=1.4;g.lineCap='round';                                   // 소용돌이 붓선 몇 가닥
