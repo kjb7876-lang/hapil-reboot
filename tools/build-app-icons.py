@@ -36,9 +36,9 @@ def fit(im, size):
 
 
 def small(im, size):
-    """16~48px 는 바깥 붓 고리가 뭉개지므로 가운데 86% 만 써서 하트와 날개를 크게 보인다."""
+    """16~48px 는 바깥 붓 고리가 뭉개지므로 가운데만 써서 하트와 날개를 크게 보인다(16px 는 더 좁게)."""
     w = im.size[0]
-    m = int(w * .07)
+    m = int(w * (.19 if size <= 16 else .07))
     return fit(im.crop((m, m, w - m, w - m)), size)
 
 
@@ -88,7 +88,7 @@ def main():
     made.append(save(fit(src, 180), os.path.join(WEB, 'apple-touch-icon.png')))
     made.append(save(fit(src, 512), os.path.join(WEB, 'store-512.png')))
     ico = os.path.join(WEB, 'favicon.ico')
-    small(src, 48).save(ico, sizes=[(16, 16), (32, 32), (48, 48)])
+    small(src, 48).save(ico, sizes=[(16, 16), (32, 32), (48, 48)], append_images=[small(src, 16), small(src, 32)])
     made.append(ico)
     # 안드로이드: 옛 런처(네모 둥근 모서리·원)와 적응형 전경(108dp 중 가운데 66dp 가 안전 영역)
     for name, px in (('mdpi', 48), ('hdpi', 72), ('xhdpi', 96), ('xxhdpi', 144), ('xxxhdpi', 192)):

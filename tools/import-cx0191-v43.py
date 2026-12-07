@@ -22,6 +22,8 @@ GW, GH, HARD = 48, 64, 174
 LANE = (20, 28)  # 칸 x 108~147 → 격자 열 20~27
 NAME = re.compile(r'CX-(0191BS|0194SH)_r(\d+)_(\d\d)_(.+)\.zip$')
 ELDER = 'p8_brainwashed_elder'
+# 한지 바탕에서 묻히는 옅은 그림은 먹을 짙게(색 값에 곱함). 12-07 심사: 50 나선·33 첨탑이 폰에서 경계가 안 보였다.
+TONE = {(50, 'rian'): .45, (33, 'p5_grand'): .75}
 
 
 def keys_of(stem, known):
@@ -168,6 +170,11 @@ def main():
         im = Image.open(io.BytesIO(raw)).convert('RGBA')
         if im.size != (SRC_CELL * COLS, SRC_CELL * ROWS): skipped.append((z, 'size %s' % (im.size,))); continue
         source = {'zip': z, 'pngSha256': hashlib.sha256(raw).hexdigest()}
+        if (stage, key) in TONE:
+            k = TONE[(stage, key)]
+            r, g, bl, al = im.split()
+            im = Image.merge('RGBA', (*[c.point(lambda v: int(v * k)) for c in (r, g, bl)], al))
+            source['tone'] = k
         try:
             d = pack(stage, key, res.get('theme') or topic, im, source, check)
         except ValueError as e:
