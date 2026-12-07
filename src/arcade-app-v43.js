@@ -355,7 +355,7 @@
   function loadForeground(part){if(!Ink||lite||fgArt[part]||typeof Image==='undefined'||part<1||part>8)return;var f=fgArt[part]={};['left','right'].forEach(function(sd){try{var im=new Image();im.onload=function(){f[sd]=im;};im.src=DOTS_DIR+'fg-ch'+part+'-'+sd+'.webp';}catch(e){}});}
   /* 닷츠 r2 근경(부마다 좌우 한 쌍, 160×640 세로 이음): 양옆 가장자리에서 배경보다 느리게 흐른다. 가운데 통로와 판정은 건드리지 않는다. */
   function drawForeground(s){var g=Arcade.STAGES[s.stageIndex],part=g?g.part:0;if(!Ink||lite||!part)return;loadForeground(part);var f=fgArt[part];if(!f)return;
-    var w=84,h=336,off=(s.tick*.42)%h,card=s.stage==='card'||s.stage==='intro';ctx.save();if(Ink.raw)Ink.raw(1);ctx.globalAlpha=card?.4:.58;
+    var w=84,h=336,off=(s.tick*.42)%h,card=s.stage==='card'||s.stage==='intro';ctx.save();if(Ink.raw)Ink.raw(1);ctx.globalAlpha=Phase2&&Phase2.active&&Phase2.active(s)?.2:card?.38:.52; // 보스 고유 장판이 깔리면 근경은 물러선다(브라우저 검사: 짙은 근경 위에서 장판 대비 20 미만이던 점 318,414)
     for(var y=off-h;y<H;y+=h){if(f.left)ctx.drawImage(f.left,-14,y,w,h+.5);if(f.right)ctx.drawImage(f.right,W-w+14,y,w,h+.5);}
     if(Ink.raw)Ink.raw(-1);ctx.restore();ctx.globalAlpha=1;}
   function loadDots(){if(!Ink||typeof Image==='undefined')return;Object.keys(DOTS_FILES).forEach(function(k){try{var im=new Image();im.onload=function(){dots[k]=im;if(k==='bullets'){skinSprites={};dotOrbs={};}};im.src=DOTS_DIR+DOTS_FILES[k]+'.webp';}catch(e){}});}
