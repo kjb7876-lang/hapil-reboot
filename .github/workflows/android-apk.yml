@@ -15,6 +15,8 @@ on:
       - 'src/rain-hit-bank-v43.js'
       - 'media/arcade-v43*/**'
       - 'tools/build-app-www.cjs'
+      - 'media/icons/**'
+      - 'manifest.webmanifest'
       - '.github/workflows/android-apk.yml'
 permissions:
   contents: read
