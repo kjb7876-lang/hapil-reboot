@@ -96,7 +96,7 @@
     const url = new URL('party.html', root.location.href);
     url.searchParams.set('campaign', '1');
     url.searchParams.set('embed', '1');
-    url.searchParams.set('v','20261207-dots');
+    url.searchParams.set('v','20261207-icon');
     if (onReturn) url.searchParams.set('rest', '1');
     else if (opener === el('party-pause-prepare')) url.searchParams.set('during', '1');
     if (onReturn && pane === 'supply') url.searchParams.set('pane', 'supply');
