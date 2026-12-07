@@ -124,7 +124,8 @@ async function setup(browser,viewport,mobile,name){
     const drawImage=CanvasRenderingContext2D.prototype.drawImage;
     CanvasRenderingContext2D.prototype.drawImage=function(...args){
       const source=args[0]&&(args[0].currentSrc||args[0].src)||'';
-      const hero=/\/media\/gunner\.webp(?:\?|$)/.test(source)?'memory':/\/media\/arcade-v43-heroes\/seoha-player-v2\.webp(?:\?|$)/.test(source)?'seoha-b':/\/media\/arcade-v43-heroes\/seoha-player\.webp(?:\?|$)/.test(source)?'seoha':null;
+      // 12-07: 수묵 화풍에서는 닷츠 CX-0195QA 뒷모습 시트(media/arcade-v43-ink/hero-*-sheet.webp)가 같은 영웅의 인게임 그림이다.
+      const hero=/\/media\/(?:gunner|arcade-v43-ink\/hero-memory-sheet)\.webp(?:\?|$)/.test(source)?'memory':/\/media\/(?:arcade-v43-heroes\/seoha-player-v2|arcade-v43-ink\/hero-seoha-b-sheet)\.webp(?:\?|$)/.test(source)?'seoha-b':/\/media\/(?:arcade-v43-heroes\/seoha-player|arcade-v43-ink\/hero-seoha-sheet)\.webp(?:\?|$)/.test(source)?'seoha':null;
       if(hero&&this.canvas.id==='arcade-canvas')window.__heroSpriteDraws[hero]={alpha:this.globalAlpha,source,time:performance.now()};
       return drawImage.apply(this,args);
     };
@@ -152,8 +153,8 @@ async function nearbyBulletOpacity(page,name){
     await page.waitForFunction(({hero,at})=>window.__heroSpriteDraws[hero]&&window.__heroSpriteDraws[hero].time>at,{hero,at:farAt});
     const far=await page.evaluate(hero=>window.__heroSpriteDraws[hero],hero);
     assert(far.alpha>.85,name+' '+hero+' unobstructed sprite remains opaque');
-    if(hero==='seoha')assert.match(far.source,/seoha-player\.webp/,'the original A gameplay art remains in use');
-    if(hero==='seoha-b')assert.match(far.source,/seoha-player-v2\.webp/,'the new B gameplay art is actually drawn');
+    if(hero==='seoha')assert.match(far.source,/seoha-player\.webp|hero-seoha-sheet\.webp/,'the original A gameplay art remains in use');
+    if(hero==='seoha-b')assert.match(far.source,/seoha-player-v2\.webp|hero-seoha-b-sheet\.webp/,'the new B gameplay art is actually drawn');
     await page.screenshot({path:path.join(out,name+'-'+hero+'-far.png'),fullPage:true});
     const nearAt=await page.evaluate(()=>{const a=HapilArcade,s=HapilArcadeApp.debugState().state;s.n=1;s.bx[0]=s.player.x+20;s.by[0]=s.player.y;s.ba[0]=0;s.bs[0]=0;s.bturn[0]=0;s.bacc[0]=0;s.bmin[0]=0;s.bmax[0]=1000;s.bsize[0]=1;s.bcolor[0]=0;s.bage[0]=a.BLOOM_TICKS+30;s.blife[0]=60000;s.bmode[0]=0;s.bbreakable[0]=0;s.bgrace[0]=0;return performance.now();});
     await page.waitForFunction(({hero,at,alpha})=>window.__heroSpriteDraws[hero]&&window.__heroSpriteDraws[hero].time>at&&window.__heroSpriteDraws[hero].alpha<alpha*.45,{hero,at:nearAt,alpha:far.alpha});
