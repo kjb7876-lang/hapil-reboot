@@ -26,7 +26,7 @@ for(const style of new Set(styles))copy(style);
 const appParty=partyHtml.replaceAll('./arcade.html','./index.html');
 fs.writeFileSync(path.join(out,'party.html'),appParty);bytes+=Buffer.byteLength(appParty);files++;
 copy('src/arcade-i18n-privacy-v43.js');
-copy('manifest.webmanifest');for(const f of fs.readdirSync(path.join(root,'media/icons')))if(/\.(png|ico)$/.test(f))copy('media/icons/'+f); // 앱 아이콘(원본 source/ 는 묶음에서 뺀다)
+copy('manifest.webmanifest');copy('media/icons/apple-touch-icon.png');copy('media/icons/favicon.ico');copy('media/icons/icon-192.png');copy('media/icons/icon-32.png');copy('media/icons/icon-512.png');copy('media/icons/maskable-192.png');copy('media/icons/maskable-512.png');copy('media/icons/store-512.png'); // 앱 아이콘(원본 source/ 는 묶음에서 뺀다)
 copy('privacy.html'); // 앱 안 개인정보처리방침 링크(스토어 제출용 공개 주소는 따로 필요)
 copy('docs/v43/canonical-story.txt'); // 규칙 메뉴의 정본 원문: 오프라인 앱에서도 읽을 수 있게 포함한다.
 copy('media/combat/boss01-purple-sword-spider-angel-cutin.webp'); // 보라검 천사 본보스 전용 컷인.
