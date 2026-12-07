@@ -185,7 +185,9 @@ html.ink #arcade-hero-select[data-lite="true"] .hs-wheel,html.ink #arcade-hero-s
     }
     function inkArt(p) {
       var cl = doc.documentElement && doc.documentElement.classList;
-      return cl && cl.contains('ink') && p.cutin ? p.cutin : p.portrait;
+      var ink = cl && cl.contains('ink'), r2 = {memory:'memory-portrait','seoha':'seoha-portrait','seoha-b':'seoha-portrait-v2'}[p.id]; // 닷츠 CX-0195QA r2 상반신 초상(수묵 화풍에서만)
+      if (ink && r2) return 'media/arcade-v43-ink/portraits/' + r2 + '.webp';
+      return ink && p.cutin ? p.cutin : p.portrait;
     }
     function preload(p) {
       if (!p || !p.portrait || preloadImages[p.id] || !global.Image) return;
