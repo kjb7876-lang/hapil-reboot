@@ -2565,7 +2565,7 @@
     if(row)out.push(row);
     for(i=1;i<out.length;i++)while(out[i]&&NO_START.test(out[i])){out[i-1]+=out[i][0];out[i]=out[i].slice(1);}
     return out.filter(function(r){return r.length;});}
-  function typedRows(rows,count){var out=[],left=count,i;for(i=0;i<rows.length&&left>0;i++){out.push(rows[i].slice(0,left));left-=rows[i].length+1;}return out;} // 줄을 먼저 정해 두고 글자만 차례로 드러낸다(치는 동안 낱말이 다음 줄로 튀지 않게)
+  function typedRows(rows,count,text){var out=[],pos=0,i;for(i=0;i<rows.length;i++){var at=text.indexOf(rows[i],pos);if(at<0)at=pos;if(count<=at)break;out.push(rows[i].slice(0,count-at));pos=at+rows[i].length;}return out;} // 줄을 먼저 정해 두고 글자만 차례로 드러낸다(치는 동안 낱말이 다음 줄로 튀지 않게). 줄 사이 띄어쓰기가 있든 없든 원문 위치로 센다
   function brushBox(x,y,w,h,alpha){ctx.save();ctx.globalAlpha=alpha;ctx.fillStyle='rgba(244,236,218,.94)';ctx.beginPath();ctx.moveTo(x+4,y+1);ctx.lineTo(x+w-3,y);ctx.lineTo(x+w,y+h-3);ctx.lineTo(x+3,y+h);ctx.closePath();ctx.fill();ctx.fillStyle=INK_DARK;ctx.fillRect(x+4,y-1.5,w-8,2.4);ctx.fillRect(x+6,y+h-1,w-14,2);ctx.restore();}
   function drawBossIntro(s){
     var info=Arcade.entrancePhase?Arcade.entrancePhase(s):null;if(!info||mode!=='playing')return;
@@ -2592,7 +2592,7 @@
       var n=lines.length;if(!n){ctx.restore();return;}var per=1/n,idx=Math.min(n-1,Math.floor(t/per)),lt=(t-idx*per)/per,line=lines[idx],speech=localText(line.text);
       var a=Math.min(1,t/.06)*(t>.94?(1-t)/.06:1);
       ctx.font='700 16px '+INK_SERIF;ctx.textAlign='left';
-      var typed=Math.max(1,Math.ceil(speech.length*Math.min(1,lt/.55))),rows=I18n.lang&&I18n.lang!=='ko'?typedRows(wrapText(speech,286),typed):wrapText(speech.slice(0,typed),286),bw=316,bh=46+rows.length*22,bx=(W-bw)/2,by=line.hero?H*.59:Math.max(250,Math.min(300,H*.43));
+      var typed=Math.max(1,Math.ceil(speech.length*Math.min(1,lt/.55))),rows=I18n.lang&&I18n.lang!=='ko'?typedRows(wrapText(speech,286),typed,speech):wrapText(speech.slice(0,typed),286),bw=316,bh=46+rows.length*22,bx=(W-bw)/2,by=line.hero?H*.59:Math.max(250,Math.min(300,H*.43));
       var speaker=line.hero?(s.union?T('unionName'):Arcade.heroProfile(s)?.name||'영웅'):(line.speaker||segName(seg));
       brushBox(bx,by,bw,bh,a);ctx.globalAlpha=a;ctx.font='600 12px '+INK_SERIF;ctx.fillStyle=line.hero?VERMILION:'rgba(30,26,24,.7)';ctx.fillText(localText(speaker),bx+16,by+16,bw-32);
       ctx.font='700 16px '+INK_SERIF;ctx.fillStyle=INK_DARK;for(var r=0;r<rows.length;r++)ctx.fillText(rows[r],bx+16,by+38+r*22);
@@ -2612,7 +2612,7 @@
     if(s.boss.present&&t<.45){var rt=t/.45,rx=finite(s.boss.x,W/2),ry=finite(s.boss.y,150),k2;ctx.save();ctx.lineCap='round';for(k2=0;k2<2;k2++){var ru=Math.max(0,rt-k2*.22);if(ru<=0)continue;ctx.globalAlpha=(1-ru)*.6;ctx.strokeStyle='rgba(26,20,18,1)';ctx.lineWidth=10*(1-ru)+1.5;ctx.beginPath();ctx.arc(rx,ry,40+ru*170,0,Math.PI*2);ctx.stroke();}ctx.restore();} // 모습이 바뀌는 순간 보스에서 먹 고리가 두 번 번져 나간다: 대사 멈춤과 구별된다(심사 11-20)
     if(!formSpeech.text)return;
     var a=Math.min(1,t/.08)*(t>.9?(1-t)/.1:1);ctx.save();ctx.textBaseline='middle';ctx.textAlign='left';ctx.font='700 16px '+INK_SERIF;
-    var speech=localText(formSpeech.text),typed=Math.max(1,Math.ceil(speech.length*Math.min(1,t/.4))),rows=I18n.lang&&I18n.lang!=='ko'?typedRows(wrapText(speech,286),typed):wrapText(speech.slice(0,typed),286),bw=316,bh=46+rows.length*22,bx=(W-bw)/2,by=Math.max(250,Math.min(300,H*.43));
+    var speech=localText(formSpeech.text),typed=Math.max(1,Math.ceil(speech.length*Math.min(1,t/.4))),rows=I18n.lang&&I18n.lang!=='ko'?typedRows(wrapText(speech,286),typed,speech):wrapText(speech.slice(0,typed),286),bw=316,bh=46+rows.length*22,bx=(W-bw)/2,by=Math.max(250,Math.min(300,H*.43));
     if(s.boss.present&&s.boss.y>205)by=92; // 보스가 내려와 있으면(패턴이 깨진 직후) 상자를 위로 올려 바뀐 모습을 가리지 않는다
     brushBox(bx,by,bw,bh,a);ctx.globalAlpha=a;ctx.font='600 12px '+INK_SERIF;ctx.fillStyle='rgba(30,26,24,.7)';ctx.fillText(localText(formSpeech.name),bx+16,by+16,bw-32);
     ctx.font='700 16px '+INK_SERIF;ctx.fillStyle=INK_DARK;for(var r=0;r<rows.length;r++)ctx.fillText(rows[r],bx+16,by+38+r*22);
