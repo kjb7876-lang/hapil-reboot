@@ -100,7 +100,7 @@
       // 초능력 중 쏜 느린 탄(엔진 sspd < 15): 지나온 자리에 옅은 잔상 바늘 두 개를 남겨 '시간이 늦춰진 탄'으로 읽히게 하고(심사 4차), 느린 시간탄은 더 크고 진하게 채운다
       var slowShot=s.sspd&&s.sspd[i]>0&&s.sspd[i]<13.5,an=Math.atan2(s.svx?s.svx[i]:0,s.sspd&&s.sspd[i]>0?s.sspd[i]:15);
       if(s.skind&&s.skind[i]===2){if(slowShot){bombClock(g,s.sx[i],s.sy[i]+24,13,t*3,.35,.2,lv);bombClock(g,s.sx[i],s.sy[i],19,t*3,1,.55,lv);}else bombClock(g,s.sx[i],s.sy[i],15,t*9,1,.25,lv);continue;}
-      var nl=s.shoming[i]?18:25+lv,na=ink?.75:s.shoming[i]?.4:.58;
+      var nl=s.shoming[i]?18:25+lv,na=ink?.62:s.shoming[i]?.4:.58;
       if(slowShot){timeNeedle(g,s.sx[i]-(s.svx?s.svx[i]:0)*4,s.sy[i]+16,an,nl*.8,na*.5,lv);timeNeedle(g,s.sx[i]-(s.svx?s.svx[i]:0)*8,s.sy[i]+30,an,nl*.6,na*.18,lv);}
       timeNeedle(g,s.sx[i],s.sy[i],an,nl,na,lv);}
       if(!s.union){g.restore();raw(-1);return;}}
@@ -158,7 +158,7 @@
     fillBoltPath(g,n);
   }
   function sparkDart(g,x,y,rot,lv,seed,outer){
-    var len=19+lv*1.5,a=fxDim*(outer&&lv>=5?.4:.6);g.save();g.translate(x,y);g.rotate(rot);g.lineCap='round';g.lineJoin='round';
+    var len=19+lv*1.5,a=fxDim*(outer&&lv>=5?.34:.5);g.save();g.translate(x,y);g.rotate(rot);g.lineCap='round';g.lineJoin='round';
     g.globalAlpha=a;g.fillStyle=boltInk();boltShape(g,len,1.5+lv*.08,3.6,seed>>2,4);
     g.globalAlpha=a*.8;g.fillStyle=boltCore();boltShape(g,len*.65,.45,3.6*.65,seed>>2,4);
     if((seed&3)!==3){var by=-len*.1+(rnd(seed+9)-.5)*len*.5,sd=rnd(seed+4)>.5?1:-1;g.globalAlpha=a;g.strokeStyle=boltInk();g.lineWidth=1;zig(g,sd*2,by,sd*(5+lv*.6),by-4,seed+17,1.4,2);} // 잔전류: 칸마다 다른 자리에서 튄다
