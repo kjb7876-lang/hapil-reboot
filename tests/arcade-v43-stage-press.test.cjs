@@ -21,9 +21,9 @@ test('no part is looser than part 1, and part 4 is no longer the dip',()=>{
   for(let p=2;p<=8;p++)assert(avg(p)>avg(1),'part '+p+' '+avg(p).toFixed(2)+' over part 1 '+avg(1).toFixed(2));
   assert(avg(4)>avg(3),'part 4 presses harder than part 3');
 });
-test('normal and hell use the value as is, easy only the loosening side, handicap none',()=>{
+test('normal and hell use the value as is, easy the loosening side in full and half of the rise, handicap none',()=>{
   const i=P.findIndex(v=>v>1.2),j=P.findIndex(v=>v<.9);
-  assert.equal(run('normal',i).press,P[i]);assert.equal(run('hell',i).press,P[i]);assert.equal(run('gentle',i).press,1);
+  assert.equal(run('normal',i).press,P[i]);assert.equal(run('hell',i).press,P[i]);assert.equal(run('gentle',i).press,1+(P[i]-1)*.5);
   assert.equal(run('gentle',j).press,P[j]);assert.equal(run('normal',j).press,P[j]);
   assert.equal(run('handicap',i).press,1);assert.equal(run('normal',i,{entranceAll:false}).press,1);
 });

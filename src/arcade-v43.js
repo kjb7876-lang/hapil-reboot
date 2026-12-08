@@ -131,7 +131,7 @@
     var aw=awakeNow(s),awD=aw?AWAKE_AS[s.difficulty]:'';s.awake=aw;s.awakeShape=aw&&s.difficulty==='gentle';s.awakeTempo=aw&&s.difficulty==='hell'?AWAKE_TEMPO:1;
     var L=s.entranceAll&&LIVE_TABLE[s.difficulty];if(L&&aw){var own=L;L={speed:LIVE_TABLE[awD].speed,density:LIVE_TABLE[awD].density*(s.difficulty==='hell'?AWAKE_HELL_DENSITY:1),radius:own.radius,hitScale:own.hitScale};}
     if(L){s.rules.speed=L.speed;s.density=(L.density+(L.end===undefined?0:(L.end-L.density)*u))*(s.compact?LIVE_MOBILE.density:1/COMPACT_DENSITY);s.rules.radius=L.radius;s.rules.hitScale=L.hitScale;if(s.player)s.player.r=L.radius;if(s.compact){s.rules.speed*=LIVE_MOBILE.speed;s.rules.warn=base.warn*LIVE_MOBILE.warn;s.rules.beam=base.beam*LIVE_MOBILE.beam;}}
-    var pr=s.entranceAll&&!aw&&!s.handicap&&STAGE_PRESS[s.stageIndex]||1;s.press=s.difficulty==='gentle'?Math.min(1,pr):pr; // 탄 수 몫(SHOT_KEEP)에 곱한다 — density 는 화면 붐빔 감축에 대부분 먹혀 효과가 작았다
+    var pr=s.entranceAll&&!aw&&!s.handicap&&STAGE_PRESS[s.stageIndex]||1;s.press=s.difficulty==='gentle'&&pr>1?1+(pr-1)*GENTLE_RISE:pr; // 탄 수 몫(SHOT_KEEP)에 곱한다 — density 는 화면 붐빔 감축에 대부분 먹혀 효과가 작았다
     var tune=s.entranceAll&&!s.union&&HERO_TUNE[isSeohaHero(s)?'seoha':s.hero];if(tune){s.rules.speed*=tune.speed||1;s.density*=tune.density||1;}
     if(s.speedMul>1)s.rules.speed*=s.speedMul;} // 핸디캡 적 탄속 배율(사용자 11-26): 모든 보정 뒤 마지막에 곱한다
   /* 영웅별 난이도 보정(사용자 11-20 "서하로 플레이할때는 적 탄환패턴 많이 나와도됨 탄환난이도 조금더 높여도 될듯"): 실제 게임(entranceAll)에서 기준표(LIVE_TABLE) 위에 곱한다. 서하는 시간을 늦추는 능력이 있으니 탄 수 +20%, 탄속 +6% */
@@ -156,7 +156,8 @@
   /* 실제 게임 난이도 기준표(사용자 11-19 "제안대로 계단 고르게"): 그동안 겹겹이 곱해지던 배율(표·이지노멀 완화·탄 수 -25%·-20%·탄속 +20%)을 최종값 한 줄로 합쳤다.
      탄 수는 휴대폰 기준값(PC는 ÷COMPACT_DENSITY), 이지는 첫 스테이지 density에서 마지막 end까지 오른다. 일반몹과 보스의 발사 비율은 SHOT_KEEP, 화면이 붐빌 때의 감축 기준은 CROWD_FROM을 쓴다. */
   /* 스테이지별 압박 배율(사용자 11-25 "응" — 2·3스테이지 낮추고 후반(7·8부) 올리기): 노멀 모바일 실측 탄 수(audit-live-difficulty-v43)를 1스테이지 700 → 52스테이지 1100 직선에
-     반쯤 맞추는 값. 실제 게임(entranceAll)에서만, 쏜 탄을 남기는 몫(SHOT_KEEP)에 곱한다. 이지는 낮추는 쪽(1 미만)만 쓴다(이지는 이미 오르막이 있음). 9스테이지는 검사(stage9)가 1 로 묶고, 52(사몽각성)는 따로 규칙이 있어 1. */
+     반쯤 맞추는 값. 실제 게임(entranceAll)에서만, 쏜 탄을 남기는 몫(SHOT_KEEP)에 곱한다. 이지는 낮추는 쪽(1 미만)은 그대로, 올리는 쪽은 절반(GENTLE_RISE)만 쓴다. 9스테이지는 검사(stage9)가 1 로 묶고, 52(사몽각성)는 따로 규칙이 있어 1. */
+  var GENTLE_RISE=.5; // 12-08 실플레이 측정: 이지는 올리는 쪽을 아예 안 써서 7부(43~46)가 전체에서 가장 헐거웠다(분당 탄 36, 1부 37) → 올리는 쪽의 절반만 쓴다
   var STAGE_PRESS=[.73,.77,.59,.85,.86,.7,.63,.83,1,.84,.9,1.06,.63,.9,.87,.76,1.08,.75,1.03,.99,.9,1.3,.78,2.04,1.13,.99,1.52,1.14,1.42,1.1,1.24,1.35,1.49,1.21,.95,1.42,1.14,1.17,1.06,1.09,1.18,1.48,3,2.19,2.04,1.87,1.79,2.45,2.93,1.96,2.48,1]; // 12-08: 실플레이 봇(tools/playtest-bot-v43.cjs)이 스테이지를 끝까지 깰 때 실제로 나온 탄 수(분당)를 1스테이지 → 51스테이지 오르막(노멀 92→182, 헬 165→300)에 맞춤. 이전 값은 '체력 무한으로 세운 탄 수'에 맞춘 것이라 실제 플레이에서는 1부~8부가 거의 평평했고 4부(27~29)가 가장 헐거웠다. 보스 탄 몫은 100%에서 멈추므로(노멀 1.96·헬 1.43 이상) 그 위 값은 잡몹 몫만 올린다
   var LIVE_TABLE={
     // 사용자 11-19 21:22 "탄환속도와크기 전체적으로 30프로 늘려주고 그만큼 탄환 30프로 줄여줘": 탄속 ×1.3·탄 수 ×0.7(크기는 LIVE_GROW ×1.3)

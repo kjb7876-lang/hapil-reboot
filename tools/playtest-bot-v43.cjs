@@ -22,7 +22,7 @@ for (let k = 0; k < 8; k++) DIRS.push([Math.cos(k * Math.PI / 4), Math.sin(k * M
 const MOVES = [];
 for (const d of DIRS) { MOVES.push({ dx: d[0] * 4.2, dy: d[1] * 4.2, focus: false }); if (d[0] || d[1]) MOVES.push({ dx: d[0] * 1.8, dy: d[1] * 1.8, focus: true }); }
 const IDLE = { dx: 0, dy: 0, focus: false };
-const HOME_Y = 640 - 120, LONG = 110, LONG_HOLD = 46, LONG_FAR = 150, LONG_FAR_HOLD = 92;
+const HOME_Y = 640 - 120, LONG_PLANS = [[110, 46], [110, 20], [150, 92]];
 
 function hash(text) { let n = 2166136261; text = String(text); for (let i = 0; i < text.length; i++) { n ^= text.charCodeAt(i); n = Math.imul(n, 16777619); } return n >>> 0; }
 function clean(s) { s.events.length = s.cancelled.length = s.pops.length = 0; }
@@ -60,9 +60,10 @@ function choose(s, skill, stat) {
     const p = r.state.player;
     score -= Math.min(40, clearance(r.state)) * 8;
     score += Math.abs(p.x - tx) * .15 + Math.abs(p.y - HOME_Y) * .3 + (move.focus ? 0 : .5);
-    if (long && !move.focus) { // 광선·문양·바닥은 탄을 빼고 길게 본다: 그 방향으로 가다 멈추는 두 가지(짧게·길게) 가운데 하나라도 살면 된다
-      const q = roll(s, move, LONG, true, LONG_HOLD), q2 = q.hit >= 0 ? roll(s, move, LONG_FAR, true, LONG_FAR_HOLD) : q;
-      if (q2.hit >= 0) score += (1e6 - Math.max(q.hit, q2.hit) * 1e3) * .5;
+    if (long && !move.focus) { // 광선·문양·바닥은 탄을 빼고 길게 본다: 그 방향으로 가다 멈추는 세 가지(보통·가까이·멀리) 가운데 하나라도 살면 된다
+      let late = -1, safe = false;
+      for (const [look, hold] of LONG_PLANS) { const q = roll(s, move, look, true, hold); if (q.hit < 0) { safe = true; break; } late = Math.max(late, q.hit); }
+      if (!safe) score += (1e6 - late * 1e3) * .5;
     } else if (long) score += 2e5;
     if (score < min) { min = score; best = move; }
   }
