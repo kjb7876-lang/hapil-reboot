@@ -26,6 +26,7 @@
     ["마지막 공격", "Last attack", "最後の攻撃", "最后一击", "最後一擊", "Último ataque", "Último ataque"],
     ["하트값 {n}", "Heart {n}", "ハート値 {n}", "心值 {n}", "愛心分值 {n}", "Valor ♥ {n}", "Valor ♥ {n}"],
     ["GRAZE {n}", "Graze {n}", "グレイズ {n}", "擦弹 {n}", "擦彈 {n}", "Roce {n}", "Rasantes {n}"],
+    ["이름 패턴 {n}개", "Spell cards ×{n}", "スペルカード ×{n}", "符卡 ×{n}", "符卡 ×{n}", "Cartas de hechizo ×{n}", "Cartas de feitiço ×{n}"],
     ["봉인 {n} · 조각 {pieces}/{total}", "Seals {n} · Shards {pieces}/{total}", "封印 {n}・かけら {pieces}/{total}", "封印 {n} · 碎片 {pieces}/{total}", "封印 {n} · 碎片 {pieces}/{total}", "Sellos {n} · Fragmentos {pieces}/{total}", "Selos {n} · Fragmentos {pieces}/{total}"],
     ["이동 ←↑↓→ · WASD", "Move ←↑↓→ · WASD", "移動 ←↑↓→・WASD", "移动 ←↑↓→ · WASD", "移動 ←↑↓→ · WASD", "Mover ←↑↓→ · WASD", "Mover ←↑↓→ · WASD"],
     ["MEMORY", "MEMORY", "記憶", "记忆", "記憶", "MEMORIA", "MEMÓRIA"],
