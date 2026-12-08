@@ -111,7 +111,8 @@
     var D=new Float32Array(n),W6=new Float32Array(n);
     blur(L,D,1);blur(L,W6,7);blur(W6,W6,7);
     var mr=0,mg=0,mb=0;for(i=0;i<n;i+=7){mr+=p[i*4];mg+=p[i*4+1];mb+=p[i*4+2];}
-    var mM=Math.max(mr,mg,mb)||1,T=mono?[.56+.44*mr/mM,.56+.44*mg/mM,.56+.44*mb/mM]:[.70+.30*mr/mM,.70+.30*mg/mM,.70+.30*mb/mM]; // 지역 담채: 원화의 주된 색 기운을 옅게 곱한다(먹 화면에서도 스테이지마다 종이 기운이 조금 다르게)
+    var mM=Math.max(mr,mg,mb)||1,T=mono?[.64+.36*mr/mM,.64+.36*mg/mM,.64+.36*mb/mM]:[.70+.30*mr/mM,.70+.30*mg/mM,.70+.30*mb/mM];
+    if(mono){var T0=[.72+.28*mr/mM,.72+.28*mg/mM,.72+.28*mb/mM],lum=function(t){return .2126*t[0]+.7152*t[1]+.0722*t[2];},T1=[.5+.5*mr/mM,.5+.5*mg/mM,.5+.5*mb/mM],tk=lum(T0)/lum(T1);T=[T1[0]*tk,T1[1]*tk,T1[2]*tk];} // 12-07: 색 기운은 더 뚜렷하게(.5+.5), 밝기는 예전(.72+.28)과 같게 맞춘다. 어둡게만 하면 가장자리 선화 위 보스 장판 대비가 20 아래로 떨어졌다(9스테이지 318,414) // 지역 담채: 원화의 주된 색 기운을 옅게 곱한다(먹 화면에서도 스테이지마다 종이 기운이 조금 다르게)
     for(i=0;i<n;i++)hist[Math.min(255,D[i]|0)]++;
     var rank=new Float32Array(256),acc=0;for(i=0;i<256;i++){acc+=hist[i];rank[i]=acc/n;}
     for(y=0;y<h;y++)for(x=0;x<w;x++){i=y*w+x;
