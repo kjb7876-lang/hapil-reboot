@@ -132,6 +132,14 @@ html.ink #arcade-hero-select[data-lite="true"] .hs-wheel,html.ink #arcade-hero-s
 @media(max-height:500px) and (orientation:landscape){html.ink #arcade-hero-select .hs-choice{background:#ebe0c8}}
 @media(prefers-reduced-motion:reduce){html.ink #arcade-hero-select .hs-wheel,html.ink #arcade-hero-select .hs-mark-glyph{transition:none!important}}
 `;
+  /* 번역된 이름이 폰에서 두 줄로 넘어가면('Yoon Seoha · Trainee') 설명 목록 끝이 버튼에 가려진다 → 한 줄에 들어갈 때까지 글자를 줄인다(22px 까지). 한국어 화면은 그대로. */
+  function fitName(node) {
+    if (!node || !global.getComputedStyle) return;
+    node.style.fontSize = '';
+    if (!global.HapilI18n || global.HapilI18n.lang === 'ko' || global.innerWidth > 720) return;
+    var cs = global.getComputedStyle(node), size = parseFloat(cs.fontSize) || 0, i;
+    for (i = 0; i < 12 && size > 22 && node.offsetHeight > size * 1.6; i++) { size -= 1.5; node.style.fontSize = size + 'px'; }
+  }
   function localText(source,params) {
     if(global.HapilI18n && global.HapilI18n.text) return global.HapilI18n.text(source,params);
     return params ? source.replace(/\{(\w+)\}/g,function(mark,key){return params[key] == null ? mark : params[key];}) : source;
@@ -218,6 +226,7 @@ html.ink #arcade-hero-select[data-lite="true"] .hs-wheel,html.ink #arcade-hero-s
       if (IDS.indexOf(id) < 0) id = (global.HapilArcadeHeroes && global.HapilArcadeHeroes.DEFAULT_ID) || 'memory';
       var p = profile(id); selected = p.id; root.dataset.hero = selected;
       el('hero-select-name').textContent = localText(p.name);
+      fitName(el('hero-select-name'));
       el('hero-select-title').textContent = localText(p.title || '');
       el('hero-select-description').textContent = localText(p.description || p.summary || '');
       el('hero-select-number').textContent = String(IDS.indexOf(selected) + 1).padStart(2, '0');
