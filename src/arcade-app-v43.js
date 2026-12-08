@@ -2094,7 +2094,7 @@
           var bth=l.width*(l.role&&l.solid?1.5:2.1)*k*pulse,btl=Math.max(24,bth*4),brow=i%3,bx;ctx.save();ctx.globalCompositeOperation='source-over';ctx.translate(lx,ly);ctx.rotate(angle);ctx.globalAlpha=Math.min(1,k*(.55+.45*un));if(Ink.raw)Ink.raw(1);
           var lit=l.age-l.warn,grow=over>0?1:Math.min(1,(lit+1)/7),shown=reach*grow*grow; // 켜지는 7틱 동안 붓이 뻗어 나간다(판정은 그대로 즉시: 예고가 이미 자리를 알렸다)
           for(bx=0;bx<shown;bx+=btl){var bseg=Math.min(btl,shown-bx);ctx.drawImage(dots.beam,0,brow*64+1,256*bseg/btl,62,bx,-bth/2,bseg+.5,bth);}
-          ctx.globalAlpha=Math.min(1,k*(.3+.3*un));for(bx=0;bx<shown;bx+=btl*1.5){var bsg=Math.min(btl*1.5,shown-bx);ctx.drawImage(dots.beam,0,2*64+1,256*bsg/(btl*1.5),62,bx,-bth*.85,bsg+.5,bth*1.7);} // 번짐 한 겹: 몸보다 넓고 옅게, 가장자리가 종이에 스민다
+          ctx.globalAlpha=Math.min(1,k*(.16+.16*un));for(bx=0;bx<shown;bx+=btl*1.5){var bsg=Math.min(btl*1.5,shown-bx);ctx.drawImage(dots.beam,0,2*64+1,256*bsg/(btl*1.5),62,bx,-bth*.7,bsg+.5,bth*1.4);} // 번짐 한 겹: 몸보다 넓고 옅게, 가장자리가 종이에 스민다
           if(dots.beamHead){var hh=Math.max(26,bth*1.9);ctx.globalAlpha=Math.min(1,k);if(grow<1)ctx.drawImage(dots.beamHead,(2+(i&1))*128,0,128,64,shown-hh*1.2,-hh/2,hh*2,hh); // 뻗는 동안 붓끝
             if(lit<14&&!l.full)ctx.drawImage(dots.beamHead,(lit<6?0:1)*128,0,128,64,-hh,-hh/2,hh*2,hh);} // 쏘는 자리의 먹 튐(화면 끝에서 끝까지 긋는 광선은 뿌리가 화면 밖이라 생략)
           if(Ink.raw)Ink.raw(-1);ctx.restore();dotBeam=true;
