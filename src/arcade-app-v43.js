@@ -671,7 +671,8 @@
     }
     hi.hidden=lo.hidden=!(hudOut&&mode==='playing');
   }
-  function setHud(el,key,html){if(hudText[key]!==html){hudText[key]=html;el.innerHTML=html;}}
+  function setHud(el,key,html){if(hudText[key]!==html){hudText[key]=html;el.innerHTML=html;
+    var over=el.querySelectorAll?el.querySelectorAll('.name:not(.wrap2),.spell'):[];for(var oi=0;oi<over.length;oi++)if(over[oi].scrollWidth>over[oi].clientWidth+1)over[oi].classList.add('wrap2');}} // 글자 수 어림으로 한 줄에 넣었는데 실제로 넘치면(영어 'Han Rian and Baek Ion' 이 … 로 잘렸다) 두 줄로 바꾼다
   var badgeKey='';
   function bombBadge(s){ // 폭탄 버튼 모서리에 남은 개수: 누르는 자리에서 바로 읽힌다(모바일 HUD 글씨가 작아 안 보인다는 지적, 사용자 11-21)
     var key=T('bomb')+s.bombs+'/'+(Arcade.bombCap?Arcade.bombCap(s):0);if(key===badgeKey)return;badgeKey=key;
@@ -2526,7 +2527,36 @@
   /* 띄어쓰기 단위로 줄을 나눈다(11-26 실플레이 검수: 글자 단위라 '않나' 다음 '?' 하나만 다음 줄로 떨어지고 낱말이 중간에서 끊겼다).
      한 낱말이 한 줄보다 길면 그 낱말만 글자 단위로 자르고, 문장부호로 시작하는 줄은 앞줄 끝에 붙인다. */
   var NO_START=/^[、。，！？：；）】〉》?!.,…~)」』'"·:;]/;
+  /* 번역문 줄바꿈(12-08 영·일 점검): 일본어·중국어는 띄어쓰기가 없어 글자 단위로 잘리면서 '練/生', 'だろ/う？'처럼 낱말 가운데가 끊겼다.
+     한국어가 아닐 때는 낱말 묶음(일본어·중국어는 Intl.Segmenter 로 나눈 뒤 조사·어미·문장부호를 앞말에 붙인 문절 단위) 사이에서만 끊고,
+     줄 수는 가장 적게, 되도록 문장부호 뒤에서 끊고 줄 길이를 고르게 맞춘다(마지막 줄에 한두 글자만 남지 않게). 한국어 화면은 예전 줄바꿈 그대로다. */
+  var HIRA_ONLY=/^[\u3041-\u309f\u30fc]+$/,PHRASE_END=/[、。，！？!?….:;—　」』）]$/,OPEN_END=/(?:[「『（(]|[あこそど]の)$/,segmenters={};
+  function phraseTokens(text){
+    var lang=I18n.lang||'ko',cjk=/^(ja|zh)/.test(lang),toks=[];
+    if(!cjk){String(text).split(' ').forEach(function(w){if(w)toks.push({t:w,sep:' '});});return toks;}
+    if(!global.Intl||!global.Intl.Segmenter)return null;
+    try{var sg=segmenters[lang]||(segmenters[lang]=new global.Intl.Segmenter(lang,{granularity:'word'})),it=sg.segment(String(text))[Symbol.iterator](),n;
+      while(!(n=it.next()).done){var w=n.value.segment,last=toks[toks.length-1];if(!w)continue;
+        if(last&&(/^\s+$/.test(w)||NO_START.test(w)||OPEN_END.test(last.t)||!n.value.isWordLike||lang==='ja'&&HIRA_ONLY.test(w)&&!PHRASE_END.test(last.t.replace(/\s+$/,''))))last.t+=w;else toks.push({t:w,sep:''});}
+    }catch(e){return null;}
+    return toks;
+  }
+  var KANJI_END=/[\u4e00-\u9fff]$/,KANJI_START=/^[\u4e00-\u9fff]/;
+  function wrapPhrases(text,maxW){
+    var toks=phraseTokens(text),n=toks&&toks.length,i,j;if(!n)return null;
+    for(i=0;i<n;i++){toks[i].w=ctx.measureText(toks[i].t).width;if(toks[i].w>maxW)return null;} // 한 묶음이 한 줄보다 길면 예전 방식(글자 단위)에 맡긴다
+    // 줄 나누기 비용: 줄 수가 적을수록, 줄 길이가 고를수록, 문장부호 뒤에서 끊을수록 좋다. 한자와 한자 사이(頑|張る 같은 낱말 속)는 되도록 끊지 않는다.
+    var best=[0],from=[-1],cjkCut=/^(ja|zh)/.test(I18n.lang||'')?.5:.12;
+    for(j=1;j<=n;j++){best[j]=Infinity;from[j]=-1;
+      for(i=j-1;i>=0;i--){var row=toks.slice(i,j).map(function(k,x){return (x?k.sep:'')+k.t;}).join(''),w=ctx.measureText(row).width;if(w>maxW)break;
+        var slack=(maxW-w)/maxW,last=toks[j-1].t.replace(/\s+$/,''),cut=j===n?0:PHRASE_END.test(last)?0:KANJI_END.test(last)&&KANJI_START.test(toks[j].t)?1.5:cjkCut,c=best[i]+10+slack*slack*(j===n?.5:1)+cut;
+        if(c<best[j]){best[j]=c;from[j]=i;}}
+      if(from[j]<0)return null;}
+    var rows=[];for(j=n;j>0;j=from[j])rows.unshift(toks.slice(from[j],j).map(function(k,x){return (x?k.sep:'')+k.t;}).join('').trim());
+    return rows;
+  }
   function wrapText(text,maxW){var out=[],row='',words=String(text).split(' '),i,j;
+    if(I18n.lang&&I18n.lang!=='ko'){var ph=wrapPhrases(text,maxW);if(ph)return ph;}
     for(i=0;i<words.length;i++){var w=words[i],cand=row?row+' '+w:w;
       if(ctx.measureText(cand).width<=maxW||!row&&!w){row=cand;continue;}
       if(row){out.push(row);row='';}
@@ -2535,6 +2565,7 @@
     if(row)out.push(row);
     for(i=1;i<out.length;i++)while(out[i]&&NO_START.test(out[i])){out[i-1]+=out[i][0];out[i]=out[i].slice(1);}
     return out.filter(function(r){return r.length;});}
+  function typedRows(rows,count){var out=[],left=count,i;for(i=0;i<rows.length&&left>0;i++){out.push(rows[i].slice(0,left));left-=rows[i].length+1;}return out;} // 줄을 먼저 정해 두고 글자만 차례로 드러낸다(치는 동안 낱말이 다음 줄로 튀지 않게)
   function brushBox(x,y,w,h,alpha){ctx.save();ctx.globalAlpha=alpha;ctx.fillStyle='rgba(244,236,218,.94)';ctx.beginPath();ctx.moveTo(x+4,y+1);ctx.lineTo(x+w-3,y);ctx.lineTo(x+w,y+h-3);ctx.lineTo(x+3,y+h);ctx.closePath();ctx.fill();ctx.fillStyle=INK_DARK;ctx.fillRect(x+4,y-1.5,w-8,2.4);ctx.fillRect(x+6,y+h-1,w-14,2);ctx.restore();}
   function drawBossIntro(s){
     var info=Arcade.entrancePhase?Arcade.entrancePhase(s):null;if(!info||mode!=='playing')return;
@@ -2561,7 +2592,7 @@
       var n=lines.length;if(!n){ctx.restore();return;}var per=1/n,idx=Math.min(n-1,Math.floor(t/per)),lt=(t-idx*per)/per,line=lines[idx],speech=localText(line.text);
       var a=Math.min(1,t/.06)*(t>.94?(1-t)/.06:1);
       ctx.font='700 16px '+INK_SERIF;ctx.textAlign='left';
-      var rows=wrapText(speech.slice(0,Math.max(1,Math.ceil(speech.length*Math.min(1,lt/.55)))),286),bw=316,bh=46+rows.length*22,bx=(W-bw)/2,by=line.hero?H*.59:Math.max(250,Math.min(300,H*.43));
+      var typed=Math.max(1,Math.ceil(speech.length*Math.min(1,lt/.55))),rows=I18n.lang&&I18n.lang!=='ko'?typedRows(wrapText(speech,286),typed):wrapText(speech.slice(0,typed),286),bw=316,bh=46+rows.length*22,bx=(W-bw)/2,by=line.hero?H*.59:Math.max(250,Math.min(300,H*.43));
       var speaker=line.hero?(s.union?T('unionName'):Arcade.heroProfile(s)?.name||'영웅'):(line.speaker||segName(seg));
       brushBox(bx,by,bw,bh,a);ctx.globalAlpha=a;ctx.font='600 12px '+INK_SERIF;ctx.fillStyle=line.hero?VERMILION:'rgba(30,26,24,.7)';ctx.fillText(localText(speaker),bx+16,by+16,bw-32);
       ctx.font='700 16px '+INK_SERIF;ctx.fillStyle=INK_DARK;for(var r=0;r<rows.length;r++)ctx.fillText(rows[r],bx+16,by+38+r*22);
@@ -2581,7 +2612,7 @@
     if(s.boss.present&&t<.45){var rt=t/.45,rx=finite(s.boss.x,W/2),ry=finite(s.boss.y,150),k2;ctx.save();ctx.lineCap='round';for(k2=0;k2<2;k2++){var ru=Math.max(0,rt-k2*.22);if(ru<=0)continue;ctx.globalAlpha=(1-ru)*.6;ctx.strokeStyle='rgba(26,20,18,1)';ctx.lineWidth=10*(1-ru)+1.5;ctx.beginPath();ctx.arc(rx,ry,40+ru*170,0,Math.PI*2);ctx.stroke();}ctx.restore();} // 모습이 바뀌는 순간 보스에서 먹 고리가 두 번 번져 나간다: 대사 멈춤과 구별된다(심사 11-20)
     if(!formSpeech.text)return;
     var a=Math.min(1,t/.08)*(t>.9?(1-t)/.1:1);ctx.save();ctx.textBaseline='middle';ctx.textAlign='left';ctx.font='700 16px '+INK_SERIF;
-    var speech=localText(formSpeech.text),rows=wrapText(speech.slice(0,Math.max(1,Math.ceil(speech.length*Math.min(1,t/.4)))),286),bw=316,bh=46+rows.length*22,bx=(W-bw)/2,by=Math.max(250,Math.min(300,H*.43));
+    var speech=localText(formSpeech.text),typed=Math.max(1,Math.ceil(speech.length*Math.min(1,t/.4))),rows=I18n.lang&&I18n.lang!=='ko'?typedRows(wrapText(speech,286),typed):wrapText(speech.slice(0,typed),286),bw=316,bh=46+rows.length*22,bx=(W-bw)/2,by=Math.max(250,Math.min(300,H*.43));
     if(s.boss.present&&s.boss.y>205)by=92; // 보스가 내려와 있으면(패턴이 깨진 직후) 상자를 위로 올려 바뀐 모습을 가리지 않는다
     brushBox(bx,by,bw,bh,a);ctx.globalAlpha=a;ctx.font='600 12px '+INK_SERIF;ctx.fillStyle='rgba(30,26,24,.7)';ctx.fillText(localText(formSpeech.name),bx+16,by+16,bw-32);
     ctx.font='700 16px '+INK_SERIF;ctx.fillStyle=INK_DARK;for(var r=0;r<rows.length;r++)ctx.fillText(rows[r],bx+16,by+38+r*22);

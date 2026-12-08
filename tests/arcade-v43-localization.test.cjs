@@ -118,3 +118,30 @@ test('the playable stage list, enemies, named patterns, rewards, and hero weapon
   for (const hero of Heroes.list()) sources.push(hero.name, hero.attackName, hero.shotLabel, ...hero.bombNames);
   checkContent(sources, 'gameplay content');
 });
+
+test('boss lines keep the meaning of the author-written originals in English and Japanese', () => {
+  // 사용자 작성 정본 56줄: 12-08 대조에서 뜻이 달라져 있던 곳(환자분 호칭 빠짐, '확률론적'→'통계적', '읽혀 있다'→'수를 읽었다')이 되돌아가지 않게 한다.
+  const i18n = boot(['ko-KR']);
+  const expectations = [
+    ['정신이 드세요, 환자분? ^^', /patient/i, /患者さん/],
+    ['환자분, 문 여세요! 더 이상 그것에 손대면 안 됩니다!!!', /patient/i, /患者さん/],
+    ['나는 확률론적으로 가장 나은 선택을 세상에 적용시켰을… 그뿐이다.', /probabilistic/i, /確率論/],
+    ['넌 이미 읽혀 있다.', /been read/i, /読まれている/],
+    ['권능이란 내가 원하는 모든 존재를 소멸시킬 수 있는 전능함이로다!', /omnipoten/i, /全能/],
+    ['결핍? 그것은 돈이 부족해서 생기는 질병이라네.', /disease/i, /病/]
+  ];
+  for (const [source, en, ja] of expectations) {
+    assert(BossLines.LINES.includes(source), source);
+    i18n.set('en'); assert.match(i18n.text(source), en, source);
+    i18n.set('ja'); assert.match(i18n.text(source), ja, source);
+  }
+});
+
+test('translated canvas speech wraps between phrases and long HUD names wrap instead of being cut', () => {
+  const app = fs.readFileSync(path.join(root, 'src/arcade-app-v43.js'), 'utf8');
+  assert.match(app, /Intl\.Segmenter/, 'Japanese and Chinese speech is segmented into phrases');
+  assert.match(app, /I18n\.lang!=='ko'\)\{var ph=wrapPhrases/, 'Korean keeps its original wrapping');
+  assert.match(app, /querySelectorAll\('\.name:not\(\.wrap2\),\.spell'\)/, 'overflowing HUD names fall back to two lines');
+  assert.match(html, /html\[lang=ja\] body\{word-break:auto-phrase\}/);
+  assert.match(html, /\.mobile-boss \.spell\.wrap2\{[^}]*-webkit-line-clamp:2/);
+});

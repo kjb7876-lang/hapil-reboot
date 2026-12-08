@@ -176,6 +176,8 @@
     .hudx.mobile-boss[hidden],.hudx.mobile-player[hidden]{display:none}
     .mobile-boss .name,.mobile-boss .spell,.mobile-boss .mobile-bonus{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .mobile-boss .name.wrap2{white-space:normal;font-size:10px;line-height:1.12;letter-spacing:-.2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere} /* 영어·스페인어의 아주 긴 이름은 두 줄로(12-05 검수: 'The Angel's Mask and the Priest-Physician' 이 줄임표로 잘림) */
+    .mobile-boss .spell.wrap2{white-space:normal;line-height:1.1;letter-spacing:-.2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere} /* 번역된 스펠 이름이 한 줄을 넘으면 … 로 자르지 않고 두 줄로(12-08 영·일 점검: 영어 스펠 이름 절반쯤이 잘렸다) */
+    html[lang=ja] body{word-break:auto-phrase} /* 일본어는 문절 단위로 줄바꿈('修/練生', 'コピ/ー' 처럼 낱말 가운데가 끊기지 않게). 지원하지 않는 브라우저는 예전 그대로 */
     .mobile-boss .name{font-size:13px}.mobile-boss .name.long{font-size:11.5px;letter-spacing:-.2px}.mobile-boss .name.longer{font-size:10.5px;letter-spacing:-.3px} /* 360폭에서 긴 스테이지·보스 이름이 잘리던 것(11-25 조사): 길이에 따라 글자를 줄인다 */
     .mobile-boss .mobile-meta,.mobile-player .graze,.mobile-player .levels{font-size:10px;opacity:.9;margin:0}
     .mobile-boss .bosshp{height:2px;margin:4px 0;background:rgba(244,236,218,.3)}
@@ -535,7 +537,7 @@
       <p class="note" id="result-detail"></p>
       <p class="note"><span data-i18n="best">최고 점수</span> <b id="result-best">00000000</b></p>
       <p class="note" id="result-bests" style="margin-top:10px;color:#e8dcc0"></p>
-      <button id="arcade-spell-retry" data-i18n="spellRetry" type="button" hidden style="max-width:300px;line-height:1.3;word-break:keep-all">방금 맞은 스펠 다시 연습</button>
+      <button id="arcade-spell-retry" data-i18n="spellRetry" type="button" hidden style="max-width:300px;line-height:1.3;word-break:keep-all;flex-direction:column">방금 맞은 스펠 다시 연습</button>
       <button id="arcade-retry" data-i18n="retryStage" class="primary" type="button">이 스테이지부터 다시</button>
       <button id="arcade-home" type="button" data-i18n="toTitle">처음 화면으로</button>
     </div>
