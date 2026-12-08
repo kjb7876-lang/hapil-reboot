@@ -360,7 +360,7 @@
     for(i=0;i<18;i++){var rx=40+rnd()*50,x=rx+rnd()*(256-rx*2),y=rnd()*512,a=.1+rnd()*.16,k;for(k=-1;k<=1;k++){var cy=(y+k*512)/.55,gr=g.createRadialGradient(x,cy,2,x,cy,rx);gr.addColorStop(0,'rgba(252,248,238,'+a+')');gr.addColorStop(1,'rgba(252,248,238,0)');g.fillStyle=gr;g.save();g.scale(1,.55);g.fillRect(x-rx,cy-rx,rx*2,rx*2);g.restore();}} // 세로로 눌린 안개 덩이: 위아래는 이어지고(±512 복제) 좌우는 칸 안에 둬 이음새가 없다
     return mistTex=c;}
   function drawMidMist(s){if(!Ink||lite||!Ink.raw)return;mistK+=((s.stage==='card'?0:1)-mistK)*.03;if(s.stage==='card'||mistK<.02)return; /* 보스전에는 안개를 걷는다: 보스 구름·장판이 주인공이고, 장판 대비 검사(9스테이지 점 318,414)가 배경 밝기 5 차이로도 갈린다 */var t=mistTexture(),h=640,w=W+80,L,off;ctx.save();Ink.raw(1);ctx.globalCompositeOperation='source-over';
-    for(L=0;L<2;L++){off=(s.tick*(L?1.05:.62))%h;ctx.globalAlpha=(L?.5:.75)*mistK;var sx=-40+Math.sin(s.tick*.004+L*2)*18;for(var y=off-h;y<H;y+=h)ctx.drawImage(t,0,0,256,512,L?sx+w:sx,y,L?-w:w,h+.5);}
+    for(L=0;L<2;L++){off=(s.tick*(L?1.05:.62))%h;ctx.globalAlpha=(L?.32:.5)*mistK;var sx=-40+Math.sin(s.tick*.004+L*2)*18;for(var y=off-h;y<H;y+=h)ctx.drawImage(t,0,0,256,512,L?sx+w:sx,y,L?-w:w,h+.5);}
     Ink.raw(-1);ctx.restore();ctx.globalAlpha=1;}
   function loadForeground(part){if(!Ink||lite||fgArt[part]||typeof Image==='undefined'||part<1||part>8)return;var f=fgArt[part]={};['left','right'].forEach(function(sd){try{var im=new Image();im.onload=function(){f[sd]=im;};im.src=DOTS_DIR+'fg-ch'+part+'-'+sd+'.webp';}catch(e){}});}
   /* 닷츠 r2 근경(부마다 좌우 한 쌍, 160×640 세로 이음): 양옆 가장자리에서 배경보다 느리게 흐른다. 가운데 통로와 판정은 건드리지 않는다. */
