@@ -14,7 +14,7 @@ const Phases = require('../src/arcade-boss-phases-v43.js');
 const root = path.join(__dirname, '..');
 const html = fs.readFileSync(path.join(root, 'arcade.html'), 'utf8');
 const scripts = [...html.matchAll(/<script src="(src\/arcade-i18n[^"?]+)/g)].map(m => m[1]);
-const locales = ['ko', 'en', 'ja', 'zh-Hans', 'zh-Hant', 'es', 'pt-BR'];
+const locales = ['ko', 'en', 'ja', 'zh-Hans', 'zh-Hant', 'es', 'pt-BR', 'hi'];
 const hangul = /[가-힣]/;
 
 function browser(languages, search = '', storage = new Map()) {
@@ -50,7 +50,7 @@ function checkContent(sources, label) {
 
 test('the device language, saved choice and explicit URL work across regional variants', () => {
   for (const [tag, code] of [['ja-JP','ja'], ['ko-KR','ko'], ['zh-CN','zh-Hans'], ['zh-TW','zh-Hant'],
-    ['zh-HK','zh-Hant'], ['es-MX','es'], ['pt-BR','pt-BR'], ['en-GB','en'], ['fi-FI','en']]) {
+    ['zh-HK','zh-Hant'], ['es-MX','es'], ['pt-BR','pt-BR'], ['hi-IN','hi'], ['en-GB','en'], ['fi-FI','en']]) {
     assert.equal(boot([tag]).lang, code, tag);
   }
   const store = new Map();
@@ -85,10 +85,13 @@ test('bundled source-string translations preserve every interpolation token', ()
   const policyCatalog = privacy.match(/<script src="(src\/arcade-i18n-privacy[^"?]+)/)[1];
   vm.runInContext(fs.readFileSync(path.join(root, policyCatalog), 'utf8'), sandbox);
   const issues = [];
-  for (const [name, rows] of Object.entries(sandbox).filter(([name]) => name.startsWith('HapilLocale') && name !== 'HapilLocaleUI')) {
+  // Hindi (12-08) is kept outside the seven-column tables, in HapilLocaleHi.text keyed by the Korean source.
+  const hindi = sandbox.HapilLocaleHi.text;
+  for (const [name, rows] of Object.entries(sandbox).filter(([name]) => name.startsWith('HapilLocale') && !['HapilLocaleUI', 'HapilLocaleHi'].includes(name))) {
     assert(Array.isArray(rows) && rows.length, name);
-    for (const row of rows) {
-      assert.equal(row.length, locales.length, `${name}: ${row[0]}`);
+    for (const tableRow of rows) {
+      assert.equal(tableRow.length, locales.length - 1, `${name}: ${tableRow[0]}`);
+      const row = tableRow.concat(hindi[tableRow[0]]);
       for (const [index, value] of row.entries()) {
         if (typeof value !== 'string' || !value.trim() || placeholders(value).join() !== placeholders(row[0]).join()) {
           issues.push(`${name}/${locales[index]}: ${row[0]} → ${value}`);

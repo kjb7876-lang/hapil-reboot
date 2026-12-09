@@ -2,7 +2,7 @@
 (function(global){
   'use strict';
   var KEY='hapil-arcade-lang-v43';
-  var LANGS={ko:'한국어', en:'English', ja:'日本語', 'zh-Hans':'简体中文', 'zh-Hant':'繁體中文', es:'Español', 'pt-BR':'Português (Brasil)'};
+  var LANGS={ko:'한국어', en:'English', ja:'日本語', 'zh-Hans':'简体中文', 'zh-Hant':'繁體中文', es:'Español', 'pt-BR':'Português (Brasil)', hi:'हिन्दी'};
   var DICT={
     ko:{
       kicker:'HAPIL · 원큐 여정 · 52 STAGES',controls:'끌어서 이동 · 공격은 자동<br><b>초능력</b>을 누른 채 다른 손가락으로 정밀 이동 · <b>폭탄</b>(필살기)으로 탄을 지웁니다<br>PC: 방향키·WASD · <span data-keyl=focus>Shift</span> 초능력 · <span data-keyl=bomb>X</span> 폭탄 · 키는 일시정지 설정에서 변경',
@@ -34,7 +34,8 @@
     }
   };
   var codes=Object.keys(LANGS);
-  var extra=global.HapilLocaleUI||{};
+  var extra=global.HapilLocaleUI||{},HI=global.HapilLocaleHi||{ui:{},text:{}}; // 힌디어(12-08)는 따로 둔 파일(arcade-i18n-hi-v43.js)에서 읽는다
+  extra.hi=Object.assign({},extra.hi,HI.ui);
   codes.forEach(function(code){
     DICT[code]=Object.assign({},DICT[code],extra[code]);
   });
@@ -72,13 +73,14 @@
     return vars?value.replace(/\{(\w+)\}/g,function(all,key){return vars[key]==null?all:String(vars[key]);}):value;
   }
   function t(key,vars){
-    var value=DICT[lang][key]||DICT.ko[key]||key;
+    var value=DICT[lang][key]||(lang!=='ko'&&DICT.en[key])||DICT.ko[key]||key; // 빠진 번역은 한국어보다 영어로
     return format(value,vars);
   }
   function text(source,vars){
     if(source==null)return '';
-    var row=lang==='ko'?null:sources.get(source);
-    return format(row&&row[column]||String(source),vars);
+    var row=lang==='ko'?null:sources.get(source),value=row&&row[column];
+    if(!value&&lang==='hi')value=HI.text[source]||row&&row[1]; // 힌디어 열은 표 밖(HapilLocaleHi.text)에 있다. 없으면 영어
+    return format(value||String(source),vars);
   }
   function apply(root){
     if(!root||!root.querySelectorAll)return;
