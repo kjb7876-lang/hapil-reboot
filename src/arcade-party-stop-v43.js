@@ -1,7 +1,9 @@
 /* Shared between campaign sorties and the standalone expedition. The run ledger owns the rewards. */
 (function (root) {
   'use strict';
-  const languages = ['ko', 'en', 'ja', 'zh-Hans', 'zh-Hant', 'es', 'pt-BR'];
+  const languages = ['ko', 'en', 'ja', 'zh-Hans', 'zh-Hant', 'es', 'pt-BR', 'hi'];
+  // 힌디어 열은 arcade-i18n-hi-v43.js(HapilLocaleHi.text, 한국어 원문이 키)에서 읽고, 없으면 영어.
+  const cell = (row, c) => row[c] || (languages[c] === 'hi' && root.HapilLocaleHi?.text?.[row[0]]) || row[1];
   const words = {
     cleared: ['{n}스테이지 클리어','Stage {n} cleared','ステージ{n}クリア','第 {n} 关已通过','第 {n} 關已通過','Fase {n} superada','Fase {n} concluída'],
     title: ['편대 정비','Regroup','編隊整備','编队整备','編隊整備','Reagrupar','Reagrupar'],
@@ -146,7 +148,7 @@
     const offers = (data.offers || []).map(idOf).filter(id => Object.hasOwn(rewards,id));
     const col = Math.max(0,languages.indexOf(data.lang || root.HapilI18n?.lang || doc.documentElement.lang));
     const rules = root.PartyExpedition;
-    const text = (key, n) => words[key][col].replace('{n}',String(n));
+    const text = (key, n) => cell(words[key],col).replace('{n}',String(n));
     const shell = dialog = node('dialog','pstop');
     shell.id = 'party-stop-dialog';
     shell.lang = languages[col];
@@ -230,7 +232,7 @@
       delete combo.dataset.resonanceKind;
       if (match && rewards[match.cardId]) {
         combo.dataset.resonanceKind = match.kind;
-        combo.append(node('b','',text('resonance')),node('span','',rewards[match.cardId].effect[col]));
+        combo.append(node('b','',text('resonance')),node('span','',cell(rewards[match.cardId].effect,col)));
       } else if (selected && !selected.startsWith('supply-') && data.companions?.some(ally => ally.kind === rewards[selected].role)) {
         combo.append(text('comboHelp'));
       }
@@ -256,14 +258,14 @@
       button.type = 'button'; button.dataset.partyCard = id;
       const lines = node('span','pstop-card-copy');
       const top = node('span','pstop-card-top');
-      top.append(node('b','pstop-card-name',info.label[col]));
+      top.append(node('b','pstop-card-name',cell(info.label,col)));
       const temporary = id.startsWith('supply-');
       const count = ranks[id] || 0;
       const level = (count ? count + ' → ' + (count + 1) : '1');
       const rank = ['ko','zh-Hans','zh-Hant'].includes(languages[col]) ? level+text('rank') : text('rank')+' '+level;
       const scope = temporary ? text('nextOnly') : text('expedition')+' · '+rank;
       top.append(node('small','pstop-scope',scope));
-      lines.append(top,node('span','pstop-effect',info.effect[col]));
+      lines.append(top,node('span','pstop-effect',cell(info.effect,col)));
       const seal = node('span','pstop-radio');
       seal.setAttribute('aria-hidden','true');
       button.append(artwork(info.role,data),lines,seal);
@@ -281,7 +283,7 @@
       const owned = node('details','pstop-owned'); owned.id = 'party-stop-owned';
       owned.append(node('summary','',text('owned',active.length)));
       const list = node('ul','pstop-owned-list');
-      for (const id of active) list.append(node('li','',rewards[id].label[col]+' ×'+ranks[id]));
+      for (const id of active) list.append(node('li','',cell(rewards[id].label,col)+' ×'+ranks[id]));
       owned.append(list); content.append(owned);
     }
     if (typeof data.onWorkshop === 'function') {
@@ -311,7 +313,7 @@
     const info = rewards[id];
     if (!Object.hasOwn(rewards,id)) return null;
     const col = Math.max(0,languages.indexOf(lang));
-    return {name:info.label[col],detail:info.effect[col]};
+    return {name:cell(info.label,col),detail:cell(info.effect,col)};
   }
   root.HapilPartyStop = {open,hide,close,cardText,visible:() => !!dialog?.open};
 })(window);

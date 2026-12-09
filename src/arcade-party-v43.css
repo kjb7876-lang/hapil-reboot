@@ -369,3 +369,6 @@ select { width: 100%; min-width: 0; min-height: 44px; padding-inline: 7px; }
   .reel.is-rolling :is(.place, .portrait) { animation: none; }
   button:not(:disabled):active, a.cta:active { transform: none; }
 }
+
+/* Devanagari breaks apart when tracked out (matras detach), so Hindi drops letter-spacing. */
+html[lang=hi] body *{letter-spacing:normal!important}

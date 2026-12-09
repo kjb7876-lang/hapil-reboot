@@ -1,7 +1,9 @@
 /* Offline strings for the formation workshop. Simulation identifiers stay language-independent. */
 (function(root){
   'use strict';
-  const languages=['ko','en','ja','zh-Hans','zh-Hant','es','pt-BR'];
+  const languages=['ko','en','ja','zh-Hans','zh-Hant','es','pt-BR','hi'];
+  const HI=(root.HapilLocaleHi&&root.HapilLocaleHi.text)||{}; // 힌디어 열은 arcade-i18n-hi-v43.js 에 있다
+  const cell=(row,c)=>row[c]||(languages[c]==='hi'&&HI[row[0]])||row[1];
   const terms=`
 성궁수|Star Archer|星弓の射手|星弓手|星弓手|Arquera estelar|Arqueira estelar
 전열 수호|Vanguard tank|前衛の盾役|前排坦克|前排坦克|Tanque de vanguardia|Tanque de vanguarda
@@ -240,13 +242,13 @@
   function text(source){
     if(!col || typeof source!=='string' || !/[가-힣]/.test(source))return source;
     const exact=bySource.get(source.trim());
-    if(exact)return source.replace(source.trim(),()=>exact[col]);
+    if(exact)return source.replace(source.trim(),()=>cell(exact,col));
     const fromGame=native?.text?.(source);
     if(fromGame && fromGame!==source)return fromGame;
     const qty = source.replace(/(\d+)개를 (?:얻었습니다|받았습니다)\./g, '×$1')
       .replace(/(\d+)성(?! 승격)/g,'★$1').replace(/(\d+)(?:회|발)(?![가-힣])/g,'$1')
       .replace(/(\d+)번째/g,'#$1');
-    return qty.replace(fragments,k=>bySource.get(k)[col]);
+    return qty.replace(fragments,k=>cell(bySource.get(k),col));
   }
   function apply(el){
     if(!col || !el)return;
