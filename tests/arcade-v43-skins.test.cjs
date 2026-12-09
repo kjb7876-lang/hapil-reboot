@@ -18,7 +18,7 @@ test('v43 skins: most scenes draw the mobs of their own m0 map, every picture ex
  assert([...used].filter(k=>(manifest[k+'.webp'].motions||[]).includes('attack')).length>=60,'mobs with an attack motion');
  // 빌린 그림이 아니면 그 장면의 m0 지도에 있는 몹이어야 한다.
  const slug=id=>'m0_'+id.toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_+|_+$/g,'');
- for(const [s,keys] of Object.entries(skins.scenes)){const own=new Set(table.scenes[s].mobs.map(m=>slug(m.m0Id))),lent=new Set(skins.borrowed[s]||[]);for(const k of keys)assert(own.has(k)||lent.has(k),s+': '+k+' belongs to this map');}
+ for(const [s,keys] of Object.entries(skins.scenes)){const own=new Set(table.scenes[s].mobs.map(m=>slug(m.m0Id))),lent=new Set(skins.borrowed[s]||[]);for(const k of keys)assert(own.has(k.replace(/_r(\d{3}|c\d\d)$/,''))||lent.has(k),s+': '+k+' belongs to this map');}
 });
 
 test('v43 skins: no structure or scenery picture stands in for a mob, and side-facing strips say which way they look',()=>{

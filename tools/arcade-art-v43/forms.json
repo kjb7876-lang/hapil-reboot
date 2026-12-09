@@ -1,11 +1,17 @@
 {
  "actors": {
   "lucifer_alt11": {
-   "src": "media/m0-v43/forms/a11-boss-p4.webp",
-   "strip": 8,
-   "fps": 4,
-   "size": 260,
-   "every": 2
+   "src": "media/m0-v43/r1395/ldk-down.webp",
+   "strip": 4,
+   "fps": 7,
+   "note": "스토리월드 2D 재설계 r1392m/lucifer-dark (사용자 12-09 반복 그림 교체)",
+   "motions": {
+    "attack": {
+     "src": "media/m0-v43/r1395/ldk-attack.webp",
+     "strip": 6,
+     "fps": 10
+    }
+   }
   },
   "mask_alt11": {
    "src": "media/m0-v43/forms/mb-ep1a11-p4.webp",
@@ -42,18 +48,17 @@
    "note": "닷츠 CX-0190BM_r1_controller_alt27-down 4칸"
   },
   "controller_alt29": {
-   "src": "media/drive-v43/cx0190/controller_alt29-down.webp",
+   "src": "media/m0-v43/r1395/026-down.webp",
    "strip": 4,
-   "fps": 6,
+   "fps": 7,
+   "note": "스토리월드 2D 재설계 r1395/026-memory-gate-controller (사용자 12-09 반복 그림 교체)",
    "motions": {
     "attack": {
-     "src": "media/drive-v43/cx0190/controller_alt29-attack.webp",
+     "src": "media/m0-v43/r1395/026-attack.webp",
      "strip": 6,
-     "fps": 8,
-     "note": "닷츠 CX-0190BM_r1_controller_alt29-attack 6칸"
+     "fps": 10
     }
-   },
-   "note": "닷츠 CX-0190BM_r1_controller_alt29-down 4칸"
+   }
   },
   "goblin_alt31": {
    "src": "media/drive-v43/cx0190/goblin_alt31-down.webp",

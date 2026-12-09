@@ -1,17 +1,17 @@
 {
  "actors": {
   "mb_01": {
-   "src": "media/m0-v43/dist00_r383-root_0_5-move.webp",
+   "src": "media/m0-v43/r1395/046-down.webp",
    "strip": 4,
    "fps": 7,
-   "facing": "right",
+   "note": "스토리월드 2D 재설계 r1395/046-dist00-demon-tree-erosion-sentry (사용자 12-09 반복 그림 교체)",
+   "size": 184,
    "motions": {
     "attack": {
-     "src": "media/boss-art-v43/mb_01-attack.webp",
-     "strip": 4,
-     "fps": 8,
-     "size": 184,
-     "facing": "right"
+     "src": "media/m0-v43/r1395/046-attack.webp",
+     "strip": 6,
+     "fps": 10,
+     "size": 184
     }
    }
   },
@@ -42,28 +42,31 @@
    }
   },
   "mb_04": {
-   "src": "media/drive-v43/m034-down.webp",
+   "src": "media/m0-v43/r1395/212-down.webp",
    "strip": 4,
-   "fps": 6,
+   "fps": 7,
+   "note": "스토리월드 2D 재설계 r1395/212-fallen-sentinel-mid (사용자 12-09 반복 그림 교체)",
+   "size": 184,
    "motions": {
     "attack": {
-     "src": "media/boss-art-v43/mb_04-attack.webp",
-     "strip": 4,
-     "fps": 8,
+     "src": "media/m0-v43/r1395/212-attack.webp",
+     "strip": 6,
+     "fps": 10,
      "size": 184
     }
    }
   },
   "mb_05": {
-   "src": "media/m0-v43/dist04-g1-move.webp",
+   "src": "media/m0-v43/r1395/201-down.webp",
    "strip": 4,
    "fps": 7,
-   "facing": "right",
+   "note": "스토리월드 2D 재설계 r1395/201-revived-warden-knight (사용자 12-09 반복 그림 교체)",
+   "size": 184,
    "motions": {
     "attack": {
-     "src": "media/boss-art-v43/mb_05-attack.webp",
-     "strip": 4,
-     "fps": 8,
+     "src": "media/m0-v43/r1395/201-attack.webp",
+     "strip": 6,
+     "fps": 10,
      "size": 184
     }
    }
@@ -96,27 +99,31 @@
    }
   },
   "mb_08": {
-   "src": "media/drive-v43/m038-down.webp",
+   "src": "media/m0-v43/r1395/215-down.webp",
    "strip": 4,
-   "fps": 6,
+   "fps": 7,
+   "note": "스토리월드 2D 재설계 r1395/215-stabilization-supervisor (사용자 12-09 반복 그림 교체)",
+   "size": 184,
    "motions": {
     "attack": {
-     "src": "media/boss-art-v43/mb_08-attack.webp",
-     "strip": 4,
-     "fps": 8,
+     "src": "media/m0-v43/r1395/215-attack.webp",
+     "strip": 6,
+     "fps": 10,
      "size": 184
     }
    }
   },
   "mb_09_1": {
-   "src": "media/drive-v43/m041-down.webp",
+   "src": "media/m0-v43/r1395/002-down.webp",
    "strip": 4,
-   "fps": 6,
+   "fps": 7,
+   "note": "스토리월드 2D 재설계 r1395/002-syringe-apparition (사용자 12-09 반복 그림 교체)",
+   "size": 184,
    "motions": {
     "attack": {
-     "src": "media/boss-art-v43/mb_09_1-attack.webp",
-     "strip": 4,
-     "fps": 8,
+     "src": "media/m0-v43/r1395/002-attack.webp",
+     "strip": 6,
+     "fps": 10,
      "size": 184
     }
    }
@@ -150,14 +157,16 @@
    }
   },
   "mb_13": {
-   "src": "media/drive-v43/m048-down.webp",
+   "src": "media/m0-v43/r1395/060-down.webp",
    "strip": 4,
-   "fps": 6,
+   "fps": 7,
+   "note": "스토리월드 2D 재설계 r1395/060-ep1b01-nameless-dread (사용자 12-09 반복 그림 교체)",
+   "size": 184,
    "motions": {
     "attack": {
-     "src": "media/boss-art-v43/mb_13-attack.webp",
-     "strip": 4,
-     "fps": 8,
+     "src": "media/m0-v43/r1395/060-attack.webp",
+     "strip": 6,
+     "fps": 10,
      "size": 184
     }
    }
@@ -189,15 +198,17 @@
    }
   },
   "mb_16": {
-   "src": "media/drive-v43/b18-down.webp",
+   "src": "media/m0-v43/r1395/066-down.webp",
    "strip": 4,
-   "fps": 6,
+   "fps": 7,
+   "note": "스토리월드 2D 재설계 r1395/066-ep1b04-living-stomach (사용자 12-09 반복 그림 교체)",
+   "size": 184,
    "motions": {
     "attack": {
-     "src": "media/m0-v43/boss/mb-ep1b04-attack.webp",
-     "strip": 4,
-     "fps": 8,
-     "size": 220
+     "src": "media/m0-v43/r1395/066-attack.webp",
+     "strip": 6,
+     "fps": 10,
+     "size": 184
     }
    }
   },
@@ -215,32 +226,32 @@
    }
   },
   "mb_18": {
-   "src": "media/m0-v43/b06-f2-move.webp",
+   "src": "media/m0-v43/r1395/014-down.webp",
    "strip": 4,
    "fps": 7,
-   "facing": "right",
+   "note": "스토리월드 2D 재설계 r1395/014-vault-ledger-watcher (사용자 12-09 반복 그림 교체)",
+   "size": 184,
    "motions": {
     "attack": {
-     "src": "media/m0-v43/b06-f2-attack.webp",
-     "strip": 4,
-     "fps": 8,
-     "size": 220,
-     "facing": "right"
+     "src": "media/m0-v43/r1395/014-attack.webp",
+     "strip": 6,
+     "fps": 10,
+     "size": 184
     }
    }
   },
   "mb_19": {
-   "src": "media/m0-v43/b06b-f1-move.webp",
+   "src": "media/m0-v43/r1395/016-down.webp",
    "strip": 4,
    "fps": 7,
-   "facing": "right",
+   "note": "스토리월드 2D 재설계 r1395/016-winter-forest-thorn-warden (사용자 12-09 반복 그림 교체)",
+   "size": 184,
    "motions": {
     "attack": {
-     "src": "media/m0-v43/b06b-f1-attack.webp",
-     "strip": 4,
-     "fps": 8,
-     "size": 220,
-     "facing": "right"
+     "src": "media/m0-v43/r1395/016-attack.webp",
+     "strip": 6,
+     "fps": 10,
+     "size": 184
     }
    }
   },
@@ -271,29 +282,32 @@
    }
   },
   "mb_24": {
-   "src": "media/drive-v43/v3-030-threshold-spider-down.webp",
+   "src": "media/m0-v43/r1395/023-down.webp",
    "strip": 4,
-   "fps": 6,
+   "fps": 7,
+   "note": "스토리월드 2D 재설계 r1395/023-stage4-war-manager (사용자 12-09 반복 그림 교체)",
+   "size": 184,
    "motions": {
     "attack": {
-     "src": "media/m0-v43/u204-e3-attack.webp",
-     "strip": 4,
-     "fps": 8,
-     "size": 220,
-     "facing": "right"
+     "src": "media/m0-v43/r1395/023-attack.webp",
+     "strip": 6,
+     "fps": 10,
+     "size": 184
     }
    }
   },
   "mb_25": {
-   "src": "media/drive-v43/b29-down.webp",
+   "src": "media/m0-v43/r1395/024-down.webp",
    "strip": 4,
-   "fps": 6,
+   "fps": 7,
+   "note": "스토리월드 2D 재설계 r1395/024-stage8-mercy-corrector (사용자 12-09 반복 그림 교체)",
+   "size": 184,
    "motions": {
     "attack": {
-     "src": "media/m0-v43/boss/u204-mid-attack.webp",
-     "strip": 4,
-     "fps": 8,
-     "size": 220
+     "src": "media/m0-v43/r1395/024-attack.webp",
+     "strip": 6,
+     "fps": 10,
+     "size": 184
     }
    }
   },
@@ -311,14 +325,16 @@
    }
   },
   "mb_28": {
-   "src": "media/drive-v43/b30-down.webp",
+   "src": "media/m0-v43/r1395/095-down.webp",
    "strip": 4,
-   "fps": 6,
+   "fps": 7,
+   "note": "스토리월드 2D 재설계 r1395/095-u206-adopted-memory-blue-remnant (사용자 12-09 반복 그림 교체)",
+   "size": 184,
    "motions": {
     "attack": {
-     "src": "media/boss-art-v43/mb_28-attack.webp",
-     "strip": 4,
-     "fps": 8,
+     "src": "media/m0-v43/r1395/095-attack.webp",
+     "strip": 6,
+     "fps": 10,
      "size": 184
     }
    }
@@ -383,66 +399,76 @@
    }
   },
   "mb_35": {
-   "src": "media/drive-v43/b35-down.webp",
+   "src": "media/m0-v43/r1395/s24-down.webp",
    "strip": 4,
-   "fps": 6,
+   "fps": 7,
+   "note": "스토리월드 2D 재설계 r1394/24-insomnia-faceless-patient (사용자 12-09 반복 그림 교체)",
+   "size": 184,
    "motions": {
     "attack": {
-     "src": "media/boss-art-v43/mb_35-attack.webp",
-     "strip": 4,
-     "fps": 8,
+     "src": "media/m0-v43/r1395/s24-attack.webp",
+     "strip": 6,
+     "fps": 10,
      "size": 184
     }
    }
   },
   "mb_37": {
-   "src": "media/drive-v43/m054-down.webp",
+   "src": "media/m0-v43/r1395/030-down.webp",
    "strip": 4,
-   "fps": 6,
+   "fps": 7,
+   "note": "스토리월드 2D 재설계 r1395/030-first-command-core-corruption (사용자 12-09 반복 그림 교체)",
+   "size": 184,
    "motions": {
     "attack": {
-     "src": "media/boss-art-v43/mb_37-attack.webp",
-     "strip": 4,
-     "fps": 8,
+     "src": "media/m0-v43/r1395/030-attack.webp",
+     "strip": 6,
+     "fps": 10,
      "size": 184
     }
    }
   },
   "mb_38": {
-   "src": "media/m0-v43/down/guardian-49.webp",
-   "strip": 8,
-   "fps": 8,
+   "src": "media/m0-v43/r1395/121-down.webp",
+   "strip": 4,
+   "fps": 7,
+   "note": "스토리월드 2D 재설계 r1395/121-kair04-upper-gatekeeper-49 (사용자 12-09 반복 그림 교체)",
+   "size": 184,
    "motions": {
     "attack": {
-     "src": "media/boss-art-v43/mb_38-attack.webp",
-     "strip": 4,
-     "fps": 8,
+     "src": "media/m0-v43/r1395/121-attack.webp",
+     "strip": 6,
+     "fps": 10,
      "size": 184
     }
    }
   },
   "mb_39": {
-   "src": "media/m0-v43/down/guardian-51.webp",
-   "strip": 8,
-   "fps": 8,
+   "src": "media/m0-v43/r1395/129-down.webp",
+   "strip": 4,
+   "fps": 7,
+   "note": "스토리월드 2D 재설계 r1395/129-kair05-upper-gatekeeper-51 (사용자 12-09 반복 그림 교체)",
+   "size": 184,
    "motions": {
     "attack": {
-     "src": "media/boss-art-v43/mb_39-attack.webp",
-     "strip": 4,
-     "fps": 8,
+     "src": "media/m0-v43/r1395/129-attack.webp",
+     "strip": 6,
+     "fps": 10,
      "size": 184
     }
    }
   },
   "mb_41": {
-   "src": "media/m0-v43/down/guardian-53.webp",
-   "strip": 8,
-   "fps": 8,
+   "src": "media/m0-v43/r1395/143-down.webp",
+   "strip": 4,
+   "fps": 7,
+   "note": "스토리월드 2D 재설계 r1395/143-kair07-upper-gatekeeper-53 (사용자 12-09 반복 그림 교체)",
+   "size": 184,
    "motions": {
     "attack": {
-     "src": "media/boss-art-v43/mb_41-attack.webp",
-     "strip": 4,
-     "fps": 8,
+     "src": "media/m0-v43/r1395/143-attack.webp",
+     "strip": 6,
+     "fps": 10,
      "size": 184
     }
    }
@@ -461,67 +487,77 @@
    }
   },
   "mb_43": {
-   "src": "media/m0-v43/down/guardian-56.webp",
-   "strip": 8,
-   "fps": 8,
+   "src": "media/m0-v43/r1395/158-down.webp",
+   "strip": 4,
+   "fps": 7,
+   "note": "스토리월드 2D 재설계 r1395/158-kair09-upper-gatekeeper-56 (사용자 12-09 반복 그림 교체)",
+   "size": 184,
    "motions": {
     "attack": {
-     "src": "media/boss-art-v43/mb_43-attack.webp",
-     "strip": 4,
-     "fps": 8,
+     "src": "media/m0-v43/r1395/158-attack.webp",
+     "strip": 6,
+     "fps": 10,
      "size": 184
     }
    }
   },
   "mb_44": {
-   "src": "media/m0-v43/down/guardian-42.webp",
-   "strip": 8,
-   "fps": 8,
+   "src": "media/m0-v43/r1395/172-down.webp",
+   "strip": 4,
+   "fps": 7,
+   "note": "스토리월드 2D 재설계 r1395/172-kair10-time-gatekeeper-42 (사용자 12-09 반복 그림 교체)",
+   "size": 184,
    "motions": {
     "attack": {
-     "src": "media/boss-art-v43/mb_44-attack.webp",
-     "strip": 4,
-     "fps": 8,
+     "src": "media/m0-v43/r1395/172-attack.webp",
+     "strip": 6,
+     "fps": 10,
      "size": 184
     }
    }
   },
   "mb_45": {
-   "src": "media/m0-v43/down/guardian-57.webp",
-   "strip": 8,
-   "fps": 8,
+   "src": "media/m0-v43/r1395/159-down.webp",
+   "strip": 4,
+   "fps": 7,
+   "note": "스토리월드 2D 재설계 r1395/159-kair09-upper-gatekeeper-57 (사용자 12-09 반복 그림 교체)",
+   "size": 184,
    "motions": {
     "attack": {
-     "src": "media/boss-art-v43/mb_45-attack.webp",
-     "strip": 4,
-     "fps": 8,
+     "src": "media/m0-v43/r1395/159-attack.webp",
+     "strip": 6,
+     "fps": 10,
      "size": 184
     }
    }
   },
   "mb_46": {
-   "src": "media/m0-v43/down/guardian-54.webp",
-   "strip": 8,
-   "fps": 8,
+   "src": "media/m0-v43/r1395/144-down.webp",
+   "strip": 4,
+   "fps": 7,
+   "note": "스토리월드 2D 재설계 r1395/144-kair07-upper-gatekeeper-54 (사용자 12-09 반복 그림 교체)",
+   "size": 184,
    "motions": {
     "attack": {
-     "src": "media/boss-art-v43/mb_46-attack.webp",
-     "strip": 4,
-     "fps": 8,
+     "src": "media/m0-v43/r1395/144-attack.webp",
+     "strip": 6,
+     "fps": 10,
      "size": 184
     }
    }
   },
   "mb_49": {
-   "src": "media/drive-v43/b49-down.webp",
+   "src": "media/m0-v43/r1395/x01-down.webp",
    "strip": 4,
-   "fps": 6,
+   "fps": 7,
+   "note": "스토리월드 2D 재설계 r1390/01-core-carrier-executor (사용자 12-09 반복 그림 교체)",
+   "size": 184,
    "motions": {
     "attack": {
-     "src": "media/m0-v43/boss/mb-hando03-attack.webp",
-     "strip": 4,
-     "fps": 8,
-     "size": 220
+     "src": "media/m0-v43/r1395/x01-attack.webp",
+     "strip": 6,
+     "fps": 10,
+     "size": 184
     }
    }
   },
@@ -594,31 +630,32 @@
    }
   },
   "mb_58": {
-   "src": "media/drive-v43/v3-004-crimson-caster-down.webp",
+   "src": "media/m0-v43/r1395/c18-down.webp",
    "strip": 4,
-   "fps": 6,
+   "fps": 7,
+   "note": "스토리월드 2D 재설계 r1392/18-id-bioculture-manager (사용자 12-09 반복 그림 교체)",
+   "size": 184,
    "motions": {
     "attack": {
-     "src": "media/m0-v43/c105-e2-attack.webp",
-     "strip": 4,
-     "fps": 8,
-     "size": 220,
-     "facing": "right"
+     "src": "media/m0-v43/r1395/c18-attack.webp",
+     "strip": 6,
+     "fps": 10,
+     "size": 184
     }
    }
   },
   "mb_59": {
-   "src": "media/m0-v43/c106-e3-move.webp",
+   "src": "media/m0-v43/r1395/c22-down.webp",
    "strip": 4,
    "fps": 7,
-   "facing": "right",
+   "note": "스토리월드 2D 재설계 r1392/22-machine-trial-executor-core (사용자 12-09 반복 그림 교체)",
+   "size": 184,
    "motions": {
     "attack": {
-     "src": "media/m0-v43/c106-e3-attack.webp",
-     "strip": 4,
-     "fps": 8,
-     "size": 220,
-     "facing": "right"
+     "src": "media/m0-v43/r1395/c22-attack.webp",
+     "strip": 6,
+     "fps": 10,
+     "size": 184
     }
    }
   },

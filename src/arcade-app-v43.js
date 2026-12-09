@@ -344,7 +344,7 @@
     shotDetail(g,kind,u,color);
     return {image:c,half:reach};
   }
-  function bossShot(s){var b=s.boss;if(!b||!b.present||b.leaving||s.stage==='wave'||!Arcade.bossShotOf)return '';return Arcade.bossShotOf(b.actor);}
+  function bossShot(s){var b=s.boss;if(!b||!b.present||b.leaving||s.stage==='wave'||!Arcade.bossShotOf)return '';var st=Arcade.STAGES[s.stageIndex];return Arcade.bossShotOf(b.actor,bossKey(s),st&&st.scene);}
   /* ── 닷츠 CX-0195QA r1(12-07): 수묵 탄·붓 광선·영웅 뒷모습·명중/폭발 시트. 그림만 바꾸고 판정·수치는 그대로. 시트가 아직 안 왔으면 예전 그림으로 그린다 ── */
   var DOTS_DIR='media/arcade-v43-ink/',dots={},DOTS_FILES={bullets:'bullets-ink-sheet',beam:'beam-ink-tile',beamHead:'beam-ink-head',warnEdge:'warn-ink-edge',hit:'fx-hit-ink',mobBurst:'fx-mob-burst-ink',bossBurst:'fx-boss-burst-ink',cloud:'hero-cloud-sheet',gunner:'hero-memory-sheet','hero-seoha':'hero-seoha-sheet','hero-seoha-b':'hero-seoha-b-sheet'};
   var DOTS_ROW={leaf:0,moon:1,star:2,facet:3,scale:3,chain:4,clock:5,gear:6,feather:7,dagger:8,sword:8,needle:8,nib:8,skull:9};

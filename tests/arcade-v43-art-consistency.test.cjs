@@ -88,5 +88,5 @@ test('v43 art consistency: a mob picture never shows up in a map of another them
  });
  assert.deepEqual(bad,[]);
  for(const [s,keys] of Object.entries(skins.scenes)){const own=new Set(table[s].mobs.map(m=>'m0_'+m.m0Id.toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_+|_+$/g,'')));
-  const lent=new Set([...(skins.borrowed[s]||[])]);for(const k of keys.slice(0,3))assert(own.has(k)||(lent.has(k)&&POOL.some(([,r])=>r.test(table[s].map))),s+': '+k+' is a mob of this map (or of its own theme pool)');}
+  const lent=new Set([...(skins.borrowed[s]||[])]);for(const k of keys.slice(0,3))assert(own.has(k.replace(/_r(\d{3}|c\d\d)$/,''))||(lent.has(k)&&POOL.some(([,r])=>r.test(table[s].map))),s+': '+k+' is a mob of this map (or of its own theme pool)');}
 });
