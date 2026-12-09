@@ -108,7 +108,7 @@ test('v43 barrage: mobs are drawn only with art that walks down the screen',()=>
  const skins=require(path.join(root,'src/arcade-skins-v43.js')),manifest=JSON.parse(fs.readFileSync(path.join(root,'media/arcade-v43/manifest.json'),'utf8'));
  assert(skins.front&&typeof skins.front==='object','scene → front-walking mobs');
  const a=h.need(),scenes=new Set(a.LAYOUT.OLD_SCENES);let n=0; // 합쳐진 장면(09-2·10·31·34)의 항목은 보관만 한다
- for(const [s,keys] of Object.entries(skins.front)){assert(scenes.has(s));assert(keys.length>=1,s);for(const k of keys){const e=manifest[k+'.webp'];assert(e,k);assert.notEqual(e.facing,'right',k+' faces the side');assert(/drive-v43\/|m0-v43\/down\//.test(e.source),k+' comes from a down-walk sheet');n++;}}
+ for(const [s,keys] of Object.entries(skins.front)){assert(scenes.has(s));assert(keys.length>=1,s);for(const k of keys){const e=manifest[k+'.webp'];assert(e,k);assert.notEqual(e.facing,'right',k+' faces the side');assert(/drive-v43\/|m0-v43\/down\/|m0-v43\/r1395\/[^/]*-down\.webp$/.test(e.source),k+' comes from a down-walk sheet');n++;}}
  // 사용자 11-17 "몹이 다른테마에 중복되서 나오지 않았으면": 정면 그림이 없는 지역은 다른 지역 몹을 빌리지 않고 자기 지역 옆모습 몹을 쓴다(그만큼 기준을 낮춤).
  assert(Object.keys(skins.front).length>=40,'scenes with down-walking mobs: '+Object.keys(skins.front).length);
  const app=fs.readFileSync(path.join(root,'src/arcade-app-v43.js'),'utf8');assert(/skins\.front|\.front\[/.test(app),'the game draws from the front-walking list');

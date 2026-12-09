@@ -775,24 +775,27 @@
     mb_01:'thorn',mb_02:'web',mb_03:'drop',mb_04:'fang',mb_05:'needle',mb_06:'feather',mb_07:'flame',mb_08:'drop',mb_09_1:'eye',mb_09_2:'sword',mb_10:'coin',mb_13:'key',mb_14:'leaf',mb_15:'eye',
     mb_16:'drop',mb_17:'rose',mb_18:'coin',mb_19:'fang',mb_20:'sword',mb_21:'skull',mb_24:'web',mb_25:'eye',mb_27:'key',mb_28:'bolt',mb_31:'thorn',mb_32:'rose',mb_33:'feather',mb_34:'moon',mb_35:'drop',
     mb_37:'hourglass',mb_38:'sword',mb_39:'leaf',mb_41:'gear',mb_42:'gear',mb_43:'sword',mb_44:'hourglass',mb_45:'key',mb_46:'key',mb_49:'sword',mb_52:'eye',mb_53:'key',mb_54:'chain',mb_56:'gear',
-    mb_57:'thorn',mb_58:'fang',mb_59:'drop',mb_61:'chain'};
+    mb_57:'thorn',mb_58:'fang',mb_59:'drop',mb_61:'chain',
+    // 사용자 12-09 "이야기상 같은인물도 다른 전투랑 스토리가 진행되는 느낌이나게 차별점부여해": 같은 인물이 다른 모습으로 다시 나오면 탄 문양도 바뀐다(모습 그림 키로 찾는다).
+    lucifer_alt11:'flame',controller_alt27:'eye',controller_alt29:'needle',goblin_alt31:'thorn',insomnia_alt34:'moon',p6_demons_alt48:'skull',chief_swarm:'fly',cultist_awake:'crown',
+    'p7_car@55':'clock'}; // 옥상의 순환: 다시 나온 은회색 승용차는 되감기는 시계 탄(그림은 닷츠 CX-0197 요청)
   var SHOT_KINDS=['fist','clock','sword','missile','web','coin','gear','eye','flame','horn','feather','lips','chain','key','rose','bell','hourglass','needle','leaf','moon','skull','fang','drop','mask','bolt','scythe','fly','crown','thorn','pennon'];
-  function bossShotOf(actor){return BOSS_SHOTS[actor]||'';}
+  function bossShotOf(actor,art,scene){return (scene&&BOSS_SHOTS[actor+'@'+scene])||(art&&art!==actor&&BOSS_SHOTS[art])||BOSS_SHOTS[actor]||'';}
   /* ── 중간보스(사용자 11-16 "일반몹-중간보스-보스-다음맵"). 맵마다 잡몹 구간 다음에 보스와 다른 인물이 한 번 나와 일반 패턴 둘을 쏘고 쓰러진다.
    *    맵의 원래 중간 인물이 보스와 다르고 바로 앞 맵의 보스도 아니면 그 인물이 중간보스다. 아니면 아래 표의 인물이 나온다.
    *    이름은 스토리월드(m0·드라이브) 그림에 붙은 이름만 쓴다. 그림은 tools/arcade-art-v43/midboss.json. ── */
   var MIDBOSS={
-    '01':['뿌리 추적자',GREEN,PURPLE],'02':['보랏빛 알집지기',PURPLE,WHITE],'03':['늪의 염소머리 악마',GREEN,YELLOW],'04':['피냄새 추적자',RED,WHITE],
-    '05':['피로 꿰맨 전령',PURPLE,GREEN],'06':['숨이 끊긴 전령의 그림자',RED,PURPLE],'07':['검은기둥 화염술사',YELLOW,RED],'08':['복도 비명잔영',WHITE,CYAN],
-    '09-1':['주사실 감시환각',CYAN,WHITE],'10':['암시장의 수상한 자',PURPLE,YELLOW],'13':['일흔두 번째 인장 잔류체',CYAN,PURPLE],
-    '14':['나태의 껍데기 파수',GREEN,YELLOW],'15':['금이 간 비교잔영',CYAN,WHITE],'16':['폐기주방 감독',YELLOW,RED],'17':['심장빛 무대감독',RED,PURPLE],
-    '18':['모든 면이 뒷면인 동전',YELLOW,WHITE],'19':['눈보라 속 여우 악마',WHITE,CYAN],'20':['호텔 화염기사',RED,YELLOW],'21':['흑마법사의 시체경호체',CYAN,RED],
-    '24':['기계화 문턱 관측거미',YELLOW,CYAN],'25':['기억 검열기',WHITE,PURPLE],'27':['역전 관리자',CYAN,WHITE],'28':['중앙이주 코어',CYAN,YELLOW],
-    '32':['장미이슬 슬라임',RED,GREEN],'33':['소환진 타락천사',PURPLE,RED],'35':['검은 안개 심장',PURPLE,YELLOW],
-    '37':['시간 수집자',YELLOW,PURPLE],'38':['상위수문장 49',YELLOW,CYAN],'39':['상위수문장 51',CYAN,WHITE],'41':['상위수문장 53',CYAN,PURPLE],'42':['시간핵의 명령 파동',RED,CYAN],
+    '01':['악마화 나무의 침식 근위',GREEN,PURPLE],'02':['보랏빛 알집지기',PURPLE,WHITE],'03':['늪의 염소머리 악마',GREEN,YELLOW],'04':['쓰러진 수호병',RED,WHITE],
+    '05':['되살아난 수호기사',PURPLE,GREEN],'06':['숨이 끊긴 전령의 그림자',RED,PURPLE],'07':['검은기둥 화염술사',YELLOW,RED],'08':['백의 안정화 감독',WHITE,CYAN],
+    '09-1':['중독을 부르는 주사기 환영체',CYAN,WHITE],'10':['암시장의 수상한 자',PURPLE,YELLOW],'13':['이름 없던 공포',CYAN,PURPLE],
+    '14':['나태의 껍데기 파수',GREEN,YELLOW],'15':['금이 간 비교잔영',CYAN,WHITE],'16':['살아 있는 거대한 위장',YELLOW,RED],'17':['심장빛 무대감독',RED,PURPLE],
+    '18':['금고 장부감시자',YELLOW,WHITE],'19':['겨울숲 가시파수',WHITE,CYAN],'20':['호텔 화염기사',RED,YELLOW],'21':['흑마법사의 시체경호체',CYAN,RED],
+    '24':['제4단계 전쟁관리자',YELLOW,CYAN],'25':['제8단계 자비 교정관',WHITE,PURPLE],'27':['역전 관리자',CYAN,WHITE],'28':['입양기억 청람잔영',CYAN,YELLOW],
+    '32':['장미이슬 슬라임',RED,GREEN],'33':['소환진 타락천사',PURPLE,RED],'35':['불면병동 무안 환자',PURPLE,YELLOW],
+    '37':['최초명령 코어 오염체',YELLOW,PURPLE],'38':['상위수문장 49',YELLOW,CYAN],'39':['상위수문장 51',CYAN,WHITE],'41':['상위수문장 53',CYAN,PURPLE],'42':['시간핵의 명령 파동',RED,CYAN],
     '43':['상위수문장 56',GREEN,WHITE],'44':['시간수문장 42',PURPLE,YELLOW],'45':['상위수문장 57',WHITE,CYAN],'46':['상위수문장 54',CYAN,GREEN],
-    '49':['환수검 모조체',WHITE,CYAN],'52':['파란불 역주행 목격자',CYAN,WHITE],'53':['공실장부 당직감사',YELLOW,RED],'54':['진술 봉쇄 인과핵',PURPLE,WHITE],
-    '56':['소환좌 칩 수호체',CYAN,RED],'57':['흑장미 귀막은 신도',PURPLE,RED],'58':['생체기계 악몽',RED,PURPLE],'59':['죄책감 압축결정',GREEN,PURPLE],'61':['EGO 구속 연결자',PURPLE,CYAN]};
+    '49':['코어 운반 집행자',WHITE,CYAN],'52':['파란불 역주행 목격자',CYAN,WHITE],'53':['공실장부 당직감사',YELLOW,RED],'54':['진술 봉쇄 인과핵',PURPLE,WHITE],
+    '56':['소환좌 칩 수호체',CYAN,RED],'57':['흑장미 귀막은 신도',PURPLE,RED],'58':['ID 생체조 관리자',RED,PURPLE],'59':['기계재판 집행핵',GREEN,PURPLE],'61':['EGO 구속 연결자',PURPLE,CYAN]};
   function midbossKey(scene){return 'mb_'+scene.replace('-','_');}
   Object.keys(MIDBOSS).forEach(function(sc){var m=MIDBOSS[sc];ACTORS[midbossKey(sc)]={name:m[0],c1:m[1],c2:m[2],midboss:true};});
 

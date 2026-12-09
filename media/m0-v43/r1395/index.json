@@ -1,0 +1,1316 @@
+{
+ "002": {
+  "attack": {
+   "file": "002-attack.webp",
+   "frames": 6,
+   "sha256": "f1772ba08bd7a36a8501814ed65fd36cded8589581217d8da40d86e992f422df"
+  },
+  "down": {
+   "file": "002-down.webp",
+   "frames": 4,
+   "sha256": "92e0c1e24d0b2888f25d593a74f9ce347dea35e9881617f0343524eee7cb32e3"
+  },
+  "side": {
+   "file": "002-side.webp",
+   "frames": 6,
+   "sha256": "b884d929249dae486d718697a9512a91aa382843d490fde8281d32995b58efe2"
+  },
+  "source": "m0:r96/runtime-text/assets/r1395/002-syringe-apparition"
+ },
+ "014": {
+  "attack": {
+   "file": "014-attack.webp",
+   "frames": 6,
+   "sha256": "e2a143c39aae50ee0c01ec4d15fbbfa7e3d2c13aeb2e54df8561d959c7658333"
+  },
+  "down": {
+   "file": "014-down.webp",
+   "frames": 4,
+   "sha256": "9692b9ff5c7e139af8cdc5b57f79f38c3dfc3e13d2cae5d31279b671c21316d8"
+  },
+  "side": {
+   "file": "014-side.webp",
+   "frames": 6,
+   "sha256": "187812359739fd3fba18da2ec20e6d91e69317b8f4e592ecb8b875b78e20446a"
+  },
+  "source": "m0:r96/runtime-text/assets/r1395/014-vault-ledger-watcher"
+ },
+ "015": {
+  "attack": {
+   "file": "015-attack.webp",
+   "frames": 6,
+   "sha256": "431b73be34d423ebc34dc6e8662a74309b1023fbbc383a0f4df46c59a5976ff6"
+  },
+  "down": {
+   "file": "015-down.webp",
+   "frames": 4,
+   "sha256": "4b560b746bb9c14ce292f3e6b4001977e4590100e9156e95227ac2c6df332e90"
+  },
+  "side": {
+   "file": "015-side.webp",
+   "frames": 6,
+   "sha256": "a6f849f0410eb79058731d00bbe39bba933d57d83eb058bba07ef1fe7fa9cf38"
+  },
+  "source": "m0:r96/runtime-text/assets/r1395/015-mammon-boy-general-manager"
+ },
+ "016": {
+  "attack": {
+   "file": "016-attack.webp",
+   "frames": 6,
+   "sha256": "eaf3c283791b3b98e3cc080be6d59e6a52f7a6727e0149a882d89467159708b5"
+  },
+  "down": {
+   "file": "016-down.webp",
+   "frames": 4,
+   "sha256": "63853d6bba2c27fef678f0e95417ff94b32217fbcc21b39fb12207c5a868f60c"
+  },
+  "side": {
+   "file": "016-side.webp",
+   "frames": 6,
+   "sha256": "23be097e86e08c4a59171fff30727d9ff69b2c68658f6f2b44a19aae9f4a670a"
+  },
+  "source": "m0:r96/runtime-text/assets/r1395/016-winter-forest-thorn-warden"
+ },
+ "023": {
+  "attack": {
+   "file": "023-attack.webp",
+   "frames": 6,
+   "sha256": "7c30730a502e32a53132451a6ca72a9101e69dc6d76a56af946e297e26b0a5de"
+  },
+  "down": {
+   "file": "023-down.webp",
+   "frames": 4,
+   "sha256": "6f68e009140fe948e154f787c331519c5deb751335f8bf33c84e5b613888cdee"
+  },
+  "side": {
+   "file": "023-side.webp",
+   "frames": 6,
+   "sha256": "b256ea83d365b1991a19596cd8c7c7b1a94c80cb2e7b27ec6cc562325c9a453e"
+  },
+  "source": "m0:r96/runtime-text/assets/r1395/023-stage4-war-manager"
+ },
+ "024": {
+  "attack": {
+   "file": "024-attack.webp",
+   "frames": 6,
+   "sha256": "9a2a677ae06f83d16d1159d58ccc7425956bb0276457b46d2548b171330bd2b2"
+  },
+  "down": {
+   "file": "024-down.webp",
+   "frames": 4,
+   "sha256": "da58e2ce3e7ab73748d2ec79fe815f5587f5a4c10ffa27aeaf152ca4adbe8b1f"
+  },
+  "side": {
+   "file": "024-side.webp",
+   "frames": 6,
+   "sha256": "419ca1fa653186c460508066553d3e0e81351cafead8e22826b97c0a477946a2"
+  },
+  "source": "m0:r96/runtime-text/assets/r1395/024-stage8-mercy-corrector"
+ },
+ "026": {
+  "attack": {
+   "file": "026-attack.webp",
+   "frames": 6,
+   "sha256": "d08135a30a203cf6b2d286c0cecd0b4d4ff50a2d1fe93e61ece921d81201678c"
+  },
+  "down": {
+   "file": "026-down.webp",
+   "frames": 4,
+   "sha256": "432214469b554727ca41ffcfe3272b8900a340a674742508d98220a5c3afd85f"
+  },
+  "side": {
+   "file": "026-side.webp",
+   "frames": 6,
+   "sha256": "8541a84d020fe517f48644348a6238b5530c39e68e6ba52c0c6b51f8f2c72999"
+  },
+  "source": "m0:r96/runtime-text/assets/r1395/026-memory-gate-controller"
+ },
+ "030": {
+  "attack": {
+   "file": "030-attack.webp",
+   "frames": 6,
+   "sha256": "8b0b2554a60e6772ccb2fe730782c3bab9660ee92714dc6f84cb43c78a690d99"
+  },
+  "down": {
+   "file": "030-down.webp",
+   "frames": 4,
+   "sha256": "12ed21eeb655307719a2359c37a01f3c525db3dbe054df6d11d262df7f3c07f2"
+  },
+  "side": {
+   "file": "030-side.webp",
+   "frames": 6,
+   "sha256": "0ce436741bc87a7a408b9238de5ac8421292cf5665e213cf44e07386dbe50d76"
+  },
+  "source": "m0:r96/runtime-text/assets/r1395/030-first-command-core-corruption"
+ },
+ "046": {
+  "attack": {
+   "file": "046-attack.webp",
+   "frames": 6,
+   "sha256": "6112178178efd6ba7c11dbceba879091d126174fe7e2a3e210b80d0fc3801bd0"
+  },
+  "down": {
+   "file": "046-down.webp",
+   "frames": 4,
+   "sha256": "ce912fd35ec63377026a5789d1212a6a4db5c4c83f76648e74221bcc954308df"
+  },
+  "side": {
+   "file": "046-side.webp",
+   "frames": 6,
+   "sha256": "1e3e934792ab56e4df95ee150933568b84dc4f898cce7c1e81c7b15df5bfe5d0"
+  },
+  "source": "m0:r96/runtime-text/assets/r1395/046-dist00-demon-tree-erosion-sentry"
+ },
+ "054": {
+  "attack": {
+   "file": "054-attack.webp",
+   "frames": 6,
+   "sha256": "83c1354279e8c93a141ba1ec21f2b976c5fc2f507c150f6f564a85da3bb787c6"
+  },
+  "down": {
+   "file": "054-down.webp",
+   "frames": 4,
+   "sha256": "1a799c7d487473114fa217e0fd9de0bc6b6dc6aa8df13c17a1969cb63ce13301"
+  },
+  "side": {
+   "file": "054-side.webp",
+   "frames": 6,
+   "sha256": "106589100bb1f28f2aa25592e2063d6f6ff697e899e5c0c474b628e1d2608c59"
+  },
+  "source": "m0:r96/runtime-text/assets/r1395/054-ep1a09-injection-room-watcher"
+ },
+ "060": {
+  "attack": {
+   "file": "060-attack.webp",
+   "frames": 6,
+   "sha256": "5f40184ce0b8003b47644761b194c207c0bf5889b0a9c64818a03ca4a92082d6"
+  },
+  "down": {
+   "file": "060-down.webp",
+   "frames": 4,
+   "sha256": "90035944f80933f15377de2d354c03896026dcca2c3a1c5a0b2e065eb247c24e"
+  },
+  "side": {
+   "file": "060-side.webp",
+   "frames": 6,
+   "sha256": "b08e2acd8c36a791a846b6e4abc2950889d7ed801ea264c810bfff0fc063b192"
+  },
+  "source": "m0:r96/runtime-text/assets/r1395/060-ep1b01-nameless-dread"
+ },
+ "066": {
+  "attack": {
+   "file": "066-attack.webp",
+   "frames": 6,
+   "sha256": "78f473993b2c0008100f329f07391a7f4af14b037d50a0e73f3ec4d03a6266f8"
+  },
+  "down": {
+   "file": "066-down.webp",
+   "frames": 4,
+   "sha256": "33cc60c4e03c8718da074d343848fd39c73e3b4bf0fe1377f23a1d4c4ad22809"
+  },
+  "side": {
+   "file": "066-side.webp",
+   "frames": 6,
+   "sha256": "0498e3b7d0aa542a538f41a9f421b7e16d8d90d4850a2da3133b8a9464dddeb7"
+  },
+  "source": "m0:r96/runtime-text/assets/r1395/066-ep1b04-living-stomach"
+ },
+ "068": {
+  "attack": {
+   "file": "068-attack.webp",
+   "frames": 6,
+   "sha256": "9cfb8946eb6b64692354b27ede7fa924c09907da38a024548c82c3358e3e7542"
+  },
+  "down": {
+   "file": "068-down.webp",
+   "frames": 4,
+   "sha256": "87917b6621d7d5e8fb18e18b3ab46604a723cc77f292d693e49b6e022d6ca985"
+  },
+  "side": {
+   "file": "068-side.webp",
+   "frames": 6,
+   "sha256": "403976d4f402c318bb88cb23c6bb0db4f4dd411d05e46e1737a5c380169676d9"
+  },
+  "source": "m0:r96/runtime-text/assets/r1395/068-ep1b04-black-digestive-fluid"
+ },
+ "095": {
+  "attack": {
+   "file": "095-attack.webp",
+   "frames": 6,
+   "sha256": "c3a4a0947259911cba926103bc76b465602546dc3738c5038e42dbebd9183afd"
+  },
+  "down": {
+   "file": "095-down.webp",
+   "frames": 4,
+   "sha256": "86ece1b51f0869ca00b35e6a8773d4285c61a72fbb3e89260459980c27339eb5"
+  },
+  "side": {
+   "file": "095-side.webp",
+   "frames": 6,
+   "sha256": "4d90ccd13565003a87176f60dff27f958ffc7d09831042aa5cc09f0b02c5e1d9"
+  },
+  "source": "m0:r96/runtime-text/assets/r1395/095-u206-adopted-memory-blue-remnant"
+ },
+ "096": {
+  "attack": {
+   "file": "096-attack.webp",
+   "frames": 6,
+   "sha256": "fcbde904d25d165abe5eb5cde2eb58892a6b9ff693fdc3bf4adf3e67b7063ede"
+  },
+  "down": {
+   "file": "096-down.webp",
+   "frames": 4,
+   "sha256": "85ff2d2aa9530ffe7f031f868fb7b24d782e9d4debcb6f25169f6c9d5c7c0e05"
+  },
+  "side": {
+   "file": "096-side.webp",
+   "frames": 6,
+   "sha256": "594de3cf9c8e63a545af5134f0874f478f7b18f0fae08c7a0ac8e1c1625c1366"
+  },
+  "source": "m0:r96/runtime-text/assets/r1395/096-u203-portal-blue-remnant"
+ },
+ "097": {
+  "attack": {
+   "file": "097-attack.webp",
+   "frames": 6,
+   "sha256": "809d0651f0e02753ab99bf2fcfb7b0059b9ae5cbedc32240c457b00526050a99"
+  },
+  "down": {
+   "file": "097-down.webp",
+   "frames": 4,
+   "sha256": "e19a9c9e958e2780e837cc4a246063208a3f358b83592891d333525852ac233e"
+  },
+  "side": {
+   "file": "097-side.webp",
+   "frames": 6,
+   "sha256": "8340fde2add158e3b2b35ba49eb194976f48d69cad7426e575ca34772de2df4e"
+  },
+  "source": "m0:r96/runtime-text/assets/r1395/097-u203-portal-void-remnant"
+ },
+ "098": {
+  "attack": {
+   "file": "098-attack.webp",
+   "frames": 6,
+   "sha256": "d82e9d85d1104711e024c347ad8f7791116ef95caa29d2fc558dfeba86a14e8f"
+  },
+  "down": {
+   "file": "098-down.webp",
+   "frames": 4,
+   "sha256": "78e1de5f7c54d4b93800130c96e4aa02d0c336065b6fde295e86ff6ff7cdb00c"
+  },
+  "side": {
+   "file": "098-side.webp",
+   "frames": 6,
+   "sha256": "1dd056739f27afc0a24ea85dd593c1273ad4ff6ac875b4530fa347b7adf55218"
+  },
+  "source": "m0:r96/runtime-text/assets/r1395/098-u203-final-gate-echo-knight"
+ },
+ "105": {
+  "attack": {
+   "file": "105-attack.webp",
+   "frames": 6,
+   "sha256": "b3bc768776ab75324d9ce51ea66e9612fab9a845f63812abf22660b691195d5f"
+  },
+  "down": {
+   "file": "105-down.webp",
+   "frames": 4,
+   "sha256": "ddc69685feacfdc595c6af0430b300f9291bb7cd740ea84fac8877da4ab01c03"
+  },
+  "side": {
+   "file": "105-side.webp",
+   "frames": 6,
+   "sha256": "84113c5186761b9a5da11bc879b18853ca7de59f064018b2a2cc113c1b5c779d"
+  },
+  "source": "m0:r96/runtime-text/assets/r1395/105-kair03-timecore-order-wave-1"
+ },
+ "106": {
+  "attack": {
+   "file": "106-attack.webp",
+   "frames": 6,
+   "sha256": "b114e45fad22274adf61ba066511d0de36539a8100ee66a342636e1536bb9504"
+  },
+  "down": {
+   "file": "106-down.webp",
+   "frames": 4,
+   "sha256": "0f7dff2688fc48fef192df465cb69276ed0f30522659b12f9811a971d5771ab2"
+  },
+  "side": {
+   "file": "106-side.webp",
+   "frames": 6,
+   "sha256": "a15fb2a9f4e6cb9bd2562d4763e72093cd31385b4e9d076796c88f6da9fab42e"
+  },
+  "source": "m0:r96/runtime-text/assets/r1395/106-kair03-timecore-order-wave-3"
+ },
+ "107": {
+  "attack": {
+   "file": "107-attack.webp",
+   "frames": 6,
+   "sha256": "0db588f1e18804afbe3097285ab40647c7dd516d487e687aa97f1bf697e748fa"
+  },
+  "down": {
+   "file": "107-down.webp",
+   "frames": 4,
+   "sha256": "f4238674aa1745fc47b6b912016440eed3a5ebfb44fb182d3af6433d32292eb1"
+  },
+  "side": {
+   "file": "107-side.webp",
+   "frames": 6,
+   "sha256": "44a4b2ac65a5686e95a8278fd9b726552c0f0f0cfd1e583e8a54b94a9bd9d9f2"
+  },
+  "source": "m0:r96/runtime-text/assets/r1395/107-kair03-timecore-order-wave-5"
+ },
+ "110": {
+  "attack": {
+   "file": "110-attack.webp",
+   "frames": 6,
+   "sha256": "e07c074fc7a71f80e0ad6e7fd3e51a984a3e916ad7744892434c8e25eddc61e0"
+  },
+  "down": {
+   "file": "110-down.webp",
+   "frames": 4,
+   "sha256": "c42d504db9969eba6884ecfc329590482e9275512a359f2cd009cb3319a4e36c"
+  },
+  "side": {
+   "file": "110-side.webp",
+   "frames": 6,
+   "sha256": "01ef71b0f363a8bef6b7f8d0e1b129368b5ce64905e15b186c30a58aa34920cd"
+  },
+  "source": "m0:r96/runtime-text/assets/r1395/110-hando01-nightmare-scout"
+ },
+ "115": {
+  "attack": {
+   "file": "115-attack.webp",
+   "frames": 6,
+   "sha256": "d1cb2693f84b2e855c47c37ce038dbabf708f2450e25ff64619ca4621a0130dc"
+  },
+  "down": {
+   "file": "115-down.webp",
+   "frames": 4,
+   "sha256": "f8613cabbd81a3e8f78dd189df3af80be8ff3939c1d66a0e6f8b1dd9aca81598"
+  },
+  "side": {
+   "file": "115-side.webp",
+   "frames": 6,
+   "sha256": "9ad785364717359325558117cbc587d46eca1372d25a6a3455d59bbcec336bcb"
+  },
+  "source": "m0:r96/runtime-text/assets/r1395/115-murder01-rain-crosswalk-echo-1"
+ },
+ "116": {
+  "attack": {
+   "file": "116-attack.webp",
+   "frames": 6,
+   "sha256": "05197ac25692f1516f24df4aa6e547a26586cc8fb3e69b593bde78184dfd59c7"
+  },
+  "down": {
+   "file": "116-down.webp",
+   "frames": 4,
+   "sha256": "3433be09c006dccee5976302294cef3396040ee716238c5ae8726b2a7fc7a00d"
+  },
+  "side": {
+   "file": "116-side.webp",
+   "frames": 6,
+   "sha256": "fa239dc11115396581980d67ebbbd0e157d622aff248896eb516e2a6fcdcfe88"
+  },
+  "source": "m0:r96/runtime-text/assets/r1395/116-murder02-erased-cctv-echo-1"
+ },
+ "118": {
+  "attack": {
+   "file": "118-attack.webp",
+   "frames": 6,
+   "sha256": "59a8681fcfa68dca5713e5dd3f1059d8be698b5b5664897ae57269dd9502e757"
+  },
+  "down": {
+   "file": "118-down.webp",
+   "frames": 4,
+   "sha256": "7fadcdee1341d0833dabdba060c2bedb5da3ce1bf29b87225ad7196c6d34a2ce"
+  },
+  "side": {
+   "file": "118-side.webp",
+   "frames": 6,
+   "sha256": "3b2e4c41a3fa6983fe9645ade941f11bcb173eb52fab5f9cfd5518670009f01a"
+  },
+  "source": "m0:r96/runtime-text/assets/r1395/118-murder04-unsubmitted-sentence"
+ },
+ "119": {
+  "attack": {
+   "file": "119-attack.webp",
+   "frames": 6,
+   "sha256": "aa15a6fd60fa7a3c93eb7d6641d93c78df8bc298f555f2b4835863a0128f42da"
+  },
+  "down": {
+   "file": "119-down.webp",
+   "frames": 4,
+   "sha256": "449dd2d519ed65140e15c03c70d66cf830df6e81f6e7837b8b3fc54af9599aab"
+  },
+  "side": {
+   "file": "119-side.webp",
+   "frames": 6,
+   "sha256": "272b20245236d24a4f1c318aab46662b2413a82bf53fac265e61a8fd722cf583"
+  },
+  "source": "m0:r96/runtime-text/assets/r1395/119-murder04-concealed-record-link"
+ },
+ "120": {
+  "attack": {
+   "file": "120-attack.webp",
+   "frames": 6,
+   "sha256": "a388016fc508783c74b7e72b30ba1f8761476236cde9cfc9d8935ec201d29251"
+  },
+  "down": {
+   "file": "120-down.webp",
+   "frames": 4,
+   "sha256": "49e4b9cb8dbdf47a2da086fefa2c034b796e2f1be794964976b5fcb45a3ca8e7"
+  },
+  "side": {
+   "file": "120-side.webp",
+   "frames": 6,
+   "sha256": "9b2117b35996166e2b122caa6afada72c4f315e45aadd939861ca9826d017020"
+  },
+  "source": "m0:r96/runtime-text/assets/r1395/120-murder03-rooftop-memory-echo-1"
+ },
+ "121": {
+  "attack": {
+   "file": "121-attack.webp",
+   "frames": 6,
+   "sha256": "c72b3650e035d67739cec11a2a49914649aab6947c01d4816689bceec823d02c"
+  },
+  "down": {
+   "file": "121-down.webp",
+   "frames": 4,
+   "sha256": "c3f8c6a09a0c1ac5585698b5dcc0f881611344089c3b9c51417e96f42d322189"
+  },
+  "side": {
+   "file": "121-side.webp",
+   "frames": 6,
+   "sha256": "e3cbbc9ad0bc7e630c42f6bffb003f66ec2bc010cd13acdc467252c478fb137b"
+  },
+  "source": "m0:r96/runtime-text/assets/r1395/121-kair04-upper-gatekeeper-49"
+ },
+ "123": {
+  "attack": {
+   "file": "123-attack.webp",
+   "frames": 6,
+   "sha256": "288a60330841fecf07f66d63961264abcad877d65aa0c7f4369e8be4c09f61e4"
+  },
+  "down": {
+   "file": "123-down.webp",
+   "frames": 4,
+   "sha256": "b1a9a9a48926e5ddb63d5bcd8a677d61ef8b8857fe36353152e8fc8ea9094e9f"
+  },
+  "side": {
+   "file": "123-side.webp",
+   "frames": 6,
+   "sha256": "93a185bd50512c34bfe54d86658b8da26d656bf19cb58dc8458344166f3617b3"
+  },
+  "source": "m0:r96/runtime-text/assets/r1395/123-kair04-time-gatekeeper-01"
+ },
+ "124": {
+  "attack": {
+   "file": "124-attack.webp",
+   "frames": 6,
+   "sha256": "68e9820d14cb2e2b44bd98127356457c955edfc1bcc54290e0691caf2cf4b09b"
+  },
+  "down": {
+   "file": "124-down.webp",
+   "frames": 4,
+   "sha256": "610bea5b529b329ce81667cb6e7242d49a556b14a4bc43aaac0fb7e2334148c7"
+  },
+  "side": {
+   "file": "124-side.webp",
+   "frames": 6,
+   "sha256": "70edb0e148f05cb06ef4315a16d8dae61f16955191b68c9cb9a4af59a76fa1b6"
+  },
+  "source": "m0:r96/runtime-text/assets/r1395/124-kair04-time-gatekeeper-02"
+ },
+ "126": {
+  "attack": {
+   "file": "126-attack.webp",
+   "frames": 6,
+   "sha256": "cb764dd45171b4e949771b0baa50273214e1e3ec49fef1702de0c9ebbbd85ddc"
+  },
+  "down": {
+   "file": "126-down.webp",
+   "frames": 4,
+   "sha256": "40eb53c2550216ee534a5da0013c94175a22c9459ea28401bbbf8c9ea469c621"
+  },
+  "side": {
+   "file": "126-side.webp",
+   "frames": 6,
+   "sha256": "7f6873df289f7bd81ac81d22e4437d87b0d6bf99542970aef9822a8bb61c9cef"
+  },
+  "source": "m0:r96/runtime-text/assets/r1395/126-kair04-time-gatekeeper-04"
+ },
+ "129": {
+  "attack": {
+   "file": "129-attack.webp",
+   "frames": 6,
+   "sha256": "cbb6236cb52c0e723b8646b5f7567bf3fdf719c8cfabd7c358b0c5f609a777aa"
+  },
+  "down": {
+   "file": "129-down.webp",
+   "frames": 4,
+   "sha256": "e8c4755f01f7b878b94eda4801997d2ef93fd7fea405b111c9436f2b8593eed2"
+  },
+  "side": {
+   "file": "129-side.webp",
+   "frames": 6,
+   "sha256": "88edd8dbb949f2d935ea86f6eabf3e8d7b6513f05a483851bfe90974d5ae74d2"
+  },
+  "source": "m0:r96/runtime-text/assets/r1395/129-kair05-upper-gatekeeper-51"
+ },
+ "130": {
+  "attack": {
+   "file": "130-attack.webp",
+   "frames": 6,
+   "sha256": "3f9ea3c5fb75f2c98657c9b4c00b79640e2c367ab99184295431774fac3ee1b7"
+  },
+  "down": {
+   "file": "130-down.webp",
+   "frames": 4,
+   "sha256": "5b18743feb9084ca40ee4eb44ceac04fc591d728f6e277751a6c7ceacc120836"
+  },
+  "side": {
+   "file": "130-side.webp",
+   "frames": 6,
+   "sha256": "e638212077ace71df1b4e254472230fab8d85d3c538f88b2d7e3baa047a83599"
+  },
+  "source": "m0:r96/runtime-text/assets/r1395/130-kair05-time-gatekeeper-07"
+ },
+ "131": {
+  "attack": {
+   "file": "131-attack.webp",
+   "frames": 6,
+   "sha256": "fa05dad16780bf573da3094a6ee087e9a57aaf970e56c459db9dd5116a6488d4"
+  },
+  "down": {
+   "file": "131-down.webp",
+   "frames": 4,
+   "sha256": "5a711214aea2ad4063e1eb22e5e04275ec4c034cdd5fce3cc8880ccd0cb5890c"
+  },
+  "side": {
+   "file": "131-side.webp",
+   "frames": 6,
+   "sha256": "a91b40a2d241ddccf082c2086f50438c8b41c0be8046634d0e7c01891fe61578"
+  },
+  "source": "m0:r96/runtime-text/assets/r1395/131-kair05-time-gatekeeper-08"
+ },
+ "132": {
+  "attack": {
+   "file": "132-attack.webp",
+   "frames": 6,
+   "sha256": "e0e5b734eba7680570c60da21a7d79095e24633d484219622dbc236d324559e8"
+  },
+  "down": {
+   "file": "132-down.webp",
+   "frames": 4,
+   "sha256": "abe849c05cc19cb4054d4c6bb5b3de36cdc5cbea04b9c69d4bd27dddd1707102"
+  },
+  "side": {
+   "file": "132-side.webp",
+   "frames": 6,
+   "sha256": "7e058907403b31cfff3f2f8ebf7076949bfabd5c5f29d5385bca5164cbb38ab9"
+  },
+  "source": "m0:r96/runtime-text/assets/r1395/132-kair05-time-gatekeeper-09"
+ },
+ "137": {
+  "attack": {
+   "file": "137-attack.webp",
+   "frames": 6,
+   "sha256": "dabda8bd4e9c75b75b66215a1ac8a3e7331d8525d2801e5af4f3087e8f63231c"
+  },
+  "down": {
+   "file": "137-down.webp",
+   "frames": 4,
+   "sha256": "7f068e827012761a2dfd40504d79fce5c695c001f4e566b6cf50010f56cd600e"
+  },
+  "side": {
+   "file": "137-side.webp",
+   "frames": 6,
+   "sha256": "e3764c5e1455d1c7a8d3582e91e5260f920be973ddcd3fd145ead6dd2338b917"
+  },
+  "source": "m0:r96/runtime-text/assets/r1395/137-kair06-time-gatekeeper-13"
+ },
+ "138": {
+  "attack": {
+   "file": "138-attack.webp",
+   "frames": 6,
+   "sha256": "6902b51cb3eabe3dff36114d40212ccd8b75939c78bd076bd6d194dbfddfbb5a"
+  },
+  "down": {
+   "file": "138-down.webp",
+   "frames": 4,
+   "sha256": "643b3929a90630ab508fb5db76e9eff3f92da977b75fe1b1de3790319d2b8bca"
+  },
+  "side": {
+   "file": "138-side.webp",
+   "frames": 6,
+   "sha256": "85d4ad9d49f4cb19f0086c7c43dc99acfceacc9e587034ef8fe84775060fdf7a"
+  },
+  "source": "m0:r96/runtime-text/assets/r1395/138-kair06-time-gatekeeper-14"
+ },
+ "139": {
+  "attack": {
+   "file": "139-attack.webp",
+   "frames": 6,
+   "sha256": "76c97f76165a67ac12633dc4961fb867651e9caf103f960763e376caa3a680ee"
+  },
+  "down": {
+   "file": "139-down.webp",
+   "frames": 4,
+   "sha256": "efb04a3188b8720d54e7d916b2412709ac3d8fba580981bace3e4fbc22f03975"
+  },
+  "side": {
+   "file": "139-side.webp",
+   "frames": 6,
+   "sha256": "8bfb2beab70498a16535ce04952eb7a8db893b0a0b7a384de523960eab9ce30b"
+  },
+  "source": "m0:r96/runtime-text/assets/r1395/139-kair06-time-gatekeeper-15"
+ },
+ "143": {
+  "attack": {
+   "file": "143-attack.webp",
+   "frames": 6,
+   "sha256": "a013dd7ad3b1dd044a17507435b98fc1b605239c0349cc09fb001d44794b13b7"
+  },
+  "down": {
+   "file": "143-down.webp",
+   "frames": 4,
+   "sha256": "e3b9be0ccd5d1df4618eadd0f1694f268a27332f3328137e3bb48fa7b874a79a"
+  },
+  "side": {
+   "file": "143-side.webp",
+   "frames": 6,
+   "sha256": "945f57bf23e909bad812129b197611d7348a2dc098d29f44f9d87560b015cccb"
+  },
+  "source": "m0:r96/runtime-text/assets/r1395/143-kair07-upper-gatekeeper-53"
+ },
+ "144": {
+  "attack": {
+   "file": "144-attack.webp",
+   "frames": 6,
+   "sha256": "e1f3447168e061eaf19f6be163053e1c94be53fcfd1e3504f4c517513df2fd0c"
+  },
+  "down": {
+   "file": "144-down.webp",
+   "frames": 4,
+   "sha256": "db0b5ea1708c5f0f3b7d76a489918510fd0a48e94fea0e9be7424e1d506f3cd7"
+  },
+  "side": {
+   "file": "144-side.webp",
+   "frames": 6,
+   "sha256": "bdb8148f57c8e8ecd7717347536048867cceda874ee1c7051506de86011f1c67"
+  },
+  "source": "m0:r96/runtime-text/assets/r1395/144-kair07-upper-gatekeeper-54"
+ },
+ "145": {
+  "attack": {
+   "file": "145-attack.webp",
+   "frames": 6,
+   "sha256": "4728d80b37f086e63ddb8bc1ab15cdac49ee51b53c8c1ed4e0e9490b773307b1"
+  },
+  "down": {
+   "file": "145-down.webp",
+   "frames": 4,
+   "sha256": "4830d031b419223570fe35196be5543a7ebdfff0c7751bedcd020d5b97bfe5dd"
+  },
+  "side": {
+   "file": "145-side.webp",
+   "frames": 6,
+   "sha256": "73cec1661e23a38f15fd70a51990d33046d5054f289d131971e69682aa527abf"
+  },
+  "source": "m0:r96/runtime-text/assets/r1395/145-kair07-time-gatekeeper-19"
+ },
+ "146": {
+  "attack": {
+   "file": "146-attack.webp",
+   "frames": 6,
+   "sha256": "eb14e22a1e24e0ee7ff4a4649b72d1b3640be28c57523afb6c3c68b79f06d4f5"
+  },
+  "down": {
+   "file": "146-down.webp",
+   "frames": 4,
+   "sha256": "ae76fda2db2a15c9279bd22849bc3ffe993f1c94ecc30bbfdb36ae06a878c2f6"
+  },
+  "side": {
+   "file": "146-side.webp",
+   "frames": 6,
+   "sha256": "921114fec64d9dc30c9962b32fec38b45e438d790af14dba7ae606541c027670"
+  },
+  "source": "m0:r96/runtime-text/assets/r1395/146-kair07-time-gatekeeper-20"
+ },
+ "152": {
+  "attack": {
+   "file": "152-attack.webp",
+   "frames": 6,
+   "sha256": "6938940682241f7528fd6dbb3886349eea279d94fcbb74148e1464ced71e3681"
+  },
+  "down": {
+   "file": "152-down.webp",
+   "frames": 4,
+   "sha256": "f9eca9a3f7fd74915ae7611babbe5004d2072b67fb74c927ed404479d1e5c6da"
+  },
+  "side": {
+   "file": "152-side.webp",
+   "frames": 6,
+   "sha256": "f9699028fd4eb47f0f8584dd6da6901757ca1b674e6d11c4aebbd31028fadb64"
+  },
+  "source": "m0:r96/runtime-text/assets/r1395/152-kair08-time-gatekeeper-25"
+ },
+ "153": {
+  "attack": {
+   "file": "153-attack.webp",
+   "frames": 6,
+   "sha256": "5e14900321f60ed8792abbd6cbc9ba261e98b08ae187bfee4cfec1deb05e0b47"
+  },
+  "down": {
+   "file": "153-down.webp",
+   "frames": 4,
+   "sha256": "289cf73f36d54e1fc9c2e0a36c73b3e0403396ca7015414f561b29b715ed9e65"
+  },
+  "side": {
+   "file": "153-side.webp",
+   "frames": 6,
+   "sha256": "c39b71d965d5f7f48b9fe9c9f34a877190727b50d2e785a9e6e78e6826408fc5"
+  },
+  "source": "m0:r96/runtime-text/assets/r1395/153-kair08-time-gatekeeper-26"
+ },
+ "158": {
+  "attack": {
+   "file": "158-attack.webp",
+   "frames": 6,
+   "sha256": "215a720a325931b845bf3061ae8642acaea50c4ee677a914b3d019933b33ffe7"
+  },
+  "down": {
+   "file": "158-down.webp",
+   "frames": 4,
+   "sha256": "452634edbfda1aaa600bf788d3b6dfdf27f49df50aadb40a452c8938f5fe0fbd"
+  },
+  "side": {
+   "file": "158-side.webp",
+   "frames": 6,
+   "sha256": "04249cf5c4d66e8ef4d47c599ee0e1b90f074cdb74a0e30ce3a2608d8fd02d3d"
+  },
+  "source": "m0:r96/runtime-text/assets/r1395/158-kair09-upper-gatekeeper-56"
+ },
+ "159": {
+  "attack": {
+   "file": "159-attack.webp",
+   "frames": 6,
+   "sha256": "b089574ef0238bee9944a22b1939e42b04f511fb012db54f1fee0b3009faf171"
+  },
+  "down": {
+   "file": "159-down.webp",
+   "frames": 4,
+   "sha256": "c67f6c995b681c1f664e0236f57c93b5a4cc40010b07fd47d31b5df3078239a8"
+  },
+  "side": {
+   "file": "159-side.webp",
+   "frames": 6,
+   "sha256": "e48a1291141041a7aeeddedb1b4695b76ca4d51cd4b257740cc4f4f6bf9bdeba"
+  },
+  "source": "m0:r96/runtime-text/assets/r1395/159-kair09-upper-gatekeeper-57"
+ },
+ "160": {
+  "attack": {
+   "file": "160-attack.webp",
+   "frames": 6,
+   "sha256": "00702e1aaab70015e054fce8ff19747aa9c0343bce4046426d4aa807e75b7d5a"
+  },
+  "down": {
+   "file": "160-down.webp",
+   "frames": 4,
+   "sha256": "90ff9d781ff0113920cf8415f1ff255ee0971a224b7655d6337fecee1687bddc"
+  },
+  "side": {
+   "file": "160-side.webp",
+   "frames": 6,
+   "sha256": "a8e3f821faef42a0fa857af150e19cae0db746d41c894f7b13ef53e619634643"
+  },
+  "source": "m0:r96/runtime-text/assets/r1395/160-kair09-time-gatekeeper-31"
+ },
+ "161": {
+  "attack": {
+   "file": "161-attack.webp",
+   "frames": 6,
+   "sha256": "f8329a667d6847b04ff0365af78cbc43dad6a5285f980505b24fd70c87e87200"
+  },
+  "down": {
+   "file": "161-down.webp",
+   "frames": 4,
+   "sha256": "f02ff4ff4b376d6cea15d3d003b747a77b35be9c40859c2318a1634507c39919"
+  },
+  "side": {
+   "file": "161-side.webp",
+   "frames": 6,
+   "sha256": "8eae2dfbb1d694b05f762b07e61f16a0857bd7b62f428fd2c33ad4497299d5e4"
+  },
+  "source": "m0:r96/runtime-text/assets/r1395/161-kair09-time-gatekeeper-32"
+ },
+ "167": {
+  "attack": {
+   "file": "167-attack.webp",
+   "frames": 6,
+   "sha256": "f829cd6e29f322b2861e0f3716257656dc9b522cbb13486aacff5f15a755aecd"
+  },
+  "down": {
+   "file": "167-down.webp",
+   "frames": 4,
+   "sha256": "be8a588083d1cb00ef0205d4d9af78799f9f1c0e68f664105cb65f7322dc644a"
+  },
+  "side": {
+   "file": "167-side.webp",
+   "frames": 6,
+   "sha256": "68aa96366dfc8bdd9fb72e0aca532b5bbbdc8150328707882f939bf60057ca4f"
+  },
+  "source": "m0:r96/runtime-text/assets/r1395/167-kair10-time-gatekeeper-37"
+ },
+ "168": {
+  "attack": {
+   "file": "168-attack.webp",
+   "frames": 6,
+   "sha256": "653817b954a6c9ff842caff7ca17b440c6cf3e0ac79d680982b541ff6db59809"
+  },
+  "down": {
+   "file": "168-down.webp",
+   "frames": 4,
+   "sha256": "690c633984531e81ea6459e57ec27f4e2bbcfb819b8d9cf107adbafc604e3645"
+  },
+  "side": {
+   "file": "168-side.webp",
+   "frames": 6,
+   "sha256": "aa843c971c1ff9ba0c678ea1db4d872d506fd1d12259fbb3fb8f6a76e5b7f2a9"
+  },
+  "source": "m0:r96/runtime-text/assets/r1395/168-kair10-time-gatekeeper-38"
+ },
+ "171": {
+  "attack": {
+   "file": "171-attack.webp",
+   "frames": 6,
+   "sha256": "777bea1af5b8a51fbd041b600896ac203f59393603e9c6e5f60467b1000cb1de"
+  },
+  "down": {
+   "file": "171-down.webp",
+   "frames": 4,
+   "sha256": "8c929e7bc20586dd05b73f5aca4d9bdbb091cb01c9180e1ea6d598ca9164d1fb"
+  },
+  "side": {
+   "file": "171-side.webp",
+   "frames": 6,
+   "sha256": "7b29e9157e77b4d656b7e71c94720ab59c2cdaf1d5c50a9c270a31c10b7877da"
+  },
+  "source": "m0:r96/runtime-text/assets/r1395/171-kair10-time-gatekeeper-41"
+ },
+ "172": {
+  "attack": {
+   "file": "172-attack.webp",
+   "frames": 6,
+   "sha256": "8ef283799156239577182f7157bca7547fe4f91698093ff4e3fd44f752fae4b9"
+  },
+  "down": {
+   "file": "172-down.webp",
+   "frames": 4,
+   "sha256": "f7a4b7a10d63d8681c7a12e19f8fd089bb1fa938bbaa44fb48131f5451362205"
+  },
+  "side": {
+   "file": "172-side.webp",
+   "frames": 6,
+   "sha256": "13aae1a8a3896869213591b73f3bcbe3619188ddb5787cdac9306c56ef91f720"
+  },
+  "source": "m0:r96/runtime-text/assets/r1395/172-kair10-time-gatekeeper-42"
+ },
+ "175": {
+  "attack": {
+   "file": "175-attack.webp",
+   "frames": 6,
+   "sha256": "a70c3afcc785cb6bda7f7d2c1bbc4fa7e99190e155c7155d23c0b9bbbd30d1c6"
+  },
+  "down": {
+   "file": "175-down.webp",
+   "frames": 4,
+   "sha256": "de6bc5e02e9f364f5a77d734cf56b09a74c14388e5cd27ce38e4a77e58b23d2b"
+  },
+  "side": {
+   "file": "175-side.webp",
+   "frames": 6,
+   "sha256": "55b4098bb4eee45b60a5f955e4adf3b38c8b1ccc20e5f0b2e945681d904f2052"
+  },
+  "source": "m0:r96/runtime-text/assets/r1395/175-kair02-time-gatekeeper-43"
+ },
+ "201": {
+  "attack": {
+   "file": "201-attack.webp",
+   "frames": 6,
+   "sha256": "625956297e836aeffddffdc6ac11ab5598718ac8fe3ad36d010cf0e7f9e1d1d7"
+  },
+  "down": {
+   "file": "201-down.webp",
+   "frames": 4,
+   "sha256": "fccf8e033de721ea8b1fd0968b20cb364cb8bba01bed1e3f8c6ea9c5e652e7cf"
+  },
+  "side": {
+   "file": "201-side.webp",
+   "frames": 6,
+   "sha256": "2a9ff68fe260a1db0240844939b91794b6648a68456971a662f976132fcef117"
+  },
+  "source": "m0:r96/runtime-text/assets/r1395/201-revived-warden-knight"
+ },
+ "202": {
+  "attack": {
+   "file": "202-attack.webp",
+   "frames": 6,
+   "sha256": "829e6216e9216b0e3a8f8c52c5b3090cf34691577af0c0db5a97eb02b9608223"
+  },
+  "down": {
+   "file": "202-down.webp",
+   "frames": 4,
+   "sha256": "f595902f7a78aecc73184d7675d4bb7e8fa569320e3df42c73a9d93e1edf5d5e"
+  },
+  "side": {
+   "file": "202-side.webp",
+   "frames": 6,
+   "sha256": "56d5f67692a56f2fdfa201f69f9ce1b7891869d186cdb03770e12d19ac665986"
+  },
+  "source": "m0:r96/runtime-text/assets/r1395/202-black-pillar-gargoyle-a"
+ },
+ "203": {
+  "attack": {
+   "file": "203-attack.webp",
+   "frames": 6,
+   "sha256": "70ee53f19bad4d3ce72cbfc5b4b8d397dba5b7a12e95bb538edeb61eb2c68dc3"
+  },
+  "down": {
+   "file": "203-down.webp",
+   "frames": 4,
+   "sha256": "f4b8ea0eb1f4e5ff9aa9e27f5cee8f8b69619f52b84feed6809d1834a491f619"
+  },
+  "side": {
+   "file": "203-side.webp",
+   "frames": 6,
+   "sha256": "032b74893a06e14ee2fd55411bae6b221b062b74ae48034a4913f8dc42ec88ac"
+  },
+  "source": "m0:r96/runtime-text/assets/r1395/203-black-pillar-gargoyle-b"
+ },
+ "209": {
+  "attack": {
+   "file": "209-attack.webp",
+   "frames": 6,
+   "sha256": "bcd99d83e0a0bd286ba56f09aabb1c9e802cd73c52900fadc20aad29fe909ef3"
+  },
+  "down": {
+   "file": "209-down.webp",
+   "frames": 4,
+   "sha256": "f5304d6ed1e02c2cd10e6d8810c6868690755b693afba2d23a6f3021ab1e7bd0"
+  },
+  "side": {
+   "file": "209-side.webp",
+   "frames": 6,
+   "sha256": "4ad20c5c256c1facde3253ca786088ffd6c6875b04325a7885071e86daff9f7f"
+  },
+  "source": "m0:r96/runtime-text/assets/r1395/209-white-coat-restrainer"
+ },
+ "212": {
+  "attack": {
+   "file": "212-attack.webp",
+   "frames": 6,
+   "sha256": "503fca04d49c31998a2762b7c9d29fce9a97563269c48214f7eb51bded461034"
+  },
+  "down": {
+   "file": "212-down.webp",
+   "frames": 4,
+   "sha256": "60aaf29f4f9bc5881b9e38a3dbe766855096820846aef89ba9888f4b8c6f3cf7"
+  },
+  "side": {
+   "file": "212-side.webp",
+   "frames": 6,
+   "sha256": "a4e65b3b249b44f00f71b8c6e59a98ea8cb8d2c52b9c3a17e12fdc903c01d9de"
+  },
+  "source": "m0:r96/runtime-text/assets/r1395/212-fallen-sentinel-mid"
+ },
+ "214": {
+  "attack": {
+   "file": "214-attack.webp",
+   "frames": 6,
+   "sha256": "d55f08e51fb073bdab8b0a0fb228a4ba7d72c4659906213daceeff9eb2a9b553"
+  },
+  "down": {
+   "file": "214-down.webp",
+   "frames": 4,
+   "sha256": "d55fc218b48754abf5932f8f383fcbb66591ca6a905b45344671999f1251500e"
+  },
+  "side": {
+   "file": "214-side.webp",
+   "frames": 6,
+   "sha256": "3d5232d9446b734ab6c16338650fb5ec1052caf5aa22f12e678e4a4897a9d4ac"
+  },
+  "source": "m0:r96/runtime-text/assets/r1395/214-corridor-scream"
+ },
+ "215": {
+  "attack": {
+   "file": "215-attack.webp",
+   "frames": 6,
+   "sha256": "e93a88f353c24a3f879f625b84f7bc4e7bf6e827b9f3d7b1058ecd68f170c128"
+  },
+  "down": {
+   "file": "215-down.webp",
+   "frames": 4,
+   "sha256": "b70ace2a3ac33d286d9863c7982d18f92ddf2c006593504cdc4268749729438a"
+  },
+  "side": {
+   "file": "215-side.webp",
+   "frames": 6,
+   "sha256": "b058eec426b1cc13fb006aa9472b7d383bcd06f7dbd9b22299039626f14431f9"
+  },
+  "source": "m0:r96/runtime-text/assets/r1395/215-stabilization-supervisor"
+ },
+ "c03": {
+  "attack": {
+   "file": "c03-attack.webp",
+   "frames": 6,
+   "sha256": "94f1acce7b77038d8dc5e845b2e6f1318ca1a549f28925a3f17983612e5487c4"
+  },
+  "down": {
+   "file": "c03-down.webp",
+   "frames": 4,
+   "sha256": "10b4dae75eff3241f92a76fa36b096dd508359e7214d275b6e06971a6c2ce0d2"
+  },
+  "side": {
+   "file": "c03-side.webp",
+   "frames": 6,
+   "sha256": "2508c83ca378eabe3acb425213bc4068f9d6dc7724166144f0dfc232fafc4d67"
+  },
+  "source": "m0:r96/runtime-text/assets/r1392/03-brainwash-signal-slime"
+ },
+ "c05": {
+  "attack": {
+   "file": "c05-attack.webp",
+   "frames": 6,
+   "sha256": "779e3f01905ff179ec81f3042b991e2e53f6b6a0f83e6754ab252443ad91409f"
+  },
+  "down": {
+   "file": "c05-down.webp",
+   "frames": 4,
+   "sha256": "7d55a5c92d1451cbcdca0d01ab3594950c95f2c7bfb42e2685927be7485daa33"
+  },
+  "side": {
+   "file": "c05-side.webp",
+   "frames": 6,
+   "sha256": "db623a15a82093f3f1d69e23c1f268d5edee3c1b26369508eb111072e265c9da"
+  },
+  "source": "m0:r96/runtime-text/assets/r1392/05-nerve-cable-devourer"
+ },
+ "c10": {
+  "attack": {
+   "file": "c10-attack.webp",
+   "frames": 6,
+   "sha256": "386d5f3b4815c228e0386aad81ffccb4872e15657e29c74a8232d7e608892272"
+  },
+  "down": {
+   "file": "c10-down.webp",
+   "frames": 4,
+   "sha256": "1ecdff3ce75464a83378c908ae30d8756d64cf94cd79b575c937bbfde4b08108"
+  },
+  "side": {
+   "file": "c10-side.webp",
+   "frames": 6,
+   "sha256": "c56eef1d6423911f4e0a4c51763bab5f53f086f075df0abd0d65fc8d96f030b4"
+  },
+  "source": "m0:r96/runtime-text/assets/r1392/10-superego-incision-crystal"
+ },
+ "c11": {
+  "attack": {
+   "file": "c11-attack.webp",
+   "frames": 6,
+   "sha256": "1b389709525e246e7e800e1a2cc66854cdf55decf70ff9bb892c3f10f5a88696"
+  },
+  "down": {
+   "file": "c11-down.webp",
+   "frames": 4,
+   "sha256": "ba7f1693257d7317bff78b51fd24b41c1d48ea6ea4997f24a05e7319fc5df058"
+  },
+  "side": {
+   "file": "c11-side.webp",
+   "frames": 6,
+   "sha256": "7d4772aa19f06edbcbd947476257fedcb5951a124dca6a930a921a9c1290a15b"
+  },
+  "source": "m0:r96/runtime-text/assets/r1392/11-id-residue-slime"
+ },
+ "c12": {
+  "attack": {
+   "file": "c12-attack.webp",
+   "frames": 6,
+   "sha256": "b607e9d83b365245fb50adbbba09fec4108aa09dfd2e182fb38fe28de1132bcf"
+  },
+  "down": {
+   "file": "c12-down.webp",
+   "frames": 4,
+   "sha256": "b162d43fc5299b63d09b08456e2f76c9df023ee17204e0c604ec33ee8b6496a8"
+  },
+  "side": {
+   "file": "c12-side.webp",
+   "frames": 6,
+   "sha256": "b47afb084ab9684db43134332afa1242bd00faaf0c08662ca05e938c2121368b"
+  },
+  "source": "m0:r96/runtime-text/assets/r1392/12-summoning-seat-chip-keeper"
+ },
+ "c13": {
+  "attack": {
+   "file": "c13-attack.webp",
+   "frames": 6,
+   "sha256": "c6e897878ad9672bb5a6eab76c981ada760a330332321c8028f45d6f5c75b412"
+  },
+  "down": {
+   "file": "c13-down.webp",
+   "frames": 4,
+   "sha256": "bc2fa81dae8f9aba6f3dcf2e8705064b73b3c54426b845de19328399c3403861"
+  },
+  "side": {
+   "file": "c13-side.webp",
+   "frames": 6,
+   "sha256": "532c8d06d6edf0974f95288ad0f49feeec66a618490698097437684c91f3998c"
+  },
+  "source": "m0:r96/runtime-text/assets/r1392/13-armageddon-calc-crystal"
+ },
+ "c16": {
+  "attack": {
+   "file": "c16-attack.webp",
+   "frames": 6,
+   "sha256": "c02743e7a5e8ddb7895dee1b82ce20f1eb24aa9031da6c53d1f5ff2c5815f692"
+  },
+  "down": {
+   "file": "c16-down.webp",
+   "frames": 4,
+   "sha256": "c591fc4e82f618b198125aa64ad3d3f8e142d3444a109b2213383e31af891013"
+  },
+  "side": {
+   "file": "c16-side.webp",
+   "frames": 6,
+   "sha256": "bc8cadf11121306fabdf0e0a6334197ed0700cf709ad6d388f9e72936321ba3e"
+  },
+  "source": "m0:r96/runtime-text/assets/r1392/16-biomech-nightmare"
+ },
+ "c18": {
+  "attack": {
+   "file": "c18-attack.webp",
+   "frames": 6,
+   "sha256": "5d493ed81e45593a6d0358ca9f9ef5110beb5e885b2c98a8ebfa48684ee65910"
+  },
+  "down": {
+   "file": "c18-down.webp",
+   "frames": 4,
+   "sha256": "945b92e91e77cd923b032e7fd7a8624125d233535fbf21e552dbd43eaed54d68"
+  },
+  "side": {
+   "file": "c18-side.webp",
+   "frames": 6,
+   "sha256": "d8ec2c1e32431d710c19d6121b7600e9fbfb5799ede3484859435f74f3cec8df"
+  },
+  "source": "m0:r96/runtime-text/assets/r1392/18-id-bioculture-manager"
+ },
+ "c20": {
+  "attack": {
+   "file": "c20-attack.webp",
+   "frames": 6,
+   "sha256": "cb8cc675313eab59e01a77d9b652b5c40553f1aa50a0881687dc18829bc74346"
+  },
+  "down": {
+   "file": "c20-down.webp",
+   "frames": 4,
+   "sha256": "dee8eb2d52affb10cba455bb44da2ae0b0ded0a370756ddc4f05fa556e33c5ba"
+  },
+  "side": {
+   "file": "c20-side.webp",
+   "frames": 6,
+   "sha256": "4d7ceddd8d24f37080e9f47ac7253b52fe9f103b0149071d3315894ce821318a"
+  },
+  "source": "m0:r96/runtime-text/assets/r1392/20-machine-trial-connector"
+ },
+ "c21": {
+  "attack": {
+   "file": "c21-attack.webp",
+   "frames": 6,
+   "sha256": "337fe487b48bdd43b09143da794474987f8ecdb1c8b18918ed9fcc751588f175"
+  },
+  "down": {
+   "file": "c21-down.webp",
+   "frames": 6,
+   "sha256": "c68a7c2df2fedae93f7922420f608197fbe59bfeaec72dc3940091f7ad09abab"
+  },
+  "side": {
+   "file": "c21-side.webp",
+   "frames": 6,
+   "sha256": "6890192497d19ece0aaf9731ab0f2358fb584b1f3f9d532a6dcfac7e14b27e80"
+  },
+  "source": "m0:r96/runtime-text/assets/r1392/21-guilt-compression-crystal"
+ },
+ "c22": {
+  "attack": {
+   "file": "c22-attack.webp",
+   "frames": 6,
+   "sha256": "13d5a34e65a23b0e010ca7ceeccf29f16b2853b7f511e95b0b251d6bdd1a915a"
+  },
+  "down": {
+   "file": "c22-down.webp",
+   "frames": 4,
+   "sha256": "f838e3843338d1a7203737ea480bc399c896092d872304f2325d3b8c1a14c1c4"
+  },
+  "side": {
+   "file": "c22-side.webp",
+   "frames": 6,
+   "sha256": "9598b001254199f339e7564bceefd496d4cfea670e30b872ca5a75a472ec8ed0"
+  },
+  "source": "m0:r96/runtime-text/assets/r1392/22-machine-trial-executor-core"
+ },
+ "ldk": {
+  "attack": {
+   "file": "ldk-attack.webp",
+   "frames": 6,
+   "sha256": "6a11b172fb7282a73c6af469c7dccbe8fe934fd8fdfb833f3a12bee5d6ecc952"
+  },
+  "down": {
+   "file": "ldk-down.webp",
+   "frames": 4,
+   "sha256": "42602a768baacc822083d00cfe9660d946d4d914fbcc0cf07de962149e0b716f"
+  },
+  "side": {
+   "file": "ldk-side.webp",
+   "frames": 6,
+   "sha256": "d7016a197c34eb31176c2adb6381a4b00718e750964d32f3d7c64703cdf92dff"
+  },
+  "source": "m0:r96/runtime-text/assets/r1392m/lucifer-dark"
+ },
+ "s24": {
+  "attack": {
+   "file": "s24-attack.webp",
+   "frames": 6,
+   "sha256": "136e105d5e80193b8a4cdb40ce279b31fc1872a06b77cb542b25ff298dfd38a9"
+  },
+  "down": {
+   "file": "s24-down.webp",
+   "frames": 4,
+   "sha256": "830b159d11934f17a72410d8a23303974828e23c54a6880fe827850b3f56b8fc"
+  },
+  "side": {
+   "file": "s24-side.webp",
+   "frames": 6,
+   "sha256": "6c9be7c9b123b35b4e5d98887c3acc9013b541194f899450fb6fcce18a3a224a"
+  },
+  "source": "m0:r96/runtime-text/assets/r1394/24-insomnia-faceless-patient"
+ },
+ "x01": {
+  "attack": {
+   "file": "x01-attack.webp",
+   "frames": 6,
+   "sha256": "79c043538a08c588400bf38469421f9c8c194416e1fe845e1501dc008753f89b"
+  },
+  "down": {
+   "file": "x01-down.webp",
+   "frames": 4,
+   "sha256": "22c74cc9d3355d662d2ab4b0048fc9ace7ee4e0f54eab1b3c0424648f53231e7"
+  },
+  "side": {
+   "file": "x01-side.webp",
+   "frames": 6,
+   "sha256": "d0bfe71576711342b22e81fea5fa40fa389b26f3770520057bd213b67c45ff9f"
+  },
+  "source": "m0:r96/runtime-text/assets/r1390/01-core-carrier-executor"
+ }
+}

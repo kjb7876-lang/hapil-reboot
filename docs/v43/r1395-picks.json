@@ -1,0 +1,442 @@
+{
+ "about": "사용자 12-09 \"반복되는건 구글드라이브 자산에서 이미지 괜찮은 자산 쓰던가 … 모션까지\", \"이야기상 같은인물도 … 차별점부여해\". 스토리월드(m0) R1390·R1392·R1394·R1395 2D 재설계 시트(닷츠 SW-2D-R1395 등 드라이브 납품, m0 검사·심사 통과분)에서 반복 그림을 갈아 끼운다. 원본: m0 r96/runtime-text/assets/<round>/<dir>/{walk_down4|walk_down6,atk_down6,walk_side6}.webp. tools/import-r1395-v43.py 가 media/m0-v43/r1395/ 로 줄여 옮긴다.",
+ "sets": {
+  "046": "r1395/046-dist00-demon-tree-erosion-sentry",
+  "212": "r1395/212-fallen-sentinel-mid",
+  "201": "r1395/201-revived-warden-knight",
+  "202": "r1395/202-black-pillar-gargoyle-a",
+  "203": "r1395/203-black-pillar-gargoyle-b",
+  "215": "r1395/215-stabilization-supervisor",
+  "209": "r1395/209-white-coat-restrainer",
+  "214": "r1395/214-corridor-scream",
+  "002": "r1395/002-syringe-apparition",
+  "054": "r1395/054-ep1a09-injection-room-watcher",
+  "060": "r1395/060-ep1b01-nameless-dread",
+  "066": "r1395/066-ep1b04-living-stomach",
+  "068": "r1395/068-ep1b04-black-digestive-fluid",
+  "014": "r1395/014-vault-ledger-watcher",
+  "016": "r1395/016-winter-forest-thorn-warden",
+  "015": "r1395/015-mammon-boy-general-manager",
+  "023": "r1395/023-stage4-war-manager",
+  "024": "r1395/024-stage8-mercy-corrector",
+  "095": "r1395/095-u206-adopted-memory-blue-remnant",
+  "096": "r1395/096-u203-portal-blue-remnant",
+  "097": "r1395/097-u203-portal-void-remnant",
+  "098": "r1395/098-u203-final-gate-echo-knight",
+  "026": "r1395/026-memory-gate-controller",
+  "030": "r1395/030-first-command-core-corruption",
+  "105": "r1395/105-kair03-timecore-order-wave-1",
+  "106": "r1395/106-kair03-timecore-order-wave-3",
+  "107": "r1395/107-kair03-timecore-order-wave-5",
+  "110": "r1395/110-hando01-nightmare-scout",
+  "116": "r1395/116-murder02-erased-cctv-echo-1",
+  "118": "r1395/118-murder04-unsubmitted-sentence",
+  "119": "r1395/119-murder04-concealed-record-link",
+  "120": "r1395/120-murder03-rooftop-memory-echo-1",
+  "121": "r1395/121-kair04-upper-gatekeeper-49",
+  "123": "r1395/123-kair04-time-gatekeeper-01",
+  "124": "r1395/124-kair04-time-gatekeeper-02",
+  "126": "r1395/126-kair04-time-gatekeeper-04",
+  "129": "r1395/129-kair05-upper-gatekeeper-51",
+  "130": "r1395/130-kair05-time-gatekeeper-07",
+  "131": "r1395/131-kair05-time-gatekeeper-08",
+  "132": "r1395/132-kair05-time-gatekeeper-09",
+  "137": "r1395/137-kair06-time-gatekeeper-13",
+  "138": "r1395/138-kair06-time-gatekeeper-14",
+  "139": "r1395/139-kair06-time-gatekeeper-15",
+  "143": "r1395/143-kair07-upper-gatekeeper-53",
+  "144": "r1395/144-kair07-upper-gatekeeper-54",
+  "145": "r1395/145-kair07-time-gatekeeper-19",
+  "146": "r1395/146-kair07-time-gatekeeper-20",
+  "152": "r1395/152-kair08-time-gatekeeper-25",
+  "153": "r1395/153-kair08-time-gatekeeper-26",
+  "158": "r1395/158-kair09-upper-gatekeeper-56",
+  "159": "r1395/159-kair09-upper-gatekeeper-57",
+  "160": "r1395/160-kair09-time-gatekeeper-31",
+  "161": "r1395/161-kair09-time-gatekeeper-32",
+  "167": "r1395/167-kair10-time-gatekeeper-37",
+  "168": "r1395/168-kair10-time-gatekeeper-38",
+  "171": "r1395/171-kair10-time-gatekeeper-41",
+  "172": "r1395/172-kair10-time-gatekeeper-42",
+  "175": "r1395/175-kair02-time-gatekeeper-43",
+  "c05": "r1392/05-nerve-cable-devourer",
+  "c10": "r1392/10-superego-incision-crystal",
+  "c11": "r1392/11-id-residue-slime",
+  "c12": "r1392/12-summoning-seat-chip-keeper",
+  "c13": "r1392/13-armageddon-calc-crystal",
+  "c16": "r1392/16-biomech-nightmare",
+  "c18": "r1392/18-id-bioculture-manager",
+  "c20": "r1392/20-machine-trial-connector",
+  "c21": "r1392/21-guilt-compression-crystal",
+  "c22": "r1392/22-machine-trial-executor-core",
+  "s24": "r1394/24-insomnia-faceless-patient",
+  "x01": "r1390/01-core-carrier-executor",
+  "ldk": "r1392m/lucifer-dark",
+  "c03": "r1392/03-brainwash-signal-slime",
+  "115": "r1395/115-murder01-rain-crosswalk-echo-1"
+ },
+ "midboss": {
+  "01": [
+   "046",
+   "악마화 나무의 침식 근위"
+  ],
+  "04": [
+   "212",
+   "쓰러진 수호병"
+  ],
+  "05": [
+   "201",
+   "되살아난 수호기사"
+  ],
+  "08": [
+   "215",
+   "백의 안정화 감독"
+  ],
+  "09-1": [
+   "002",
+   "중독을 부르는 주사기 환영체"
+  ],
+  "13": [
+   "060",
+   "이름 없던 공포"
+  ],
+  "16": [
+   "066",
+   "살아 있는 거대한 위장"
+  ],
+  "18": [
+   "014",
+   "금고 장부감시자"
+  ],
+  "19": [
+   "016",
+   "겨울숲 가시파수"
+  ],
+  "24": [
+   "023",
+   "제4단계 전쟁관리자"
+  ],
+  "25": [
+   "024",
+   "제8단계 자비 교정관"
+  ],
+  "28": [
+   "095",
+   "입양기억 청람잔영"
+  ],
+  "35": [
+   "s24",
+   "불면병동 무안 환자"
+  ],
+  "37": [
+   "030",
+   "최초명령 코어 오염체"
+  ],
+  "38": [
+   "121",
+   "상위수문장 49"
+  ],
+  "39": [
+   "129",
+   "상위수문장 51"
+  ],
+  "41": [
+   "143",
+   "상위수문장 53"
+  ],
+  "43": [
+   "158",
+   "상위수문장 56"
+  ],
+  "44": [
+   "172",
+   "시간수문장 42"
+  ],
+  "45": [
+   "159",
+   "상위수문장 57"
+  ],
+  "46": [
+   "144",
+   "상위수문장 54"
+  ],
+  "49": [
+   "x01",
+   "코어 운반 집행자"
+  ],
+  "58": [
+   "c18",
+   "ID 생체조 관리자"
+  ],
+  "59": [
+   "c22",
+   "기계재판 집행핵"
+  ]
+ },
+ "forms": {
+  "lucifer_alt11": "ldk",
+  "controller_alt29": "026",
+  "p2_mammon": "015"
+ },
+ "mobs": {
+  "06": [
+   [
+    "dist05-s1",
+    "202"
+   ],
+   [
+    "dist05-c1",
+    "203"
+   ]
+  ],
+  "08": [
+   [
+    "a08-o1",
+    "209"
+   ],
+   [
+    "a08-s1",
+    "214"
+   ]
+  ],
+  "09-1": [
+   [
+    "a09-o1",
+    "054"
+   ],
+   [
+    "a09-v1",
+    null
+   ]
+  ],
+  "16": [
+   [
+    "b04-g1",
+    null
+   ],
+   [
+    "b04-s1",
+    "068"
+   ]
+  ],
+  "29": [
+   [
+    "u203-e1",
+    "096"
+   ],
+   [
+    "u203-e2",
+    "097"
+   ],
+   [
+    "u203-e3",
+    "098"
+   ]
+  ],
+  "38": [
+   [
+    "kair-guardian-01",
+    "123"
+   ],
+   [
+    "kair-guardian-02",
+    "124"
+   ],
+   [
+    "kair-guardian-04",
+    "126"
+   ]
+  ],
+  "39": [
+   [
+    "kair-guardian-07",
+    "130"
+   ],
+   [
+    "kair-guardian-08",
+    "131"
+   ],
+   [
+    "kair-guardian-09",
+    "132"
+   ]
+  ],
+  "40": [
+   [
+    "kair-guardian-13",
+    "137"
+   ],
+   [
+    "kair-guardian-14",
+    "138"
+   ],
+   [
+    "kair-guardian-15",
+    "139"
+   ]
+  ],
+  "41": [
+   [
+    "kair-guardian-19",
+    "145"
+   ],
+   [
+    "kair-guardian-20",
+    "146"
+   ]
+  ],
+  "42": [
+   [
+    "kair-guardian-25",
+    "152"
+   ],
+   [
+    "kair-guardian-26",
+    "153"
+   ]
+  ],
+  "43": [
+   [
+    "kair-guardian-31",
+    "160"
+   ],
+   [
+    "kair-guardian-32",
+    "161"
+   ]
+  ],
+  "44": [
+   [
+    "kair-guardian-37",
+    "167"
+   ],
+   [
+    "kair-guardian-38",
+    "168"
+   ],
+   [
+    "kair-guardian-41",
+    "171"
+   ]
+  ],
+  "45": [
+   [
+    "kair-guardian-43",
+    "175"
+   ]
+  ],
+  "46": [
+   [
+    "kair-academy-wave-1",
+    "105"
+   ],
+   [
+    "kair-academy-wave-2",
+    "106"
+   ],
+   [
+    "kair-academy-wave-3",
+    "107"
+   ]
+  ],
+  "48": [
+   [
+    "h101-s1",
+    null
+   ],
+   [
+    "h101-t1",
+    "110"
+   ]
+  ],
+  "53": [
+   [
+    "murder04-e2",
+    "116"
+   ],
+   [
+    "murder04-e1",
+    "115"
+   ]
+  ],
+  "54": [
+   [
+    "murder04-e2",
+    "118"
+   ],
+   [
+    "murder04-e3",
+    "119"
+   ]
+  ],
+  "55": [
+   [
+    "murder04-e2",
+    "120"
+   ],
+   [
+    "murder04-e3",
+    null
+   ]
+  ],
+  "57": [
+   [
+    "c102-e1",
+    "c05"
+   ],
+   [
+    "c102-e2",
+    null
+   ]
+  ],
+  "58": [
+   [
+    "c105-e2",
+    "c16"
+   ]
+  ],
+  "60": [
+   [
+    "c103-e2",
+    "c10"
+   ],
+   [
+    "c103-e3",
+    "c11"
+   ]
+  ],
+  "59": [
+   [
+    "c106-e3",
+    "c21"
+   ],
+   [
+    "c106-e2",
+    "c20"
+   ]
+  ],
+  "61": [
+   [
+    "c104-e2",
+    "c13"
+   ],
+   [
+    "c104-e1",
+    "c12"
+   ]
+  ],
+  "56": [
+   [
+    "c101-e1",
+    null
+   ],
+   [
+    "c101-e3",
+    "c03"
+   ]
+  ]
+ },
+ "noSide": {
+  "146": "옆 걷기 시트에서 몸이 칸 경계를 넘는다(그림 일관성 검사) — 아래 걷기·공격만 쓴다"
+ }
+}

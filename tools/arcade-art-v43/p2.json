@@ -130,28 +130,17 @@
    }
   },
   "p2_mammon": {
-   "src": "media/boss-art-v43/p2_mammon-down.webp",
+   "src": "media/m0-v43/r1395/015-down.webp",
    "strip": 4,
-   "fps": 6,
+   "fps": 7,
+   "note": "스토리월드 2D 재설계 r1395/015-mammon-boy-general-manager (사용자 12-09 반복 그림 교체)",
    "size": 184,
    "motions": {
     "attack": {
-     "src": "media/m0-v43/boss/b06-boss-attack.webp",
-     "strip": 4,
-     "fps": 8,
-     "size": 220
-    },
-    "death": {
-     "src": "media/drive-v43/cx0190/p2_mammon-death.webp",
-     "strip": 8,
-     "fps": 8,
-     "note": "닷츠 CX-0190BM_r1_p2_mammon-death 8칸"
-    },
-    "hit": {
-     "src": "media/drive-v43/cx0190/p2_mammon-hit.webp",
-     "strip": 4,
-     "fps": 12,
-     "note": "닷츠 CX-0190BM_r1_p2_mammon-hit 4칸"
+     "src": "media/m0-v43/r1395/015-attack.webp",
+     "strip": 6,
+     "fps": 10,
+     "size": 184
     }
    }
   },

@@ -58,6 +58,24 @@ for scene, row in table['scenes'].items():
         mobs[k] = spec
         if k not in keys: keys.append(k)
     own[scene] = keys
+# 사용자 12-09 "반복되는건 … 이미지 괜찮은 자산 쓰던가 … 모션까지": docs/v43/r1395-picks.json 의 장면별 몹은 스토리월드 2D 재설계 시트(R1390~R1395, 아래 걷기·공격·옆 걷기)로
+# 갈아 끼운다. 키는 원래 몹 키 + '_r<태그>'(같은 몹이라도 장면마다 다른 재설계본을 쓸 수 있게). 태그가 null 이면 원래 그림을 그대로 둔다.
+R95 = json.load(open('docs/v43/r1395-picks.json'))
+R95IDX = json.load(open('media/m0-v43/r1395/index.json'))
+r95 = {}
+for scene, rows in R95['mobs'].items():
+    names = {m['m0Id']: (m.get('nameNow') or m['name']) for m in table['scenes'][scene]['mobs']}
+    keys = []
+    for mid, tag in rows:
+        if tag is None:
+            keys.append(key_of(mid)); continue
+        e, k = R95IDX[tag], key_of(mid) + '_r' + tag
+        spec = {'src': 'media/m0-v43/r1395/' + e['down']['file'], 'strip': e['down']['frames'], 'fps': 8, 'motions': {}}
+        if 'attack' in e: spec['motions']['attack'] = {'src': 'media/m0-v43/r1395/' + e['attack']['file'], 'strip': e['attack']['frames'], 'fps': 10}
+        if 'side' in e and tag not in R95.get('noSide', {}): spec['motions']['side'] = {'src': 'media/m0-v43/r1395/' + e['side']['file'], 'strip': e['side']['frames'], 'fps': 10, 'facing': 'right'}
+        spec['name'] = names.get(mid) or (mobs.get(key_of(mid)) or {}).get('name') or mid
+        mobs[k] = spec; keys.append(k)
+    r95[scene] = keys
 for scene, row in table['scenes'].items():
     keys = list(own[scene])
     for pname, rx in POOLS.items():
@@ -131,6 +149,13 @@ for scene in order:
     skins[scene] = picked + rest
     if scene in borrowed: front_borrowed[scene] = [k for k in f if k in borrowed[scene]]
     if not front_borrowed.get(scene): front_borrowed.pop(scene, None)
+for scene, keys in r95.items():  # 재설계본 장면: 고른 순서 그대로 앞에 둔다(모두 아래로 걷는 정면 그림)
+    old = skins.get(scene, [])
+    replaced = {key_of(mid) for mid, tag in R95['mobs'][scene] if tag}
+    skins[scene] = keys + [k for k in old if k not in keys and k not in replaced]
+    front[scene] = [k for k in keys if 'facing' not in mobs[k]]
+    if not table['scenes'][scene]['mobs']:  # 몹 목록이 빈 지역(kair03)은 같은 묶음에서 빌린 몹으로 적는다
+        borrowed[scene] = list(dict.fromkeys(list(keys) + borrowed.get(scene, []))); front_borrowed[scene] = list(front[scene]); chosen[scene] = keys
 for scene in list(borrowed):
     if scene not in chosen: continue
     borrowed[scene] = [k for k in borrowed[scene] if k in skins[scene]]
