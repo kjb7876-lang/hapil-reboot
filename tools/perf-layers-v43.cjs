@@ -10,7 +10,7 @@
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http');
 const {chromium}=require('playwright');
 const root=path.resolve(__dirname,'..');
-const CPU=Number(process.env.PERF_CPU)||6,MEMORY=Number(process.env.PERF_MEMORY)||2,SEG=Number(process.env.PERF_SEGMENT)||389,SECONDS=Number(process.env.PERF_SECONDS)||5,TOP=Number(process.env.PERF_TOP)||12;
+const CPU=Number(process.env.PERF_CPU)||6,MEMORY=Number(process.env.PERF_MEMORY)||2,SEG=Number(process.env.PERF_SEGMENT)||389,SECONDS=Number(process.env.PERF_SECONDS)||5,TOP=Number(process.env.PERF_TOP)||8,SETTLE=Number(process.env.PERF_SETTLE)||6;
 const mime={'.html':'text/html','.js':'text/javascript','.json':'application/json','.webp':'image/webp','.jpg':'image/jpeg','.png':'image/png','.mp3':'audio/mpeg','.css':'text/css','.woff2':'font/woff2'};
 const GUARD=/function ((?:draw|paint)\w*|setHud)\(([^)]*)\)\{/g;
 const server=http.createServer((req,res)=>{
@@ -59,11 +59,11 @@ function instrument(){
   const replay=async()=>{ // start the card again so every trial sees the same attack
     await page.evaluate(i=>HapilArcadeApp.debugState().jumpSegment(i,false),SEG);
     await page.waitForFunction(()=>{const a=HapilArcadeApp.getState();return a.mode==='playing'&&!a.loading.length;},null,{timeout:60000}).catch(()=>{});
-    await page.waitForTimeout(2000);};
+    await page.waitForTimeout(SETTLE*1000);await page.evaluate(()=>{window.__most=0;clearInterval(window.__mostT);window.__mostT=setInterval(()=>{const n=HapilArcadeApp.getState().bullets;if(n>window.__most)window.__most=n;},200);});};
   const fps=async skip=>{await page.evaluate(k=>{window.__off=k?Object.fromEntries(k.map(w=>[w,1])):null;},skip);await replay();
     const a=await page.evaluate(()=>[window.__frames,performance.now()]);await page.waitForTimeout(SECONDS*1000);
     const b=await page.evaluate(()=>[window.__frames,performance.now(),HapilArcadeApp.getState()]);
-    return {fps:round((b[0]-a[0])/((b[1]-a[1])/1000)),frameMs:round(b[2].frameMs),bullets:b[2].bullets,seg:b[2].seg,lite:b[2].lite};};
+    return {fps:round((b[0]-a[0])/((b[1]-a[1])/1000)),frameMs:round(b[2].frameMs),mostBullets:await page.evaluate(()=>window.__most),seg:b[2].seg,lite:b[2].lite};};
   // 1) what each drawing function asks of the canvas, per frame
   await replay();const f0=await page.evaluate(()=>{window.__layers={};window.__count=true;return window.__frames;});
   await page.waitForTimeout(SECONDS*1000);
@@ -74,7 +74,8 @@ function instrument(){
   // 2) switch the biggest ones off one at a time
   const base=await fps(null),trials=[];let again;
   const pick=layers.slice(0,TOP).map(L=>L.who);for(const L of [...layers].sort((a,b)=>b.callsPerFrame-a.callsPerFrame).slice(0,6))if(!pick.includes(L.who))pick.push(L.who);
-  for(const w of ['setHud arcade-app-v43.js','draw arcade-app-v43.js'])if(!pick.includes(w))pick.push(w); // DOM text each frame; the whole picture
+  for(const w of ['meltBegin arcade-app-v43.js','drawBossOver arcade-app-v43.js','drawBullets arcade-app-v43.js','drawStormHalos arcade-app-v43.js','drawLasers arcade-app-v43.js','drawFigures arcade-app-v43.js',
+    'setHud arcade-app-v43.js','draw arcade-app-v43.js'])if(!pick.includes(w))pick.push(w); // boss melt layer, second boss pass, bullets, beams, DOM text each frame, the whole picture
   for(const w of pick){if(w==='?')continue;const n=errors.length,r=await fps([w]);trials.push({off:w,fps:r.fps,gain:round(r.fps-base.fps),frameMs:r.frameMs,...(errors.length>n?{error:errors[n]}:{})});}
   const all=await fps(pick.filter(w=>w!=='draw arcade-app-v43.js'));again=await fps(null);
   console.log(JSON.stringify({phone:{cpuSlowdown:CPU,deviceMemoryGb:MEMORY,segment:SEG,canvas:counted.canvas},baseline:base,baselineAtEnd:again,allListedOff:all,

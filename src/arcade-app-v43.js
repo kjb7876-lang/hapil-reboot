@@ -546,7 +546,7 @@
     if(!Ink)return;var st=Arcade.STAGES[s.stageIndex],part=st&&st.part||1,want=.05+.022*(part-1)+(s.stage==='card'&&s.boss&&s.boss.present&&!s.boss.mid?.13:0);
     edgeK+=(want-edgeK)*.04;if(edgeK<.01)return;
     if(!edgeShade){edgeShade=offscreen(W,8);var g=edgeShade.getContext('2d'),gr=g.createLinearGradient(0,0,W,0);gr.addColorStop(0,'rgba(34,26,22,1)');gr.addColorStop(.3,'rgba(34,26,22,0)');gr.addColorStop(.7,'rgba(34,26,22,0)');gr.addColorStop(1,'rgba(34,26,22,1)');if(Ink.raw)Ink.raw(1);g.fillStyle=gr;g.fillRect(0,0,W,8);if(Ink.raw)Ink.raw(-1);}
-    ctx.save();ctx.globalAlpha=Math.min(.42,edgeK);ctx.drawImage(edgeShade,0,0,W,8,0,0,W,H);ctx.restore(); // 보스 장판 동안은 가장자리 음영을 바로 물린다: 음영 세기가 그린 프레임 수에 따라 달라져(틱이 같아도) 장판 가장자리 대비가 20 아래로 떨어지곤 했다(브라우저 검사 점 318,414 간헐 실패의 진짜 원인)
+    ctx.save();ctx.globalAlpha=Math.min(.42,edgeK);var side=Math.ceil(W*.3);ctx.drawImage(edgeShade,0,0,side,8,0,0,side,H);ctx.drawImage(edgeShade,W-side,0,side,8,W-side,0,side,H);ctx.restore(); // the middle 40% of the gradient is clear: draw only the two sides // 보스 장판 동안은 가장자리 음영을 바로 물린다: 음영 세기가 그린 프레임 수에 따라 달라져(틱이 같아도) 장판 가장자리 대비가 20 아래로 떨어지곤 했다(브라우저 검사 점 318,414 간헐 실패의 진짜 원인)
   }
   function drawBackground(s){
     if(backgroundStage!==s.stageIndex||!background)buildBackground(s.stageIndex);
@@ -1554,9 +1554,11 @@
   var meltLayer=null,meltBox=null;
   function meltBegin(x,y,tall){
     if(!(Ink&&Ink.melt)||!ctx.getTransform)return null;var T=ctx.getTransform();if(T.b||T.c)return null;
-    var x0=Math.floor(T.a*(x-tall*1.7)+T.e),y0=Math.floor(T.d*(y-tall*1.05)+T.f),w=Math.ceil(T.a*tall*3.4),h=Math.ceil(T.d*tall*1.9);if(!(w>0&&h>0))return null;
+    var x0=Math.floor(T.a*(x-tall*1.7)+T.e),y0=Math.floor(T.d*(y-tall*1.05)+T.f),w=Math.ceil(T.a*tall*3.4),h=Math.ceil(T.d*tall*1.9);
+    // Phones: keep only the part of the box that is on the canvas (the box is 3.4 bodies wide, mostly off screen) and clear only that part.
+    var cx=Math.max(0,x0),cy=Math.max(0,y0);var cv=ctx.canvas||canvas;w=Math.min(x0+w,cv.width)-cx;h=Math.min(y0+h,cv.height)-cy;x0=cx;y0=cy;if(!(w>0&&h>0))return null;
     if(!meltLayer)meltLayer=document.createElement('canvas');if(meltLayer.width<w||meltLayer.height<h){meltLayer.width=Math.max(w,meltLayer.width);meltLayer.height=Math.max(h,meltLayer.height);}
-    var l=meltLayer.getContext('2d');l.setTransform(1,0,0,1,0,0);l.globalAlpha=1;l.globalCompositeOperation='source-over';l.filter='none';l.clearRect(0,0,meltLayer.width,meltLayer.height);l.setTransform(T.a,0,0,T.d,T.e-x0,T.f-y0);
+    var l=meltLayer.getContext('2d');l.setTransform(1,0,0,1,0,0);l.globalAlpha=1;l.globalCompositeOperation='source-over';l.filter='none';l.clearRect(0,0,w,h);l.setTransform(T.a,0,0,T.d,T.e-x0,T.f-y0);
     meltBox={x:x0,y:y0,w:w,h:h};var keep=ctx;ctx=l;return keep;
   }
   function meltEnd(main,x,y,tall,alpha){
