@@ -9,6 +9,7 @@ on:
       - 'tools/check-arcade-ui-v43.cjs'
       - 'tools/check-regressions-v43.cjs'
       - 'tools/perf-phone-v43.cjs'
+      - 'tools/perf-layers-v43.cjs'
       - 'package.json'
       - '.github/workflows/arcade-ui.yml'
   workflow_dispatch:
@@ -100,3 +101,9 @@ jobs:
           PERF_CPU: ${{ matrix.cpu }}
           PERF_MEMORY: ${{ matrix.memory }}
           PERF_PROFILE: 1
+      - name: Layer cost (low-end only)
+        if: matrix.memory == 2
+        run: node tools/perf-layers-v43.cjs
+        env:
+          PERF_CPU: 6
+          PERF_MEMORY: 2
