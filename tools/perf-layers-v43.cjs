@@ -10,7 +10,7 @@
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http');
 const {chromium}=require('playwright');
 const root=path.resolve(__dirname,'..');
-const CPU=Number(process.env.PERF_CPU)||6,MEMORY=Number(process.env.PERF_MEMORY)||2,SEG=Number(process.env.PERF_SEGMENT)||389,SECONDS=Number(process.env.PERF_SECONDS)||6,TOP=Number(process.env.PERF_TOP)||12;
+const CPU=Number(process.env.PERF_CPU)||6,MEMORY=Number(process.env.PERF_MEMORY)||2,SEG=Number(process.env.PERF_SEGMENT)||389,SECONDS=Number(process.env.PERF_SECONDS)||5,TOP=Number(process.env.PERF_TOP)||12;
 const mime={'.html':'text/html','.js':'text/javascript','.json':'application/json','.webp':'image/webp','.jpg':'image/jpeg','.png':'image/png','.mp3':'audio/mpeg','.css':'text/css','.woff2':'font/woff2'};
 const GUARD=/function ((?:draw|paint)\w*|setHud)\(([^)]*)\)\{/g;
 const server=http.createServer((req,res)=>{
@@ -56,24 +56,28 @@ function instrument(){
     window.__frames=0;const count=()=>{window.__frames++;requestAnimationFrame(count);};requestAnimationFrame(count);});
   await page.waitForTimeout(3000); // first draws bake sprites; let that settle
   const errors=[];page.on('pageerror',e=>errors.push(String(e.message).split('\n')[0]));
-  const fps=async skip=>{await page.evaluate(k=>{window.__off=k?Object.fromEntries(k.map(w=>[w,1])):null;},skip);await page.waitForTimeout(1000);
+  const replay=async()=>{ // start the card again so every trial sees the same attack
+    await page.evaluate(i=>HapilArcadeApp.debugState().jumpSegment(i,false),SEG);
+    await page.waitForFunction(()=>{const a=HapilArcadeApp.getState();return a.mode==='playing'&&!a.loading.length;},null,{timeout:60000}).catch(()=>{});
+    await page.waitForTimeout(2000);};
+  const fps=async skip=>{await page.evaluate(k=>{window.__off=k?Object.fromEntries(k.map(w=>[w,1])):null;},skip);await replay();
     const a=await page.evaluate(()=>[window.__frames,performance.now()]);await page.waitForTimeout(SECONDS*1000);
     const b=await page.evaluate(()=>[window.__frames,performance.now(),HapilArcadeApp.getState()]);
     return {fps:round((b[0]-a[0])/((b[1]-a[1])/1000)),frameMs:round(b[2].frameMs),bullets:b[2].bullets,seg:b[2].seg,lite:b[2].lite};};
   // 1) what each drawing function asks of the canvas, per frame
-  const f0=await page.evaluate(()=>{window.__layers={};window.__count=true;return window.__frames;});
+  await replay();const f0=await page.evaluate(()=>{window.__layers={};window.__count=true;return window.__frames;});
   await page.waitForTimeout(SECONDS*1000);
   const counted=await page.evaluate(()=>{window.__count=false;return {frames:window.__frames,layers:window.__layers,canvas:[document.getElementById('arcade-canvas').width,document.getElementById('arcade-canvas').height]};});
   const frames=Math.max(1,counted.frames-f0),screen=counted.canvas[0]*counted.canvas[1];
   const layers=Object.entries(counted.layers).map(([who,L])=>({who,callsPerFrame:round(L.calls/frames),screensPerFrame:Math.round(L.px/frames/screen*100)/100}))
     .sort((a,b)=>b.screensPerFrame-a.screensPerFrame||b.callsPerFrame-a.callsPerFrame);
   // 2) switch the biggest ones off one at a time
-  const base=await fps(null),trials=[];
+  const base=await fps(null),trials=[];let again;
   const pick=layers.slice(0,TOP).map(L=>L.who);for(const L of [...layers].sort((a,b)=>b.callsPerFrame-a.callsPerFrame).slice(0,6))if(!pick.includes(L.who))pick.push(L.who);
   for(const w of ['setHud arcade-app-v43.js','draw arcade-app-v43.js'])if(!pick.includes(w))pick.push(w); // DOM text each frame; the whole picture
   for(const w of pick){if(w==='?')continue;const n=errors.length,r=await fps([w]);trials.push({off:w,fps:r.fps,gain:round(r.fps-base.fps),frameMs:r.frameMs,...(errors.length>n?{error:errors[n]}:{})});}
-  const all=await fps(pick.filter(w=>w!=='draw arcade-app-v43.js'));
-  console.log(JSON.stringify({phone:{cpuSlowdown:CPU,deviceMemoryGb:MEMORY,segment:SEG,canvas:counted.canvas},baseline:base,allListedOff:all,
+  const all=await fps(pick.filter(w=>w!=='draw arcade-app-v43.js'));again=await fps(null);
+  console.log(JSON.stringify({phone:{cpuSlowdown:CPU,deviceMemoryGb:MEMORY,segment:SEG,canvas:counted.canvas},baseline:base,baselineAtEnd:again,allListedOff:all,
     layers:layers.slice(0,25),switchedOff:trials.sort((a,b)=>b.gain-a.gain)},null,1));
   await browser.close();server.close();
 })().catch(e=>{console.error(e);process.exit(1);});
