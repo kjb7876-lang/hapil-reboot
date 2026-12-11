@@ -546,7 +546,7 @@
     if(!Ink)return;var st=Arcade.STAGES[s.stageIndex],part=st&&st.part||1,want=.05+.022*(part-1)+(s.stage==='card'&&s.boss&&s.boss.present&&!s.boss.mid?.13:0);
     edgeK+=(want-edgeK)*.04;if(edgeK<.01)return;
     if(!edgeShade){edgeShade=offscreen(W,8);var g=edgeShade.getContext('2d'),gr=g.createLinearGradient(0,0,W,0);gr.addColorStop(0,'rgba(34,26,22,1)');gr.addColorStop(.3,'rgba(34,26,22,0)');gr.addColorStop(.7,'rgba(34,26,22,0)');gr.addColorStop(1,'rgba(34,26,22,1)');if(Ink.raw)Ink.raw(1);g.fillStyle=gr;g.fillRect(0,0,W,8);if(Ink.raw)Ink.raw(-1);}
-    ctx.save();ctx.globalAlpha=Math.min(.42,edgeK);ctx.drawImage(edgeShade,0,0,W,8,0,0,W,H);ctx.restore(); // 보스 장판 동안은 가장자리 음영을 바로 물린다: 음영 세기가 그린 프레임 수에 따라 달라져(틱이 같아도) 장판 가장자리 대비가 20 아래로 떨어지곤 했다(브라우저 검사 점 318,414 간헐 실패의 진짜 원인)
+    ctx.save();ctx.globalAlpha=Math.min(.42,edgeK);var side=Math.ceil(W*.3);ctx.drawImage(edgeShade,0,0,side,8,0,0,side,H);ctx.drawImage(edgeShade,W-side,0,side,8,W-side,0,side,H);ctx.restore(); // the middle 40% of the gradient is clear: draw only the two sides // 보스 장판 동안은 가장자리 음영을 바로 물린다: 음영 세기가 그린 프레임 수에 따라 달라져(틱이 같아도) 장판 가장자리 대비가 20 아래로 떨어지곤 했다(브라우저 검사 점 318,414 간헐 실패의 진짜 원인)
   }
   function drawBackground(s){
     if(backgroundStage!==s.stageIndex||!background)buildBackground(s.stageIndex);
@@ -682,7 +682,8 @@
     }
     hi.hidden=lo.hidden=!(hudOut&&mode==='playing');
   }
-  function setHud(el,key,html){if(hudText[key]!==html){hudText[key]=html;el.innerHTML=html;
+  var hudAt={},HUD_LITE_MS=120; // Light graphics: the HUD text changes with every score tick, and each change rebuilds it and measures it. Phones that need light graphics take at most about 8 changes a second.
+  function setHud(el,key,html){if(hudText[key]!==html){if(lite&&hudText[key]!==undefined){var hn=Date.now();if(hn-(hudAt[key]||0)<HUD_LITE_MS)return;hudAt[key]=hn;}hudText[key]=html;el.innerHTML=html;
     var over=el.querySelectorAll?el.querySelectorAll('.name:not(.wrap2),.spell'):[];for(var oi=0;oi<over.length;oi++)if(over[oi].scrollWidth>over[oi].clientWidth+1)over[oi].classList.add('wrap2');}} // 글자 수 어림으로 한 줄에 넣었는데 실제로 넘치면(영어 'Han Rian and Baek Ion' 이 … 로 잘렸다) 두 줄로 바꾼다
   var badgeKey='';
   function bombBadge(s){ // 폭탄 버튼 모서리에 남은 개수: 누르는 자리에서 바로 읽힌다(모바일 HUD 글씨가 작아 안 보인다는 지적, 사용자 11-21)
@@ -1538,7 +1539,7 @@
     if(s.figures.some(function(f){return f.kind==='runes';}))return; // 한자문 고리 공격이 뜬 동안 장식 고리는 비킨다(같은 고리가 커져 공격이 된다)
     var ink=mix('#a776ff',themeColor(s).slice(0,7),.4),actor=s.boss.actor,key=ink+actor,rings=runeRings[key];
     if(!rings)rings=runeRings[key]=RUNE_RADII.map(function(r,k){return buildRuneRing(r,RUNE_BAND[k],k+1,ink,actor);});
-    var count=compact?2:3,k0=size/190*(compact?.9:1); // 모바일은 바깥 고리를 빼고 조금 작게: 화면 위 1/3을 덮지 않게
+    var count=lite?1:compact?2:3,k0=size/190*(compact?.9:1); // 모바일은 바깥 고리를 빼고 조금 작게: 화면 위 1/3을 덮지 않게
     var card=s.stage==='card',duck=(card?runeDuck(s,bx,by,RUNE_RADII[count-1]*k0):1)*(Cues?Cues.decorFade(s):1),alpha=(card?(compact?.6:.5):.12)*duck;
     var room=Math.min(bx,W-bx,by+60); // 보스에서 플레이필드 가장자리(양옆·위)까지의 거리
     ctx.save();ctx.globalCompositeOperation='lighter';
@@ -1553,10 +1554,13 @@
      Ink.melt 로 아랫몸을 번진 먹 가장자리 모양으로 지운 뒤 화면에 얹는다. 그 위에 발치 구름과 옅은 앞 구름이 덮어 몸이 구름 속으로 스민다. */
   var meltLayer=null,meltBox=null;
   function meltBegin(x,y,tall){
+    bossDraw.layerOk=false; // the layer is about to hold something else
     if(!(Ink&&Ink.melt)||!ctx.getTransform)return null;var T=ctx.getTransform();if(T.b||T.c)return null;
-    var x0=Math.floor(T.a*(x-tall*1.7)+T.e),y0=Math.floor(T.d*(y-tall*1.05)+T.f),w=Math.ceil(T.a*tall*3.4),h=Math.ceil(T.d*tall*1.9);if(!(w>0&&h>0))return null;
+    var x0=Math.floor(T.a*(x-tall*1.7)+T.e),y0=Math.floor(T.d*(y-tall*1.05)+T.f),w=Math.ceil(T.a*tall*3.4),h=Math.ceil(T.d*tall*1.9);
+    // Phones: keep only the part of the box that is on the canvas (the box is 3.4 bodies wide, mostly off screen) and clear only that part.
+    var cx=Math.max(0,x0),cy=Math.max(0,y0);var cv=ctx.canvas||canvas;w=Math.min(x0+w,cv.width)-cx;h=Math.min(y0+h,cv.height)-cy;x0=cx;y0=cy;if(!(w>0&&h>0))return null;
     if(!meltLayer)meltLayer=document.createElement('canvas');if(meltLayer.width<w||meltLayer.height<h){meltLayer.width=Math.max(w,meltLayer.width);meltLayer.height=Math.max(h,meltLayer.height);}
-    var l=meltLayer.getContext('2d');l.setTransform(1,0,0,1,0,0);l.globalAlpha=1;l.globalCompositeOperation='source-over';l.filter='none';l.clearRect(0,0,meltLayer.width,meltLayer.height);l.setTransform(T.a,0,0,T.d,T.e-x0,T.f-y0);
+    var l=meltLayer.getContext('2d');l.setTransform(1,0,0,1,0,0);l.globalAlpha=1;l.globalCompositeOperation='source-over';l.filter='none';l.clearRect(0,0,w,h);l.setTransform(T.a,0,0,T.d,T.e-x0,T.f-y0);
     meltBox={x:x0,y:y0,w:w,h:h};var keep=ctx;ctx=l;return keep;
   }
   function meltEnd(main,x,y,tall,alpha){
@@ -1564,11 +1568,13 @@
     ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=alpha;ctx.globalCompositeOperation='source-over';ctx.drawImage(meltLayer,0,0,meltBox.w,meltBox.h,meltBox.x,meltBox.y,meltBox.w,meltBox.h);ctx.restore();
   }
   /* 패턴 중에는 탄을 그린 뒤 보스를 반투명으로 한 번 더 얹어, 보스 몸 위에서 나온 탄 덩어리 속에서도 보스 윤곽이 읽히게 한다. */
-  var bossDraw={on:false,castAlpha:0};
+  var bossDraw={on:false,castAlpha:0,layerOk:false};
   function drawBossOver(s){
     var b=s.boss;if(!bossDraw.on||!b.present||b.leaving||s.stage!=='card'){bossDraw.on=false;return;}
     // The body was already drawn underneath. Ease just this second pass so the cast stays visible below the bullets.
     var echo=.55-.34*bossDraw.castAlpha;
+    // Light graphics: the melted body from the first pass is still in the layer, so lay it again at the echo strength instead of drawing and melting it twice.
+    if(lite&&bossDraw.layerOk&&meltBox){ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=echo;ctx.globalCompositeOperation='source-over';ctx.drawImage(meltLayer,0,0,meltBox.w,meltBox.h,meltBox.x,meltBox.y,meltBox.w,meltBox.h);ctx.restore();ctx.globalAlpha=1;bossDraw.on=false;return;}
     var tall=bossDraw.height,main=meltBegin(bossDraw.x,bossDraw.y,tall);
     ctx.save();ctx.globalAlpha=main?1:echo;ctx.translate(bossDraw.x,bossDraw.y);if(bossDraw.tilt)ctx.rotate(bossDraw.tilt);ctx.scale(bossDraw.sx,bossDraw.sy);
     drawArt(bossKey(s),0,0,false,themeColor(s),bossDraw.phase,bossDraw.motion,bossDraw.face,null,tall);ctx.restore();
@@ -1595,6 +1601,10 @@
       ctx.save();ctx.globalAlpha=flick;ctx.translate(cx+Math.sin(visual*9+k)*1.5,cy);ctx.scale(.82,.82);drawArt(art,0,0,false,'#c070ff',0,'',k?-1:1,null,height);ctx.restore();}
     ctx.globalAlpha=1;
   }
+  function deepShade(bx,fy,tall){var dk=ctx.createRadialGradient(bx,fy,tall*.12,bx,fy,tall*.78);dk.addColorStop(0,'rgba(22,16,20,.42)');dk.addColorStop(.6,'rgba(22,16,20,.2)');dk.addColorStop(1,'rgba(22,16,20,0)');ctx.fillStyle=dk;ctx.fillRect(bx-tall,fy-tall,tall*2,tall*2);}
+  var backlightSprites={};
+  function backlightSprite(tc,bright){var key=tc+(bright?'!':''),c=backlightSprites[key];if(c)return c;
+    c=backlightSprites[key]=offscreen(128,128);var g=c.getContext('2d'),gr=g.createRadialGradient(64,64,64*8/118,64,64,64);gr.addColorStop(0,tc+(bright?BACKLIGHT_BRIGHT:'66'));gr.addColorStop(.6,tc+(bright?'0c':'22'));gr.addColorStop(1,tc+'00');g.fillStyle=gr;g.fillRect(0,0,128,128);return c;}
   var BACKLIGHT_BRIGHT='26'; // 금빛·흰빛 테마는 역광이 가산되면 보스 뒤가 하얗게 탄다(심사: 탐욕 보스 금빛 과노출)
   var BOSS_BEAM_POSE=96; // 레이저·문양을 부르는 공격 자세 길이(틱)
   var BOSS_BEAM_HOLD=240,BOSS_POSE_FADE=5; // 빛줄기 동안 자세를 붙드는 최대 길이, 동작이 바뀔 때 겹쳐 녹이는 틱
@@ -1608,8 +1618,10 @@
     if(b.leaving&&fall&&fall.src===b.actor)return; // 쓰러진 보스는 날아가지 않고 drawFall이 그 자리에서 무너뜨린다
     var bob=Math.sin(visual*2.2)*4,size=(b.mid?168:190)+Math.sin(visual*1.3)*10,bx=finite(b.x,W/2),by=finite(b.y,120)+bob;
     // 역광(backlight): 보스 뒤에 테마색 빛을 깔아 자기 탄 고리 속에서도 몸 윤곽이 뜨게 한다(심사 9차)
-    var tc=themeColor(s),bright=paleOf(tc),glowR=size*.62,bl=ctx.createRadialGradient(bx,by,8,bx,by,glowR);bl.addColorStop(0,tc+(bright?BACKLIGHT_BRIGHT:'66'));bl.addColorStop(.6,tc+(bright?'0c':'22'));bl.addColorStop(1,themeColor(s)+'00');
-    ctx.save();ctx.globalCompositeOperation='lighter';ctx.fillStyle=bl;ctx.fillRect(bx-glowR,by-glowR,glowR*2,glowR*2);ctx.restore();
+    var tc=themeColor(s),bright=paleOf(tc),glowR=size*.62;
+    if(lite){ctx.save();ctx.globalCompositeOperation='lighter';ctx.drawImage(backlightSprite(tc,bright),bx-glowR,by-glowR,glowR*2,glowR*2);ctx.restore();} // Light graphics: the same glow, drawn from a picture made once instead of a fresh gradient every frame
+    else{var bl=ctx.createRadialGradient(bx,by,8,bx,by,glowR);bl.addColorStop(0,tc+(bright?BACKLIGHT_BRIGHT:'66'));bl.addColorStop(.6,tc+(bright?'0c':'22'));bl.addColorStop(1,themeColor(s)+'00');
+    ctx.save();ctx.globalCompositeOperation='lighter';ctx.fillStyle=bl;ctx.fillRect(bx-glowR,by-glowR,glowR*2,glowR*2);ctx.restore();}
     // 문양 레이저가 켜지면 원래 마법진·룬 결계는 물러난다: 같은 자리에 원이 서너 겹 쌓이면 무엇이 닿는 선인지 안 읽힌다(심사 11-14)
     var sigilOn=false;for(var si=0;si<s.figures.length;si++)if(s.figures[si].sigil&&s.figures[si].age>=s.figures[si].warn*.5){sigilOn=true;break;}
     if(!sigilOn)drawRuneBarrier(s,bx,by,size); // 마법진 바깥을 감싸는 룬 결계
@@ -1652,14 +1664,14 @@
       var hsh=sheetOf(ak+'@hit',images[ak+'@hit']),hel=s.tick-hitShow.start,hlen=Math.ceil(hsh.frames*60/Math.max(1,hsh.fps));
       if(hel>=0&&hel<hlen){bm='hit';hitPh=Math.min(hsh.frames-1,Math.floor(hel*hsh.fps/60))-Math.floor(visual*hsh.fps);}}
     bossDraw.on=true;bossDraw.x=bx;bossDraw.y=by+(rc?rc.dy:0);bossDraw.tilt=rc?rc.tilt:0;bossDraw.sx=punch*(rc?rc.sx:1);bossDraw.sy=punch*(rc?rc.sy:1);bossDraw.motion=bm;bossDraw.face=bp.dir||(bx>W/2?-1:1);
-    bossDraw.height=tall;var fy=by+(rc?rc.dy:0),main=meltBegin(bx,fy,tall);
-    if(!b.mid&&((Arcade.SEGMENTS[s.seg]||{}).formNo|0)>=2){var dk=ctx.createRadialGradient(bx,fy,tall*.12,bx,fy,tall*.78);dk.addColorStop(0,'rgba(22,16,20,.42)');dk.addColorStop(.6,'rgba(22,16,20,.2)');dk.addColorStop(1,'rgba(22,16,20,0)');ctx.fillStyle=dk;ctx.fillRect(bx-tall,fy-tall,tall*2,tall*2);} // 깊어진 모습 뒤의 짙은 먹 기운
+    bossDraw.height=tall;var fy=by+(rc?rc.dy:0),dkLite=lite&&!b.mid&&((Arcade.SEGMENTS[s.seg]||{}).formNo|0)>=2;if(dkLite)deepShade(bx,fy,tall);var main=meltBegin(bx,fy,tall);
+    if(!dkLite&&!b.mid&&((Arcade.SEGMENTS[s.seg]||{}).formNo|0)>=2)deepShade(bx,fy,tall); // 깊어진 모습 뒤의 짙은 먹 기운
     ctx.save();ctx.translate(bx,fy);if(rc)ctx.rotate(rc.tilt);ctx.scale(punch*(rc?rc.sx:1),punch*(rc?rc.sy:1));var fno=(Arcade.SEGMENTS[s.seg]||{}).formNo|0,deep=!lite&&!b.mid&&fno>=2&&'filter' in ctx;if(deep)ctx.filter='brightness(.7) contrast(1.2)';else if(bright&&s.stage==='card'){if(lite)ctx.globalAlpha*=LITE_ART_DIM;else if('filter' in ctx)ctx.filter=BRIGHT_ART_DIM;} // 세 번째 모습부터는 먹을 한 단계 짙게: 같은 인물의 다음 모습이 '더 깊어졌다'로 읽힌다(심사 11-20) // 금빛·흰빛 보스 그림은 스펠 중 한 단계 어둡게: 그 위 탄이 묻힌다(심사 6.44)
     var curPh=bm==='attack'?bphase:bm==='hit'?hitPh:0,curFps=bm==='attack'?ash.fps:bm==='hit'?hsh.fps:0;if(bm!==bp.m){bp.pm=bp.m||'';bp.pcell=bp.cell|0;bp.pfps=bp.fps||0;bp.pph=bp.ph|0;bp.mt=s.tick;bp.m=bm;}bp.ph=curPh;bp.fps=curFps;bp.cell=curFps?curPh+Math.floor(visual*curFps):0;bossDraw.phase=curPh; // cell = 지금 보이는 칸 번호(전역 시계와 무관)
     drawArt(ak,0,0,s.tick-b.hitTick<3,themeColor(s),curPh,bm,bp.dir||(bx>W/2?-1:1),null,tall);
     var xf=s.tick-(bp.mt|0);if(xf>=0&&xf<BOSS_POSE_FADE&&bp.pm!==bm&&bp.pm!=='hit'&&bm!=='hit'){var ka=ctx.globalAlpha;ctx.globalAlpha=ka*(1-xf/BOSS_POSE_FADE);drawArt(ak,0,0,false,themeColor(s),bp.pfps?bp.pcell-Math.floor(visual*bp.pfps):bp.pph,bp.pm,bp.dir||(bx>W/2?-1:1),null,tall);ctx.globalAlpha=ka;} // 12-07 같은 공격 두 번 재생 검수: 겹쳐 녹는 앞 그림은 마지막에 보이던 칸 그대로 둔다(전역 시계가 넘어가면 공격 첫 칸이 한 번 번쩍였다) // 대기↔공격 칸이 바뀔 때 앞 그림을 0.08초 동안 옅게 덮어 실루엣이 한 번에 튀지 않게(11-25 재심사)
     ctx.filter='none';ctx.restore();
-    if(main)meltEnd(main,bx,fy,tall,1); // 아랫몸은 번진 먹 가장자리로 지워져 구름 속으로 스민다(사용자 11-16)
+    if(main){meltEnd(main,bx,fy,tall,1);bossDraw.layerOk=true;} // 아랫몸은 번진 먹 가장자리로 지워져 구름 속으로 스민다(사용자 11-16)
     if(Ink&&Ink.footCloud)Ink.footCloud(ctx,bx,fy,tall,visual); // 발치의 먹구름: 걷는 동작의 어색함을 가린다(사용자 11-15)
     if(Ink&&Ink.footVeil)Ink.footVeil(ctx,bx,fy,tall,visual,1,hash(b.actor)); // 몸 앞을 지나는 옅은 구름 한 겹: 구름 윗선이 곧은 띠로 남지 않게
     if(s.stage==='card'){ctx.globalAlpha=.22;ctx.drawImage(shadeSprite(),bx-74,by-74,148,148);ctx.globalAlpha=1;} // 패턴 중에는 몸을 조금 어둡게 눌러 몸 위의 같은 색 탄이 읽히게 한다
