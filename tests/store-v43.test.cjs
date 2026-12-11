@@ -54,7 +54,7 @@ test('a failing native plugin never breaks the result screen',async()=>{
 test('the game loads the store layer, asks it only at the result screen, and the app build can pick a store',()=>{
   const html=read('arcade.html'),app=read('src/arcade-app-v43.js'),build=read('tools/build-app-www.cjs');
   assert.ok(html.indexOf('src/store-v43.js')>0&&html.indexOf('src/store-v43.js')<html.indexOf('src/arcade-app-v43.js'));
-  assert.match(app,/setMode\('result'\);if\(global\.HapilStore\)global\.HapilStore\.onRunEnd\(\{won:won,dev:devMode,quiet:storyQuiet\}\)/);
+  assert.match(app,/var toResult=function\(\)\{if\(state===s\)\{setMode\('result'\);[^\n]*?if\(global\.HapilStore\)global\.HapilStore\.onRunEnd\(\{won:won,dev:devMode,quiet:storyQuiet\}\)/);
   assert.equal((app.match(/HapilStore\.onRunEnd/g)||[]).length,1,'no ad call anywhere else, so none during play');
   assert.match(build,/--store=onestore\|play/);assert.match(build,/HAPIL_STORE_TARGET/);
 });
