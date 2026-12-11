@@ -1,0 +1,86 @@
+# 스토어 제출용 서명 APK(원스토어)·AAB(구글플레이)를 만든다. 손으로만 실행(Actions → 'Android Release' → Run workflow).
+# 서명 키는 저장소 Secrets 에서만 읽는다: HAPIL_UPLOAD_KEYSTORE_B64, HAPIL_KEYSTORE_PASSWORD, HAPIL_KEY_ALIAS, HAPIL_KEY_PASSWORD.
+# 키 만드는 법과 원스토어·구글 등록 순서: docs/release/ONESTORE-RELEASE.md
+name: Android Release
+on:
+  workflow_dispatch:
+    inputs:
+      version_code:
+        description: '버전 코드(정수, 올릴 때마다 1 이상 증가)'
+        required: true
+        default: '1'
+      version_name:
+        description: '버전 이름(예: 1.0.0)'
+        required: true
+        default: '1.0.0'
+      exclude_held:
+        description: '닷츠 보류(QA_HOLD) 그림 빼기'
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      HAPIL_VERSION_CODE: ${{ inputs.version_code }}
+      HAPIL_VERSION_NAME: ${{ inputs.version_name }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Check signing secrets
+        env:
+          KS_B64: ${{ secrets.HAPIL_UPLOAD_KEYSTORE_B64 }}
+          KS_PASS: ${{ secrets.HAPIL_KEYSTORE_PASSWORD }}
+          KS_ALIAS: ${{ secrets.HAPIL_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.HAPIL_KEY_PASSWORD }}
+        run: |
+          missing=""
+          [ -n "$KS_B64" ] || missing="$missing HAPIL_UPLOAD_KEYSTORE_B64"
+          [ -n "$KS_PASS" ] || missing="$missing HAPIL_KEYSTORE_PASSWORD"
+          [ -n "$KS_ALIAS" ] || missing="$missing HAPIL_KEY_ALIAS"
+          [ -n "$KEY_PASS" ] || missing="$missing HAPIL_KEY_PASSWORD"
+          if [ -n "$missing" ]; then echo "::error::서명 Secrets 가 없습니다:$missing (docs/release/ONESTORE-RELEASE.md 참고)"; exit 1; fi
+          case "$HAPIL_VERSION_CODE" in ''|*[!0-9]*) echo "::error::version_code 는 정수여야 합니다"; exit 1;; esac
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Build web files and sync
+        working-directory: app
+        run: |
+          npm install --no-audit --no-fund
+          if [ "${{ inputs.exclude_held }}" = "true" ]; then node ../tools/build-app-www.cjs www --exclude-held; else node ../tools/build-app-www.cjs www; fi
+          npx cap sync
+      - name: Decode upload key
+        env:
+          KS_B64: ${{ secrets.HAPIL_UPLOAD_KEYSTORE_B64 }}
+        run: |
+          echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/hapil-upload.jks"
+          echo "HAPIL_KEYSTORE_FILE=$RUNNER_TEMP/hapil-upload.jks" >> "$GITHUB_ENV"
+      - name: Build signed APK and AAB
+        working-directory: app/android
+        env:
+          HAPIL_KEYSTORE_PASSWORD: ${{ secrets.HAPIL_KEYSTORE_PASSWORD }}
+          HAPIL_KEY_ALIAS: ${{ secrets.HAPIL_KEY_ALIAS }}
+          HAPIL_KEY_PASSWORD: ${{ secrets.HAPIL_KEY_PASSWORD }}
+        run: ./gradlew --no-daemon assembleRelease bundleRelease
+      - name: Verify signature and name files
+        run: |
+          apk=app/android/app/build/outputs/apk/release/app-release.apk
+          aab=app/android/app/build/outputs/bundle/release/app-release.aab
+          signer=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner
+          "$signer" verify --print-certs "$apk" | grep -E "Signer #1 certificate (DN|SHA-256)"
+          tag="v${HAPIL_VERSION_NAME}-${HAPIL_VERSION_CODE}-${GITHUB_SHA::7}"
+          mkdir -p release-out
+          cp "$apk" "release-out/hapil-arcade-${tag}-onestore.apk"
+          cp "$aab" "release-out/hapil-arcade-${tag}-play.aab"
+          rm -f "$RUNNER_TEMP/hapil-upload.jks"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hapil-arcade-release-${{ inputs.version_name }}-${{ inputs.version_code }}
+          path: release-out/*
+          retention-days: 30
