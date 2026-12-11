@@ -1,10 +1,10 @@
 /* 세로판 배경음악: HTMLAudioElement 하나만 사용하며, 곡은 정지 후 교체한다.
- * 목록이 없으면 media/music.mp3을 사용한다. 음량은 곡의 믹스 × 사용자 음량.
+ * 목록이 없으면 media/bgm/field.mp3을 사용한다(옛 단일 곡 파일과 같은 곡). 음량은 곡의 믹스 × 사용자 음량.
  * 이전 play()의 늦은 완료가 현재 곡·일시정지·음소거 상태를 바꾸지 않게 관리한다. */
 (function(global){
   'use strict';
   if(global.HapilMusic&&global.HapilMusic.singlePlayer===true)return;
-  var DIR='media/bgm/',LEGACY={field:{file:'../music.mp3',volume:.2},boss:{file:'../music.mp3',volume:.2},final:{file:'../music.mp3',volume:.2}};
+  var DIR='media/bgm/',LEGACY={field:{file:'field.mp3',volume:.2},boss:{file:'field.mp3',volume:.2},final:{file:'field.mp3',volume:.2}};
   var tracks=null,players={},main=null,current='',ready=false,away=false,pageAway=false,live=false,enabled=true,volume=1;
   var positions=Object.create(null),failedSources=Object.create(null),lastMode='title',lastState=null,hasUpdate=false;
   function now(){return global.performance?global.performance.now():Date.now();}

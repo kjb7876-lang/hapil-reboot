@@ -81,8 +81,8 @@
   function canvasOf(w,h){var c=document.createElement('canvas');c.width=w;c.height=h;return c;}
   var rawDraw=proto.drawImage;
   /* 인물·몹·소품: 담채. 색은 조금만 남기고 먹 농담으로, 바깥 윤곽에는 붓선을 두른다. 영웅은 색을 더 빼 먹그림에 가깝게. */
-  function washSprite(img){
-    var w=img.naturalWidth,h=img.naturalHeight,c=canvasOf(w,h),g=c.getContext('2d',{willReadFrequently:true});rawDraw.call(g,img,0,0);
+  function washSprite(img,f){
+    f=f||1;var w=Math.max(1,Math.round(img.naturalWidth*f)),h=Math.max(1,Math.round(img.naturalHeight*f)),c=canvasOf(w,h),g=c.getContext('2d',{willReadFrequently:true});rawDraw.call(g,img,0,0,w,h);
     var data;try{data=g.getImageData(0,0,w,h);}catch(e){return img;}
     var p=data.data,i,x,y,v,r,gg,b,hero=/gunner/.test(img.src),keep=mono?0:hero?.12:.14,n=w*h,A=new Uint8Array(n);
     for(i=0;i<n;i++)A[i]=p[i*4+3];
@@ -131,8 +131,8 @@
   }
   /* 보스 레이저·문양 그림(media/arcade-v43-laser): 검은 바탕에 빛만 그린 더하기용 그림(투명도 없음). 인물처럼 구우면 검은 바탕이 먹 네모가 된다
      (보스 이펙트 전수조사 11-15: 스펠마다 보스 위에 먹 네모, 광선은 검은 띠). 밝기를 투명도로 바꾸고 색은 먹·안료로: 바탕은 비고 빛만 먹 번짐으로 남는다. */
-  function washGlow(img){
-    var w=img.naturalWidth,h=img.naturalHeight,c=canvasOf(w,h),g=c.getContext('2d',{willReadFrequently:true});rawDraw.call(g,img,0,0);
+  function washGlow(img,f){
+    f=f||1;var w=Math.max(1,Math.round(img.naturalWidth*f)),h=Math.max(1,Math.round(img.naturalHeight*f)),c=canvasOf(w,h),g=c.getContext('2d',{willReadFrequently:true});rawDraw.call(g,img,0,0,w,h);
     var data;try{data=g.getImageData(0,0,w,h);}catch(e){return img;}
     var p=data.data,i,a,k;
     for(i=0;i<p.length;i+=4){a=Math.max(p[i],p[i+1],p[i+2]);a=a<14?0:Math.pow(Math.min(1,(a-14)/130),.7); // 심사 1차 6.41: 문양·광선이 옅어 스펠 시작·위협 신호가 약했다
@@ -140,17 +140,28 @@
     g.putImageData(data,0,0);return c;
   }
   var washed=typeof WeakMap==='function'?new WeakMap():null;
-  function inkOf(img){
+  /* 가벼운 화면(느린 폰): 인물·몹·광선 그림은 화면에 그릴 크기에 맞춰 줄여서 굽는다(최소 절반 = 굽는 시간·메모리 1/4).
+     raw = 그릴 높이 / 그림 원본 칸 높이(0 = 원래 크기로 그림). 줄여 구운 그림을 더 크게 그리거나 보통 화면으로 돌아오면 다시 굽는다. */
+  var LITE_MIN=.5,LITE_PX=40000,LITE_ROOM=1.15,LITE_GROW=1.3;
+  function liteScale(img,raw,g){
+    if(!slow||!raw||img.naturalWidth*img.naturalHeight<LITE_PX)return 1;
+    var vs=1;try{if(g&&g.getTransform){var m=g.getTransform();vs=Math.sqrt(m.b*m.b+m.d*m.d)||1;}}catch(e){}
+    var f=Math.max(LITE_MIN,raw*vs*LITE_ROOM);return f>=.9?1:f; // 1할도 못 줄이면 원래 크기로
+  }
+  function inkOf(img,raw,g){
     if(!washed||!img.complete||!img.naturalWidth)return img;
-    var c=washed.get(img);
-    if(!c){hold++;try{c=/\/bg-[^\/]*$/.test(img.src)?washPaper(img):/\/arcade-v43-laser\//.test(img.src)?washGlow(img):washSprite(img);}catch(e){c=img;}hold--;washed.set(img,c);}
+    var c=washed.get(img),f;
+    if(c&&c.inkScale<1&&(!slow||!raw||raw>c.inkRaw*LITE_GROW)){f=liteScale(img,raw,g);if(f>c.inkScale*1.05)c=null;else c.inkRaw=raw;}
+    if(!c){var bg=/\/bg-[^\/]*$/.test(img.src),glow=!bg&&/\/arcade-v43-laser\//.test(img.src);f=bg?1:f||liteScale(img,raw,g);
+      hold++;try{c=bg?washPaper(img):glow?washGlow(img,f):washSprite(img,f);}catch(e){c=img;}hold--;
+      if(c!==img&&!bg){c.inkScale=f;c.inkRaw=raw||0;}washed.set(img,c);}
     return c;
   }
-  global.HapilInk.wash=function(img){return inkOf(img);}; // 플레이 칸 밖 여백(arcade-bleed)에도 같은 먹그림을 깐다
+  global.HapilInk.wash=function(img){return washed&&washed.get(img)||inkOf(img,0);}; // 플레이 칸 밖 여백(arcade-bleed)에도 같은 먹그림을 깐다
   var paperBg=false; // 배경 그림을 구운 뒤에 덮는 어두운 막(탄 읽히라고 누르던 것)은 한지에서는 필요 없다
   proto.drawImage=function(src){
     if(!hold&&global.HTMLImageElement&&src instanceof global.HTMLImageElement){
-      var c=inkOf(src);
+      var n=arguments.length,c=inkOf(src,n===9?arguments[8]/Math.max(1,arguments[4]):n===5?arguments[4]/Math.max(1,src.naturalHeight):0,this);
       if(c!==src){var a=Array.prototype.slice.call(arguments);a[0]=c;
         if(a.length===9&&c.width!==src.naturalWidth){var kx=c.width/src.naturalWidth,ky=c.height/src.naturalHeight;a[1]*=kx;a[2]*=ky;a[3]*=kx;a[4]*=ky;}
         return rawDraw.apply(this,a);}
