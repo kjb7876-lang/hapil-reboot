@@ -12,7 +12,7 @@ const {chromium}=require('playwright');
 const root=path.resolve(__dirname,'..');
 const CPU=Number(process.env.PERF_CPU)||6,MEMORY=Number(process.env.PERF_MEMORY)||2,SEG=Number(process.env.PERF_SEGMENT)||389,SECONDS=Number(process.env.PERF_SECONDS)||5,TOP=Number(process.env.PERF_TOP)||8,SETTLE=Number(process.env.PERF_SETTLE)||6;
 const mime={'.html':'text/html','.js':'text/javascript','.json':'application/json','.webp':'image/webp','.jpg':'image/jpeg','.png':'image/png','.mp3':'audio/mpeg','.css':'text/css','.woff2':'font/woff2'};
-const GUARD=/function ((?:draw|paint)\w*|setHud)\(([^)]*)\)\{/g;
+const GUARD=/function ((?:draw|paint|foot)\w*|setHud)\(([^)]*)\)\{/g;
 const server=http.createServer((req,res)=>{
   let file;try{file=path.resolve(root,'.'+decodeURIComponent(new URL(req.url,'http://local').pathname));}catch(e){res.writeHead(400).end();return;}
   if(!file.startsWith(root+path.sep)){res.writeHead(403).end();return;}
@@ -32,6 +32,7 @@ function instrument(){
       if(m&&m[2]!=='ink-v43.js'&&!/^(apply|call)$/.test(m[1]))return m[1]+' '+m[2];}
     return '?';};
   for(const n of names){const raw=P[n];P[n]=function(){
+    if(window.__exp==='nosmooth'&&n==='drawImage'&&this.canvas&&this.canvas.id==='arcade-canvas')this.imageSmoothingEnabled=false; // experiment: no filtering when scaling pictures
     if(window.__count&&this.canvas&&this.canvas.id==='arcade-canvas'){const who=caller();
       {const L=window.__layers[who]||(window.__layers[who]={calls:0,px:0});L.calls++;
         let px=0;if(n==='drawImage'||n==='fillRect'||n==='clearRect'){const a=arguments,w=a.length>=5?a[a.length===9?7:3]:(a[0].width||0),h=a.length>=5?a[a.length===9?8:4]:(a[0].height||0),t=this.getTransform();px=Math.abs(w*h*(t.a*t.d-t.b*t.c));}
@@ -74,9 +75,11 @@ function instrument(){
   // 2) switch the biggest ones off one at a time
   const base=await fps(null),trials=[];let again;
   const pick=layers.slice(0,TOP).map(L=>L.who);for(const L of [...layers].sort((a,b)=>b.callsPerFrame-a.callsPerFrame).slice(0,6))if(!pick.includes(L.who))pick.push(L.who);
-  for(const w of ['meltBegin arcade-app-v43.js','drawBossOver arcade-app-v43.js','drawBullets arcade-app-v43.js','drawStormHalos arcade-app-v43.js','drawLasers arcade-app-v43.js','drawFigures arcade-app-v43.js',
+  for(const w of ['drawArt arcade-app-v43.js','drawCell arcade-app-v43.js','footCloud ink-v43.js','footVeil ink-v43.js','drawRuneBarrier arcade-app-v43.js','meltBegin arcade-app-v43.js','drawBossOver arcade-app-v43.js','drawBullets arcade-app-v43.js','drawStormHalos arcade-app-v43.js','drawLasers arcade-app-v43.js','drawFigures arcade-app-v43.js',
     'setHud arcade-app-v43.js','draw arcade-app-v43.js'])if(!pick.includes(w))pick.push(w); // boss melt layer, second boss pass, bullets, beams, DOM text each frame, the whole picture
   for(const w of pick){if(w==='?')continue;const n=errors.length,r=await fps([w]);trials.push({off:w,fps:r.fps,gain:round(r.fps-base.fps),frameMs:r.frameMs,...(errors.length>n?{error:errors[n]}:{})});}
+  await page.evaluate(()=>{window.__exp='nosmooth';});const ns=await fps(null);trials.push({off:'smoothing (pictures drawn without filtering)',fps:ns.fps,gain:round(ns.fps-base.fps),frameMs:ns.frameMs});
+  await page.evaluate(()=>{window.__exp=null;const c=document.getElementById('arcade-canvas').getContext('2d');c.imageSmoothingEnabled=true;});
   const all=await fps(pick.filter(w=>w!=='draw arcade-app-v43.js'));again=await fps(null);
   console.log(JSON.stringify({phone:{cpuSlowdown:CPU,deviceMemoryGb:MEMORY,segment:SEG,canvas:counted.canvas},baseline:base,baselineAtEnd:again,allListedOff:all,
     layers:layers.slice(0,25),switchedOff:trials.sort((a,b)=>b.gain-a.gain)},null,1));
