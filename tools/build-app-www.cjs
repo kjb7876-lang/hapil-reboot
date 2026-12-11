@@ -5,7 +5,7 @@
  * - 출시 빌드라 개발자 모드 버튼을 숨긴다(DEV_VISIBLE=false). 저장소 원본은 바꾸지 않는다.
  * - 닷츠 QA_HOLD 그림은 기본 포함(사용자 확인 11-15). 빼야 하면 --exclude-held.
  * - 앱 아이콘은 tools/build-app-icons.py 가 원본 한 장에서 만든다(웹·안드로이드·iOS).
- * 사용: node tools/build-app-www.cjs [출력 폴더, 기본 app/www] [--exclude-held] */
+ * 사용: node tools/build-app-www.cjs [출력 폴더, 기본 app/www] [--exclude-held] [--store=none|onestore|play] */
 const fs=require('fs'),path=require('path');
 const root=path.join(__dirname,'..'),outArg=process.argv.slice(2).find(a=>!a.startsWith('--')),out=outArg?path.resolve(process.cwd(),outArg):path.join(root,'app/www'); // 인자는 지금 폴더 기준
 const MEDIA=['media/arcade-v43','media/arcade-v43-party','media/arcade-v43-fx','media/arcade-v43-laser','media/arcade-v43-hero','media/arcade-v43-heroes','media/arcade-v43-cutin','media/arcade-v43-ink','media/phase2-v43','media/phase2-extra','media/phase2-p1','media/phase2-sheets','media/fonts','media/music.mp3','media/gunner.webp'];
@@ -40,5 +40,11 @@ if(held.length)console.log('held back (QA_HOLD): '+held.join(', '));
 const appJs=path.join(out,'src/arcade-app-v43.js'),code=fs.readFileSync(appJs,'utf8');
 if(!/var DEV_VISIBLE=true[;,]/.test(code))throw new Error('DEV_VISIBLE switch not found');
 fs.writeFileSync(appJs,code.replace(/var DEV_VISIBLE=true([;,])/,'var DEV_VISIBLE=false$1'));
-fs.writeFileSync(path.join(out,'index.html'),html);bytes+=html.length;files++;
+// --store=onestore|play: 앱판의 결제·광고 어댑터(src/store-v43.js). 없으면 none(광고·구매 없음, 원스토어 베타 시험판도 none).
+const storeArg=(process.argv.find(a=>a.startsWith('--store='))||'').slice(8)||'none';
+if(!['none','onestore','play'].includes(storeArg))throw new Error('--store must be none, onestore or play');
+const appHtml=storeArg==='none'?html:html.replace('<script src="src/store-v43.js','<script>window.HAPIL_STORE_TARGET='+JSON.stringify(storeArg)+';</script>\n  <script src="src/store-v43.js');
+if(storeArg!=='none'&&appHtml===html)throw new Error('store-v43.js script tag not found');
+fs.writeFileSync(path.join(out,'index.html'),appHtml);bytes+=appHtml.length;files++;
+if(storeArg!=='none')console.log('store target: '+storeArg);
 console.log(`app www: ${files} files, ${(bytes/1048576).toFixed(1)} MB → ${path.relative(root,out)}`);

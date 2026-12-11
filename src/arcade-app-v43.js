@@ -2784,7 +2784,7 @@
     var chapterEnd=paintResult(s,won);
     var eyes=!won&&global.HapilEyes;if(eyes)eyes.close(); // 목숨이 다하면 눈을 감고, 다 감긴 뒤 결과 화면
     var fallen=$('arcade-result');fallen.classList.toggle('fallen',!won&&!!eyes&&!eyes.state().off); // ?eyes=0 이면 감긴 눈 바탕이 없으니 예전 한지 결과판(리뷰 지적) // 게임 오버: 감긴 눈 위에 붉은 십자가가 그어지고 '다시하기'(이 스테이지 처음부터)
-    var toResult=function(){if(state===s){setMode('result');if(eyes&&eyes.cross&&fallen.classList.contains('fallen'))eyes.cross($('result-cross'));}};
+    var toResult=function(){if(state===s){setMode('result');if(global.HapilStore)global.HapilStore.onRunEnd({won:won,dev:devMode,quiet:storyQuiet}); /* 전면광고는 결과 화면에서만(플레이 중 없음), 웹·시험판은 안 뜬다 */if(eyes&&eyes.cross&&fallen.classList.contains('fallen'))eyes.cross($('result-cross'));}};
     setTimeout(function(){if(state!==s)return;if(chapterEnd&&openChapterCard(chapterEnd,0,toResult,lastRun&&lastRun.chapter?null:Chapters.finale()))return;toResult();},won?1500:eyes?Math.round(eyes.CLOSE_SECONDS*1000)+350:900);
   }
   /* 첫 플레이 30초 조작 실습(외부 심사 11-20 "첫 플레이에는 긴 규칙창과 함께 이동·저속·폭탄을 직접 써보는 30초 실습"): 여정을 처음 시작할 때 한 번.
@@ -3200,6 +3200,7 @@
     try{var nav=global.navigator;if(nav&&nav.storage&&nav.storage.persist&&!/Firefox\//.test(nav.userAgent||''))nav.storage.persist().catch(function(){});}catch(e){} // 모바일 브라우저가 저장 공간을 비울 때 기록이 먼저 지워지지 않게(파이어폭스는 묻는 창이 떠서 뺀다)
     try{fx=global.HapilAudio&&global.HapilAudio.create?global.HapilAudio.create():null;}catch(e){fx=null;}
     if(!global.HapilMusic)try{music=new Audio('media/music.mp3');music.loop=true;music.volume=.2;music.preload='none';}catch(e){music=null;}
+    if(global.HapilStore)global.HapilStore.init(); // 스토어 교체층(src/store-v43.js): 웹·시험판은 아무것도 안 하고, 앱판은 광고 제거 구매를 복원한다
     bind();applySettings(false);fit();refreshTitle();global.addEventListener('hapil-languagechange',refreshLanguage);requestAnimationFrame(frame);
     // 그림 목록을 먼저 읽는다(없는 그림을 요청하지 않으려고). 못 읽어도 3초 뒤에는 시작할 수 있다.
     var done=function(){loadImage('gunner');loadDots();if(manifest&&manifest['heart.webp']){want.heart=true;loadImage('heart');}ready();warmStage(0);};
