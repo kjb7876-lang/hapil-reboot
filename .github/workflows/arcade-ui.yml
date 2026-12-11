@@ -99,3 +99,4 @@ jobs:
         env:
           PERF_CPU: ${{ matrix.cpu }}
           PERF_MEMORY: ${{ matrix.memory }}
+          PERF_PROFILE: 1

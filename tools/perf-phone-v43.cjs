@@ -4,11 +4,12 @@
  * densest spell cards (most bullets on screen, normal difficulty) with the player kept alive.
  *   node tools/perf-phone-v43.cjs            CPU 4x slower (mid-range phone)
  *   PERF_CPU=6 PERF_MEMORY=2 node ...         CPU 6x slower, page sees 2GB memory (low-end: the game picks light graphics)
+ *   PERF_PROFILE=1 node ...                   also list the functions that took the most time in each dense card
  * Needs Playwright with Chromium (CI installs it). */
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http');
 const {chromium}=require('playwright');
 const root=path.resolve(__dirname,'..');
-const CPU=Number(process.env.PERF_CPU)||4,MEMORY=Number(process.env.PERF_MEMORY)||0,SECONDS=Number(process.env.PERF_SECONDS)||10;
+const PROFILE=process.env.PERF_PROFILE==='1',CPU=Number(process.env.PERF_CPU)||4,MEMORY=Number(process.env.PERF_MEMORY)||0,SECONDS=Number(process.env.PERF_SECONDS)||10;
 // Densest spell cards on mobile normal (tools/measure-density-v43.cjs with the app's entranceAll/compact settings, 2026-12-11).
 const SEGMENTS=[{label:'first segment',seg:0},{label:'stage 30 densest card',seg:389},{label:'stage 46 dense card',seg:574},{label:'stage 51 dense card',seg:631}];
 const mime={'.html':'text/html','.js':'text/javascript','.json':'application/json','.webp':'image/webp','.jpg':'image/jpeg','.png':'image/png','.mp3':'audio/mpeg','.css':'text/css','.woff2':'font/woff2'};
@@ -19,6 +20,12 @@ const server=http.createServer((req,res)=>{
     res.writeHead(200,{'Content-Type':mime[path.extname(file)]||'application/octet-stream','Content-Length':stat.size});fs.createReadStream(file).pipe(res);});
 });
 const round=n=>Math.round(n*10)/10;
+function topFunctions(profile,limit){ // self time per function from a CPU profile, as percent of the sampled time
+  const byId=new Map(profile.nodes.map(n=>[n.id,n])),self=new Map();let total=0;
+  for(let i=0;i<profile.samples.length;i++){const n=byId.get(profile.samples[i]),dt=profile.timeDeltas[i]||0;total+=dt;
+    const f=n.callFrame,key=(f.functionName||'(anonymous)')+' '+(f.url?path.basename(f.url.split('?')[0])+':'+(f.lineNumber+1):'');self.set(key,(self.get(key)||0)+dt);}
+  return [...self].sort((a,b)=>b[1]-a[1]).slice(0,limit).map(([k,v])=>round(v/total*100)+'% '+k.trim());
+}
 function tabMemory(){ // largest Chromium renderer = the game tab (proportional set size, MB)
   const kids=[];
   for(const pid of fs.readdirSync('/proc').filter(n=>/^\d+$/.test(n))){
@@ -54,12 +61,14 @@ function tabMemory(){ // largest Chromium renderer = the game tab (proportional 
       const count=t=>{if(run!==window.__run)return;if(last&&t-last>50)window.__slow++;last=t;window.__frames++;const a=HapilArcadeApp.getState();if(a.bullets>window.__bullets)window.__bullets=a.bullets;requestAnimationFrame(count);};
       requestAnimationFrame(count);
     });
+    const profiling=PROFILE&&s.seg>0;if(profiling){await cdp.send('Profiler.enable');await cdp.send('Profiler.setSamplingInterval',{interval:500});await cdp.send('Profiler.start');}
     const a=await metric();await page.waitForTimeout(SECONDS*1000);const b=await metric();
+    const prof=profiling?(await cdp.send('Profiler.stop')).profile:null;
     const got=await page.evaluate(()=>{window.__run++;const a=HapilArcadeApp.getState();return {frames:window.__frames,slow:window.__slow,bullets:window.__bullets,mode:a.mode,lite:a.lite,scale:a.scale,frameMs:a.frameMs,seg:a.seg};});
     const wall=b.Timestamp-a.Timestamp;
     report.segments.push({label:s.label,segment:s.seg,started,endMode:got.mode,endSegment:got.seg,fps:round(got.frames/wall),framesOver50ms:got.slow,
       gameFrameMs:round(got.frameMs),mostBullets:got.bullets,lightGraphics:got.lite,canvasScale:got.scale,
-      cpuPercent:round((b.TaskDuration-a.TaskDuration)/wall*100),scriptPercent:round((b.ScriptDuration-a.ScriptDuration)/wall*100)});
+      cpuPercent:round((b.TaskDuration-a.TaskDuration)/wall*100),scriptPercent:round((b.ScriptDuration-a.ScriptDuration)/wall*100),...(prof?{topFunctions:topFunctions(prof,25)}:{})});
   }
   await cdp.send('Emulation.setCPUThrottlingRate',{rate:1});await cdp.send('HeapProfiler.collectGarbage');
   const m=await metric();report.memory={heapMb:round(m.JSHeapUsedSize/1048576),tabMb:tabMemory()};
