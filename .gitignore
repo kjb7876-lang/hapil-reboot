@@ -1,3 +1,9 @@
 # Large QA outputs are stored byte-exact in the adjacent .json.gz archives.
 /docs/v25-qa/actual-source-pixels.json
 /docs/v25-qa/actual-emitted-routes.json
+
+# 출시 서명 키는 절대 커밋하지 않는다(docs/release/ONESTORE-RELEASE.md)
+*.jks
+*.keystore
+keystore.properties
+*.b64

@@ -1,5 +1,17 @@
 apply plugin: 'com.android.application'
 
+// 출시 서명(원스토어·구글플레이 공용). 키 파일과 비밀번호는 저장소에 넣지 않는다.
+// 1) GitHub Actions: 저장소 Secrets(HAPIL_UPLOAD_KEYSTORE_B64 등)를 워크플로가 환경변수로 넘긴다.
+// 2) 내 PC: app/android/keystore.properties(깃 무시)에 storeFile·storePassword·keyAlias·keyPassword.
+// 둘 다 없으면 release 빌드는 서명 없이 만들어진다(스토어 제출 불가). 자세한 순서: docs/release/ONESTORE-RELEASE.md
+def releaseProps = new Properties()
+def releasePropsFile = rootProject.file('keystore.properties')
+if (releasePropsFile.exists()) releasePropsFile.withInputStream { releaseProps.load(it) }
+def releaseValue = { String prop, String env -> System.getenv(env) ?: releaseProps.getProperty(prop) }
+def releaseStoreFile = releaseValue('storeFile', 'HAPIL_KEYSTORE_FILE')
+def appVersionCode = Integer.parseInt(System.getenv('HAPIL_VERSION_CODE') ?: '1')
+def appVersionName = System.getenv('HAPIL_VERSION_NAME') ?: '1.0'
+
 android {
     namespace = "kr.hapil.arcade"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -7,8 +19,8 @@ android {
         applicationId "kr.hapil.arcade"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        versionCode appVersionCode
+        versionName appVersionName
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -16,8 +28,19 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        release {
+            if (releaseStoreFile) {
+                storeFile file(releaseStoreFile)
+                storePassword releaseValue('storePassword', 'HAPIL_KEYSTORE_PASSWORD')
+                keyAlias releaseValue('keyAlias', 'HAPIL_KEY_ALIAS')
+                keyPassword releaseValue('keyPassword', 'HAPIL_KEY_PASSWORD')
+            }
+        }
+    }
     buildTypes {
         release {
+            if (releaseStoreFile) signingConfig signingConfigs.release
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
