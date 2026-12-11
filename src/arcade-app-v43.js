@@ -1654,7 +1654,7 @@
     bossDraw.on=true;bossDraw.x=bx;bossDraw.y=by+(rc?rc.dy:0);bossDraw.tilt=rc?rc.tilt:0;bossDraw.sx=punch*(rc?rc.sx:1);bossDraw.sy=punch*(rc?rc.sy:1);bossDraw.motion=bm;bossDraw.face=bp.dir||(bx>W/2?-1:1);
     bossDraw.height=tall;var fy=by+(rc?rc.dy:0),main=meltBegin(bx,fy,tall);
     if(!b.mid&&((Arcade.SEGMENTS[s.seg]||{}).formNo|0)>=2){var dk=ctx.createRadialGradient(bx,fy,tall*.12,bx,fy,tall*.78);dk.addColorStop(0,'rgba(22,16,20,.42)');dk.addColorStop(.6,'rgba(22,16,20,.2)');dk.addColorStop(1,'rgba(22,16,20,0)');ctx.fillStyle=dk;ctx.fillRect(bx-tall,fy-tall,tall*2,tall*2);} // 깊어진 모습 뒤의 짙은 먹 기운
-    ctx.save();ctx.translate(bx,fy);if(rc)ctx.rotate(rc.tilt);ctx.scale(punch*(rc?rc.sx:1),punch*(rc?rc.sy:1));var fno=(Arcade.SEGMENTS[s.seg]||{}).formNo|0,deep=!b.mid&&fno>=2&&'filter' in ctx;if(deep)ctx.filter='brightness(.7) contrast(1.2)';else if(bright&&s.stage==='card'&&'filter' in ctx)ctx.filter=BRIGHT_ART_DIM; // 세 번째 모습부터는 먹을 한 단계 짙게: 같은 인물의 다음 모습이 '더 깊어졌다'로 읽힌다(심사 11-20) // 금빛·흰빛 보스 그림은 스펠 중 한 단계 어둡게: 그 위 탄이 묻힌다(심사 6.44)
+    ctx.save();ctx.translate(bx,fy);if(rc)ctx.rotate(rc.tilt);ctx.scale(punch*(rc?rc.sx:1),punch*(rc?rc.sy:1));var fno=(Arcade.SEGMENTS[s.seg]||{}).formNo|0,deep=!lite&&!b.mid&&fno>=2&&'filter' in ctx;if(deep)ctx.filter='brightness(.7) contrast(1.2)';else if(bright&&s.stage==='card'){if(lite)ctx.globalAlpha*=LITE_ART_DIM;else if('filter' in ctx)ctx.filter=BRIGHT_ART_DIM;} // 세 번째 모습부터는 먹을 한 단계 짙게: 같은 인물의 다음 모습이 '더 깊어졌다'로 읽힌다(심사 11-20) // 금빛·흰빛 보스 그림은 스펠 중 한 단계 어둡게: 그 위 탄이 묻힌다(심사 6.44)
     var curPh=bm==='attack'?bphase:bm==='hit'?hitPh:0,curFps=bm==='attack'?ash.fps:bm==='hit'?hsh.fps:0;if(bm!==bp.m){bp.pm=bp.m||'';bp.pcell=bp.cell|0;bp.pfps=bp.fps||0;bp.pph=bp.ph|0;bp.mt=s.tick;bp.m=bm;}bp.ph=curPh;bp.fps=curFps;bp.cell=curFps?curPh+Math.floor(visual*curFps):0;bossDraw.phase=curPh; // cell = 지금 보이는 칸 번호(전역 시계와 무관)
     drawArt(ak,0,0,s.tick-b.hitTick<3,themeColor(s),curPh,bm,bp.dir||(bx>W/2?-1:1),null,tall);
     var xf=s.tick-(bp.mt|0);if(xf>=0&&xf<BOSS_POSE_FADE&&bp.pm!==bm&&bp.pm!=='hit'&&bm!=='hit'){var ka=ctx.globalAlpha;ctx.globalAlpha=ka*(1-xf/BOSS_POSE_FADE);drawArt(ak,0,0,false,themeColor(s),bp.pfps?bp.pcell-Math.floor(visual*bp.pfps):bp.pph,bp.pm,bp.dir||(bx>W/2?-1:1),null,tall);ctx.globalAlpha=ka;} // 12-07 같은 공격 두 번 재생 검수: 겹쳐 녹는 앞 그림은 마지막에 보이던 칸 그대로 둔다(전역 시계가 넘어가면 공격 첫 칸이 한 번 번쩍였다) // 대기↔공격 칸이 바뀔 때 앞 그림을 0.08초 동안 옅게 덮어 실루엣이 한 번에 튀지 않게(11-25 재심사)
@@ -2282,7 +2282,7 @@
     if(settings.inkRedShots&&Ink&&Ink.raw)Ink.raw(-1);
     ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
   }
-  var SKILL_FX_BRIGHT=.4,BEAM_LOW_FADE=.45,BEAM_ROOT=48,PALE_BEAM_DIM=.3,PALE_CORE=.45,BEAM_CORE=.55,BEAM_DIM=.38,HERO_RING_WIDTH=3,BRIGHT_ART_DIM='brightness(.6) contrast(.72)',PLAYER_SHADE=46,HERO_RING='#7ff3ff',OUTER_RIM='#1c2236',SIGIL_ALPHA=.55;
+  var SKILL_FX_BRIGHT=.4,BEAM_LOW_FADE=.45,BEAM_ROOT=48,PALE_BEAM_DIM=.3,PALE_CORE=.45,BEAM_CORE=.55,BEAM_DIM=.38,HERO_RING_WIDTH=3,BRIGHT_ART_DIM='brightness(.6) contrast(.72)',LITE_ART_DIM=.72,PLAYER_SHADE=46,HERO_RING='#7ff3ff',OUTER_RIM='#1c2236',SIGIL_ALPHA=.55;
   function drawPlayer(s){
     var p=s.player,blink=s.tick<p.invulnerableUntil&&Math.floor(s.tick/4)%2;
     if(HeroFx)HeroFx.field(ctx,s,visual,heroOpacity); // 영웅 둘레 시간 둔화(먹 붓끝, 원 고리 없음)
@@ -2620,7 +2620,7 @@
       ctx.fillStyle=INK_PAPER;ctx.fillRect(-L/2,-bandH/2,L,bandH);
       ctx.fillStyle=INK_DARK;for(var i=0;i<9;i++){var sy=-bandH/2+((i*41.3)%bandH),sl=60+((i*53)%110),sx=L/2-((t*760*(1+(i%3)*.4)+i*71)%(L+sl));ctx.globalAlpha=(1-close)*.4;ctx.fillRect(sx,sy,sl,.9+((i*13)%4)*.4);}
       ctx.globalAlpha=1-close;
-      var key=segKey(seg),img=images[key]||images[key=seg.actor];if(img){ctx.save();ctx.translate(W*.15-t*14+(1-ease)*70,bandH*.46);ctx.globalCompositeOperation='multiply';if('filter' in ctx)ctx.filter='grayscale(1) contrast(1.3) brightness(.92)';drawArt(key,0,0,false,'#222',0,'',1,undefined,bandH*1.85);ctx.filter='none';ctx.restore();var fg=ctx.createLinearGradient(0,bandH*.12,0,bandH/2);fg.addColorStop(0,'rgba(244,236,218,0)');fg.addColorStop(1,'rgba(244,236,218,.92)');ctx.fillStyle=fg;ctx.fillRect(-L/2,bandH*.12,L,bandH*.38);} // 수묵 톤: 채색을 먹 단색으로
+      var key=segKey(seg),img=images[key]||images[key=seg.actor];if(img){ctx.save();ctx.translate(W*.15-t*14+(1-ease)*70,bandH*.46);ctx.globalCompositeOperation='multiply';if(!lite&&'filter' in ctx)ctx.filter='grayscale(1) contrast(1.3) brightness(.92)';drawArt(key,0,0,false,'#222',0,'',1,undefined,bandH*1.85);ctx.filter='none';ctx.restore();var fg=ctx.createLinearGradient(0,bandH*.12,0,bandH/2);fg.addColorStop(0,'rgba(244,236,218,0)');fg.addColorStop(1,'rgba(244,236,218,.92)');ctx.fillStyle=fg;ctx.fillRect(-L/2,bandH*.12,L,bandH*.38);} // 수묵 톤: 채색을 먹 단색으로
       ctx.restore();
       ctx.fillStyle=INK_DARK;ctx.globalAlpha=1-close;ctx.fillRect(x0,-bandH/2-1,L,4);ctx.fillRect(x0,bandH/2-3,L,4);
       var tx=-W*.38+(1-ease)*50;ctx.globalAlpha=(1-close)*Math.min(1,Math.max(0,(t-.12)/.14));ctx.textAlign='left';
@@ -3221,7 +3221,7 @@
     loadProgress();loadSettings();bootQuality();setDifficulty(progress.difficulty);
     try{var nav=global.navigator;if(nav&&nav.storage&&nav.storage.persist&&!/Firefox\//.test(nav.userAgent||''))nav.storage.persist().catch(function(){});}catch(e){} // 모바일 브라우저가 저장 공간을 비울 때 기록이 먼저 지워지지 않게(파이어폭스는 묻는 창이 떠서 뺀다)
     try{fx=global.HapilAudio&&global.HapilAudio.create?global.HapilAudio.create():null;}catch(e){fx=null;}
-    if(!global.HapilMusic)try{music=new Audio('media/music.mp3');music.loop=true;music.volume=.2;music.preload='none';}catch(e){music=null;}
+    if(!global.HapilMusic)try{music=new Audio('media/bgm/field.mp3');music.loop=true;music.volume=.2;music.preload='none';}catch(e){music=null;}
     if(global.HapilStore)global.HapilStore.init(); // 스토어 교체층(src/store-v43.js): 웹·시험판은 아무것도 안 하고, 앱판은 광고 제거 구매를 복원한다
     bind();applySettings(false);fit();refreshTitle();global.addEventListener('hapil-languagechange',refreshLanguage);requestAnimationFrame(frame);
     // 그림 목록을 먼저 읽는다(없는 그림을 요청하지 않으려고). 못 읽어도 3초 뒤에는 시작할 수 있다.

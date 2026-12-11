@@ -1,14 +1,14 @@
 #!/usr/bin/env node
 'use strict';
-/* 앱 포장용 폴더(app/www)를 만든다. 세로판(arcade.html)이 실제로 쓰는 파일만 모은다(약 24MB).
- * - arcade.html → www/index.html, 화면이 싣는 src/*.js, media/arcade-v43*·music·gunner.
+/* 앱 포장용 폴더(app/www)를 만든다. 세로판(arcade.html)이 실제로 쓰는 파일만 모은다(약 84MB, 2026-12-11).
+ * - arcade.html → www/index.html, 화면이 싣는 src/*.js, media/arcade-v43*·bgm·gunner. 예전 media/music.mp3 은 bgm/field.mp3 과 같은 곡이라 묶음에서 뺐다.
  * - 출시 빌드라 개발자 모드 버튼을 숨긴다(DEV_VISIBLE=false). 저장소 원본은 바꾸지 않는다.
  * - 닷츠 QA_HOLD 그림은 기본 포함(사용자 확인 11-15). 빼야 하면 --exclude-held.
  * - 앱 아이콘은 tools/build-app-icons.py 가 원본 한 장에서 만든다(웹·안드로이드·iOS).
  * 사용: node tools/build-app-www.cjs [출력 폴더, 기본 app/www] [--exclude-held] [--store=none|onestore|play] */
 const fs=require('fs'),path=require('path');
 const root=path.join(__dirname,'..'),outArg=process.argv.slice(2).find(a=>!a.startsWith('--')),out=outArg?path.resolve(process.cwd(),outArg):path.join(root,'app/www'); // 인자는 지금 폴더 기준
-const MEDIA=['media/arcade-v43','media/arcade-v43-party','media/arcade-v43-fx','media/arcade-v43-laser','media/arcade-v43-hero','media/arcade-v43-heroes','media/arcade-v43-cutin','media/arcade-v43-ink','media/phase2-v43','media/phase2-extra','media/phase2-p1','media/phase2-sheets','media/fonts','media/music.mp3','media/gunner.webp'];
+const MEDIA=['media/arcade-v43','media/arcade-v43-party','media/arcade-v43-fx','media/arcade-v43-laser','media/arcade-v43-hero','media/arcade-v43-heroes','media/arcade-v43-cutin','media/arcade-v43-ink','media/phase2-v43','media/phase2-extra','media/phase2-p1','media/phase2-sheets','media/fonts','media/gunner.webp'];
 function copy(rel){const from=path.join(root,rel),to=path.join(out,rel);const st=fs.statSync(from);
   if(st.isDirectory()){for(const f of fs.readdirSync(from))copy(path.join(rel,f));return;}
   fs.mkdirSync(path.dirname(to),{recursive:true});fs.copyFileSync(from,to);bytes+=st.size;files++;}
