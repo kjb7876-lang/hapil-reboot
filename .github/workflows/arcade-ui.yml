@@ -101,8 +101,8 @@ jobs:
           PERF_CPU: ${{ matrix.cpu }}
           PERF_MEMORY: ${{ matrix.memory }}
           PERF_PROFILE: 1
-      - name: Layer cost (low-end only)
-        if: matrix.memory == 2
+      - name: Layer cost (low-end only, run by hand)
+        if: matrix.memory == 2 && github.event_name == 'workflow_dispatch'
         run: node tools/perf-layers-v43.cjs
         env:
           PERF_CPU: 6
