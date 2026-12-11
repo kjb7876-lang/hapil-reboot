@@ -40,7 +40,8 @@ function harness(saved){
   // Skip only browser boot. Expose the closed-over real handlers to install them on the DOM double.
   const script=read('src/arcade-app-v43.js').replace(/  boot\(\);\s*\}\)\(window\);\s*$/,`  global.controlsTest={bind:bind,input:inputForStep,load:loadSettings,apply:applySettings,mode:setMode,
     prepare:function(s,a){state=s;fx=a;mode='playing';},loadProgress:loadProgress,picker:function(p){heroPicker=p;},manifest:function(m){manifest=m;},settings:function(){return settings;},finger:function(){return finger;},quality:function(){return lite;},drawFigures:drawFigures,drawRunes:drawRunes,frame:frame,consume:consume,beginStory:beginStory,nextStory:nextStory,
-    drawBossIntro:drawBossIntro,seedVisuals:function(){particles.push({});drifts.push({});flashes.push({});casts.push({});emblems.push({});bombQueued=true;},visualCounts:function(){return [particles.length,drifts.length,flashes.length,casts.length,emblems.length];},defeatVisual:function(){return {actor:fall&&fall.actor,flash:flash};},storyEntry:function(){return story&&story.entry;},heroImages:function(){['memory','seoha','seoha-b'].forEach(function(id){var p=Heroes.get(id);images[id==='memory'?'gunner':'hero-'+id]={src:p.sprite,width:256,height:512};});}};
+    drawBossIntro:drawBossIntro,seedVisuals:function(){particles.push({});drifts.push({});flashes.push({});casts.push({});emblems.push({});bombQueued=true;},visualCounts:function(){return [particles.length,drifts.length,flashes.length,casts.length,emblems.length];},defeatVisual:function(){return {actor:fall&&fall.actor,flash:flash};},storyEntry:function(){return story&&story.entry;},heroImages:function(){['memory','seoha','seoha-b'].forEach(function(id){var p=Heroes.get(id);images[id==='memory'?'gunner':'hero-'+id]={src:p.sprite,width:256,height:512};});},
+    bootQuality:bootQuality,adapt:adaptQuality,quality2:function(){return {lite:lite,scale:scale,scaleCap:scaleCap,memo:qualityMemo,low:settings.lowQuality,drawnAt:idleAt};}};
 })(window);`);
   assert(script.includes('global.controlsTest='));vm.runInContext(script,sandbox);
   const h=w.controlsTest,s=A.createRun({difficulty:'hell',seed:77});s.stage='break';s.stageTick=-100000;
@@ -557,4 +558,47 @@ test('mobile rendering hints: opaque game canvas and touch-action none around th
   assert.match(app,/getContext\('2d',\{alpha:false\}\)/);
   assert.match(html,/#arcade-stage\[data-mode="playing"\]\{touch-action:none\}/);
   assert.match(html,/#arcade-stage\{[^}]*-webkit-touch-callout:none/);
+});
+
+/* 저사양 휴대폰(12-11 "개도국 저사양폰 무료광고겜"): 메모리 2GB 이하면 처음부터 가벼운 화면, 휴대폰에서 스스로 낮춘 화질은 다음 실행에도 기억, 직접 고른 설정은 그대로. */
+test('a phone with 2 GB or less starts on the light screen and remembers it',()=>{
+  const {h,w,storage}=harness();w.navigator={deviceMemory:2};h.load();h.bootQuality();
+  const q=h.quality2();assert.equal(q.lite,true);assert.equal(q.low,true,'the settings checkbox shows it so the player can turn it off');assert.equal(storage['hapil-arcade-quality-v43'],'auto-lite');
+  const big=harness();big.w.navigator={deviceMemory:8};big.h.load();big.h.bootQuality();assert.equal(big.h.quality2().lite,false);assert.equal(big.storage['hapil-arcade-quality-v43'],undefined);
+});
+test('a player who chose the graphics setting keeps it, even on a weak phone',()=>{
+  const {h,w}=harness({'hapil-arcade-quality-v43':'user','hapil-arcade-settings-v43':JSON.stringify({lowQuality:false})});w.navigator={deviceMemory:1};h.load();h.bootQuality();
+  assert.equal(h.quality2().lite,false);assert.equal(h.quality2().low,false);
+});
+test('a lower resolution found on an earlier run is used from the start',()=>{
+  const {h}=harness({'hapil-arcade-quality-v43':'auto-scale'});h.load();h.bootQuality();assert.equal(h.quality2().scaleCap,1);assert.equal(h.quality2().lite,false);
+});
+test('slow frames during play switch a phone to the light screen and remember it; turning the setting by hand marks it as the player\'s choice',()=>{
+  const {h,nodes,storage}=harness();h.load();h.bootQuality();
+  for(let i=0;i<200&&!h.quality2().lite;i++)h.adapt(40);
+  assert.equal(h.quality2().lite,true);assert.equal(h.quality2().low,true);assert.equal(storage['hapil-arcade-quality-v43'],'auto-lite');
+  const box=nodes.get('setting-lowQuality');box.checked=false;box.emit('change');
+  assert.equal(h.quality2().lite,false);assert.equal(storage['hapil-arcade-quality-v43'],'user');
+  for(let i=0;i<200;i++)h.adapt(40);assert.equal(storage['hapil-arcade-quality-v43'],'user','a slow run does not overwrite the player\'s choice');
+});
+test('menus and pause redraw only when the screen changes or every 0.1 s, and play draws only frames where the game moved',()=>{
+  const {h}=harness();h.frame(1000);h.frame(1100);
+  h.mode('paused');h.frame(1116);const first=h.quality2().drawnAt;
+  h.frame(1132);h.frame(1148);assert.equal(h.quality2().drawnAt,first,'nothing changed: no redraw');
+  h.frame(1240);assert.notEqual(h.quality2().drawnAt,first,'a slow redraw keeps the pause screen fresh');
+  const before=h.quality2().drawnAt;h.mode('title');h.frame(1244);assert.notEqual(h.quality2().drawnAt,before,'a screen change redraws at once');
+  h.mode('playing');h.frame(1300);const p=h.quality2().drawnAt;h.frame(1304);assert.equal(h.quality2().drawnAt,p,'a 4 ms frame (high refresh) moves no tick and draws nothing');
+  h.frame(1321);assert.notEqual(h.quality2().drawnAt,p);
+});
+test('the ink paper layer is skipped on frames the game did not redraw',()=>{
+  const ink=read('src/ink-v43.js');assert.match(ink,/HapilInk\.still=function\(v\)\{still=!!v;\}/);assert.match(ink,/function finish\(\)\{\n\s*if\(slow\|\|still\)return;/);
+});
+test('arcade.html checks for an Android WebView too old to run the game before any game script',()=>{
+  const html=read('arcade.html'),i=html.indexOf('<script id="old-webview-guard">'),j=html.indexOf('<script src=');assert(i>0&&i<j,'the guard runs first');
+  const code=html.slice(i,html.indexOf('</script>',i)).replace(/^<script[^>]*>/,'');
+  const run=(fn)=>{const kids=[];const doc={body:{appendChild:n=>kids.push(n)},getElementById:()=>null,createElement:t=>({tagName:t,style:{},setAttribute(){},appendChild(c){(this.kids||(this.kids=[])).push(c);}}),addEventListener:(k,f)=>{if(k==='DOMContentLoaded')f();}};
+    const w={navigator:{language:'ko-KR'},addEventListener(){},Function:fn};vm.runInNewContext(code,{window:w,document:doc,Object});return {w,kids};};
+  const modern=run(Function);assert.equal(modern.w.HAPIL_OLD_WEBVIEW,false);assert.equal(modern.kids.length,0);
+  const old=run(function(){throw new SyntaxError('Unexpected token ?');});assert.equal(old.w.HAPIL_OLD_WEBVIEW,true);assert.equal(old.kids.length,1);
+  const note=old.kids[0];assert.match(note.kids[0].textContent,/WebView/);assert.equal(note.kids[1].href,'https://play.google.com/store/apps/details?id=com.google.android.webview');
 });

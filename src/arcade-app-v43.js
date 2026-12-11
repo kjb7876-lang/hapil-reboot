@@ -15,7 +15,7 @@
   var Rhythm=global.HapilLaserRhythm||null; // 리듬 레이저: 음표 줄·내려오는 음표머리·장단 점·북과 가야금 소리(src/arcade-laser-rhythm-v43.js)
   var Spirit=global.HapilSpirit||null; // 동방식 표시층: 수집선·보스 위치 표식·봉인 보너스·받은 값(src/arcade-spirit-v43.js)
   if(Spirit&&Spirit.useSound)Spirit.useSound(play); // 잭팟 하트가 영웅에게 들어올 때마다 줍는 소리(함수 선언이라 여기서 이미 쓸 수 있다)
-  var SAVE_KEY='hapil-arcade-save-v43',BEST_KEY='hapil-arcade-best-v43',BESTS_KEY='hapil-arcade-bests-v43',SETTINGS_KEY='hapil-arcade-settings-v43';
+  var SAVE_KEY='hapil-arcade-save-v43',BEST_KEY='hapil-arcade-best-v43',BESTS_KEY='hapil-arcade-bests-v43',SETTINGS_KEY='hapil-arcade-settings-v43',QUALITY_KEY='hapil-arcade-quality-v43'; // QUALITY_KEY: 'auto-lite'·'auto-scale'(이 기기에서 스스로 낮춘 화질) 또는 'user'(가벼운 화면을 직접 고름)
   // 탄 색 여섯 가지(시뮬레이션의 색 번호 0·2·4·5·6·8). 속은 단색, 테두리는 밝게.
   var COLORS={0:'#ff3b4e',2:'#a45cff',4:'#2fd0ff',5:'#3fdc82',6:'#ffd23e',8:'#e9e9ff'};
   // Field heights are measured in logical game pixels on both desktop and mobile.
@@ -25,7 +25,7 @@
   var PROP_GLOW={'sword-violet':2,cleaver:5,'sword-balrog':0,obelisk:2,spire:4,'twin-blade':8,crescent:4,tissue:6,money:6,heel:0,feather:8,hexagram:6,gear:4};
   var ART_DIR='media/arcade-v43/';
   var SERIF='"Noto Serif KR","Nanum Myeongjo","Apple SD Gothic Neo",serif',SANS='system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif';
-  var SLOW_FRAME_MS=21,VERY_SLOW_FRAME_MS=28,STALL_FRAME_MS=250,MAX_PARTICLES=320,FINGER_LIFT=64,TOAST_SECONDS=1.6;
+  var SLOW_FRAME_MS=21,VERY_SLOW_FRAME_MS=28,STALL_FRAME_MS=250,IDLE_REDRAW_S=.1,MAX_PARTICLES=320,FINGER_LIFT=64,TOAST_SECONDS=1.6;
   var SHAPE_RICE=3,SHAPE_BUBBLE=4,SHAPE_PROP=Arcade.SHAPE_PROP;
   var I18n=global.HapilI18n||{t:function(k){return k;},apply:function(){}},T=I18n.t;
   // Only translate at the point of display. Spell records and stage IDs use their canonical keys.
@@ -39,7 +39,7 @@
   var NOTES={gentle:'noteGentle',normal:'noteNormal',hell:'noteHell',handicap:'noteHandicap'};
 
   var images={},loading={},failed={},want={},manifest=null,orbs=[],shotSprite=null,redShotSprite=null,homingSprite=null,circleSprite=null,wrathCircleSprite=null,itemSprites=[],background=null,backgroundStage=-1,loadedStage=-1;
-  var scale=1,lite=false,frameMs=16,framesSeen=0,seenMs=0,offsetX=0,offsetY=0;
+  var scale=1,lite=false,frameMs=16,framesSeen=0,seenMs=0,offsetX=0,offsetY=0,scaleCap=2,qualityMemo='',pendingElapsed=0,idleDirty=true,idleAt=-1;
   var state=null,mode='title',difficulty='normal',accumulator=0,lastStamp=0,visual=0,lastRun=null;
   var particles=[],spellDim=0,flash=0,hurtFlash=0,hurtRing=null,VERMILION='#a8382a',shake=0,shock=null,banner=0,bannerTick=0,BANNER_TICKS=80,SPELL_BANNER_TICKS=42,bannerSpell=false,bannerTitle='',bannerSub='',toast=null;
   var keys={},finger={active:false,id:null,x:0,y:0,relative:false,targetX:0,targetY:0},focusHeld=false,focusPointer=null,focusLatched=false,bombQueued=false;
@@ -635,7 +635,7 @@
   }
 
   function fit(){
-    var dpr=Math.min(2,global.devicePixelRatio||1),next=lite?1:Math.max(1,dpr);
+    var dpr=Math.min(2,global.devicePixelRatio||1),next=lite?1:Math.max(1,Math.min(scaleCap,dpr));idleDirty=true;
     if(next!==scale||!orbs.length||canvas.width!==W*next){scale=next;canvas.width=W*scale;canvas.height=H*scale;buildSprites();}
     var stage=$('arcade-stage'),room=stage.getBoundingClientRect(),k=Math.min(room.width/W,room.height/H);
     canvas.style.width=Math.floor(W*k)+'px';canvas.style.height=Math.floor(H*k)+'px';fieldRect=null;
@@ -788,8 +788,25 @@
     if(elapsedMs>STALL_FRAME_MS)return; // 멈춤(가려진 창·탭 전환·그림 굽기)은 느린 기기가 아니다: 평균에 넣지 않는다
     frameMs+=(Math.min(80,elapsedMs)-frameMs)*.05;framesSeen++;seenMs+=elapsedMs;
     if((framesSeen<150&&(framesSeen<45||seenMs<2500))||mode!=='playing'||turbo)return; // 느린 폰은 150칸 채우는 데 10초 넘게 걸려 그동안 끊겼다(11-25 측정): 45칸·2.5초면 판단
-    if(frameMs>VERY_SLOW_FRAME_MS&&!lite){lite=true;if(Ink&&Ink.setLite)Ink.setLite(true);framesSeen=0;seenMs=0;frameMs=16;fit();buildSprites();if(state)initFx(themeOf(state.stageIndex).fx,state.stageIndex);}
-    else if(frameMs>SLOW_FRAME_MS&&scale>1){scale=1;canvas.width=W;canvas.height=H;buildSprites();framesSeen=0;seenMs=0;frameMs=16;}
+    if(frameMs>VERY_SLOW_FRAME_MS&&!lite){lite=true;if(Ink&&Ink.setLite)Ink.setLite(true);framesSeen=0;seenMs=0;frameMs=16;rememberQuality('auto-lite');fit();buildSprites();if(state)initFx(themeOf(state.stageIndex).fx,state.stageIndex);}
+    else if(frameMs>SLOW_FRAME_MS&&scale>1){scale=1;canvas.width=W;canvas.height=H;buildSprites();framesSeen=0;seenMs=0;frameMs=16;rememberQuality('auto-scale');}
+  }
+  /* 저사양 휴대폰(개도국 무료 광고판 목표, 12-11): 휴대폰에서 스스로 낮춘 화질은 다음 실행에도 처음부터 쓴다. 가벼운 화면을 직접 고른 사람('user')은 건드리지 않는다. */
+  function writeQualityMemo(v){qualityMemo=v;try{global.localStorage.setItem(QUALITY_KEY,v);}catch(e){}}
+  function rememberQuality(kind){
+    if(!compact||qualityMemo==='user')return;
+    if(kind==='auto-scale'){scaleCap=1;if(qualityMemo==='auto-lite')return;}
+    else{settings.lowQuality=true;syncSettings();syncStoryFx();} // 설정 화면에도 켜진 것으로 보여 직접 끌 수 있게
+    writeQualityMemo(kind);
+  }
+  // 시작할 때: 메모리 2GB 이하 기기(navigator.deviceMemory)나 지난번에 스스로 낮춘 기기는 처음부터 가벼운 화면. 느려지기를 기다리는 동안 끊기지 않게.
+  function bootQuality(){
+    var q='';try{q=global.localStorage.getItem(QUALITY_KEY)||'';}catch(e){}
+    qualityMemo=q==='auto-lite'||q==='auto-scale'||q==='user'?q:'';
+    if(settings.lowQuality||qualityMemo==='user')return;
+    var mem=Number((global.navigator||{}).deviceMemory);
+    if(qualityMemo==='auto-lite'||(mem>0&&mem<=2)){settings.lowQuality=lite=true;if(qualityMemo!=='auto-lite')writeQualityMemo('auto-lite');}
+    else if(qualityMemo==='auto-scale')scaleCap=1;
   }
 
   /* ── 저장 ── */
@@ -2508,6 +2525,11 @@
     if(mode==='story'&&story&&!document.hidden){if(story.phase==='impact'){story.phaseMs+=elapsed*1000;if(story.phaseMs>=STORY_IMPACT_MS)revealStory();}else if($('story-auto').checked){story.elapsed+=elapsed*1000;if(story.elapsed>=story.lineMs)nextStory();}}
     if(global.HapilMusic)global.HapilMusic.update(musicMode(),state,settings.music); // 구간이 바뀌면 이전 곡을 멈추고 전환한다
     var duckNow=!!(Rhythm&&state&&mode==='playing'&&state.special&&state.special.kind==='laser');if(duckNow!==musicDucked&&global.HapilMusic&&global.HapilMusic.setVolume){musicDucked=duckNow;global.HapilMusic.setVolume(settings.musicVolume*(duckNow?RHYTHM_DUCK:1));} // 레이저 장단 구간에는 배경음을 낮춰 북·가야금 박이 이끈다(곡마다 빠르기가 달라 박을 겹치면 어긋난다)
+    // 그릴 것이 없는 프레임은 건너뛴다(저사양 휴대폰의 발열·전지): 120Hz 화면에서 판이 한 틱도 안 나간 칸, 그리고 멈춤·메뉴 화면(화면이 바뀔 때와 0.1초마다만 다시 그린다).
+    pendingElapsed=Math.min(.1,pendingElapsed+elapsed);
+    var still=mode==='playing'||mode==='story'||mode==='chapter'?mode==='playing'&&!!state&&!steps&&!turbo:!idleDirty&&visual-idleAt<IDLE_REDRAW_S;
+    if(Ink&&Ink.still)Ink.still(still);if(still)return; // 건너뛴 칸에는 한지 결도 덧입히지 않는다(곱하기라 겹칠수록 어두워진다)
+    elapsed=pendingElapsed;pendingElapsed=0;idleDirty=false;idleAt=visual;
     draw(elapsed);
   }
 
@@ -2680,7 +2702,7 @@
   function setMode(next){
     if(next!=='grove'&&groveView){groveView.stop();groveView=null;}
     if(next!=='hero'&&heroPicker)heroPicker.hide();
-    mode=next;var st=$('arcade-stage');if(st&&st.dataset)st.dataset.mode=next; // 플레이 중에만 판 둘레까지 touch-action:none(arcade.html)
+    mode=next;idleDirty=true;var st=$('arcade-stage');if(st&&st.dataset)st.dataset.mode=next; // 플레이 중에만 판 둘레까지 touch-action:none(arcade.html)
     Object.keys(SCREENS).forEach(function(k){show(SCREENS[k],k===next);});
     var heldStory=!!story&&(next==='paused'||next==='rules'),storyEl=$('arcade-story');
     if(storyEl){if(heldStory)storyEl.hidden=false;storyEl.inert=heldStory;storyEl.setAttribute('aria-hidden',String(heldStory));}
@@ -2980,7 +3002,7 @@
   function bindSettings(){
     bindKeySettings();
     BOOLEAN_SETTINGS.forEach(function(k){var e=$('setting-'+k);if(!e)return;e.addEventListener('change',function(){settings[k]=!!e.checked;
-      if(k==='lowQuality'){lite=settings.lowQuality;if(Ink&&Ink.setLite)Ink.setLite(lite);framesSeen=0;seenMs=0;frameMs=16;fit();buildSprites();if(state)initFx(themeOf(state.stageIndex).fx,state.stageIndex);}
+      if(k==='lowQuality'){writeQualityMemo('user');scaleCap=2;lite=settings.lowQuality;if(Ink&&Ink.setLite)Ink.setLite(lite);framesSeen=0;seenMs=0;frameMs=16;fit();buildSprites();if(state)initFx(themeOf(state.stageIndex).fx,state.stageIndex);}
       applySettings(true);if(k==='music'||k==='sfx')unlockAudio();});});
     ['musicVolume','sfxVolume'].forEach(function(k){var e=$('setting-'+k);if(!e)return;e.addEventListener('input',function(){settings[k]=Math.max(0,Math.min(1,Number(e.value)/100||0));applySettings(true);unlockAudio();});});
     ['abilityMemory','abilitySeoha'].forEach(function(k){var e=$('setting-'+k);if(!e)return;e.addEventListener('input',function(){var hero=k==='abilitySeoha'?seohaControlHero():'memory';settings[abilityKey(hero)]=clampAbility(e.value,hero);applySettings(true);});});
@@ -3196,7 +3218,7 @@
     I18n.apply(document);refreshKeyLabels();
     if(global.HapilHeroSelect&&global.HapilHeroSelect.mount)heroPicker=global.HapilHeroSelect.mount($('arcade-stage'));
     if(Chapters&&Chapters.mountCard)chapterCard=Chapters.mountCard(document,chapterSound);
-    loadProgress();loadSettings();setDifficulty(progress.difficulty);
+    loadProgress();loadSettings();bootQuality();setDifficulty(progress.difficulty);
     try{var nav=global.navigator;if(nav&&nav.storage&&nav.storage.persist&&!/Firefox\//.test(nav.userAgent||''))nav.storage.persist().catch(function(){});}catch(e){} // 모바일 브라우저가 저장 공간을 비울 때 기록이 먼저 지워지지 않게(파이어폭스는 묻는 창이 떠서 뺀다)
     try{fx=global.HapilAudio&&global.HapilAudio.create?global.HapilAudio.create():null;}catch(e){fx=null;}
     if(!global.HapilMusic)try{music=new Audio('media/music.mp3');music.loop=true;music.volume=.2;music.preload='none';}catch(e){music=null;}
