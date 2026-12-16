@@ -49,6 +49,9 @@
     return {lvl:spLvl(s),rand:rand,note:note,spawn:spawn,travel:travel,live:true,wrath:s.boss.actor==='p2_wrath'&&
       s.seg===SEGMENTS.findIndex(function(g){return g.stage===s.stageIndex&&g.kind==='card'&&!g.mid&&g.actor==='p2_wrath';}),
       special:!!(sp&&sp.cur||!bossV44Quiet(s)&&spWindow(s)||s.figPend||s.boss.downHold>0||bossDescends(s)),
+      // 남은 것이 이미 날아가는 평범한 탄 몇 발뿐인가(고유 대응 예고를 그 위에 겹쳐 시작해도 되는가)
+      bullets:s.n,light:!(hasVolley(s)||s.weapons.length||s.cannons.length||(s.risers&&s.risers.some(flyingInk))||beamsOrFiguresLive(s)||s.ripples.length||s.mobs.length||s.brood||
+        f.pieces.length||f.warns.length||s.v44&&(s.v44.zones.length||s.v44.marks.length)),
       busy:!!(pendingProjectiles(s)||beamsOrFiguresLive(s)||s.ripples.length||s.mobs.length||s.brood||
         f.pieces.length||f.warns.length||s.v44&&(s.v44.zones.length||s.v44.marks.length)),
       grid:function(ss,lead,len){
