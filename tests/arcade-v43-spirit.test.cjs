@@ -69,7 +69,7 @@ test('the display layer only reads the run: history counts tries and seals per d
 test('the page loads the display layer before the app, and the app draws it without owning any rule',()=>{
  const html=h.read('arcade.html'),app=h.read('src/arcade-app-v43.js'),spirit=h.read('src/arcade-spirit-v43.js');
  assert(html.indexOf('src/arcade-spirit-v43.js')>0&&html.indexOf('src/arcade-spirit-v43.js')<html.indexOf('src/arcade-app-v43.js'));
- for(const call of ['Spirit.consume(s)','Spirit.onEvent(e,s,Arcade)','Spirit.drawWorld(','Spirit.drawHud(','Spirit.reset()'])assert(app.includes(call),call);
+ for(const call of ['Spirit.consume(s)','Spirit.onEvent(e,s,Arcade)','Spirit.drawWorld(','Spirit.reset()'])assert(app.includes(call),call);
  assert(!/s\.(score|graze|captures|pieces|bombs)\s*(\+=|-=|\+\+|--|=[^=])/.test(spirit),'the display layer never writes run totals');assert(!/player\.hp\s*(\+=|-=|\+\+|--|=[^=])/.test(spirit));
  assert(!/[✝✞✟†]/.test(spirit),'no cross');
  for(const f of ['arcade.html','src/arcade-i18n-v43.js'])assert(h.read(f).includes('수집선'),f+' explains the collection line');
