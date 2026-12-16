@@ -4,16 +4,6 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 const h=require('./helpers/arcade-v43.cjs');
 
-test('v43 panels: the PC panels carry boss HP and run progress in their middle, and the spell name fits one line',()=>{
- const app=h.read('src/arcade-app-v43.js'),page=h.read('arcade.html');
- const dom=/function domHud\(s\)[\s\S]*?\n  \}/.exec(app)[0];
- assert(/class="bosshp"/.test(dom),'right panel shows the boss HP bar');
- assert(/class="progress"/.test(dom),'left panel shows run progress');
- assert(/spellFit\(/.test(dom)&&/function spellFit\(/.test(app),'spell name size is fitted to the panel');
- assert(/\.hudx\.side \.spell\{[^}]*white-space:nowrap/.test(page),'spell name stays on one line');
- assert(/\.hudx\.side \.bosshp\{/.test(page),'boss HP bar styled');
-});
-
 test('v43 beams: pale (gold/white) beams keep a dimmer core and glow than coloured ones',()=>{
  const app=h.read('src/arcade-app-v43.js');
  assert(+/PALE_BEAM_DIM=([\d.]+)/.exec(app)[1]<=.3,'pale beam glow at most 30%');

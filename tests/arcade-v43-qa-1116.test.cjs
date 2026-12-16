@@ -40,13 +40,6 @@ test('the cut-in serif font ships as a small woff2 with every glyph the cut-in d
  assert(!/px "Noto Serif KR"/.test(src),'every canvas font goes through the HapilSerif stack');
 });
 
-test('phone HUD level line sits above the hearts, clear of the slow-move button',()=>{
- const app=fs.readFileSync(path.join(root,'src/arcade-app-v43.js'),'utf8');
- assert.match(app,/var lvT=stockLevels\(s\)/);
- const m=app.match(/fillText\(lvT,12,H-(\d+)\)/);
- assert(m,'level line drawn');assert(+m[1]>96,'drawn above the hearts row (H-96), got H-'+m[1]);
-});
-
 test('the app bundle (tools/build-app-www.cjs) carries every media folder the portrait game loads',()=>{
  const html=fs.readFileSync(path.join(root,'arcade.html'),'utf8'),tool=fs.readFileSync(path.join(root,'tools/build-app-www.cjs'),'utf8');
  const media=tool.match(/const MEDIA=\[([^\]]*)\]/)[1].split(',').map(x=>x.trim().replace(/'/g,'')).concat(['media/bgm']);

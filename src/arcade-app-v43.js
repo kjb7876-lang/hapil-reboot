@@ -641,46 +641,32 @@
     canvas.style.width=Math.floor(W*k)+'px';canvas.style.height=Math.floor(H*k)+'px';fieldRect=null;
     placeHud();
   }
-  var hudOut='',hudText={},PANEL_W=264; // 12-07 심사(구도·UX: PC 양옆 패널이 좁고 흐려 화면이 비어 보인다) 200→264
+  var hudOut='',hudText={},hudBombBadge=true; // 12-16 사용자 "전투화면에 집중하게 나머지요소는 최소화": 닷츠 v6 최소 HUD(보스 체력 줄·목숨·필살)
   function placeHud(){
     var hi=$('arcade-hud-high'),lo=$('arcade-hud-low'),stage=$('arcade-stage');if(!hi||!lo||!canvas.getBoundingClientRect)return;
-    var r=canvas.getBoundingClientRect(),vw=global.innerWidth||r.width,vh=global.innerHeight||r.height,side=Math.min(r.left,vw-r.right);
+    var r=canvas.getBoundingClientRect(),vw=global.innerWidth||r.width,side=Math.min(r.left,vw-r.right);
     var pads=[$('arcade-focus'),$('arcade-bomb')],pause=$('arcade-pause-button'),i;
     var inset=global.getComputedStyle?global.getComputedStyle(stage):null,safeTop=inset?parseFloat(inset.paddingTop)||0:0,safeBottom=inset?parseFloat(inset.paddingBottom)||0:0;
-    hudOut=compact?'mobile':side>=170?'side':'';
-    hi.className='hudx'+(hudOut==='mobile'?' mobile-boss':hudOut?' '+hudOut:'');
-    lo.className=hudOut==='mobile'?'hudx mobile-player':hi.className;
+    var coarse=global.matchMedia&&global.matchMedia('(pointer:coarse)').matches;
+    hudOut=compact?'mobile':side>=170?'side':'inline';hudBombBadge=compact||coarse||hudOut==='inline';
     if(stage.classList)stage.classList.toggle('compact-combat',compact);
-    hudText={};
-    var px=function(v){return Math.round(v)+'px';};
-    if(hudOut==='mobile'){
-      // Readouts use the top gutter, spilling onto the field only on short screens.
-      var wide=side>=170,width=Math.min(vw,Math.max(320,r.width)),left=(vw-width)/2;
-      var hudTop=wide?r.top+4:Math.max(safeTop+4,r.top-74),hudLeft=wide?r.left-126:left+52;
-      var bossWidth=wide?118:width*.50-52,playerWidth=wide?140:width*.48-9;
-      hi.style.cssText='left:'+px(hudLeft)+';top:'+px(hudTop)+';width:'+px(bossWidth);
-      lo.style.cssText=(wide?'left:'+px(r.right+8):'right:'+px(left+9))+';top:'+px(hudTop)+';width:'+px(playerWidth);
-      // The label hugs the safe bottom edge. The full transparent target extends above it.
+    var px=function(n){return Math.round(n)+'px';};
+    var top=compact?Math.max(safeTop+4,r.top-48):r.top+6,left=r.left+7,right=vw-r.right+8;
+    var spare=hudBombBadge?73:112,bw=Math.max(66,Math.min(195,r.width-60-spare));
+    var bx=Math.max(left+48,(r.left+r.right-bw)/2);
+    bx=Math.max(left+48,Math.min(bx,r.right-spare-bw));
+    hi.style.cssText='left:'+px(bx)+';top:'+px(top+7)+';width:'+px(bw);
+    lo.style.cssText='right:'+px(right)+';top:'+px(top+7);
+    if(pause)pause.style.cssText='position:fixed;top:'+px(top)+';left:'+px(left);
+    if(compact){
+      // Retain the original large bottom touch targets and safe-area placement.
       var controlInset=side>=115?side-104:side+10;
-      for(i=0;i<2;i++)if(pads[i]){
-        pads[i].style.cssText='position:fixed;bottom:'+px(safeBottom+5)+';'+(i?'right:':'left:')+px(controlInset);
-      }
-      if(pause)pause.style.cssText='position:fixed;top:'+px(hudTop)+';left:'+px(hudLeft-48);
-      canvas.style.boxShadow='';
-    }else if(hudOut==='side'){
-      var ph=Math.max(200,r.height-88),pw=Math.min(PANEL_W,side-24); // 패널이 플레이 칸 높이를 채운다(심사: PC 패널 아래가 비어 있었다)
-      hi.style.cssText='left:'+px(r.left-pw-20)+';width:'+px(pw)+';top:'+px(r.top+64)+';height:'+px(ph)+';align-items:flex-end;text-align:right';
-      lo.style.cssText='left:'+px(r.right+20)+';width:'+px(pw)+';top:'+px(r.top+64)+';height:'+px(ph)+';align-items:flex-start'; // 왼쪽 패널과 같은 줄에서 시작(심사 7차: 점수가 오른쪽 아래에 홀로 떠 있었다)
-      canvas.style.boxShadow='0 0 0 1px rgba(214,180,120,.55),0 0 0 5px rgba(10,8,16,.92),0 0 0 6px rgba(214,180,120,.3),0 0 60px 20px rgba(0,0,0,.8)'; // 플레이 칸 테두리와 둘레 어둠
-      var coarse=global.matchMedia&&global.matchMedia('(pointer:coarse)').matches;
-      for(i=0;i<2;i++)if(pads[i]){pads[i].style.position='';pads[i].style.top='';pads[i].style.bottom='';pads[i].style.left='';pads[i].style.right='';pads[i].style.visibility=coarse?'':'hidden';} // PC는 키로 조작하니 터치 버튼을 숨긴다
-      if(pause){pause.style.position='fixed';pause.style.top=px(r.top+12);pause.style.left=px(r.left-pw-20);} // PC: 일시정지도 칸 밖 왼쪽 위로(심사 3차)
+      for(i=0;i<2;i++)if(pads[i])pads[i].style.cssText='position:fixed;bottom:'+px(safeBottom+5)+';'+(i?'right:':'left:')+px(controlInset);
     }else{
-      canvas.style.boxShadow='';
-      for(i=0;i<2;i++)if(pads[i]){pads[i].style.position='';pads[i].style.top='';pads[i].style.bottom='';pads[i].style.left='';pads[i].style.right='';pads[i].style.visibility='';}
-      if(pause){pause.style.position='';pause.style.top='';pause.style.left='';}
+      for(i=0;i<2;i++)if(pads[i])pads[i].style.cssText=(hudBombBadge?'':'visibility:hidden');
     }
-    hi.hidden=lo.hidden=!(hudOut&&mode==='playing');
+    canvas.style.boxShadow=hudOut==='side'?'0 0 0 1px rgba(214,180,120,.55),0 0 0 5px rgba(10,8,16,.92),0 0 0 6px rgba(214,180,120,.3),0 0 60px 20px rgba(0,0,0,.8)':'';
+    hudText={};if(state&&mode==='playing')domHud(state);else hi.hidden=lo.hidden=true;
   }
   var hudAt={},HUD_LITE_MS=120; // Light graphics: the HUD text changes with every score tick, and each change rebuilds it and measures it. Phones that need light graphics take at most about 8 changes a second.
   function setHud(el,key,html){if(hudText[key]!==html){if(lite&&hudText[key]!==undefined){var hn=Date.now();if(hn-(hudAt[key]||0)<HUD_LITE_MS)return;hudAt[key]=hn;}hudText[key]=html;el.innerHTML=html;
@@ -691,66 +677,20 @@
     var btn=$('arcade-bomb');if(!btn||!btn.querySelector||!document.createElement)return;var el=btn.querySelector('.bcnt');if(!el){el=document.createElement('b');el.className='bcnt';el.setAttribute('aria-hidden','true');btn.appendChild(el);}
     el.textContent=String(s.bombs);if(btn.classList)btn.classList.toggle('empty',s.bombs<=0);if(btn.setAttribute)btn.setAttribute('aria-label',T('bomb')+' '+s.bombs);
   }
-  function mobileHud(s,hi,lo){
-    var b=s.boss,stage=Arcade.STAGES[s.stageIndex],seg=Arcade.SEGMENTS[s.seg],card=s.stage==='card'&&seg;
-    var ratio=card?Math.max(0,Math.min(1,finite(b.hp/b.maxHp,0))):0,down=!!(s.cardDown||s.cardEnding);
-    var phase=card&&s.entranceAll&&livePhase(s),name=localText(b.present?b.name:stage.name);
-    var stageLabel=s.bossOnly?localText('제{n}부',{n:stage.part}):localText('STAGE {n}/{total}',{n:s.stageIndex+1,total:Arcade.STAGES.length});
-    var phaseLabel=phase&&phase.count>1?' · <span title="'+esc(localText('페이즈 {n}/{total}',{n:phase.no,total:phase.count}))+'">P'+phase.no+'/'+phase.count+'</span>':'';
-    var percent=Math.round((down?0:ratio)*100);
-    var meter=card?'<div class="bosshp" role="progressbar" aria-label="'+esc(localText('보스 체력'))+'" aria-valuenow="'+percent+'" style="color:'+
-      (ratio<=.2?'#a83c37':Ink?'#53463a':themeColor(s))+'"><i style="width:'+percent+'%"></i></div>':'';
-    var spell=card&&seg.spell?'<div class="spell" title="'+esc(localText(seg.name))+'">'+esc(localText(seg.name))+'</div>':'';
-    var bonus='';
-    if(spell&&Spirit){
-      var history=Spirit.history(seg.name,s.mode||s.difficulty);
-      var seal=sealBonus(s.spellClean,down,Spirit.comma(Arcade.spellBonus(s)));
-      if(!down&&history[0]>0&&!s.bossOnly)seal+=' · '+localText('기록 {n}/{total}',{n:history[1],total:history[0]});
-      bonus='<div class="mobile-bonus">'+esc(seal)+'</div>';
-    }
-    if(s.spellOnly)stageLabel=localText('스펠 연습');
-    var nameUnits=0;for(var ni=0;ni<name.length;ni++)nameUnits+=name.charCodeAt(ni)>0x2e7f?1:.52; // 한글·한자·가나는 한 칸, 로마자는 반 칸 남짓: 언어마다 이름 폭이 달라 글자 수만으로는 못 맞춘다
-    setHud(hi,'hi','<div class="name'+(nameUnits>12.2?' wrap2':nameUnits>11?' longer':nameUnits>7?' long':'')+'" title="'+esc(name)+'">'+esc(name)+'</div>'+meter+
-      '<div class="mobile-meta">'+stageLabel+phaseLabel+'</div>'+
-      (card&&down?'<div class="mobile-meta">'+localText('마지막 공격')+'</div>':'')+spell+bonus);
-
-    var hearts='♥'.repeat(s.player.hp>0?Math.min(s.player.hp,s.player.maxHp):0)+'♡'.repeat(Math.max(0,s.player.maxHp-Math.max(0,s.player.hp)));
-    var gauge=Math.round(100*Math.max(0,Math.min(1,s.gauge/Arcade.GAUGE_FULL)));
-    var heartValue=Arcade.pointValue?' · '+localText('하트값 {n}',{n:Arcade.pointValue(s)}):'';
-    var levels=stockLevels(s);
-    setHud(lo,'lo','<div class="score">'+pad(s.score)+'</div><div class="graze">'+localText('GRAZE {n}',{n:s.graze})+heartValue+'</div>'+
-      '<div class="mobile-stock"><span class="lives"><span class="tag">'+T('lifeLabel')+'</span>'+hearts+'</span>'+
-      '<span class="bombs"><span class="tag">'+T('bombLabel')+'</span>×'+s.bombs+'</span></div>'+
-      '<div class="levels">'+levels+'</div>'+(s.union?'<div class="levels">'+esc(T('unionName'))+'</div>':'')+
-      '<div class="gauge"><i style="width:'+gauge+'%"></i></div>');
-  }
   function domHud(s){
-    var hi=$('arcade-hud-high'),lo=$('arcade-hud-low');if(!hi||!lo)return;hi.hidden=lo.hidden=mode!=='playing';
-    if(hudOut==='mobile'){if(mode==='playing')mobileHud(s,hi,lo);return;}
-    var b=s.boss,stage=Arcade.STAGES[s.stageIndex],i,hearts='',bombs='',color=themeColor(s);
-    var bcap=Arcade.bombCap?Arcade.bombCap(s):0;
-    for(i=0;i<s.player.maxHp;i++)hearts+=i<s.player.hp?'♥':'♡'; // 목숨=붉은 하트, 필살=초록 동그라미 구슬+숫자: 모양·색·이름표를 모두 달리해 헷갈리지 않게(사용자 11-21)
-    for(i=0;i<s.bombs;i++)bombs+='●';if(bcap>s.bombs){bombs+='<span class="slot">';for(i=s.bombs;i<bcap;i++)bombs+='○';bombs+='</span>';} // 빈 자리 ○: 난이도별 보관 최대치(이지 7·노멀 5·헬 3)
-    bombs=bombs&&'<span class="num">×'+s.bombs+'</span> '+bombs;
-    var g=Math.round(100*Math.max(0,Math.min(1,s.gauge/Arcade.GAUGE_FULL)));
-    var name='<div><div class="name" style="color:'+color+'">'+esc(localText(b.present?b.name:stage.name))+'</div><div>'+(s.bossOnly?T('bossPractice')+' · '+localText('제{n}부',{n:stage.part}):localText('STAGE {n} / {total}',{n:s.stageIndex+1,total:Arcade.STAGES.length}))+'</div></div>';
-    var lb=function(t){return hudOut==='side'?'<div class="lbl">'+esc(localText(t))+'</div>':'';}; // PC 패널에는 이름표를 붙인다(심사 7차)
-    var lvl='<div class="levels">'+(s.union?'<div>'+esc(T('unionName'))+'</div>':lb('MEMORY'))+'<span>'+localText('공격 Lv.{n}',{n:s.power||1})+'</span> <span>'+localText('필살 Lv.{n}',{n:s.bombLevel||1})+'</span></div>'; // 기억사수 성장 단계(사용자 11-16)
-    var score='<div style="text-align:'+(hudOut==='side'?'left':'right')+'">'+lb('SCORE')+'<div class="score">'+pad(s.score)+'</div>'+(hudOut==='side'?lb('BEST')+'<div class="best">'+pad(Math.max(best,s.score))+'</div>':'')+'<div class="graze">'+localText('GRAZE {n}',{n:s.graze})+(Arcade.pointValue?' · '+localText('하트값 {n}',{n:Arcade.pointValue(s)}):'')+'</div></div>'; // 오른쪽 패널에 최고 점수도: 좌우 패널 무게를 맞춘다(심사 10차)
-    if(hudOut==='side'){
-      var seg=Arcade.SEGMENTS[s.seg],card=s.stage==='card'&&seg,hp=card&&!s.cardDown&&!s.cardEnding?Math.round(100*Math.max(0,Math.min(1,finite(b.hp/b.maxHp,0)))):0;
-      var route='<div class="route">',k;for(k=Math.max(0,s.stageIndex-1);k<=Math.min(Arcade.STAGES.length-1,s.stageIndex+2);k++)route+='<div'+(k===s.stageIndex?' class="cur" style="color:'+color+'"':'')+'>'+(k<s.stageIndex?'✓ ':k===s.stageIndex?'▸ ':'· ')+esc(localText(Arcade.STAGES[k].name))+'</div>';route+='</div>';
-      var list=card?Arcade.SEGMENTS.filter(function(g){return g.kind==='card'&&g.spell&&g.actor===seg.actor&&g.stage===seg.stage;}):[],at=list.indexOf(seg),cards='<div class="cards">';
-      for(k=0;k<list.length&&k<6;k++)cards+='<div'+(k===at?' class="cur" style="color:'+color+'"':'')+'>'+(k<at?'✓ ':k===at?'▸ ':'· ')+esc(localText(list[k].name))+'</div>';cards+='</div>';
-      var boss='<div>'+(card?lb('BOSS')+'<div class="bosshp"><i style="width:'+hp+'%;background:'+color+'"></i></div>':'')+(card&&seg.spell?lb('SPELL')+'<div class="spell" style="border-color:'+color+';font-size:'+spellFit(localText(seg.name))+'px">'+esc(localText(seg.name))+'</div><div class="graze">'+sealBonus(s.spellClean,s.cardDown||s.cardEnding,Arcade.spellBonus?Arcade.spellBonus(s):20000+(seg.stage||0)*5000)+'</div>':'')+'</div>'+(card&&list.length?'<div>'+lb('SPELL CARDS')+cards+'</div>':'')+(card&&bossPortrait(bossKey(s),color)?'<img class="portrait" alt="" src="'+portraitUrl+'" style="border-color:'+color+'">':'');
-      if(!card){ // 잡몹 구간에도 오른쪽 패널이 비지 않게: 이 스테이지 앞에 기다리는 보스(이름·이름 패턴 수·흐린 초상)를 미리 보인다(9.0 심사 r2: 잡몹 구간 오른쪽 패널이 비었다)
-        var ahead=null;for(k=s.seg;k<Arcade.SEGMENTS.length;k++){var ag=Arcade.SEGMENTS[k];if(!ag||ag.stage!==s.stageIndex)break;if(ag.kind==='card'&&!ag.mid){ahead=ag;break;}}
-        if(ahead){var an=Arcade.SEGMENTS.filter(function(g){return g.kind==='card'&&g.spell&&g.actor===ahead.actor&&g.stage===ahead.stage;}).length,akey=Arcade.segArt?Arcade.segArt(ahead):artAt(ahead.actor,ahead.stage);
-          boss='<div>'+lb('AHEAD')+'<div class="spell" style="border-color:'+color+'">'+esc(localText(segName(ahead)))+'</div><div class="graze">'+esc(localText('이름 패턴 {n}개',{n:an}))+'</div></div>'+(bossPortrait(akey,color)?'<img class="portrait ahead" alt="" src="'+portraitUrl+'" style="border-color:'+color+'">':'');}}
-      var prog=Math.round(100*(s.stageIndex+1)/Arcade.STAGES.length);
-      var life2='<div>'+lb('LIFE')+'<div class="lives">'+hearts+'</div>'+lb(localText('BOMB [{key}]',{key:keyLabel(settings.keyBomb)}))+'<div class="bombs">'+(bombs||'&nbsp;')+'</div>'+lb('CHARGE')+'<div class="gauge"><i style="width:'+g+'%"></i></div>'+lvl+'</div><div>'+lb('JOURNEY')+'<div class="progress"><i style="width:'+prog+'%"></i></div>'+route+'<div class="graze">'+localText('봉인 {n} · 조각 {pieces}/{total}',{n:s.captures,pieces:s.pieces||0,total:Arcade.LIFE_PIECES||3})+'</div></div>';
-      var keys='<div class="keys">'+lb('CONTROLS')+'<div>'+localText('이동 ←↑↓→ · WASD')+'</div><div>'+esc(T('focus')+' '+keyLabel(settings.keyFocus)+' · '+T('bomb')+' '+keyLabel(settings.keyBomb))+'</div><div>'+T('pause')+' Esc</div></div>';
-      setHud(hi,'hi','<div class="stack">'+name+life2+'</div>'+keys);setHud(lo,'lo','<div class="stack">'+score+boss+'</div>'+'<div class="keys">'+lb('DIFFICULTY')+'<div>'+T(s.mode||s.difficulty)+(s.speedMul>1?' ×'+s.speedMul:'')+'</div></div>');} // 패널 가운데: 왼쪽은 목숨·여정, 오른쪽은 보스 체력·스펠명·보너스(심사 6.46: 가운데가 비었다) // 아래쪽 빈자리: 왼쪽은 조작법, 오른쪽은 지금 스펠 이름(칸 안 이름표가 작아 읽기 어렵다는 지적)
+    var hi=$('arcade-hud-high'),lo=$('arcade-hud-low');if(!hi||!lo)return;
+    if(mode!=='playing'){hi.hidden=lo.hidden=true;return;}
+    var b=s.boss,card=s.stage==='card'&&b.present&&!b.leaving,down=card&&!!(s.cardDown||s.cardEnding);
+    hi.hidden=!card;lo.hidden=false;
+    if(card){
+      var hp=down?0:Math.round(100*Math.max(0,Math.min(1,finite(b.hp/b.maxHp,0))));
+      var title=esc(localText('보스 체력')),warning=down?'<span class="hud-last">'+esc(localText('마지막 공격'))+'</span>':'';
+      setHud(hi,'hi','<div class="hud-boss-meter" role="progressbar" aria-label="'+title+'" title="'+title+'" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+hp+'"><i style="width:'+hp+'%"></i></div>'+warning);
+    }else setHud(hi,'hi','');
+    var lives=Math.max(0,s.player.hp|0),bombs=Math.max(0,s.bombs|0),lifeLabel=esc(T('lifeLabel')+' '+lives);
+    var bombLabel=esc(T('bombLabel')+' '+bombs);
+    var bomb=hudBombBadge?'':'<span class="hud-bomb" role="img" aria-label="'+bombLabel+'" title="'+bombLabel+' ['+esc(keyLabel(settings.keyBomb))+']"><span aria-hidden="true">✦ '+bombs+'</span></span>';
+    setHud(lo,'lo','<span class="hud-life" role="img" aria-label="'+lifeLabel+'" title="'+lifeLabel+'"><span aria-hidden="true"><b>♥</b> '+lives+'</span></span>'+bomb);
   }
   var portraitKey='',portraitUrl='';
   function bossPortrait(actor,color){ // 오른쪽 패널의 보스 초상: 보스·그림 로드 상태가 바뀔 때만 한 번 굽는다(심사 6.60: 패널 가운데가 비었다)
@@ -2104,7 +2044,8 @@
     ctx.stroke();ctx.restore();}
   var laserCuePass=false;function drawLaserCues(s){laserCuePass=true;try{drawLasers(s);}finally{laserCuePass=false;}drawCoverGap(s);if(Rhythm&&s.special&&s.special.kind==='laser'&&s.beat)Rhythm.drawBeats(ctx,s,{W:W,H:H,font:SANS,y:beatsY()});}
   /* 장단 점 띠 높이(11-26 실플레이 검수): 휴대폰은 윗줄 HUD(보스 이름·P·마지막 공격·카드 이름·봉인)가 판 위로 넘쳐 y31 의 점 띠와 '봉인 놓침' 줄이 겹쳤다 → HUD 아래로 내린다 */
-  function beatsY(){if(hudOut!=='mobile')return 31;try{var hi=$('arcade-hud-high'),r=canvas.getBoundingClientRect(),b=hi&&!hi.hidden?hi.getBoundingClientRect().bottom:0;if(!b||!r.height)return 31;return Math.max(31,Math.min(150,(b-r.top)/r.height*H+22));}catch(e){return 31;}} // 바닥 줄·사다리·스위퍼 예고만 탄 위에 한 번 더
+  function beatsY(){try{var r=canvas.getBoundingClientRect(),p=$('arcade-pause-button'),b=p&&!p.hidden?p.getBoundingClientRect().bottom:0;
+    if(!b||!r.height)return 31;return Math.max(31,Math.min(110,(b-r.top)/r.height*H+15));}catch(e){return 31;}} // 바닥 줄·사다리·스위퍼 예고만 탄 위에 한 번 더
   function drawLasers(s){
     if(!s.lasers.length)return;var cues=laserCuePass;
     if(Rhythm)Rhythm.draw(ctx,s,{COLORS:COLORS,W:W,H:H,fade:Arcade.BEAM_FADE,lite:lite,phase:cues?'over':'under'}); // 리듬 음표: 켜진 몸은 탄 아래, 예고와 음표머리는 탄 위
@@ -2430,42 +2371,11 @@
     if(Ink.raw)Ink.raw(-1);ctx.restore();ctx.globalAlpha=1;
   }
   function drawHud(s){
-    var b=s.boss,seg=Arcade.SEGMENTS[s.seg],color=themeColor(s),left=Arcade.timeLeft(s),stage=Arcade.STAGES[s.stageIndex],i;
-    if(hudOut)domHud(s);bombBadge(s);
-    if(!hudOut){var plate=ctx.createLinearGradient(0,0,230,0);plate.addColorStop(0,'rgba(4,4,12,.78)');plate.addColorStop(.7,'rgba(4,4,12,.6)');plate.addColorStop(1,'rgba(4,4,12,0)');ctx.fillStyle=plate;ctx.fillRect(0,15,230,36);} // 글자 바로 뒤에만 깐다. 넓은 띠는 탄 아래(drawTopShade)에 있다.
-    ctx.textBaseline='alphabetic';
-    if(hudOut!=='mobile'&&s.stage==='card'&&seg){
-      ctx.fillStyle='rgba(255,255,255,.16)';ctx.fillRect(12,9,W-24,4);ctx.fillStyle=b.hp/b.maxHp<=.2?'#ff5a5a':color;ctx.fillRect(12,9,(s.cardDown||s.cardEnding?0:W-24)*Math.max(0,Math.min(1,finite(b.hp/b.maxHp,0))),4); // 체력을 다 깎은 뒤(붙든 1)는 빈 막대
-      if(s.cardDown||s.cardEnding){ctx.save();if(Ink&&Ink.raw)Ink.raw(1);ctx.globalCompositeOperation='source-over';ctx.globalAlpha=(s.tick>>4)%2?1:.72;ctx.font='700 10px '+SANS;ctx.textAlign='center';ctx.textBaseline='middle';var lt=localText('마지막 공격'),lw=ctx.measureText(lt).width+14;ctx.fillStyle=Ink?'rgba(244,236,218,.95)':'rgba(10,10,22,.9)';ctx.fillRect(W/2-lw/2,4,lw,14);ctx.fillStyle=Ink?'rgba(30,24,20,.95)':'#f6ead2';ctx.fillText(lt,W/2,11.5);if(Ink&&Ink.raw)Ink.raw(-1);ctx.restore();ctx.textBaseline='alphabetic';} // 빈 체력 막대 위 '마지막 공격'(연출 제안서 11-20): 남은 예고 공격만 피하면 끝난다
-      var lp=s.entranceAll&&livePhase(s);if(lp&&lp.count>1){var ptx=localText('{boss} {n} / {total} 페이즈',{boss:localText(b.mid?'중간보스':'보스'),n:lp.no,total:lp.count});ctx.save();if(Ink&&Ink.raw)Ink.raw(1);ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;ctx.font='700 12px '+SANS;var ptw=ctx.measureText(ptx).width+14;ctx.fillStyle='rgba(20,16,14,.78)';ctx.beginPath();if(ctx.roundRect)ctx.roundRect(W-12-ptw,18,ptw,19,9);else ctx.rect(W-12-ptw,18,ptw,19);ctx.fill();ctx.textAlign='right';ctx.fillStyle='#f6ead2';ctx.fillText(ptx,W-19,32);if(Ink&&Ink.raw)Ink.raw(-1);ctx.restore();} // 먹빛 띠 위 한지색 글자: 어떤 배경에서도 읽힌다 // 사용자 11-19 "보스등 페이즈알수있게 지금이 몇인지 위쪽에간략히표시"
-      if(seg.spell){
-        namePlate(localText(seg.name));
-        if(!s.entranceAll){ctx.textAlign='right';ctx.font='600 20px '+SANS;ctx.fillStyle=left<=10?'#ff6a6a':'#ffffff';ctx.fillText(left<10?left.toFixed(1):String(Math.ceil(left)),W-12,35);} // 실제 게임은 시간으로 끝나지 않으니(사용자 11-19) 남은 초를 띄우지 않는다
-        ctx.textAlign='right';
-        if(hudOut!=='side')if(!(bannerSpell&&banner>0)){ctx.font='italic 12px '+SERIF;ctx.fillStyle='#f3e3b5';ctx.fillText('「'+localText(seg.name)+'」',W-12,52,W*.68);} // 스펠 띠가 떠 있는 동안 받침의 같은 이름은 숨긴다
-      }
-    }
-    if(!hudOut){ // 칸 밖에 자리가 없을 때만 칸 안에 그린다
-    ctx.textAlign='left';ctx.font='600 12px '+SANS;ctx.fillStyle=color;ctx.fillText(localText(b.present?b.name:stage.name),12,29,W*.54);
-    ctx.font='11px '+SANS;ctx.fillStyle='rgba(255,255,255,.72)';ctx.fillText(s.bossOnly?T('bossPractice')+' · '+localText('제{n}부',{n:stage.part}):localText('STAGE {n} / {total}',{n:s.stageIndex+1,total:Arcade.STAGES.length}),12,45);
-    // 목숨 · 폭탄 · 스침 게이지(왼쪽 아래 저속 버튼 위), 점수(오른쪽 아래 폭탄 버튼 위)
-    // 왼쪽 아래(초능력 버튼 위): 목숨 줄·필살 줄을 이름표·모양·색으로 갈라 쌓는다
-    var lifeY=H-110,bombY=H-130,bcapC=Arcade.bombCap?Arcade.bombCap(s):s.bombs;ctx.textAlign='left';
-    ctx.fillStyle='rgba(8,6,16,.5)';ctx.beginPath();if(ctx.roundRect)ctx.roundRect(5,H-148,Math.min(176,W*.5),46,8);else ctx.rect(5,H-148,Math.min(176,W*.5),46);ctx.fill(); // 적 그림 위에서도 읽히는 어두운 바탕
-    ctx.font='600 11px '+SANS;ctx.fillStyle='rgba(255,255,255,.92)';ctx.fillText(T('lifeLabel'),12,lifeY);
-    ctx.font='15px '+SANS;ctx.fillStyle='#ff6a8a';var hearts='';for(i=0;i<s.player.maxHp;i++)hearts+=i<s.player.hp?'♥':'♡';ctx.fillText(hearts,44,lifeY+1);
-    var chip=T('bombLabel')+' ×'+s.bombs;ctx.font='700 11px '+SANS;var cw=Math.ceil(ctx.measureText(chip).width)+12;
-    ctx.fillStyle='rgba(20,90,60,.88)';ctx.strokeStyle='#7dffb0';ctx.lineWidth=1;ctx.beginPath();if(ctx.roundRect)ctx.roundRect(12,bombY-12,cw,16,8);else ctx.rect(12,bombY-12,cw,16);ctx.fill();ctx.stroke();
-    ctx.fillStyle='#eafff3';ctx.fillText(chip,18,bombY);
-    for(i=0;i<bcapC;i++){var px=12+cw+10+i*13;ctx.beginPath();ctx.arc(px,bombY-4,4.5,0,6.2832);if(i<s.bombs){ctx.fillStyle='#7dffb0';ctx.fill();}else{ctx.strokeStyle='rgba(125,255,176,.5)';ctx.stroke();}}
-    ctx.font='10px '+SANS;ctx.fillStyle='rgba(255,255,255,.8)';var lvT=stockLevels(s);ctx.lineWidth=3;ctx.strokeStyle='rgba(8,6,16,.7)';ctx.strokeText(lvT,12,H-158);ctx.fillText(lvT,12,H-158);
-    if(s.union)ctx.fillText(T('unionName'),12,H-172);
-    ctx.fillStyle='rgba(255,255,255,.18)';ctx.fillRect(12,H-148,64,3);ctx.fillStyle='#7dffb0';ctx.fillRect(12,H-148,64*Math.max(0,Math.min(1,s.gauge/Arcade.GAUGE_FULL)),3);
-    ctx.textAlign='right';ctx.font='600 14px '+SANS;ctx.fillStyle='#ffffff';ctx.fillText(pad(s.score),W-12,H-96);
-    ctx.font='10px '+SANS;ctx.fillStyle='rgba(255,255,255,.7)';ctx.fillText(localText('GRAZE {n}',{n:s.graze})+(Arcade.pointValue?' · '+localText('하트값 {n}',{n:Arcade.pointValue(s)}):''),W-12,H-112);
-    }
+    if(mode!=='playing'){domHud(s);return;}
+    var color=themeColor(s);
+    domHud(s);bombBadge(s);
     if(banner>0&&bannerSpell&&Ink&&dots.beam){drawSpellDeclare(s,1-banner);}
-    else if(banner>0&&!(hudOut==='mobile'&&bannerSpell)){
+    else if(banner>0){
       var t=1-banner,slide=t<.18?(1-t/.18)*W:bannerSpell&&t>.72?((t-.72)/.28)*((t-.72)/.28)*W:0,alpha=bannerSpell?1:t>.75?(1-t)/.25:1; // 스펠 띠는 흐려지지 않고 오른쪽으로 빠져나간다(반투명 잔상이 받침 글자와 겹치지 않게)
       var sigOn=Phase2&&Phase2.inspect&&(Phase2.inspect(s)||{}).phase;if(sigOn)alpha*=.35; // 보스 스킬 시트가 도는 동안 띠를 옅게: 보스 머리·몸을 가리지 않는다(7전문가 11-25)
       ctx.save();ctx.globalAlpha=alpha;ctx.translate(slide,0);
@@ -2475,8 +2385,7 @@
       ctx.font='10px '+SANS;ctx.fillStyle=color;ctx.fillText(localText(bannerSub),W-14,by0+36,W-34);ctx.restore(); // 위쪽 HUD 바로 아래의 얇은 띠: 보스와 플레이어 사이 시야를 가리지 않는다
     }
     if(drill)drawDrill(s);
-    if(Spirit)Spirit.drawHud(ctx,s,Arcade,Ink,{hideBonus:hudOut==='mobile'||bannerSpell&&banner>0,hidePractice:hudOut==='mobile',bonusY:hudOut==='side'?52:68,toast:!!toast&&!fallHold()});
-    drawToast();
+    drawToast(); // 토스트(저장·알림)는 남긴다
   }
   function draw(elapsed){
     if(state&&orbs.length){var tn=bossTint(state);if(orbTint!==tn){orbTint=tn;buildOrbs();}}
@@ -2723,7 +2632,7 @@
     if(storyEl){if(heldStory)storyEl.hidden=false;storyEl.inert=heldStory;storyEl.setAttribute('aria-hidden',String(heldStory));}
     showDevBadge();
     ['arcade-pause-button','arcade-focus','arcade-bomb'].forEach(function(id){show(id,next==='playing');});show('arcade-drill-skip',next==='playing'&&!!drill);
-    var hh=$('arcade-hud-high'),hl=$('arcade-hud-low');if(hh&&hl)hh.hidden=hl.hidden=!(hudOut&&next==='playing');
+    var hh=$('arcade-hud-high'),hl=$('arcade-hud-low');if(hh&&hl){if(next==='playing'&&state)domHud(state);else hh.hidden=hl.hidden=true;}
     if(next!=='playing')clearInput();
     else if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
     syncStoryFx();if(fx&&fx.suspend)fx.suspend(next==='partyRest'||next==='paused'||next==='rules'||(next==='story'&&(!story||story.phase!=='impact')));
