@@ -13,24 +13,28 @@
   function ed(c,K,col,w,under){S.edge(c,K,col,w,under);}
   function alpha(i){return i.live?1:.35+.5*i.f;}
 
-  /* S01 큰 나무: 두 뿌리가 시간차로 솟는다 → 두 뿌리 사이 열린 줄에 선다. */
+  /* S01 큰 나무: 뿌리가 땅에서 비스듬히 솟아 엇갈린다 → 두 뿌리가 벌린 갈래 사이에 선다. */
   function rootArt(c,st,i,K){
-    var x0=st.x0,x1=st.x1,mid=(x0+x1)/2,rise=i.live?1:i.f*.55,top=H-(H-st.y0)*rise;
+    var l=i.bar,rise=i.live?1:.25+i.f*.5,x0=l[0],y0=l[1],dx=l[2]-l[0],dy=l[3]-l[1],L=Math.hypot(dx,dy)||1,nx=-dy/L,ny=dx/L;
     c.globalAlpha=alpha(i);c.beginPath();
     for(var n=-1;n<=1;n++){
-      var bx=mid+n*18;c.moveTo(bx,H);
-      for(var y=H-26;y>top;y-=26)c.quadraticCurveTo(bx+((y/26|0)%2?9:-9)+n*3,y+13,bx+n*(H-y)*.03,y);
+      var segs=Math.max(3,Math.floor(L*rise/24));c.moveTo(x0+nx*n*st.w*.32,y0+ny*n*st.w*.32);
+      for(var q=1;q<=segs;q++){var u=q/segs*rise,o=n*st.w*.32*(1-u*.7)+((q+n)%2?7:-7)*(1-u*.5);c.lineTo(x0+dx*u+nx*o,y0+dy*u+ny*o);}
     }
     ed(c,K,K.ink,i.live?4.2:2.2);
-    if(!i.live){c.beginPath();c.moveTo(mid,H-6);c.lineTo(mid-5,top+16);c.lineTo(mid+4,top+6);c.lineTo(mid,top-8);c.setLineDash([3,5]);ed(c,K,K.gray,1.3);}
+    if(!i.live){c.beginPath();c.moveTo(x0,y0);c.lineTo(l[2],l[3]);c.setLineDash([3,6]);ed(c,K,K.gray,1.2);c.setLineDash([]);}
+  }
+  function root(k,t,w,a,bx,px,py,o){
+    // 땅(bx,H+12)에서 (px,py)를 지나 화폭 위쪽 TOP+24 까지.
+    var by=H+12,u=(by-(TOP+24))/Math.max(1,by-py),tx=bx+(px-bx)*u;
+    return k.bar(t,w,a,bx,by,tx,TOP+24,k.pick([40,44,48]),o);
   }
   S.define(0,'p1_tree',{cueWarn:'inkSwell',cueLive:'brushStroke',pose:[W/2,118],art:rootArt,build:function(p,k,act,round){
-    var lane=clamp(Math.floor(p.x/72),0,4),dir=lane<2?1:lane>2?-1:side(p),open=lane+dir,far=open+dir;
-    var w=k.w(98),a=k.pick([40,44,48]),out=[],x=function(n){return n*72;};
-    out.push(k.rect(0,w,a,x(lane)+3,TOP,x(lane)+69,H));
-    out.push(k.rect(k.w(42),w,a,x(far)+3,TOP,x(far)+69,H));
-    // 2막부터: 열려 있던 줄에도 늦은 뿌리가 솟는다. 먼저 솟은 줄이 식은 뒤라 되돌아갈 수 있다.
-    if(act>0||round%2)out.push(k.rect(k.w(42)+a+k.pick([40,34,30]),w,a,x(open)+3,TOP,x(open)+69,H));
+    var s=side(p),w=k.w(98),a=k.pick([40,44,48]),out=[],y=clamp(p.y,330,560);
+    out.push(root(k,0,w,a,clamp(p.x-s*150,-60,W+60),p.x,y));
+    out.push(root(k,k.w(42),w,a,clamp(p.x+s*190,-60,W+60),p.x+s*70,y-30));
+    // 2막부터: 늦은 뿌리가 갈래 반대편을 다시 꿰뚫는다. 먼저 솟은 뿌리가 식은 뒤라 그쪽으로 돌아갈 수 있다.
+    if(act>0||round%2)out.push(root(k,k.w(42)+a+k.pick([40,34,30]),w,a,clamp(p.x+s*40,-60,W+60),p.x+s*150,y-10));
     return out;
   }});
 
@@ -215,27 +219,30 @@
     return out;
   }});
 
-  /* S16 탐욕: 인장이 바깥 줄부터 접혀 든다. 마지막 남은 줄도 닫히니, 먼저 식은 옆줄로 빠져나온다. */
+  /* S16 탐욕: 인장이 위아래 끝 줄부터 가로로 접혀 든다. 마지막 남은 줄도 닫히니, 먼저 식은 줄로 오르내려 빠진다. */
+  var RH=(H-TOP)/4;
+  function rowY(n){return TOP+n*RH;}
   function sealArt(c,st,i,K){
-    var r=i.rect,x=(r[0]+r[2])/2;c.globalAlpha=alpha(i);
-    for(var y=r[1]+70;y<H-30;y+=150){
-      c.beginPath();c.rect(x-24,y-24,48,48);ed(c,K,K.ink,i.live?2.6:1.5);
-      c.beginPath();c.moveTo(x-14,y-12);c.lineTo(x+14,y-12);c.moveTo(x,y-12);c.lineTo(x,y+14);c.moveTo(x-12,y+2);c.lineTo(x+12,y+2);c.moveTo(x-15,y+14);c.lineTo(x+15,y+14);ed(c,K,K.ink,1.6);
+    var r=i.rect,y=(r[1]+r[3])/2;c.globalAlpha=alpha(i);
+    for(var x=r[0]+45;x<r[2]-20;x+=90){
+      c.beginPath();c.rect(x-22,y-22,44,44);ed(c,K,K.ink,i.live?2.6:1.5);
+      c.beginPath();c.moveTo(x-13,y-11);c.lineTo(x+13,y-11);c.moveTo(x,y-11);c.lineTo(x,y+13);c.moveTo(x-11,y+2);c.lineTo(x+11,y+2);c.moveTo(x-14,y+13);c.lineTo(x+14,y+13);ed(c,K,K.ink,1.6);
     }
+    if(!i.live){c.beginPath();c.moveTo(r[0]+6,st.y0<rowY(1)?r[3]:r[1]);c.lineTo(r[2]-6,st.y0<rowY(1)?r[3]:r[1]);c.setLineDash([8,6]);ed(c,K,K.gray,1.3);c.setLineDash([]);}
   }
   function sealScene(c,q,T,K){
     var o=q.strokes.origin;if(!o)return;
-    if(T<o.end-20)S.hint(c,K,o.keep*90+45,clampY(q),34,Math.min(1,T/60));
-    else if(T<o.end+o.last+26)S.hint(c,K,o.exit*90+45,clampY(q),34,1);
+    if(T<o.end-20)S.hint(c,K,o.x,rowY(o.keep)+RH/2,34,Math.min(1,T/60));
+    else if(T<o.end+o.last+26)S.hint(c,K,o.x,rowY(o.exit)+RH/2,34,1);
   }
-  function clampY(q){return q.strokes.origin.y;}
   S.define(15,'p2_greed',{scene:sealScene,cueWarn:'countdown',cueLive:'seal',pose:[W/2,118],art:sealArt,build:function(p,k,act){
-    var out=[],keep=clamp(Math.floor(p.x/90),1,2),order=keep===1?[0,3,2]:[3,0,1],w=k.w(88),gap=k.pick([30,26,22]),hold=k.pick([56,50,44]);
+    var out=[],keep=clamp(Math.floor((p.y-TOP)/RH),1,2),order=keep===1?[3,0,2]:[0,3,1],w=k.w(88),gap=k.pick([30,26,22]),hold=k.pick([56,50,44]);
     var end=w+gap*2+hold,last=k.pick([30,26,22]);
-    order.forEach(function(col,n){out.push(k.rect(n*gap,w,end-n*gap-w,col*90+2,TOP,col*90+88,H));});
-    out.push(k.rect(end+last-k.w(70),k.w(70),26,keep*90+2,TOP,keep*90+88,H));
-    if(act>0)out.push(k.rect(end+last+26+last-k.w(70),k.w(70),26,order[2]*90+2,TOP,order[2]*90+88,H));
-    out.origin={keep:keep,exit:order[0],end:end,last:last,y:clamp(p.y,TOP+60,H-60)};
+    function row(n,t,wn,a){return k.rect(t,wn,a,0,rowY(n)+2,W,rowY(n)+RH-2);}
+    order.forEach(function(n,q){out.push(row(n,q*gap,w,end-q*gap-w));});
+    out.push(row(keep,end+last-k.w(70),k.w(70),26));
+    if(act>0)out.push(row(order[2],end+last+26+last-k.w(70),k.w(70),26));
+    out.origin={keep:keep,exit:order[0],end:end,last:last,x:clamp(p.x,60,W-60)};
     return out;
   }});
 

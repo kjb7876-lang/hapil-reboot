@@ -45,14 +45,23 @@
 
   /* S42 교주 2차: 분신 셋이 돌진을 겨눈다. 둘은 흐려지는 잔상이고 하나만 진짜다 → 남는 선을 읽고 비킨다. */
   function cloneArt(c,st,i,K){
-    var r=i.rect,x=(r[0]+r[2])/2;c.globalAlpha=st.fake?Math.max(0,.8-i.f*1.3):alpha(i);
-    c.beginPath();c.arc(x,r[1]+20,11,0,TAU);c.moveTo(x-14,r[1]+62);c.quadraticCurveTo(x,r[1]+22,x+14,r[1]+62);ed(c,K,K.ink,st.fake?1.2:2);
-    c.beginPath();c.moveTo(x,r[1]+70);c.lineTo(x,H-20);c.moveTo(x-9,H-34);c.lineTo(x,H-20);c.lineTo(x+9,H-34);c.setLineDash(i.live?[]:[5,7]);ed(c,K,K.ink,i.live?3:1.6);
+    var l=i.bar,dx=l[2]-l[0],dy=l[3]-l[1],L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L,x=l[0],y=l[1];
+    c.globalAlpha=st.fake?Math.max(0,.8-i.f*1.3):alpha(i);
+    c.beginPath();c.arc(x,y,11,0,TAU);c.moveTo(x-14,y+42);c.quadraticCurveTo(x,y+2,x+14,y+42);ed(c,K,K.ink,st.fake?1.2:2);
+    var reach=i.live?1:.3+.5*i.f,ex=x+dx*reach,ey=y+dy*reach;
+    c.beginPath();c.moveTo(x+ux*30,y+uy*30);c.lineTo(ex,ey);c.moveTo(ex-ux*14-uy*9,ey-uy*14+ux*9);c.lineTo(ex,ey);c.lineTo(ex-ux*14+uy*9,ey-uy*14-ux*9);
+    c.setLineDash(i.live?[]:[5,7]);ed(c,K,K.ink,i.live?3:1.6);c.setLineDash([]);
   }
+  /* S42 우두머리 2차: 분신 셋이 보스 곁에서 비스듬히 내리꽂힌다. 진짜 하나만 영웅을 겨누고 둘은 예고 중간에 흩어진다(1차의 곧은 돌진과 다르게). */
   S.define(41,'chief',{cueWarn:'brushStroke',cueLive:'charge',pose:POSE,art:cloneArt,build:function(p,k,act,round){
-    var out=[],w=k.w(104),a=k.pick([20,22,24]),half=k.pick([40,43,46]),d=half*2+4,x=clamp(p.x,d+half,W-d-half),real=clamp(Math.round((p.x-x)/d)+1,0,2),runs=act>0?2:1;
-    for(var q=0;q<runs;q++){var t=q*(w+a+k.pick([20,14,8])),rr=(real+q)%3;
-      for(var n=0;n<3;n++){var cx=x+(n-1)*d;out.push(k.rect(t,w,a,cx-half,TOP,cx+half,H,n===rr?{}:{fake:true,mute:true,quiet:true}));}}
+    var out=[],w=k.w(104),a=k.pick([20,22,24]),bw=k.pick([60,64,68]),runs=act>0?2:1,y=clamp(p.y,330,560);
+    for(var q=0;q<runs;q++){
+      var t=q*(w+a+k.pick([20,14,8])),real=(round+q+(p.x<W/2?0:2))%3,tx=q?clamp(p.x+(p.x<W/2?90:-90),40,W-40):p.x;
+      for(var n=0;n<3;n++){
+        var sx=W/2+(n-1)*120,sy=TOP+16,aim=n===real?tx:clamp(tx+(n-real)*130,-40,W+40),u=(H+20-sy)/Math.max(1,y-sy);
+        out.push(k.bar(t,w,a,sx,sy,sx+(aim-sx)*u,H+20,bw,n===real?{}:{fake:true,mute:true,quiet:true}));
+      }
+    }
     return out;
   }});
 

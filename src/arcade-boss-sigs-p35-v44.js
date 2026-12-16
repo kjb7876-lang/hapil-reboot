@@ -13,16 +13,19 @@
   function alpha(i){return i.live?1:.35+.5*i.f;}
   function poly(c,x,y,r,n,rot){c.beginPath();for(var k=0;k<n;k++){var a=rot+k*TAU/n;c[k?'lineTo':'moveTo'](x+Math.cos(a)*r,y+Math.sin(a)*r);}c.closePath();}
 
-  /* S23 통제자 1차: 명령 원 안에 들어가 멈춘다. 명령이 풀리면 그 자리가 처벌 자리가 되니 한 걸음 나온다. */
+  /* S23 통제자 1차: 명령 원 두 개가 뜨지만 하나는 거짓 명령이라 예고 중간에 지워진다 → 남은 원으로 옮겨 들어가고, 풀리면 한 걸음 나온다. */
   function orderArt(c,st,i,K){
-    c.globalAlpha=alpha(i);
-    if(st.kind==='safe'){poly(c,st.x,st.y,st.r*.5,4,Math.PI/4);ed(c,K,K.ink,1.6);c.beginPath();c.rect(st.x-7,st.y-9,5,18);c.rect(st.x+2,st.y-9,5,18);c.fillStyle=K.ink;c.fill();return;}
+    c.globalAlpha=st.fake?Math.max(0,.85-i.f*1.4):alpha(i);
+    if(st.kind==='safe'){poly(c,st.x,st.y,st.r*.5,4,Math.PI/4);ed(c,K,K.ink,1.6);c.beginPath();c.rect(st.x-7,st.y-9,5,18);c.rect(st.x+2,st.y-9,5,18);c.fillStyle=K.ink;c.fill();
+      if(st.fake&&i.f>.35){c.beginPath();c.moveTo(st.x-st.r*.6,st.y-st.r*.6);c.lineTo(st.x+st.r*.6,st.y+st.r*.6);ed(c,K,K.ink,2.4);}return;}
     c.beginPath();c.moveTo(st.x,st.y-st.r*1.5);c.lineTo(st.x,st.y+st.r*.5);c.moveTo(st.x-9,st.y-st.r*.1);c.lineTo(st.x,st.y+st.r*.5);c.lineTo(st.x+9,st.y-st.r*.1);ed(c,K,K.ink,i.live?3:1.8);
   }
   S.define(22,'controller',{cueWarn:'laserWarn',cueLive:'gateClang',pose:POSE,art:orderArt,build:function(p,k,act,round){
-    var out=[],r=k.pick([56,52,48]),x=clamp(p.x+side(p)*(round%2?-70:70),r+8,W-r-8),y=clamp(p.y-20,300,540);
-    var w=Math.max(k.w(100),86),hold=k.pick([40,46,52]),gap=k.pick([36,33,30]);
-    out.push(k.safe(0,w,hold,x,y,r));out.push(k.hold(0,w,hold,{mute:true}));
+    var out=[],r=k.pick([58,54,50]),y=clamp(p.y-20,300,540),dx=k.pick([78,82,86]);
+    var xa=clamp(p.x-dx,r+8,W-r-8),xb=clamp(p.x+dx,r+8,W-r-8),realA=(round+(p.x<W/2?1:0))%2===0;
+    var w=Math.max(k.w(120),104),hold=k.pick([40,46,52]),gap=k.pick([36,33,30]),x=realA?xa:xb;
+    out.push(k.safe(0,w,hold,xa,y,r,realA?{}:{fake:true,mute:true,quiet:true}));
+    out.push(k.safe(0,w,hold,xb,y,r,realA?{fake:true,mute:true,quiet:true}:{}));
     out.push(k.disc(w+hold+gap-k.w(60),k.w(60),20,x,y,r-10,{cueWarn:'countdown',cueLive:'laserFire'}));
     if(act>0)out.push(k.bar(w+hold+gap+30-k.w(60)+k.pick([40,36,32]),k.w(60),18,-20,y,W+20,y,30,{cueLive:'laserFire'}));
     return out;
@@ -109,25 +112,22 @@
     return out;
   }});
 
-  /* S29 불면귀: 눈을 뜨면 멈춘다. 뜨기 전에 발밑 표식을 비켜 두고, 감으면 식은 가운데로 돌아온다. */
-  function eyeScene(c,q,T,K){
-    var cmd=S.command(q),open=cmd?(cmd.live?1:cmd.f):0,x=W/2,y=250;
-    c.globalAlpha=.9;c.beginPath();c.moveTo(x-74,y);c.quadraticCurveTo(x,y-10-34*open,x+74,y);c.quadraticCurveTo(x,y+10+34*open,x-74,y);c.closePath();
-    c.fillStyle=K.paper;c.fill();ed(c,K,K.ink,2.4);
-    if(open>.2){c.beginPath();c.arc(x,y,17*open,0,TAU);c.fillStyle=K.ink;c.fill();c.beginPath();c.arc(x,y,6*open,0,TAU);c.fillStyle=K.paper;c.fill();}
-    c.beginPath();for(var n=-3;n<=3;n++){c.moveTo(x+n*20,y-12-30*open+Math.abs(n)*5);c.lineTo(x+n*23,y-24-34*open+Math.abs(n)*6);}ed(c,K,K.ink,1.5);
+  /* S29 불면귀: 위아래 눈꺼풀이 감기며 가로 틈 하나만 남긴다 → 틈으로 오르내려 들어간 뒤, 틈을 따라 굴러오는 눈동자를 피해 다시 나온다. */
+  function lidArt(c,st,i,K){
+    c.globalAlpha=alpha(i);
+    if(st.kind==='disc'){var x=st.x+st.vx*i.k,y=st.y;c.beginPath();c.arc(x,y,st.r*.55,0,TAU);c.fillStyle=K.ink;c.fill();c.beginPath();c.arc(x-st.r*.18,y-st.r*.18,st.r*.16,0,TAU);c.fillStyle=K.paper;c.fill();return;}
+    var r=i.rect,up=r[1]<=TOP+2,edgeY=up?r[3]:r[1],pull=i.live?0:(1-i.f)*(up?-30:30);
+    c.beginPath();c.moveTo(0,edgeY+pull);c.quadraticCurveTo(W/2,edgeY+pull+(up?26:-26),W,edgeY+pull);ed(c,K,K.ink,i.live?3:1.8);
+    c.beginPath();for(var x2=24;x2<W;x2+=30){var yy=edgeY+pull+(up?1:-1)*26*(1-Math.pow((x2-W/2)/(W/2),2));c.moveTo(x2,yy);c.lineTo(x2+(x2<W/2?-5:5),yy+(up?14:-14));}ed(c,K,K.ink,1.4);
   }
-  function markArt(c,st,i,K){
-    c.globalAlpha=alpha(i);c.beginPath();c.moveTo(st.x-st.r*.5,st.y);c.quadraticCurveTo(st.x,st.y-st.r*.45,st.x+st.r*.5,st.y);c.quadraticCurveTo(st.x,st.y+st.r*.45,st.x-st.r*.5,st.y);ed(c,K,K.ink,i.live?2.4:1.5);
-    c.beginPath();c.arc(st.x,st.y,st.r*.14,0,TAU);c.fillStyle=K.ink;c.fill();
-  }
-  S.define(28,'insomnia',{cueWarn:'inkSwell',cueLive:'gateClang',pose:POSE,scene:eyeScene,art:markArt,build:function(p,k,act){
-    var out=[],w=k.w(84),r=k.pick([44,48,52]),x=clamp(p.x,r+70,W-r-70),y=clamp(p.y,TOP+r+70,H-r-40),hold=k.pick([36,42,48]),d=r+k.pick([52,50,48]);
-    out.push(k.disc(0,w,18,x,y,r));
-    out.push(k.hold(w+22-k.w(60),k.w(60),hold,{cueWarn:'laserWarn'}));
-    var t=w+22+hold+k.pick([34,30,26])-k.w(70);
-    [[-d,0],[d,0],[0,-d],[0,d]].forEach(function(o,n){out.push(k.disc(t,k.w(70),20,x+o[0],y+o[1],r+8,n?{mute:true,quiet:true}:{}));});
-    if(act>0)out.push(k.hold(t+k.w(70)+26,k.w(60),hold,{cueWarn:'laserWarn'}));
+  S.define(28,'insomnia',{cueWarn:'inkSwell',cueLive:'gateClang',pose:POSE,art:lidArt,build:function(p,k,act,round){
+    var out=[],w=Math.max(k.w(104),92),gh=k.pick([42,40,38]),hold=k.pick([60,66,72]),up=p.y>(TOP+H)/2;
+    function lids(t,sy,wn){out.push(k.rect(t,wn,hold,0,TOP,W,sy-gh));out.push(k.rect(t,wn,hold,0,sy+gh,W,H,{mute:true,quiet:true}));return t+wn+hold;}
+    var sy=clamp(p.y+(up?-1:1)*k.pick([96,104,112]),TOP+gh+40,H-gh-30),t=lids(0,sy,w);
+    // 눈꺼풀이 열리는 순간 눈동자가 틈을 따라 굴러온다. 틈을 벗어나 위나 아래로 나온다.
+    var from=(round%2)?W+50:-50,v=k.pick([4.2,4.6,5])*(from<0?1:-1),pw=Math.max(k.w(56),52);
+    out.push(k.disc(t-pw+6,pw,Math.ceil((W+100)/Math.abs(v)),from,sy,gh+8,{vx:v,cueWarn:'countdown',cueLive:'charge'}));
+    if(act>0){var sy2=clamp(sy+(sy<(TOP+H)/2?1:-1)*150,TOP+gh+40,H-gh-30);lids(t+Math.ceil((W+100)/Math.abs(v))+10,sy2,Math.max(k.w(90),80));}
     return out;
   }});
 
