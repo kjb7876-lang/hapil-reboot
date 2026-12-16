@@ -16,13 +16,3 @@ test('v43 framing: during a spell the boss rests clear of the top HUD band but s
  assert(sorted[sorted.length-1]<=a.HEIGHT/3,'boss stays in the upper third: max y '+sorted[sorted.length-1].toFixed(0));
 });
 
-test('v43 framing: PC side panels span the play field and fill their lower part with controls and the spell name',()=>{
- const app=h.read('src/arcade-app-v43.js'),page=h.read('arcade.html');
- const place=/function placeHud\(\)[\s\S]*?\n  \}/.exec(app)[0];
- assert(/hudOut==='side'[\s\S]*height:'\+px\(/.test(place),'side panels get a height tied to the field');
- assert(/\.hudx\.side\{[^}]*justify-content:space-between/.test(page),'side panel content spreads top to bottom');
- const dom=/function domHud\(s\)[\s\S]*?\n  \}/.exec(app)[0];
- assert(/class="keys"/.test(dom),'left panel lists the controls');
- assert(/class="spell"/.test(dom),'right panel shows the current spell name');
- assert(/\.hudx\.side \.spell\{/.test(page)&&/\.hudx\.side \.keys\{/.test(page),'styled');
-});

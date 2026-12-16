@@ -546,12 +546,13 @@ async function mobile(browser,width,height){
     await stationary(page);
     const cdp=await context.newCDPSession(page);
     const rect=await page.locator('#arcade-canvas').boundingBox(),focus=await page.locator('#arcade-focus').boundingBox(),bomb=await page.locator('#arcade-bomb').boundingBox();
-    const readouts=await page.locator('#arcade-hud-low.mobile-player').boundingBox();
-    const bossHud=await page.locator('#arcade-hud-high.mobile-boss').boundingBox();
-    assert(readouts&&bossHud&&readouts.x>bossHud.x+bossHud.width,'hero stats sit at the upper right');
-    assert(readouts.y<=rect.y+5,'the HUD starts at the top of the field or in the gutter');
-    const stats=page.locator('.mobile-player');
-    for(const selector of ['.score','.graze','.lives','.bombs','.levels','.gauge'])assert(await stats.locator(selector).isVisible());
+    // 12-16 minimal HUD: the corner pill carries lives only (bombs ride on the bomb button); the boss bar appears only in boss cards.
+    const readouts=await page.locator('#arcade-hud-low.minimal-hud').boundingBox();
+    assert(readouts&&readouts.x+readouts.width>rect.x+rect.width*.6,'hero lives sit at the upper right');
+    assert(readouts.y<=rect.y+16,'the HUD pill hugs the top edge of the field or sits in the gutter');
+    assert(readouts.height<=32,'the readout is one small pill');
+    assert(await page.locator('#arcade-hud-low .hud-life').isVisible());
+    assert.equal(await page.locator('#arcade-hud-low .hud-bomb').count(),0,'phones read bombs from the bomb button badge');
     for(const [id,b,w,h] of [['focus',focus,104,88],['bomb',bomb,80,68]]){
       assert.deepEqual([b.width,b.height],[w,h],id+' preserves the original touch target');
       assert(b.x>=0&&b.y>=0&&b.x+b.width<=width+1&&b.y+b.height<=height+1,id+' target stays within the viewport');

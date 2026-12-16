@@ -1,0 +1,34 @@
+'use strict';
+/* 사용자 12-16 "전투화면에 집중하게 나머지요소는 최소화해야해": 닷츠 v6 최소 HUD.
+   전투 중 화면 밖 글자는 보스 체력 줄(보스전에만)·목숨·필살 수만 남기고, PC 양옆 패널·점수·조작법·스펠 목록·초상은 없앤다.
+   하트 픽업과 인주색 도움 예고는 그대로 둔다. */
+const test=require('node:test'),assert=require('node:assert/strict');
+const h=require('./helpers/arcade-v43.cjs');
+const app=h.read('src/arcade-app-v43.js'),page=h.read('arcade.html');
+const body=name=>{const i=app.indexOf('  function '+name+'(');assert(i>=0,name);let d=0,j=app.indexOf('{',i);for(;j<app.length;j++){if(app[j]==='{')d++;else if(app[j]==='}'&&--d===0)break;}return app.slice(i,j+1);};
+
+test('minimal HUD: both HUD boxes are small pills, not side panels',()=>{
+ assert.match(page,/id="arcade-hud-high" class="hudx minimal-hud"/);assert.match(page,/id="arcade-hud-low" class="hudx minimal-hud"/);
+ assert.match(page,/\.hudx\.minimal-hud,html\.ink \.hudx\.minimal-hud\{[^}]*height:30px/);
+ assert(!/PANEL_W/.test(app),'no side panel width');assert(!/function mobileHud\(/.test(app),'no separate phone readout block');
+});
+test('minimal HUD: the top pill shows only the boss HP bar, and only while a boss card is live',()=>{
+ const dom=body('domHud');
+ assert.match(dom,/hi\.hidden=!card/);assert.match(dom,/class="hud-boss-meter" role="progressbar"/);
+ assert.match(dom,/localText\('마지막 공격'\)/);
+ for(const gone of ['class="score"','class="spell"','class="route"','class="cards"','class="keys"','class="portrait"','GRAZE','STAGE'])assert(!dom.includes(gone),gone+' removed');
+});
+test('minimal HUD: the corner pill shows lives, and bombs only where no bomb button carries the count',()=>{
+ const dom=body('domHud'),place=body('placeHud');
+ assert.match(dom,/class="hud-life" role="img"/);assert.match(dom,/var bomb=hudBombBadge\?'':/);
+ assert.match(place,/hudBombBadge=compact\|\|coarse\|\|hudOut==='inline'/);
+});
+test('minimal HUD: the field itself draws no score, graze or stock text',()=>{
+ const hud=body('drawHud');
+ for(const gone of ['pad(s.score)','GRAZE','stockLevels(','Spirit.drawHud(','namePlate('])assert(!hud.includes(gone),gone+' not drawn in the field');
+ assert.match(hud,/domHud\(s\)/);assert.match(hud,/drawToast\(\)/,'save and notice toasts stay');
+});
+test('minimal HUD: the pause button stays a 44px target and floor warnings sit under it',()=>{
+ assert.match(page,/#arcade-stage\[data-mode="playing"\] #arcade-pause-button\{z-index:4;min-width:44px;min-height:44px\}/);
+ assert.match(body('beatsY'),/arcade-pause-button/);
+});

@@ -188,13 +188,6 @@ test('v43 review fixes: a hit on a mob or the boss throws a small spark',()=>{
  const app=h.read('src/arcade-app-v43.js');assert(/function hitSpark\(/.test(app)&&(app.match(/hitSpark\(/g)||[]).length>=3,'spark function used for mobs and the boss');
 });
 
-test('v43 review fixes: with room outside the play field, the HUD moves out of it (phone bars, PC side panels)',()=>{
- const app=h.read('src/arcade-app-v43.js'),html=h.read('arcade.html');
- assert(/id="arcade-hud-high"/.test(html)&&/id="arcade-hud-low"/.test(html),'HUD boxes outside the canvas');
- assert(/function placeHud\(/.test(app)&&/hudOut==='side'/.test(app)&&/hudOut==='mobile'/.test(app),'upper readouts on phones and side panels on PC');
- assert(/if\(!hudOut\)/.test(app),'the canvas HUD is drawn only when there is no room outside');
-});
-
 test('v43 review fixes (round 3): boss bullets leave from the rim of the boss, not from the middle of its body',()=>{
  const a=h.need();let fresh=0,inside=0;
  const firsts=new Map();a.SEGMENTS.forEach((g,i)=>{if(g.kind==='card'&&!firsts.has(g.actor))firsts.set(g.actor,i);});
@@ -213,12 +206,6 @@ test('v43 review fixes (round 3): the heroine\'s shots do not share a colour wit
  const rgb=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)),far=(a,b)=>Math.hypot(...rgb(a).map((v,i)=>v-rgb(b)[i]));
  const shot=/shotSprite=buildShotSprite\('(#[0-9a-f]{6})'\)/.exec(app)[1],homing=/homingSprite=buildOrb\(3,'(#[0-9a-f]{6})'\)/.exec(app)[1];
  for(const c of [shot,homing])for(const e of enemy)assert(far(c,e)>=90,c+' too close to enemy '+e);
- assert(/function namePlate\(/.test(app)&&/namePlate\(/.test(app.replace('function namePlate(','')),'a dark plate sits behind the timer and pattern name');
-});
-
-test('v43 review fixes (round 3): on PC with side panels the pause button leaves the play field',()=>{
- const app=h.read('src/arcade-app-v43.js');const side=/hudOut==='side'\)\{([\s\S]*?)\}else\{/.exec(app);
- assert(side&&/pause\.style\.position='fixed'/.test(side[1]),'pause button is fixed in the side panel');
 });
 
 test('v43 review fixes (round 3): the shot sprite is really built (no line comment swallows it)',()=>{
@@ -290,15 +277,6 @@ test('v43 review fixes (round 7): homing shots are streaks, debris are sparks no
 });
 
 /* 7차 심사(11-14) PC: 좌우 HUD가 위·아래로 흩어지고 글씨가 작으며 플레이 칸에 테두리가 없다 */
-test('v43 review fixes (round 7, PC): side panels share one top line, are framed and labelled, and the playfield has a frame',()=>{
- const app=h.read('src/arcade-app-v43.js'),page=h.read('arcade.html');
- const side=/hudOut==='side'\)\{[\s\S]*?\}else\{/.exec(app)[0];
- assert(!/r\.bottom-150/.test(side)&&(side.match(/top:'\+px\(r\.top\+64\)/g)||[]).length===2,'both side panels start on the same line');
- assert(/canvas\.style\.boxShadow=/.test(side),'the playfield gets a frame on PC');
- assert(/\.hudx\.side\{[^}]*border:/.test(page)&&/\.hudx\.side \.score\{[^}]*font-size:2\d px/.test(page.replace(/px/g,' px')),'side panels are framed and the score is large');
- assert(/class="lbl"/.test(app),'side panels label life, bomb and score');
-});
-
 /* 사용자 요청(11-14 17:42 KST): 탄환이 단순 도형이라 심미성이 약하다, 동방식 탄막 미감을 참고(그림이 아니라 방식만):
  * 한 알을 여러 겹(빛무리·색 그라데이션 몸통·흰 심·하이라이트)으로 그리고, 스테이지마다 다른 실루엣(별·비늘·단검·부적)을 입힌다. 판정은 그대로. */
 test('v43 bullet art: layered jewel bullets and themed silhouettes, hitboxes unchanged',()=>{
@@ -324,14 +302,6 @@ test('v43 review fixes (round 9): hero shots step back, the boss gets a backligh
 });
 
 /* 10차 심사(11-14) PC 패널: 스테이지 이름이 글자 하나만 다음 줄로 넘어감, 게이지·폭탄 키 이름표가 모호함, 오른쪽 패널이 점수 하나뿐이라 좌우 무게가 다름 */
-test('v43 review fixes (round 10, PC): names wrap by word, the gauge and bomb key are labelled, the score panel shows the best score',()=>{
- const app=h.read('src/arcade-app-v43.js'),page=h.read('arcade.html');
- assert(/\.hudx\.side \.name\{[^}]*word-break:keep-all/.test(page),'stage names wrap between words');
- assert(/localText\('BOMB \[\{key\}\]',\{key:keyLabel\(settings\.keyBomb\)\}\)/.test(app)&&/lb\('CHARGE'\)/.test(app),'bomb key and gauge are labelled clearly');
- assert(/lb\('BEST'\)/.test(app),'the score panel shows the best score');
- assert(/\.hudx\.side\{[^}]*min-height:/.test(page),'both side panels share a minimum height');
-});
-
 /* 룬 결계(11-14 요청): 보스 둘레에 붙던 문양 광선·도는 바퀴(오른쪽에 '3'처럼 보이던 붉은 호)를 없애고,
  * 보라색 고대문자 고리 여러 개가 서로 다른 방향으로 돌며 커졌다 작아지는 마법결계를 그린다. 기존 마법진과 겹치지 않게 그 바깥에. */
 test('v43 rune barrier: no glyph or wheel lasers wrap the boss any more, edge zigzags and sprays remain',()=>{
