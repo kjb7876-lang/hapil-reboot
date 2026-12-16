@@ -146,6 +146,26 @@
     if(st.kind==='bar')return [(st.x0+st.x1)/2,(st.y0+st.y1)/2];
     return [st.x,st.y];
   }
+  // 판정 면은 납작한 회색 판이 아니라 마른 붓결이 지나간 먹 면으로 칠한다(도형 안쪽으로만, 판정 경계는 그대로).
+  function bounds(st,k){
+    if(st.kind==='rect')return rectAt(st,k);
+    if(st.kind==='bar'){var l=barAt(st,k),h=st.w/2;return [Math.min(l[0],l[2])-h,Math.min(l[1],l[3])-h,Math.max(l[0],l[2])+h,Math.max(l[1],l[3])+h];}
+    var R=st.r+(st.dr||0)*k+(st.w||0)/2;return [st.x-R,st.y-R,st.x+R,st.y+R];
+  }
+  function wash(c,st,k,K){
+    var b=bounds(st,k),x0=Math.max(-10,b[0]),y0=Math.max(-10,b[1]),x1=Math.min(W+10,b[2]),y1=Math.min(H+10,b[3]);
+    if(x1-x0<2||y1-y0<2)return;
+    c.save();trace(c,st,k);c.clip();
+    c.strokeStyle=K.ink;c.lineCap='butt';
+    var wide=x1-x0>y1-y0,span=wide?y1-y0:x1-x0,len0=wide?x0:y0,len1=wide?x1:y1,seed=Math.round(st.t0*7+(st.x0||st.x||0));
+    for(var d=3,n=0;d<span;d+=5,n++){
+      var h=Math.sin((n+seed)*12.9898)*43758.5453;h-=Math.floor(h);
+      var u=(wide?y0:x0)+d,a0=len0+(len1-len0)*h*.25,a1=len1-(len1-len0)*(1-h)*.2;
+      c.globalAlpha=.07+.2*h;c.lineWidth=2+3.5*h;c.beginPath();
+      if(wide){c.moveTo(a0,u);c.lineTo(a1,u);}else{c.moveTo(u,a0);c.lineTo(u,a1);}c.stroke();
+    }
+    c.restore();
+  }
   function paintStroke(c,st,T,K,def){
     var state=stateOf(st,T);if(state===0||st.kind==='hold')return;
     if(state===3){
@@ -172,7 +192,8 @@
       }
       // 한지색 밑판을 한 겹 깔아 배경 무늬에서 떼어 낸 뒤 먹을 올린다. 예고는 옅게, 판정은 짙게.
       trace(c,st,k);c.fillStyle=K.paper;c.globalAlpha=live?.34:.10+.12*f;c.fill();
-      c.fillStyle=K.ink;c.globalAlpha=live?.46:.04+.08*f;c.fill();c.globalAlpha=1;
+      c.fillStyle=K.ink;c.globalAlpha=live?.30:.04+.08*f;c.fill();c.globalAlpha=1;
+      if(live)wash(c,st,k,K);
       if(live&&k<5){c.fillStyle=K.paper;c.globalAlpha=.5*(1-k/5);c.fill();c.globalAlpha=1;}
       c.setLineDash(live?[]:[7,5]);trace(c,st,k);edge(c,K,K.ink,live?3.2:1.9);c.setLineDash([]);
       if(!live&&!st.quiet){var a=anchor(st);c.beginPath();c.arc(a[0],a[1],11,-Math.PI/2,-Math.PI/2+TAU*f);edge(c,K,K.ink,1.8);}
