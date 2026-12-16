@@ -33,6 +33,7 @@
   }
   function handles(s,seg,A){
     if(!s||s.rhythm!==true||!seg||seg.kind!=='card'||seg.spell||!own(DEFINITIONS,seg.actor)||!A||!A.SEGMENTS)return false;
+    if(s.bossV44&&A.bossV44Opening&&!A.bossV44Opening(s,seg))return false;
     if(A.isCinematicBoss&&!A.isCinematicBoss(seg.actor,seg.mid))return false;
     return firstCards(A)[key(seg)]===s.seg;
   }
