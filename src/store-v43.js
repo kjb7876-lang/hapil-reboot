@@ -7,7 +7,11 @@
        플러그인이 없으면 'none' 처럼 조용히 아무것도 안 한다.
    - 대상은 빌드가 정한다: tools/build-app-www.cjs --store=onestore|play 가 index.html 에 HAPIL_STORE_TARGET 을 심는다.
    광고 정책(탄막 게임): 플레이 중 배너·전면광고 없음. 결과 화면에서만 전면광고, 처음 판 몇 번과 짧은 간격 안에는 안 띄운다.
-   광고 제거를 사면 전면·배너는 영구히 끈다(보상형은 사용자가 고를 때만이라 남긴다). */
+   광고 제거를 사면 전면·배너는 영구히 끈다(보상형은 사용자가 고를 때만이라 남긴다).
+   2026-12-16(사용자 "결제끄고 원에드맥스 붙이는 작업해봐", "사람들이 많아지면 그때 광고제거 판다던가"): 원스토어판은 광고만으로 시작한다.
+   - 결제 켜고 끄기와 광고 간격은 아래 CONFIG 한 곳에서만 바꾼다. 결제 코드는 그대로 두고 CONFIG.billing 만 true 로 바꾸면 다음 업데이트에서 광고 제거 판매가 열린다.
+   - 원스토어판 광고는 원애드맥스(ONE AdMax, 원스토어 광고 SDK). 네이티브 쪽은 app/android 의 HapilAdsPlugin.java.
+   - 보상형: 게임 오버 화면에서 사용자가 누를 때만(하트 하나 더 들고 다시). 전면: 결과 화면에서만, 처음 몇 판과 첫 15분은 없고, 3판에 한 번·최소 8분 간격. 플레이·보스전 중에는 어떤 광고도 없다. */
 (function(root,factory){
   var api=factory(root);
   if(typeof module==='object'&&module.exports)module.exports=api;
@@ -15,7 +19,16 @@
 })(typeof globalThis!=='undefined'?globalThis:this,function(global){
   'use strict';
   var KEY='hapil-store-v1',SKU_REMOVE_ADS='remove_ads';
-  var POLICY={firstAfterRuns:3,everyRuns:2,minGapMs:5*60*1000,graceMs:10*60*1000};
+  /* ── 여기만 고치면 된다 ── */
+  var CONFIG={
+    /* 광고 제거 결제를 열지(스토어별). 지금은 모두 끔: 구매 버튼·구매 복원 모두 안 한다. */
+    billing:{onestore:false,play:false},
+    /* 결과 화면 전면광고 간격(넉넉하게). firstAfterRuns: 이 판 수 전에는 안 띄움, everyRuns: 그 뒤 몇 판에 한 번, minGapMs: 광고 사이 최소 간격, graceMs: 처음 켠 뒤 이 시간 동안은 없음 */
+    interstitial:{firstAfterRuns:4,everyRuns:3,minGapMs:8*60*1000,graceMs:15*60*1000},
+    /* 보상형 광고를 본 직후에는 전면광고를 이만큼 쉰다(광고 두 번 연속 방지) */
+    rewardedQuietMs:8*60*1000
+  };
+  var POLICY=CONFIG.interstitial;
   var memory={},storage=null;
   function store(){
     if(storage)return storage;
@@ -42,7 +55,8 @@
     ads:{available:function(){return false;},interstitial:function(){return resolved({shown:false,reason:'unavailable'});},rewarded:function(){return resolved({rewarded:false,reason:'unavailable'});},banner:function(){return resolved(false);}}
   };
   function plugin(name){var c=global.Capacitor;return c&&c.Plugins&&c.Plugins[name]||null;}
-  /* 네이티브 플러그인 계약(나중에 Java 로 만든다): owned()→{skus:[...]}, buy({sku})→{ok,sku,reason}, interstitial({placement})→{shown}, rewarded({placement})→{rewarded}, banner({show}) */
+  /* 네이티브 플러그인 계약: owned()→{skus:[...]}, buy({sku})→{ok,sku,reason}(결제 플러그인은 아직 없음),
+     HapilAds(app/android/.../HapilAdsPlugin.java): interstitial({placement})→{shown,reason}, rewarded({placement})→{rewarded,shown,reason}, status()→{configured,interstitialLoaded,rewardedLoaded}, banner({show}) */
   function nativeAdapter(billingName){
     return {
       billing:{available:function(){return !!plugin(billingName);},
@@ -51,12 +65,16 @@
       ads:{available:function(){return !!plugin('HapilAds');},
         interstitial:function(placement){var a=plugin('HapilAds');if(!a)return resolved({shown:false,reason:'unavailable'});return a.interstitial({placement:placement});},
         rewarded:function(placement){var a=plugin('HapilAds');if(!a)return resolved({rewarded:false,reason:'unavailable'});return a.rewarded({placement:placement});},
+        rewardedReady:function(){var a=plugin('HapilAds');if(!a||!a.status)return resolved(false);return a.status().then(function(r){return !!(r&&r.rewardedLoaded);});},
         banner:function(show){var a=plugin('HapilAds');if(!a)return resolved(false);return a.banner({show:!!show}).then(function(){return !!show;});}}
     };
   }
   var adapters={none:NONE,onestore:nativeAdapter('HapilOneStoreBilling'),play:nativeAdapter('HapilPlayBilling')};
   function target(){var t=String(global.HAPIL_STORE_TARGET||'none');return adapters[t]?t:'none';}
-  function adapter(){return adapters[target()];}
+  function billingOn(){return CONFIG.billing[target()]===true;}
+  var NO_BILLING=NONE.billing;
+  /* 결제가 꺼져 있으면 결제 어댑터 대신 '없음'을 돌려준다(코드는 남아 있고, 켜면 그대로 쓴다) */
+  function adapter(){var a=adapters[target()];return billingOn()?a:{billing:NO_BILLING,ads:a.ads};}
   /* 네이티브 호출을 함수로 받아 즉시 throw 와 거부를 모두 막는다 */
   function safe(call,fallback){try{return Promise.resolve(call()).catch(function(){return fallback;});}catch(e){return resolved(fallback);}}
   var st=null;
@@ -83,9 +101,15 @@
     var a=adapter();if(!a.ads.available()||!shouldShowInterstitial(s,now))return resolved({shown:false,reason:a.ads.available()?'policy':'unavailable'});
     return safe(function(){return a.ads.interstitial('result');},{shown:false,reason:'error'}).then(function(r){r=r||{shown:false};if(r.shown){s.lastAdAt=Date.now();save(s);}return r;});
   }
-  function rewarded(placement){var a=adapter();if(!a.ads.available())return resolved({rewarded:false,reason:'unavailable'});return safe(function(){return a.ads.rewarded(placement);},{rewarded:false,reason:'error'});}
+  /* 사용자가 직접 고른 보상형 광고. 본 뒤에는 전면광고를 잠시 쉰다. {rewarded:true} 일 때만 보상을 준다. */
+  function rewarded(placement){var a=adapter();if(!a.ads.available())return resolved({rewarded:false,reason:'unavailable'});
+    return safe(function(){return a.ads.rewarded(placement);},{rewarded:false,reason:'error'}).then(function(r){r=r||{rewarded:false,reason:'error'};
+      if(r.shown===true||r.rewarded===true){var s=state();s.lastAdAt=Date.now()-Math.max(0,POLICY.minGapMs-CONFIG.rewardedQuietMs);save(s);}
+      return {rewarded:r.rewarded===true,reason:r.reason};});}
+  /* 보상형 광고 단추를 보여 줄지: 광고가 실제로 불러와져 있을 때만 true */
+  function rewardedReady(){var a=adapter();if(!a.ads.available()||!a.ads.rewardedReady)return resolved(false);return safe(function(){return a.ads.rewardedReady();},false).then(function(v){return v===true;});}
   function init(){return restore().then(function(){return target();},function(){return target();});}
-  return {revision:1,SKU_REMOVE_ADS:SKU_REMOVE_ADS,POLICY:POLICY,init:init,target:target,
+  return {revision:2,SKU_REMOVE_ADS:SKU_REMOVE_ADS,CONFIG:CONFIG,POLICY:POLICY,init:init,target:target,billingOn:billingOn,rewardedReady:rewardedReady,
     adsRemoved:function(){return state().adsRemoved;},canBuy:function(){return adapter().billing.available();},
     buyRemoveAds:buyRemoveAds,restore:restore,onRunEnd:onRunEnd,rewarded:rewarded,shouldShowInterstitial:shouldShowInterstitial,
     register:function(name,impl){if(name!=='none')adapters[name]=impl;},
