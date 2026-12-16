@@ -4,6 +4,7 @@ const test=require('node:test'),assert=require('node:assert/strict');
 const S=require('../src/arcade-boss-sigs-v44.js');
 require('../src/arcade-boss-sigs-p12-v44.js');
 require('../src/arcade-boss-sigs-p35-v44.js');
+require('../src/arcade-boss-sigs-p68-v44.js');
 const V44=require('../src/arcade-boss-profiles-v44.js');
 const CELL=6,SPEED=1.8,X0=8,Y0=40,NX=Math.floor((352-X0)/CELL)+1,NY=Math.floor((626-Y0)/CELL)+1;
 const PAD=CELL*.71; // 격자 칸 안 어디에 있어도 안전하도록 반 대각선만큼 더 넓게 본다
@@ -15,7 +16,7 @@ function survivable(q,pr,start){
       for(let y=0;y<NY;y++)for(let x=0;x<NX;x++){const i=y*NX+x;
         next[i]=win[i]||(x&&win[i-1])||(x<NX-1&&win[i+1])||(y&&win[i-NX])||(y<NY-1&&win[i+NX])?1:0;}
       const sw=win;win=next;next=sw;}}
-    const live=q.strokes.filter(st=>st.kind!=='hold'&&S.stateOf(st,t)===2);
+    const live=q.strokes.filter(st=>st.kind!=='hold'&&!st.fake&&S.stateOf(st,t)===2);
     if(live.length)for(let y=0;y<NY;y++)for(let x=0;x<NX;x++){const i=y*NX+x;if(!win[i])continue;
       for(const st of live)if(S.margin(st,t-st.t0-st.warn,X0+x*CELL,Y0+y*CELL,pr+PAD)<=0){win[i]=0;break;}}
   }

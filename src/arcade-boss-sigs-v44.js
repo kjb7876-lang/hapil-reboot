@@ -22,7 +22,7 @@
     return {lv:lv,compact:compact,w:function(n){return Math.ceil(n*scale);},pick:function(a){return a[lv];},
       rect:function(t0,warn,active,x0,y0,x1,y1,o){return add({kind:'rect',t0:t0,warn:warn,active:active,x0:x0,y0:y0,x1:x1,y1:y1,vx:0,vy:0},o);},
       disc:function(t0,warn,active,x,y,r,o){return add({kind:'disc',t0:t0,warn:warn,active:active,x:x,y:y,r:r,dr:0},o);},
-      safe:function(t0,warn,active,x,y,r,o){return add({kind:'safe',t0:t0,warn:warn,active:active,x:x,y:y,r:r},o);},
+      safe:function(t0,warn,active,x,y,r,o){return add({kind:'safe',t0:t0,warn:warn,active:active,x:x,y:y,r:r,vx:0,vy:0},o);},
       bar:function(t0,warn,active,x0,y0,x1,y1,w,o){return add({kind:'bar',t0:t0,warn:warn,active:active,x0:x0,y0:y0,x1:x1,y1:y1,w:w,om:0,px:0,py:0},o);},
       ring:function(t0,warn,active,x,y,r,w,dr,gap,half,o){return add({kind:'ring',t0:t0,warn:warn,active:active,x:x,y:y,r:r,w:w,dr:dr,gap:gap,half:half},o);},
       hold:function(t0,warn,active,o){return add({kind:'hold',t0:t0,warn:warn,active:active},o);}};
@@ -53,8 +53,8 @@
       var r=rectAt(st,k),dx=x-clamp(x,r[0],r[2]),dy=y-clamp(y,r[1],r[3]);
       return Math.hypot(dx,dy)-pr;
     }
-    if(st.kind==='disc')return Math.hypot(x-st.x,y-st.y)-(st.r+st.dr*k)-pr;
-    if(st.kind==='safe')return st.r-pr-Math.hypot(x-st.x,y-st.y);
+    if(st.kind==='disc')return Math.hypot(x-st.x-(st.vx||0)*k,y-st.y-(st.vy||0)*k)-(st.r+st.dr*k)-pr;
+    if(st.kind==='safe')return st.r-pr-Math.hypot(x-st.x-st.vx*k,y-st.y-st.vy*k);
     if(st.kind==='bar')return segDist(x,y,barAt(st,k))-st.w/2-pr;
     if(st.kind==='ring'){
       var d=Math.hypot(x-st.x,y-st.y),R=st.r+st.dr*k,band=Math.abs(d-R)-st.w/2-pr;
@@ -68,7 +68,7 @@
   function danger(q,T,x,y,pr){
     for(var i=0;i<q.strokes.length;i++){
       var st=q.strokes[i];
-      if(st.kind!=='hold'&&stateOf(st,T)===2&&margin(st,T-st.t0-st.warn,x,y,pr)<=0)return true;
+      if(st.kind!=='hold'&&!st.fake&&stateOf(st,T)===2&&margin(st,T-st.t0-st.warn,x,y,pr)<=0)return true;
     }
     return false;
   }
@@ -132,7 +132,7 @@
   function trace(c,st,k){
     c.beginPath();
     if(st.kind==='rect'){var r=rectAt(st,k);c.rect(r[0],r[1],r[2]-r[0],r[3]-r[1]);}
-    else if(st.kind==='disc'||st.kind==='safe')c.arc(st.x,st.y,st.r+(st.dr||0)*k,0,TAU);
+    else if(st.kind==='disc'||st.kind==='safe')c.arc(st.x+(st.vx||0)*k,st.y+(st.vy||0)*k,st.r+(st.dr||0)*k,0,TAU);
     else if(st.kind==='bar'){
       var l=barAt(st,k),a=Math.atan2(l[3]-l[1],l[2]-l[0]),h=st.w/2;
       c.arc(l[0],l[1],h,a+Math.PI/2,a-Math.PI/2);c.arc(l[2],l[3],h,a-Math.PI/2,a+Math.PI/2);c.closePath();
@@ -168,6 +168,7 @@
   }
   function paintStroke(c,st,T,K,def){
     var state=stateOf(st,T);if(state===0||st.kind==='hold')return;
+    if(st.fake&&state!==1)return;
     if(state===3){
       // 판정이 끝난 자리에 먹 자국이 잠깐 남았다 번져 사라진다(판정은 없다).
       var gone=T-st.t0-st.warn-st.active;if(gone>=12||st.kind==='safe')return;
@@ -175,14 +176,19 @@
       c.setLineDash([2,7]);c.strokeStyle=K.ink;c.lineWidth=1.4+gone*.5;c.stroke();c.setLineDash([]);c.globalAlpha=1;return;
     }
     var l=T-st.t0,live=state===2,k=live?l-st.warn:0,f=live?1:l/Math.max(1,st.warn);
+    // 속임 획: 예고 앞부분에만 보이다 흩어진다(판정 없음).
+    if(st.fake){if(live||f>.62)return;c.globalAlpha=1-f/.62;}
     if(st.kind==='safe'){
-      c.beginPath();c.rect(0,0,W,H);c.moveTo(st.x+st.r,st.y);c.arc(st.x,st.y,st.r,0,-TAU,true);
+      var sx=st.x+st.vx*k,sy=st.y+st.vy*k;
+      if(!live&&(st.vx||st.vy)){c.setLineDash([3,7]);c.beginPath();c.moveTo(st.x,st.y);c.lineTo(st.x+st.vx*st.active,st.y+st.vy*st.active);edge(c,K,K.mono?K.paper:K.red,1.8,K.mono?K.ink:K.paper);
+        c.beginPath();c.arc(st.x+st.vx*st.active,st.y+st.vy*st.active,st.r,0,TAU);edge(c,K,K.mono?K.paper:K.red,1.2,K.mono?K.ink:K.paper);c.setLineDash([]);}
+      c.beginPath();c.rect(0,0,W,H);c.moveTo(sx+st.r,sy);c.arc(sx,sy,st.r,0,-TAU,true);
       c.fillStyle=K.ink;c.globalAlpha=live?.30:.05;c.fill();c.globalAlpha=1;
       // 대피 원 안은 한지색으로 밝혀 어떤 배경 위에서도 '여기'가 읽히게 한다.
-      trace(c,st,0);c.fillStyle=K.paper;c.globalAlpha=live?.30:.10+.14*f;c.fill();c.globalAlpha=1;
-      c.beginPath();c.arc(st.x,st.y,st.r+3.5,0,TAU);c.strokeStyle=K.ink;c.lineWidth=1.2;c.stroke();
-      trace(c,st,0);c.setLineDash(live?[]:[9,4]);edge(c,K,K.mono?K.paper:K.red,live?3.2:2.2,K.mono?K.ink:K.paper);c.setLineDash([]);
-      c.beginPath();c.arc(st.x,st.y,st.r+7,-Math.PI/2,-Math.PI/2+TAU*(live?1-k/st.active:f));edge(c,K,K.mono?K.paper:K.red,2,K.mono?K.ink:K.paper);
+      trace(c,st,k);c.fillStyle=K.paper;c.globalAlpha=live?.30:.10+.14*f;c.fill();c.globalAlpha=1;
+      c.beginPath();c.arc(sx,sy,st.r+3.5,0,TAU);c.strokeStyle=K.ink;c.lineWidth=1.2;c.stroke();
+      trace(c,st,k);c.setLineDash(live?[]:[9,4]);edge(c,K,K.mono?K.paper:K.red,live?3.2:2.2,K.mono?K.ink:K.paper);c.setLineDash([]);
+      c.beginPath();c.arc(sx,sy,st.r+7,-Math.PI/2,-Math.PI/2+TAU*(live?1-k/st.active:f));edge(c,K,K.mono?K.paper:K.red,2,K.mono?K.ink:K.paper);
     }else{
       if(!live&&(st.vx||st.vy||st.om||st.dr)){
         // 움직이는 획은 지나갈 자리를 옅게 미리 보여 준다.

@@ -1,0 +1,222 @@
+/* 합일 v44 · 제6~8부 보스 고유 대응 12종(S40~S51).
+ * 닷츠 52보스 감사표의 보스별 한 줄을 도형 획으로 옮겼다. S52(마지막 교주)는 감사표대로 기존 5막을 유지한다. */
+(function(root,factory){
+  var S=typeof module==='object'&&module.exports?require('./arcade-boss-sigs-v44.js'):root.HapilBossSigsV44;
+  var api=factory(S);
+  if(typeof module==='object'&&module.exports)module.exports=api;
+  else root.HapilBossSigsP68V44=api;
+})(typeof globalThis!=='undefined'?globalThis:this,function(S){
+  'use strict';
+  var W=S.W,H=S.H,TAU=Math.PI*2,clamp=S.clamp,TOP=214,POSE=[W/2,118];
+  function side(p){return p.x<W/2?1:-1;}
+  function ed(c,K,col,w,under){S.edge(c,K,col,w,under);}
+  function alpha(i){return i.live?1:.35+.5*i.f;}
+  function none(){}
+
+  /* S40 교주 1차: 가운데로 돌진한 뒤 양옆 호위 장막이 내려온다 → 바깥으로 나갔다가 가운데로 돌아온다. */
+  function spearArt(c,st,i,K){
+    var r=i.rect,n=Math.max(1,Math.round((r[2]-r[0])/40)),tip=i.live?H-12:r[1]+(H-r[1])*(.18+.4*i.f);c.globalAlpha=alpha(i);
+    for(var q=0;q<n;q++){var x=r[0]+(r[2]-r[0])*(q+.5)/n;c.beginPath();c.moveTo(x,r[1]);c.lineTo(x,tip-20);ed(c,K,K.ink,i.live?2.6:1.5);
+      c.beginPath();c.moveTo(x-7,tip-22);c.lineTo(x,tip);c.lineTo(x+7,tip-22);c.closePath();c.fillStyle=st.charge?K.ink:K.paper;c.fill();ed(c,K,K.ink,1.3);}
+  }
+  S.define(39,'chief',{cueWarn:'grooveAccent',cueLive:'charge',pose:POSE,art:spearArt,build:function(p,k,act,round){
+    var out=[],w=k.w(86),a=k.pick([20,22,24]),half=k.pick([54,58,62]),x=clamp(p.x,half+70,W-half-70),gap=k.pick([44,40,36]);
+    out.push(k.rect(0,w,a,x-half,TOP,x+half,H,{charge:true}));
+    out.push(k.rect(gap,w,a,0,TOP,x-half,H,{cueLive:'gateClang'}));out.push(k.rect(gap,w,a,x+half,TOP,W,H,{mute:true,quiet:true}));
+    if(round%2)out.push(k.rect(gap*2,w,a,x-half,TOP,x+half,H,{charge:true}));
+    return out;
+  }});
+
+  /* S41 성 밖의 악마들: 성문 네 변의 그림자가 한 변씩 돌아가며 덮친다 → 구석에서 ㄱ자로 돌아 나간다. */
+  function shadeArt(c,st,i,K){
+    var r=i.rect,wide=r[2]-r[0]>r[3]-r[1];c.globalAlpha=alpha(i);c.beginPath();
+    for(var d=20;d<(wide?r[2]-r[0]:r[3]-r[1]);d+=44){var x=wide?r[0]+d:(r[0]+r[2])/2,y=wide?(r[1]+r[3])/2:r[1]+d;
+      c.moveTo(x-12,y+14);c.quadraticCurveTo(x-16,y-12,x-7,y-18);c.lineTo(x-3,y-8);c.lineTo(x+3,y-8);c.lineTo(x+7,y-18);c.quadraticCurveTo(x+16,y-12,x+12,y+14);}
+    ed(c,K,K.ink,i.live?2:1.3);
+  }
+  S.define(40,'p6_demons',{cueWarn:'inkSwell',cueLive:'gateClang',pose:POSE,art:shadeArt,build:function(p,k,act,round){
+    var out=[],w=k.w(92),a=k.pick([30,32,34]),gap=k.pick([50,46,42]),T=k.pick([104,110,116]),mid=(TOP+H)/2;
+    var sides=[[0,TOP,T,H],[0,H-T-20,W,H],[W-T,TOP,W,H],[0,TOP,W,TOP+T+20]];
+    // 영웅 쪽 변에서 시작해 한 방향으로 돈다.
+    var start=p.y>mid+90?1:p.x<W/2?0:2,dir=round%2?-1:1,n=act>0?5:4;
+    for(var q=0;q<n;q++){var r=sides[((start+dir*q)%4+4)%4];out.push(k.rect(q*gap,w,a,r[0],r[1],r[2],r[3]));}
+    return out;
+  }});
+
+  /* S42 교주 2차: 분신 셋이 돌진을 겨눈다. 둘은 흐려지는 잔상이고 하나만 진짜다 → 남는 선을 읽고 비킨다. */
+  function cloneArt(c,st,i,K){
+    var r=i.rect,x=(r[0]+r[2])/2;c.globalAlpha=st.fake?Math.max(0,.8-i.f*1.3):alpha(i);
+    c.beginPath();c.arc(x,r[1]+20,11,0,TAU);c.moveTo(x-14,r[1]+62);c.quadraticCurveTo(x,r[1]+22,x+14,r[1]+62);ed(c,K,K.ink,st.fake?1.2:2);
+    c.beginPath();c.moveTo(x,r[1]+70);c.lineTo(x,H-20);c.moveTo(x-9,H-34);c.lineTo(x,H-20);c.lineTo(x+9,H-34);c.setLineDash(i.live?[]:[5,7]);ed(c,K,K.ink,i.live?3:1.6);
+  }
+  S.define(41,'chief',{cueWarn:'brushStroke',cueLive:'charge',pose:POSE,art:cloneArt,build:function(p,k,act,round){
+    var out=[],w=k.w(104),a=k.pick([20,22,24]),half=k.pick([40,43,46]),d=half*2+4,x=clamp(p.x,d+half,W-d-half),real=clamp(Math.round((p.x-x)/d)+1,0,2),runs=act>0?2:1;
+    for(var q=0;q<runs;q++){var t=q*(w+a+k.pick([20,14,8])),rr=(real+q)%3;
+      for(var n=0;n<3;n++){var cx=x+(n-1)*d;out.push(k.rect(t,w,a,cx-half,TOP,cx+half,H,n===rr?{}:{fake:true,mute:true,quiet:true}));}}
+    return out;
+  }});
+
+  /* S43 은회색 승용차: 차가 차선을 따라 내려온다. 옆 차선에도 뒤차가 온다 → 차가 지나간 칸으로 뒤따라 들어간다. */
+  function carArt(c,st,i,K){
+    var r=i.rect,x=(r[0]+r[2])/2;c.globalAlpha=alpha(i);
+    if(!i.live){c.beginPath();c.moveTo(x-18,st.y1+10);c.lineTo(x-30,H);c.moveTo(x+18,st.y1+10);c.lineTo(x+30,H);c.setLineDash([6,8]);ed(c,K,K.ink,1.5);c.setLineDash([]);}
+    var y=r[3]-64;c.beginPath();c.moveTo(x-26,y-52);c.quadraticCurveTo(x-30,y,x-24,y+56);c.quadraticCurveTo(x,y+66,x+24,y+56);c.quadraticCurveTo(x+30,y,x+26,y-52);c.quadraticCurveTo(x,y-60,x-26,y-52);
+    c.fillStyle=K.paper;c.fill();ed(c,K,K.ink,2);
+    c.beginPath();c.rect(x-18,y-28,36,22);c.rect(x-17,y+14,34,14);ed(c,K,K.ink,1.3);
+    c.beginPath();c.ellipse(x-16,y+56,6,4,0,0,TAU);c.ellipse(x+16,y+56,6,4,0,0,TAU);c.fillStyle=K.ink;c.fill();
+  }
+  S.define(42,'p7_car',{cueWarn:'countdown',cueLive:'charge',pose:POSE,art:carArt,build:function(p,k,act){
+    var out=[],w=k.w(90),vy=k.pick([6,6.8,7.6]),lane=clamp(Math.floor(p.x/90),0,3),gap=k.pick([46,42,38]),len=150,life=Math.ceil((H-TOP+len+20)/vy);
+    function car(t,l,o){if(l>=0&&l<4)out.push(k.rect(t,w,life,l*90+8,TOP-len,l*90+82,TOP,S_add({vy:vy},o)));}
+    car(0,lane);car(gap,lane-1,lane>0?null:{mute:true});car(gap,lane+1,lane>0?{mute:true,quiet:true}:null);
+    if(act>0)car(gap*2,lane);
+    return out;
+  }});
+  function S_add(a,b){if(b)for(var q in b)a[q]=b[q];return a;}
+
+  /* S44 뒤늦은 그림자: 가로등 불빛이 천천히 옮겨 간다. 불빛 밖은 그림자가 문다 → 불빛을 따라 걷는다. */
+  function lampArt(c,st,i,K){
+    var x=st.x+st.vx*i.k,y=st.y+st.vy*i.k;c.globalAlpha=alpha(i);
+    c.beginPath();c.moveTo(x,y-st.r-34);c.lineTo(x,y-st.r-6);c.moveTo(x-12,y-st.r-34);c.lineTo(x+12,y-st.r-34);c.moveTo(x-9,y-st.r-34);c.lineTo(x-5,y-st.r-24);c.lineTo(x+5,y-st.r-24);c.lineTo(x+9,y-st.r-34);ed(c,K,K.ink,1.8);
+    c.beginPath();for(var n=-2;n<=2;n++){c.moveTo(x+n*5,y-st.r-20);c.lineTo(x+n*st.r*.42,y-st.r*.2);}c.setLineDash([3,6]);ed(c,K,K.gray,1);
+  }
+  S.define(43,'p7_shadow',{cueWarn:'seal',cueLive:'inkSwell',pose:POSE,art:lampArt,every:[470,430,390],build:function(p,k,act,round){
+    var out=[],r=k.pick([62,58,54]),v=k.pick([.9,1,1.1]),x=clamp(p.x+side(p)*40,r+10,W-r-10),y=clamp(p.y-10,320,540);
+    var w=Math.max(k.w(104),88),dist=k.pick([150,165,180]),dir=x<W/2?1:-1,walk=Math.ceil(dist/v);
+    out.push(k.safe(0,w,walk,x,y,r,{vx:dir*v,vy:(round%2?-1:1)*v*.35}));
+    if(act>0){var x2=x+dir*v*walk,y2=y+(round%2?-1:1)*v*.35*walk;var w2=Math.max(k.w(60),52);out.push(k.safe(w+walk-w2,w2,walk,x2,y2,r,{vx:-dir*v*.8,vy:-(round%2?-1:1)*v*.5,mute:true,quiet:true}));}
+    return out;
+  }});
+
+  /* S45 세 번의 경보: 열감지 자국 세 곳이 차례로 울리며 번진다 → 자국에서 미리 물러나 번지는 원 사이에 선다. */
+  function alarmArt(c,st,i,K){
+    var r=st.r+st.dr*i.k;c.globalAlpha=alpha(i);
+    c.beginPath();for(var n=1;n<=2;n++)c.arc(st.x,st.y,r*n/3,-.9,.9),c.moveTo(st.x-Math.cos(.9)*r*n/3,st.y+Math.sin(.9)*r*n/3),c.arc(st.x,st.y,r*n/3,Math.PI-.9,Math.PI+.9),c.moveTo(st.x,st.y);
+    ed(c,K,K.ink,i.live?2:1.3);
+    c.beginPath();c.moveTo(st.x-8,st.y+6);c.quadraticCurveTo(st.x-8,st.y-10,st.x,st.y-10);c.quadraticCurveTo(st.x+8,st.y-10,st.x+8,st.y+6);c.closePath();c.fillStyle=K.ink;c.fill();
+  }
+  S.define(44,'p7_alarm',{cueWarn:'countdown',cueLive:'laserWarn',pose:POSE,art:alarmArt,build:function(p,k,act,round){
+    var out=[],w=k.w(80),r=k.pick([34,36,38]),grow=k.pick([.7,.78,.86]),ring=54,gap=k.pick([40,36,32]),d=k.pick([150,146,142]);
+    var x=clamp(p.x,60,W-60),y=clamp(p.y,TOP+70,H-70),dx=x<W/2?1:-1,dy=y>(TOP+H)/2?-1:1;
+    [[0,0],[dx*d,0],[0,dy*d]].forEach(function(o,n){out.push(k.disc(n*gap,w,ring,clamp(x+o[0],30,W-30),clamp(y+o[1],TOP+30,H-30),r,{dr:grow}));});
+    if(act>0||round%2)out.push(k.disc(3*gap,w,ring,clamp(x+dx*d,30,W-30),clamp(y+dy*d,TOP+30,H-30),r,{dr:grow}));
+    return out;
+  }});
+
+  /* S46 집행자: 횡단보도 줄이 번갈아 켜지고, 빨간불(눈 그림)에는 멈춘다 → 줄은 자리로, 신호는 행동으로 따로 읽는다. */
+  function zebraArt(c,st,i,K){
+    var r=i.rect;c.globalAlpha=alpha(i);c.beginPath();
+    for(var x=14;x<W;x+=40){c.rect(x,r[1]+6,22,r[3]-r[1]-12);}
+    c.fillStyle=K.paper;c.globalAlpha*=i.live?.55:.3;c.fill();
+  }
+  function lightScene(c,q,T,K){
+    var cmd=S.command(q),x=W-34,y=250;c.globalAlpha=.95;c.beginPath();c.rect(x-15,y-34,30,68);c.fillStyle=K.ink;c.fill();ed(c,K,K.paper,1.4,K.ink);
+    c.beginPath();c.arc(x,y-16,9,0,TAU);c.fillStyle=cmd?(K.mono?K.paper:K.red):K.gray;c.fill();
+    c.beginPath();c.arc(x,y+16,9,0,TAU);c.fillStyle=cmd?K.gray:K.paper;c.fill();
+  }
+  S.define(45,'executor',{cueWarn:'countdown',cueLive:'boltRelease',pose:POSE,scene:lightScene,art:zebraArt,build:function(p,k,act){
+    var out=[],w=k.w(84),a=18,band=44,gap=k.pick([54,50,46]),hold=k.pick([34,40,46]),y0=clamp(p.y,TOP+band,H-band)-band/2,beats=act>0?4:3,t=0;
+    for(var b=0;b<beats;b++){
+      for(var n=-9;n<=9;n++){if((n&1)!==(b&1))continue;var y=y0+n*band;if(y+band<=TOP||y>=H)continue;
+        out.push(k.rect(t,w,a,0,Math.max(TOP,y+1),W,Math.min(H,y+band-1),n===(b&1)?{}:{mute:true,quiet:true}));}
+      if(b===0){out.push(k.hold(w+a+4-k.w(60)+0,k.w(60),hold,{cueWarn:'laserWarn',cueLive:'gateClang'}));t+=hold+8;}
+      t+=gap;
+    }
+    return out;
+  }});
+
+  /* S47 전자칩: ㄱ자 회로가 영웅 자리에서 꺾이고, 회로 안쪽에 전류가 찬다 → 꺾인 접점을 돌아 바깥으로 나간다. */
+  function traceArt(c,st,i,K){
+    c.globalAlpha=alpha(i);
+    if(st.kind==='rect'){var r=i.rect;c.beginPath();for(var y=r[1]+16;y<r[3];y+=30)for(var x=r[0]+16;x<r[2];x+=30){c.moveTo(x-5,y);c.lineTo(x+5,y);c.moveTo(x,y-5);c.lineTo(x,y+5);}ed(c,K,K.ink,1.2);return;}
+    var l=i.bar;c.beginPath();c.moveTo(l[0],l[1]);c.lineTo(l[2],l[3]);ed(c,K,K.paper,i.live?2.2:1.2,K.ink);
+    for(var e=0;e<2;e++){c.beginPath();c.rect(l[e*2]-6,l[e*2+1]-6,12,12);c.fillStyle=K.paper;c.fill();ed(c,K,K.ink,1.6);}
+  }
+  S.define(46,'p8_chip',{cueWarn:'laserWarn',cueLive:'laserFire',pose:POSE,art:traceArt,build:function(p,k,act,round){
+    var out=[],w=k.w(86),wd=24,x=clamp(p.x,70,W-70),y=clamp(p.y,TOP+70,H-90),left=p.x<W/2,ex=left?-20:W+20,gap=k.pick([36,32,28]);
+    out.push(k.bar(0,w,20,ex,y,x,y,wd));out.push(k.bar(0,w,20,x,y,x,H+20,wd,{mute:true,quiet:true}));
+    // 회로 안쪽(벽 쪽 아래 칸)에 전류가 찬다.
+    out.push(k.rect(gap+20,w,26,left?0:x+wd/2,y+wd/2,left?x-wd/2:W,H,{cueLive:'inkSwell'}));
+    var x2=clamp(x+(left?1:-1)*86,40,W-40),y2=clamp(y-86,TOP+30,H-60),ex2=left?W+20:-20;
+    out.push(k.bar(gap*2+30,w,20,ex2,y2,x2,y2,wd));out.push(k.bar(gap*2+30,w,20,x2,y2,x2,TOP-20,wd,{mute:true,quiet:true}));
+    if(act>0)out.push(k.rect(gap*3+50,w,26,left?x2+wd/2:0,TOP,left?W:x2-wd/2,y2-wd/2,{cueLive:'inkSwell'}));
+    return out;
+  }});
+
+  /* S48 악몽 군집체: 두 자아가 위아래 두 줄에서 서로 반대로 쓸고 지나간다 → 엇갈리는 틈으로 길게 빠져나간다. */
+  function selfArt(c,st,i,K){
+    var x=st.x+st.vx*i.k,y=st.y;c.globalAlpha=alpha(i);
+    c.beginPath();c.arc(x,y-st.r*.2,st.r*.36,0,TAU);ed(c,K,K.ink,1.8);
+    c.beginPath();c.arc(x-st.r*.14,y-st.r*.24,3,0,TAU);c.arc(x+st.r*.14,y-st.r*.24,3,0,TAU);c.fillStyle=K.ink;c.fill();
+    c.beginPath();c.moveTo(x-st.r*.5,y+st.r*.6);c.quadraticCurveTo(x,y,x+st.r*.5,y+st.r*.6);ed(c,K,K.ink,1.6);
+    if(!i.live){var d=st.vx>0?1:-1;c.beginPath();c.moveTo(x+d*(st.r+8),y);c.lineTo(x+d*(st.r+44),y);c.moveTo(x+d*(st.r+34),y-8);c.lineTo(x+d*(st.r+44),y);c.lineTo(x+d*(st.r+34),y+8);ed(c,K,K.ink,1.8);}
+  }
+  S.define(47,'p8_collective',{cueWarn:'brushStroke',cueLive:'inkSwell',pose:POSE,art:selfArt,build:function(p,k,act,round){
+    var out=[],w=k.w(96),r=k.pick([44,47,50]),v=k.pick([1.9,2.1,2.3]),y=clamp(p.y,TOP+r*2+20,H-r*2-20),life=Math.ceil((W+r*2)/v),flip=round%2?-1:1;
+    out.push(k.disc(0,w,life,flip>0?-r:W+r,y-r+6,r,{vx:flip*v}));out.push(k.disc(0,w,life,flip>0?W+r:-r,y+r-6,r,{vx:-flip*v,mute:true}));
+    if(act>0)out.push(k.disc(k.pick([70,64,58]),w,life,flip>0?-r:W+r,clamp(y+r*3,TOP+r,H-r),r,{vx:flip*v}));
+    return out;
+  }});
+
+  /* S49 세뇌된 장로: 설교의 파문이 번진다(열린 쪽을 먼저 본다) → 그쪽 결계에 들어가 설교가 끝날 때까지 멈춘다. */
+  function sermonArt(c,st,i,K){
+    c.globalAlpha=alpha(i);
+    if(st.kind==='safe'){c.beginPath();c.moveTo(st.x-16,st.y+8);c.lineTo(st.x,st.y+2);c.lineTo(st.x+16,st.y+8);c.moveTo(st.x-16,st.y+8);c.lineTo(st.x-16,st.y-10);c.lineTo(st.x,st.y-16);c.lineTo(st.x+16,st.y-10);c.lineTo(st.x+16,st.y+8);c.moveTo(st.x,st.y-16);c.lineTo(st.x,st.y+2);ed(c,K,K.ink,1.6);return;}
+    var R=st.r+st.dr*i.k;c.beginPath();
+    for(var n=0;n<14;n++){var a=st.gap+st.half+(TAU-2*st.half)*(n+.5)/14;c.moveTo(st.x+Math.cos(a)*(R-6),st.y+Math.sin(a)*(R-6));c.lineTo(st.x+Math.cos(a+.05)*(R+6),st.y+Math.sin(a+.05)*(R+6));}
+    ed(c,K,K.paper,1.3,K.ink);
+  }
+  S.define(48,'p8_brainwashed_elder',{cueWarn:'inkSwell',cueLive:'grooveAccent',pose:POSE,art:sermonArt,every:[470,430,390],build:function(p,k,act,round){
+    var out=[],bx=W/2,by=150,speed=k.pick([1.7,1.9,2.1]),w=k.w(110),half=k.pick([.34,.3,.26]);
+    // 열린 쪽은 영웅 반대편 아래 대각선.
+    var gapA=Math.PI/2+(p.x<W/2?-1:1)*k.pick([.5,.55,.6]),life=Math.ceil(620/speed),r=k.pick([60,56,52]);
+    out.push(k.ring(0,w,life,bx,by,40,20,speed,gapA,half));
+    var sx=clamp(bx+Math.cos(gapA)*330,r+8,W-r-8),sy=clamp(by+Math.sin(gapA)*330,300,H-r-20),t=w+Math.ceil(300/speed),hold=k.pick([36,42,48]);
+    out.push(k.safe(t-Math.max(k.w(100),90)+40,Math.max(k.w(100),90),hold,sx,sy,r,{cueWarn:'seal'}));
+    out.push(k.hold(t-k.w(64)+40,k.w(64),hold,{mute:true}));
+    return out;
+  }});
+
+  /* S50 한리안과 백이온: 한리안의 장판이 한쪽 절반을 덮고, 백이온이 가운데 솔기를 길게 벤 뒤, 반대 절반이 덮인다. 건넜다가, 솔기를 피하고, 되건넌다. */
+  function unionArt(c,st,i,K){
+    c.globalAlpha=alpha(i);
+    if(st.kind==='bar'){var l=i.bar,reach=i.live?1:.2+.6*i.f;c.beginPath();c.moveTo(l[0]-8,l[1]);c.lineTo(l[0],l[1]+(l[3]-l[1])*reach);c.lineTo(l[0]+8,l[1]);c.closePath();c.fillStyle=K.paper;c.fill();ed(c,K,K.ink,1.6);return;}
+    var r=i.rect,x=(r[0]+r[2])/2;
+    for(var y=r[1]+70;y<H-40;y+=130){c.beginPath();for(var n=0;n<6;n++){var a=n*TAU/6-Math.PI/2,b=a+TAU/3;c.moveTo(x+Math.cos(a)*30,y+Math.sin(a)*30);c.lineTo(x+Math.cos(b)*30,y+Math.sin(b)*30);}ed(c,K,K.ink,i.live?1.8:1.2);}
+  }
+  S.define(49,'rian',{cueWarn:'seal',cueLive:'gateClang',pose:POSE,art:unionArt,build:function(p,k,act){
+    var out=[],seam=k.pick([26,30,34]),w=Math.max(k.w(104),Math.ceil((W/2+seam)/1.8)+8),a=k.pick([24,26,28]),left=p.x<W/2,mid=W/2;
+    out.push(k.rect(0,w,a,left?0:mid+seam,TOP,left?mid-seam:W,H));
+    out.push(k.bar(w+a+4-k.w(70),k.w(70),20,mid,TOP-20,mid,H+20,seam*2,{cueWarn:'laserWarn',cueLive:'laserFire'}));
+    var t2=w+a+24+k.pick([20,14,8]),w2=Math.max(k.w(100),Math.ceil((seam*2+30)/1.8)+30);
+    out.push(k.rect(t2+0,w2,a,left?mid+seam:0,TOP,left?W:mid-seam,H));
+    if(act>0)out.push(k.bar(t2+w2+a+8-k.w(70),k.w(70),20,mid,TOP-20,mid,H+20,seam*2,{cueWarn:'laserWarn',cueLive:'laserFire'}));
+    return out;
+  }});
+
+  /* S51 교주 1차: 육망성의 획이 하나씩 그어진다. 한 획은 비어 있다 → 별 안이 차기 전에 빈 획으로 나간다. */
+  function starScene(c,q,T,K){
+    var o=q.strokes.origin;if(!o||T>o.end)return;S.hint(c,K,o.dx,o.dy,15,Math.min(1,T/90));
+  }
+  function strokeArt(c,st,i,K){
+    if(st.kind!=='bar')return;var l=i.bar,reach=i.live?1:i.f;c.globalAlpha=alpha(i);
+    c.beginPath();c.moveTo(l[0],l[1]);c.lineTo(l[0]+(l[2]-l[0])*reach,l[1]+(l[3]-l[1])*reach);ed(c,K,K.paper,i.live?2:1.2,K.ink);
+  }
+  S.define(50,'cultist',{cueWarn:'brushStroke',cueLive:'seal',pose:POSE,art:strokeArt,scene:starScene,build:function(p,k,act,round){
+    var out=[],R=k.pick([104,100,96]),x=clamp(p.x,R+6,W-R-6),y=clamp(p.y,TOP+R+6,H-R-6),w=k.w(84),gap=k.pick([20,18,16]),wd=14,life=k.pick([150,140,130]);
+    var open=((round*2+(p.x<W/2?1:4))%6+6)%6,door=k.pick([26,24,22]);
+    // 육각 테두리 여섯 변(육망성의 바깥 고리). open 번째 변에 문이 있다.
+    for(var n=0;n<6;n++){
+      var a=n*TAU/6-Math.PI/2,b=a+TAU/6,ax=x+Math.cos(a)*R,ay=y+Math.sin(a)*R,bx=x+Math.cos(b)*R,by=y+Math.sin(b)*R,t=n*gap,L=life-n*gap;
+      if(n===open){var mx=(ax+bx)/2,my=(ay+by)/2,len=Math.hypot(bx-ax,by-ay),ux=(bx-ax)/len,uy=(by-ay)/len;
+        out.push(k.bar(t,w,L,ax,ay,mx-ux*door,my-uy*door,wd,{mute:true,quiet:true}));out.push(k.bar(t,w,L,mx+ux*door,my+uy*door,bx,by,wd,{mute:true,quiet:true}));
+        out.origin={dx:mx,dy:my,end:w+life};
+      }else out.push(k.bar(t,w,L,ax,ay,bx,by,wd,n===(open+1)%6?{}:{mute:true,quiet:true}));
+    }
+    out.push(k.disc(w+life-24-k.w(76),k.w(76),24,x,y,R*.78,{cueLive:'gateClang',art:function(c,st,i,K){
+      c.globalAlpha=alpha(i);for(var q=0;q<2;q++){c.beginPath();for(var m=0;m<3;m++){var g=q*Math.PI+m*TAU/3-Math.PI/2;c[m?'lineTo':'moveTo'](st.x+Math.cos(g)*st.r*.9,st.y+Math.sin(g)*st.r*.9);}c.closePath();ed(c,K,K.ink,i.live?2:1.3);}
+    }}));
+    return out;
+  }});
+  return {stages:[39,40,41,42,43,44,45,46,47,48,49,50]};
+});

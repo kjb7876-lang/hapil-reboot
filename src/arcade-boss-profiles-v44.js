@@ -6,7 +6,7 @@
   var gear=typeof module==='object'&&module.exports?require('./arcade-gear-link-v44.js'):root.HapilGearLinkV44;
   var legion=typeof module==='object'&&module.exports?require('./arcade-legion-ranks-v44.js'):root.HapilLegionRanksV44;
   var sigs=typeof module==='object'&&module.exports?require('./arcade-boss-sigs-v44.js'):root.HapilBossSigsV44;
-  if(typeof module==='object'&&module.exports){require('./arcade-boss-sigs-p12-v44.js');require('./arcade-boss-sigs-p35-v44.js');}
+  if(typeof module==='object'&&module.exports){require('./arcade-boss-sigs-p12-v44.js');require('./arcade-boss-sigs-p35-v44.js');require('./arcade-boss-sigs-p68-v44.js');}
   var api=factory(echo,duet,gear,legion,sigs);
   if(typeof module==='object'&&module.exports)module.exports=api;
   else root.HapilBossProfiles=api;
