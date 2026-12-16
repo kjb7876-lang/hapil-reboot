@@ -1,6 +1,8 @@
 # 스토어 제출용 서명 APK(원스토어)·AAB(구글플레이)를 만든다. 손으로만 실행(Actions → 'Android Release' → Run workflow).
 # 서명 키는 저장소 Secrets 에서만 읽는다: HAPIL_UPLOAD_KEYSTORE_B64, HAPIL_KEYSTORE_PASSWORD, HAPIL_KEY_ALIAS, HAPIL_KEY_PASSWORD.
 # 키 만드는 법과 원스토어·구글 등록 순서: docs/release/ONESTORE-RELEASE.md
+# 원애드맥스 광고 ID는 저장소 Variables 에서 읽는다(비밀 아님, 비어 있으면 광고 없이 빌드): HAPIL_ONEADMAX_APP_KEY, HAPIL_ONEADMAX_INTERSTITIAL_ID, HAPIL_ONEADMAX_REWARDED_ID.
+# APK(원스토어)와 AAB(구글플레이)는 같은 웹 묶음(store 입력)으로 만든다.
 name: Android Release
 on:
   workflow_dispatch:
@@ -13,6 +15,11 @@ on:
         description: '버전 이름(예: 1.0.0)'
         required: true
         default: '1.0.0'
+      store:
+        description: '앱판 종류: onestore(원애드맥스 광고, 결제 꺼짐) / none(광고·결제 없음) / play'
+        type: choice
+        options: [onestore, none, play]
+        default: onestore
       exclude_held:
         description: '닷츠 보류(QA_HOLD) 그림 빼기'
         type: boolean
@@ -51,9 +58,12 @@ jobs:
           java-version: 21
       - name: Build web files and sync
         working-directory: app
+        env:
+          STORE: ${{ inputs.store }}
         run: |
           npm install --no-audit --no-fund
-          if [ "${{ inputs.exclude_held }}" = "true" ]; then node ../tools/build-app-www.cjs www --exclude-held; else node ../tools/build-app-www.cjs www; fi
+          case "$STORE" in onestore|none|play) ;; *) echo "::error::store 는 onestore, none, play 중 하나"; exit 1;; esac
+          if [ "${{ inputs.exclude_held }}" = "true" ]; then node ../tools/build-app-www.cjs www --exclude-held --store="$STORE"; else node ../tools/build-app-www.cjs www --store="$STORE"; fi
           npx cap sync
       - name: Decode upload key
         env:
@@ -67,7 +77,12 @@ jobs:
           HAPIL_KEYSTORE_PASSWORD: ${{ secrets.HAPIL_KEYSTORE_PASSWORD }}
           HAPIL_KEY_ALIAS: ${{ secrets.HAPIL_KEY_ALIAS }}
           HAPIL_KEY_PASSWORD: ${{ secrets.HAPIL_KEY_PASSWORD }}
-        run: ./gradlew --no-daemon assembleRelease bundleRelease
+          HAPIL_ONEADMAX_APP_KEY: ${{ vars.HAPIL_ONEADMAX_APP_KEY }}
+          HAPIL_ONEADMAX_INTERSTITIAL_ID: ${{ vars.HAPIL_ONEADMAX_INTERSTITIAL_ID }}
+          HAPIL_ONEADMAX_REWARDED_ID: ${{ vars.HAPIL_ONEADMAX_REWARDED_ID }}
+        run: |
+          if [ "${{ inputs.store }}" = "onestore" ] && [ -z "$HAPIL_ONEADMAX_APP_KEY" ]; then echo "::warning::원애드맥스 매체 키(Variables HAPIL_ONEADMAX_APP_KEY)가 비어 있어 광고 없이 빌드합니다"; fi
+          ./gradlew --no-daemon assembleRelease bundleRelease
       - name: Verify signature and name files
         run: |
           apk=app/android/app/build/outputs/apk/release/app-release.apk

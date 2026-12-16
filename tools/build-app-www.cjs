@@ -40,7 +40,7 @@ if(held.length)console.log('held back (QA_HOLD): '+held.join(', '));
 const appJs=path.join(out,'src/arcade-app-v43.js'),code=fs.readFileSync(appJs,'utf8');
 if(!/var DEV_VISIBLE=true[;,]/.test(code))throw new Error('DEV_VISIBLE switch not found');
 fs.writeFileSync(appJs,code.replace(/var DEV_VISIBLE=true([;,])/,'var DEV_VISIBLE=false$1'));
-// --store=onestore|play: 앱판의 결제·광고 어댑터(src/store-v43.js). 없으면 none(광고·구매 없음, 원스토어 베타 시험판도 none).
+// --store=onestore|play: 앱판의 결제·광고 어댑터(src/store-v43.js). 없으면 none(광고·구매 없음). 12-16부터 원스토어판은 onestore(원애드맥스 광고만, 결제는 store-v43.js CONFIG.billing 으로 꺼 둠).
 const storeArg=(process.argv.find(a=>a.startsWith('--store='))||'').slice(8)||'none';
 if(!['none','onestore','play'].includes(storeArg))throw new Error('--store must be none, onestore or play');
 const appHtml=storeArg==='none'?html:html.replace('<script src="src/store-v43.js','<script>window.HAPIL_STORE_TARGET='+JSON.stringify(storeArg)+';</script>\n  <script src="src/store-v43.js');

@@ -2745,6 +2745,7 @@
     var quiet=!!(run&&run.quiet);storyQuiet=quiet;story=null;storyArrivalActor='';pauseReturn='playing';
     var continued=run&&run.expedition,soloCheckpoint=run&&run.soloCheckpoint,expedition=null;
     var grown=run&&run.grown; // 이어하기와 재도전에서 물려받는 공격·필살 성장
+    var bonusLife=Math.max(0,Math.min(1,run&&run.bonusLife|0)); // 12-16 보상형 광고(끝까지 본 경우만): 이번 판에 하트 하나 더
     var chapterPart=run&&Number.isInteger(run.chapter)?run.chapter:0;
     run={chapter:chapterPart,stage:Math.max(0,Math.min(Arcade.STAGES.length-1,run&&run.stage|0)),bossOnly:!!(run&&run.bossOnly),spellOnly:!!(run&&run.spellOnly&&Number.isInteger(run.segment)),segment:run&&run.segment,carry:run&&run.carry,practice:!!(run&&run.practice),hero:heroId(run&&run.hero||selectedHero)};
     lastRun=run;lastSpell=run.spellOnly?lastSpell:null;oneCreditEligible=run.stage===0&&!run.bossOnly&&!run.spellOnly&&!Number.isInteger(run.segment)&&!run.carry&&!run.practice&&!quiet&&!devMode;
@@ -2762,7 +2763,7 @@
     if(Number.isInteger(run.segment))options.segment=run.segment;if(grown&&(grown.exp||grown.expRemainder||grown.fills||grown.union||typeof grown.stock==='number')){options.grown={exp:grown.exp|0,fills:grown.fills|0,expRemainder:grown.expRemainder};if(typeof grown.stock==='number')options.grown.stock=grown.stock;if(grown.union===true)options.grown.union=true;}
     if(state)bankSap(state);
     castBeat=null;casts.length=emblems.length=0;
-    state=Arcade.createRun(options);state.groveRun={banked:0,sap:0};syncAbility();heroOpacity=1;if(Spirit)Spirit.reset();if(Cues)Cues.reset();
+    state=Arcade.createRun(options);state.groveRun={banked:0,sap:0};if(bonusLife){state.player.maxHp+=bonusLife;state.player.hp+=bonusLife;state.adBonusLife=bonusLife;}syncAbility();heroOpacity=1;if(Spirit)Spirit.reset();if(Cues)Cues.reset();
     if(isSeoha(state.hero))loadImage('hero-'+state.hero);
     if(state.hero==='seoha')loadImage('hero-seoha-b');
     if(!run.bossOnly&&!run.spellOnly&&!quiet){journeyHero=run.hero;try{global.localStorage.setItem(JOURNEY_HERO_KEY,journeyHero);}catch(e){}}
@@ -2809,10 +2810,19 @@
     var sp=$('arcade-spell-retry'),again=s.spellOnly?{seg:s.spellSeg,stage:s.rushStage,name:(Arcade.SEGMENTS[s.spellSeg]||{}).name}:lastSpell;
     if(sp){sp.hidden=!again;if(again){sp.innerHTML='';var st=document.createElement('span');st.style.cssText='display:block;overflow-wrap:anywhere';st.textContent=localText(s.spellOnly?'이 스펠 한 번 더 연습':'방금 맞은 스펠 다시 연습');sp.appendChild(st);var sm=document.createElement('small');sm.style.cssText='display:block;font-size:12px;opacity:.8';sm.textContent=localText('「{spell}」',{spell:localText(again.name)});sp.appendChild(sm);sp.dataset.seg=String(again.seg);sp.dataset.stage=String(again.stage);}}
     if(sp)sp.className=s.spellOnly?'primary':'';if(s.spellOnly){retry.hidden=true;}
+    paintAdRetry(s,won);
     $('arcade-home').className=retry.hidden?'primary':'';
     var chapterEnd=won&&!s.bossOnly&&!s.spellOnly&&Chapters?(lastRun&&lastRun.chapter?Arcade.STAGES[s.stageIndex].part:s.stageIndex>=Arcade.STAGES.length-1?Chapters.count():0):0;
     if(chapterEnd&&lastRun&&lastRun.chapter){var nx=Chapters.list(Arcade.STAGES)[chapterEnd];$('result-title').textContent=localText('제{n}부 완료',{n:chapterEnd});if(nx&&Progress.canPlay(progress,nx.first)){retry.hidden=false;retry.textContent=localText('다음 챕터 · 제{n}부',{n:nx.part});retry.dataset.stage=String(nx.first);retry.dataset.chapter=String(nx.part);$('arcade-home').className='';}} // 챕터 재도전 끝: 다음 챕터로 바로
     return chapterEnd;
+  }
+  /* 12-16 원스토어판 보상형 광고(사용자 "원에드맥스 넣고 광고주기를 좀 널널하게"): 게임 오버 화면에서만, 광고가 실제로 준비돼 있을 때만 단추를 보인다.
+     웹·시험판(HapilStore 대상 none)에서는 절대 보이지 않는다. 끝까지 본 경우에만 이 스테이지를 하트 하나 더 들고 다시 시작한다. */
+  function paintAdRetry(s,won){
+    var b=$('arcade-ad-retry'),n=$('arcade-ad-note');if(!b)return;b.hidden=true;b.disabled=false;if(n){n.hidden=true;n.textContent='';}
+    var store=global.HapilStore;if(won||s.spellOnly||devMode||!store||!store.rewardedReady)return;
+    b.textContent=localText('광고 보고 하트 하나 더 들고 다시');b.dataset.stage=String(s.bossOnly?s.rushStage:s.stageIndex);b.dataset.boss=s.bossOnly?'1':'';
+    store.rewardedReady().then(function(ok){if(ok&&state===s)b.hidden=false;},function(){}); // 결과판은 잠시 뒤에 열리지만 단추는 그 안에 있어 미리 켜 둬도 된다
   }
   function finish(){
     var s=state,won=s.stage==='won';rushStage=false;
@@ -3109,6 +3119,15 @@
     $('arcade-keepsakes').addEventListener('click',openKeepsakes);
     $('arcade-keepsake-back').addEventListener('click',function(){setMode('title');});
     if($('arcade-spell-retry'))$('arcade-spell-retry').addEventListener('click',function(){var g=Number(this.dataset.seg);if(!Number.isInteger(g)||!Arcade.SEGMENTS[g])return;start({stage:Number(this.dataset.stage)||0,segment:g,spellOnly:true,practice:true,hero:state?state.hero:selectedHero});});
+    if($('arcade-ad-retry'))$('arcade-ad-retry').addEventListener('click',function(){
+      var b=this,n=$('arcade-ad-note'),s=state,store=global.HapilStore;if(b.disabled||!store)return;b.disabled=true;
+      var i=Number(b.dataset.stage)||0,boss=b.dataset.boss==='1';
+      store.rewarded('retry_life').then(function(r){
+        if(state!==s||mode!=='result')return;b.disabled=false;
+        if(r&&r.rewarded){start({stage:i,practice:true,bossOnly:boss,hero:s?s.hero:selectedHero,grown:s,bonusLife:1});return;}
+        b.hidden=true;if(n){n.hidden=false;n.textContent=localText(r&&(r.reason==='not_loaded'||r.reason==='unavailable'||r.reason==='error'||r.reason==='not_configured')?'지금은 광고를 불러오지 못했습니다. 잠시 뒤 다시 눌러 주세요.':'광고를 끝까지 보지 않아 하트를 받지 못했습니다.');}
+      });
+    });
     $('arcade-retry').addEventListener('click',function(){
       var i=Number(this.dataset.stage)||0,ch=Number(this.dataset.chapter)||0;
       start({stage:i,practice:true,bossOnly:this.dataset.boss==='1',chapter:ch||undefined,hero:state?state.hero:selectedHero,grown:state});
