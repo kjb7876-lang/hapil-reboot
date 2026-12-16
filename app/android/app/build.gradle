@@ -12,6 +12,23 @@ def releaseStoreFile = releaseValue('storeFile', 'HAPIL_KEYSTORE_FILE')
 def appVersionCode = Integer.parseInt(System.getenv('HAPIL_VERSION_CODE') ?: '1')
 def appVersionName = System.getenv('HAPIL_VERSION_NAME') ?: '1.0'
 
+// 원스토어판 광고(원애드맥스). 2026-12-16 "결제끄고 원에드맥스 붙이는 작업해봐".
+// 매체 키·플레이스먼트 ID는 원애드맥스 콘솔에서 만든다. 저장소에는 넣지 않는다.
+// 1) GitHub Actions: 저장소 Variables HAPIL_ONEADMAX_APP_KEY / _INTERSTITIAL_ID / _REWARDED_ID
+// 2) 내 PC: app/android/oneadmax.properties(깃 무시)에 appKey·interstitialId·rewardedId
+// 비어 있으면 광고 없이 빌드된다(게임은 그대로 돈다). 자세한 순서: docs/release/ONESTORE-RELEASE.md
+def adProps = new Properties()
+def adPropsFile = rootProject.file('oneadmax.properties')
+if (adPropsFile.exists()) adPropsFile.withInputStream { adProps.load(it) }
+def adValue = { String prop, String env ->
+    def v = (System.getenv(env) ?: adProps.getProperty(prop) ?: '').trim()
+    if (!(v ==~ /[A-Za-z0-9_\-]*/)) throw new GradleException("${env}: 영문·숫자·-·_ 만 쓸 수 있습니다")
+    return v
+}
+def oneAdMaxAppKey = adValue('appKey', 'HAPIL_ONEADMAX_APP_KEY')
+def oneAdMaxInterstitialId = adValue('interstitialId', 'HAPIL_ONEADMAX_INTERSTITIAL_ID')
+def oneAdMaxRewardedId = adValue('rewardedId', 'HAPIL_ONEADMAX_REWARDED_ID')
+
 android {
     namespace = "kr.hapil.arcade"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -22,11 +39,18 @@ android {
         versionCode appVersionCode
         versionName appVersionName
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        manifestPlaceholders = [oneAdMaxAppKey: oneAdMaxAppKey]
+        buildConfigField "String", "ONEADMAX_APP_KEY", "\"${oneAdMaxAppKey}\""
+        buildConfigField "String", "ONEADMAX_INTERSTITIAL_ID", "\"${oneAdMaxInterstitialId}\""
+        buildConfigField "String", "ONEADMAX_REWARDED_ID", "\"${oneAdMaxRewardedId}\""
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
              // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
+    }
+    buildFeatures {
+        buildConfig = true
     }
     signingConfigs {
         release {
@@ -59,6 +83,7 @@ dependencies {
     implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
     implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
     implementation project(':capacitor-android')
+    implementation 'com.oneadmax.sdk:sdk-ads:1.2.5' // 원애드맥스(원스토어 광고)
     testImplementation "junit:junit:$junitVersion"
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
     androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"

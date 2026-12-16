@@ -25,6 +25,11 @@
 
         </activity>
 
+        <!-- 원애드맥스 매체 키: app/build.gradle 이 빌드할 때 넣는다(비어 있으면 광고 꺼짐) -->
+        <meta-data
+            android:name="com.oneadmax.global.appkey"
+            android:value="${oneAdMaxAppKey}" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
@@ -39,4 +44,5 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 </manifest>
