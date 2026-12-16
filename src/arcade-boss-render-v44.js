@@ -7,10 +7,11 @@
   var duet=typeof module==='object'&&module.exports?require('./arcade-boss-duet-v44.js'):root.HapilBossDuetV44;
   var gear=typeof module==='object'&&module.exports?require('./arcade-gear-link-v44.js'):root.HapilGearLinkV44;
   var legion=typeof module==='object'&&module.exports?require('./arcade-legion-ranks-v44.js'):root.HapilLegionRanksV44;
-  var api=factory(root,echo,duet,gear,legion);
+  var sigs=typeof module==='object'&&module.exports?require('./arcade-boss-sigs-v44.js'):root.HapilBossSigsV44;
+  var api=factory(root,echo,duet,gear,legion,sigs);
   if(typeof module==='object'&&module.exports)module.exports=api;
   else root.HapilBossRenderV44=api;
-})(typeof window!=='undefined'?window:typeof globalThis!=='undefined'?globalThis:this,function(root,Echo,Duet,Gear,Legion){
+})(typeof window!=='undefined'?window:typeof globalThis!=='undefined'?globalThis:this,function(root,Echo,Duet,Gear,Legion,Sigs){
   'use strict';
   var W=360,H=640,TAU=Math.PI*2,UP=-Math.PI/2;
   var PAPER='#fff3dc',INK='#201c22',GRAY='#77736d',RED='#b8392d';
@@ -24,7 +25,7 @@
     v44Duet:'grooveAccent',v44DuetCrack:'inkSwell',v44DuetBreak:'seal',v44DuetFire:'boltRelease'
   };
   // Existing audio manager owns the mute switch, per-cue gap and polyphony.
-  function sound(event){return Object.prototype.hasOwnProperty.call(SFX,event)?SFX[event]:null;}
+  function sound(event){if(event.indexOf('v44Sig:')===0)return event.slice(7);return Object.prototype.hasOwnProperty.call(SFX,event)?SFX[event]:null;}
   // Respect the runtime language switch. Never put translated text in a save.
   var TEXT={
     ko:['곧 정지','정지 유지','이동 준비','계속 이동','표식 피하기'],
@@ -202,7 +203,7 @@
   function field(c,s){
     var g=state(s);if(!g)return;
     var zones=g.zones||NONE,marks=g.marks||NONE,rings=g.rings||NONE,escort=g.escort||NONE;
-    if(!zones.length&&!marks.length&&!rings.length&&!escort.length&&!g.gear32&&!g.legion21&&!g.dash&&!g.blink&&!g.echo&&!(g.duet&&g.duet.active)&&!(g.wind&&g.wind.on)&&!(g.signal&&g.signal.penalty))return;
+    if(!zones.length&&!marks.length&&!rings.length&&!escort.length&&!g.gear32&&!g.legion21&&!g.sig&&!g.dash&&!g.blink&&!g.echo&&!(g.duet&&g.duet.active)&&!(g.wind&&g.wind.on)&&!(g.signal&&g.signal.penalty))return;
     var i;start(c);
     try{
       for(i=0;i<rings.length;i++)shelter(c,rings[i],mono());
@@ -212,6 +213,7 @@
       if(Duet&&g.duet)Duet.paint(c,g.duet,INK,PAPER);
       if(Gear&&g.gear32&&!s.cardDown&&!s.cardEnding)Gear.paint(c,g.gear32,INK,PAPER,GRAY,RED,mono());
       if(Legion&&g.legion21&&!s.cardDown&&!s.cardEnding)Legion.paint(c,g.legion21,INK,PAPER,GRAY);
+      if(Sigs&&g.sig&&!s.cardDown&&!s.cardEnding)Sigs.paint(c,g.sig,{ink:INK,paper:PAPER,gray:GRAY,red:RED,mono:mono()});
       guards(c,escort);
       for(i=0;i<zones.length;i++)hazard(c,zones[i],'zone');
       for(i=0;i<marks.length;i++)hazard(c,marks[i],'mark');
@@ -220,13 +222,14 @@
     }finally{finish(c);}
   }
   function overlay(c,s){
-    var g=state(s),sg=g&&g.signal;
+    var g=state(s),sg=g&&g.signal,cmd=!sg&&Sigs&&g&&g.sig&&Sigs.command(g.sig);
+    if(cmd)sg={kind:'stop',age:cmd.live?1:0,warn:1,active:0,penalty:null,cmd:cmd};
     if(!sg)return;
     var penalty=sg.penalty,stop=sg.kind==='stop',live=sg.age>=sg.warn;
     if(!penalty&&sg.active>0&&sg.age>=sg.warn+sg.active)return;
     var idx=penalty?4:(stop?0:2)+(live?1:0),lang=root.HapilI18n&&root.HapilI18n.lang;
     var words=TEXT[lang]||TEXT.ko,colour=live||penalty?PAPER:'#d5cbbc';
-    var progress=penalty?ratio(penalty.age,penalty.warn):
+    var progress=sg.cmd?sg.cmd.f:penalty?ratio(penalty.age,penalty.warn):
       live?1-ratio(sg.age-sg.warn,sg.active):ratio(sg.age,sg.warn);
     // Prefer the upper margin below the card ribbon. Never cover the avatar.
     var p=s.player,x=point(p)&&p.y<162?(p.x<W/2?W-92:92):W/2,y=120;
