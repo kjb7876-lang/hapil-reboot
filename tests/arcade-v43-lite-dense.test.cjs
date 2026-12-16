@@ -16,7 +16,7 @@ test('the light screen lays the melted body again for the echo instead of drawin
   const o=body('drawBossOver');
   assert.match(o,/if\(lite&&bossDraw\.layerOk&&meltBox\)\{[^]*?drawImage\(meltLayer,[^]*?return;\}/);
   assert.match(body('meltBegin'),/bossDraw\.layerOk=false/,'any other use of the layer stops the reuse');
-  assert.match(body('drawBoss'),/meltEnd\(main,bx,fy,tall,1\);bossDraw\.layerOk=true;/);
+  assert.match(body('drawBoss'),/meltEnd\(main,bx,fy,tall,(?:1|V44R\?V44R\.bossAlpha\(s\):1)\);bossDraw\.layerOk=true;/); // v44 블링크 보스는 몸 알파가 바뀐다
 });
 test('on the light screen the darker aura of later forms is drawn below the melt, so the reused layer holds only the body',()=>{
   assert.match(body('drawBoss'),/dkLite=lite&&!b\.mid&&[^;]*;if\(dkLite\)deepShade\(bx,fy,tall\);var main=meltBegin/);

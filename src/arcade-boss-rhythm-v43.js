@@ -31,8 +31,11 @@
     var out=Object.create(null);segments.forEach(function(g,i){if(g.kind==='card'&&!g.spell&&own(DEFINITIONS,g.actor)&&(!A.isCinematicBoss||A.isCinematicBoss(g.actor,g.mid))&&!own(out,key(g)))out[key(g)]=i;});
     if(firstCache)firstCache.set(segments,out);return out;
   }
+  var V44_PORTED={1:'violet',2:'p1_horn',3:'p1_chaser',4:'p1_comrade',10:'p2_demons',20:'p3_legion',31:'p5_common'};
   function handles(s,seg,A){
     if(!s||s.rhythm!==true||!seg||seg.kind!=='card'||seg.spell||!own(DEFINITIONS,seg.actor)||!A||!A.SEGMENTS)return false;
+    // v44 rhythm gate only for the seven ported boss fights (S02 S03 S04 S05 S11 S21 S32); others keep the v43 rhythm opener.
+    if(s.bossV44&&A.bossV44Opening&&V44_PORTED[seg.stage]===seg.actor&&!seg.mid&&!A.bossV44Opening(s,seg))return false;
     if(A.isCinematicBoss&&!A.isCinematicBoss(seg.actor,seg.mid))return false;
     return firstCards(A)[key(seg)]===s.seg;
   }
