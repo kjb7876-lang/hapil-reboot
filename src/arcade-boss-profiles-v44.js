@@ -6,7 +6,7 @@
   var gear=typeof module==='object'&&module.exports?require('./arcade-gear-link-v44.js'):root.HapilGearLinkV44;
   var legion=typeof module==='object'&&module.exports?require('./arcade-legion-ranks-v44.js'):root.HapilLegionRanksV44;
   var sigs=typeof module==='object'&&module.exports?require('./arcade-boss-sigs-v44.js'):root.HapilBossSigsV44;
-  if(typeof module==='object'&&module.exports)require('./arcade-boss-sigs-p12-v44.js');
+  if(typeof module==='object'&&module.exports){require('./arcade-boss-sigs-p12-v44.js');require('./arcade-boss-sigs-p35-v44.js');}
   var api=factory(echo,duet,gear,legion,sigs);
   if(typeof module==='object'&&module.exports)module.exports=api;
   else root.HapilBossProfiles=api;
@@ -45,7 +45,7 @@
     row(2,'p2_core','anchor,orbit,anchor','wind_in,linger/drop_mark,wind_out/rhythm_only,safe_ring','laser',false,'swing'),
     row(3,'p3_legion','escort,escort','artillery_ranks/'),
     row(3,'p3_rampart','anchor,anchor','rhythm_only/rhythm_only','tetris'),
-    row(3,'controller','roam,blink','signal/signal'),
+    row(3,'controller','roam,blink','/'),
     row(3,'controller','orbit,orbit','rhythm_only/rhythm_only','laser',true,'climb'),
     row(3,'p3_body','anchor,anchor','safe_ring/safe_ring'),
     row(3,'p3_gate','anchor,escort','signal/signal','tetris'),
@@ -53,7 +53,7 @@
     row(4,'p4_knight','roam,orbit,dash','//safe_ring','',false,'','weapon'),
     row(4,'insomnia','blink,blink,anchor','dark/signal/drop_mark'),
     row(5,'p5_cult','anchor,anchor','/','drawing'),
-    row(5,'p5_archon','anchor,anchor','safe_ring/safe_ring'),
+    row(5,'p5_archon','anchor,anchor','/'),
     row(5,'p5_common','orbit,orbit','gear_link/'),
     row(5,'p5_grand','anchor,anchor','rhythm_only/rhythm_only','stones'),
     row(5,'p5_furnace','anchor,anchor','wind_up/linger'),

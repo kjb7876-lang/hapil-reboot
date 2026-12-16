@@ -3,6 +3,7 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 const S=require('../src/arcade-boss-sigs-v44.js');
 require('../src/arcade-boss-sigs-p12-v44.js');
+require('../src/arcade-boss-sigs-p35-v44.js');
 const V44=require('../src/arcade-boss-profiles-v44.js');
 const CELL=6,SPEED=1.8,X0=8,Y0=40,NX=Math.floor((352-X0)/CELL)+1,NY=Math.floor((626-Y0)/CELL)+1;
 const PAD=CELL*.71; // 격자 칸 안 어디에 있어도 안전하도록 반 대각선만큼 더 넓게 본다
