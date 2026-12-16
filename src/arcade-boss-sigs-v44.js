@@ -31,7 +31,7 @@
   function total(strokes){var t=0;for(var i=0;i<strokes.length;i++)t=Math.max(t,strokes[i].t0+strokes[i].warn+strokes[i].active);return t;}
   function build(def,p,lv,compact,act,round){
     var strokes=def.build({x:clamp(p.x,8,W-8),y:clamp(p.y,40,H-14)},kit(lv,compact),act||0,round||0);
-    return {phase:'run',age:0,strokes:strokes,total:total(strokes)+6,idle:0,stage:def.stage};
+    return {phase:'run',age:0,strokes:strokes,total:total(strokes)+14,idle:0,stage:def.stage};
   }
   // 획의 지금 상태: 0 아직, 1 예고, 2 판정, 3 끝.
   function stateOf(st,T){var l=T-st.t0;return l<0?0:l<st.warn?1:l<st.warn+st.active?2:3;}
@@ -147,11 +147,20 @@
     return [st.x,st.y];
   }
   function paintStroke(c,st,T,K,def){
-    var state=stateOf(st,T);if(state===0||state===3||st.kind==='hold')return;
+    var state=stateOf(st,T);if(state===0||st.kind==='hold')return;
+    if(state===3){
+      // 판정이 끝난 자리에 먹 자국이 잠깐 남았다 번져 사라진다(판정은 없다).
+      var gone=T-st.t0-st.warn-st.active;if(gone>=12||st.kind==='safe')return;
+      c.globalAlpha=.34*(1-gone/12);trace(c,st,st.active);c.fillStyle=K.ink;c.fill();
+      c.setLineDash([2,7]);c.strokeStyle=K.ink;c.lineWidth=1.4+gone*.5;c.stroke();c.setLineDash([]);c.globalAlpha=1;return;
+    }
     var l=T-st.t0,live=state===2,k=live?l-st.warn:0,f=live?1:l/Math.max(1,st.warn);
     if(st.kind==='safe'){
       c.beginPath();c.rect(0,0,W,H);c.moveTo(st.x+st.r,st.y);c.arc(st.x,st.y,st.r,0,-TAU,true);
-      c.fillStyle=K.ink;c.globalAlpha=live?.27:.05;c.fill();c.globalAlpha=1;
+      c.fillStyle=K.ink;c.globalAlpha=live?.30:.05;c.fill();c.globalAlpha=1;
+      // 대피 원 안은 한지색으로 밝혀 어떤 배경 위에서도 '여기'가 읽히게 한다.
+      trace(c,st,0);c.fillStyle=K.paper;c.globalAlpha=live?.30:.10+.14*f;c.fill();c.globalAlpha=1;
+      c.beginPath();c.arc(st.x,st.y,st.r+3.5,0,TAU);c.strokeStyle=K.ink;c.lineWidth=1.2;c.stroke();
       trace(c,st,0);c.setLineDash(live?[]:[9,4]);edge(c,K,K.mono?K.paper:K.red,live?3.2:2.2,K.mono?K.ink:K.paper);c.setLineDash([]);
       c.beginPath();c.arc(st.x,st.y,st.r+7,-Math.PI/2,-Math.PI/2+TAU*(live?1-k/st.active:f));edge(c,K,K.mono?K.paper:K.red,2,K.mono?K.ink:K.paper);
     }else{
@@ -161,8 +170,11 @@
         for(var j=1;j<=4;j++){trace(c,st,st.active*j/4);c.fill();}
         c.globalAlpha=1;
       }
-      trace(c,st,k);c.fillStyle=K.ink;c.globalAlpha=live?.30:.07+.09*f;c.fill();c.globalAlpha=1;
-      c.setLineDash(live?[]:[7,5]);trace(c,st,k);edge(c,K,K.ink,live?2.6:1.7);c.setLineDash([]);
+      // 한지색 밑판을 한 겹 깔아 배경 무늬에서 떼어 낸 뒤 먹을 올린다. 예고는 옅게, 판정은 짙게.
+      trace(c,st,k);c.fillStyle=K.paper;c.globalAlpha=live?.34:.10+.12*f;c.fill();
+      c.fillStyle=K.ink;c.globalAlpha=live?.46:.04+.08*f;c.fill();c.globalAlpha=1;
+      if(live&&k<5){c.fillStyle=K.paper;c.globalAlpha=.5*(1-k/5);c.fill();c.globalAlpha=1;}
+      c.setLineDash(live?[]:[7,5]);trace(c,st,k);edge(c,K,K.ink,live?3.2:1.9);c.setLineDash([]);
       if(!live&&!st.quiet){var a=anchor(st);c.beginPath();c.arc(a[0],a[1],11,-Math.PI/2,-Math.PI/2+TAU*f);edge(c,K,K.ink,1.8);}
     }
     var art=st.art||def.art;
@@ -178,6 +190,11 @@
       for(var i=0;i<q.strokes.length;i++)paintStroke(c,q.strokes[i],q.age,K,def);
     }finally{c.restore();}
   }
+  function hint(c,K,x,y,half,f){
+    var h=half,d=Math.min(12,h*.5),col=K.mono?K.paper:K.red;c.globalAlpha=.55+.4*f;c.beginPath();
+    for(var sx=-1;sx<=1;sx+=2)for(var sy=-1;sy<=1;sy+=2){c.moveTo(x+sx*h,y+sy*(h-d));c.lineTo(x+sx*h,y+sy*h);c.lineTo(x+sx*(h-d),y+sy*h);}
+    edge(c,K,col,2.2,K.mono?K.ink:K.paper);c.globalAlpha=1;
+  }
   // 정지 명령 표지(화면 위 팻말은 render 쪽이 그린다).
   function command(q){
     if(!q||q.phase==='drain')return null;
@@ -188,5 +205,5 @@
     return null;
   }
   return {W:W,H:H,EXCLUSIVE:EXCLUSIVE,GRACE:GRACE,DEFS:DEFS,define:define,defOf:defOf,kit:kit,build:build,stateOf:stateOf,
-    margin:margin,danger:danger,holding:holding,admit:admit,step:step,pose:pose,paint:paint,command:command,rectAt:rectAt,barAt:barAt,edge:edge,clamp:clamp};
+    margin:margin,danger:danger,holding:holding,admit:admit,step:step,pose:pose,paint:paint,command:command,hint:hint,rectAt:rectAt,barAt:barAt,edge:edge,clamp:clamp};
 });
