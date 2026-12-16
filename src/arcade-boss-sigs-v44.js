@@ -177,18 +177,18 @@
     }
     var l=T-st.t0,live=state===2,k=live?l-st.warn:0,f=live?1:l/Math.max(1,st.warn);
     // 속임 획: 예고 앞부분에만 보이다 흩어진다(판정 없음).
-    if(st.fake){if(live||f>.62)return;c.globalAlpha=1-f/.62;}
+    if(st.fake){if(live)return;if(f>.62){if(f>.9)return;var g=(f-.62)/.28;c.globalAlpha=.55*(1-g);trace(c,st,0);c.setLineDash([1,6+g*14]);c.strokeStyle=K.ink;c.lineWidth=2.4;c.stroke();c.setLineDash([]);c.globalAlpha=1;return;}c.globalAlpha=1-f/.62*.4;}
     if(st.kind==='safe'){
-      var sx=st.x+st.vx*k,sy=st.y+st.vy*k;
-      if(!live&&(st.vx||st.vy)){c.setLineDash([3,7]);c.beginPath();c.moveTo(st.x,st.y);c.lineTo(st.x+st.vx*st.active,st.y+st.vy*st.active);edge(c,K,K.mono?K.paper:K.red,1.8,K.mono?K.ink:K.paper);
-        c.beginPath();c.arc(st.x+st.vx*st.active,st.y+st.vy*st.active,st.r,0,TAU);edge(c,K,K.mono?K.paper:K.red,1.2,K.mono?K.ink:K.paper);c.setLineDash([]);}
+      var sx=st.x+st.vx*k,sy=st.y+st.vy*k,RED=(st.fake||(!live&&st.veil&&f<st.veil))?K.ink:(K.mono?K.paper:K.red);
+      if(!live&&(st.vx||st.vy)){c.setLineDash([3,7]);c.beginPath();c.moveTo(st.x,st.y);c.lineTo(st.x+st.vx*st.active,st.y+st.vy*st.active);edge(c,K,RED,1.8,K.mono?K.ink:K.paper);
+        c.beginPath();c.arc(st.x+st.vx*st.active,st.y+st.vy*st.active,st.r,0,TAU);edge(c,K,RED,1.2,K.mono?K.ink:K.paper);c.setLineDash([]);}
       c.beginPath();c.rect(0,0,W,H);c.moveTo(sx+st.r,sy);c.arc(sx,sy,st.r,0,-TAU,true);
       c.fillStyle=K.ink;c.globalAlpha=live?.30:.05;c.fill();c.globalAlpha=1;
       // 대피 원 안은 한지색으로 밝혀 어떤 배경 위에서도 '여기'가 읽히게 한다.
       trace(c,st,k);c.fillStyle=K.paper;c.globalAlpha=live?.30:.10+.14*f;c.fill();c.globalAlpha=1;
       c.beginPath();c.arc(sx,sy,st.r+3.5,0,TAU);c.strokeStyle=K.ink;c.lineWidth=1.2;c.stroke();
-      trace(c,st,k);c.setLineDash(live?[]:[9,4]);edge(c,K,K.mono?K.paper:K.red,live?3.2:2.2,K.mono?K.ink:K.paper);c.setLineDash([]);
-      c.beginPath();c.arc(sx,sy,st.r+7,-Math.PI/2,-Math.PI/2+TAU*(live?1-k/st.active:f));edge(c,K,K.mono?K.paper:K.red,2,K.mono?K.ink:K.paper);
+      trace(c,st,k);c.setLineDash(live?[]:[9,4]);edge(c,K,RED,live?3.2:2.2,K.mono?K.ink:K.paper);c.setLineDash([]);
+      c.beginPath();c.arc(sx,sy,st.r+7,-Math.PI/2,-Math.PI/2+TAU*(live?1-k/st.active:f));edge(c,K,RED,2,K.mono?K.ink:K.paper);
     }else{
       if(!live&&(st.vx||st.vy||st.om||st.dr)){
         // 움직이는 획은 지나갈 자리를 옅게 미리 보여 준다.

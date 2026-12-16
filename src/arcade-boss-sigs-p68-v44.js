@@ -15,6 +15,10 @@
 
   /* S40 교주 1차: 가운데로 돌진한 뒤 양옆 호위 장막이 내려온다 → 바깥으로 나갔다가 가운데로 돌아온다. */
   function spearArt(c,st,i,K){
+    if(st.curtain){var r0=i.rect,d=st.curtain,ex=d>0?r0[2]:r0[0],arr=i.live?0:1;c.globalAlpha=alpha(i);
+      if(!i.live){ex=d>0?st.x1+st.vx*st.active:st.x0+st.vx*st.active;c.beginPath();c.moveTo(d>0?6:W-6,TOP+40);c.lineTo(ex,TOP+40);c.moveTo(ex-d*10,TOP+32);c.lineTo(ex,TOP+40);c.lineTo(ex-d*10,TOP+48);c.setLineDash([5,6]);ed(c,K,K.ink,1.6);c.setLineDash([]);return;}
+      c.beginPath();for(var fx=ex-d*8;d>0?fx>r0[0]:fx<r0[2];fx-=d*22){c.moveTo(fx,TOP);for(var yy=TOP+30;yy<H;yy+=30)c.quadraticCurveTo(fx+((yy/30|0)%2?6:-6),yy-15,fx,yy);}ed(c,K,K.ink,1.6);
+      c.beginPath();c.moveTo(ex,TOP);for(var y2=TOP+18;y2<H;y2+=18)c.lineTo(ex+d*((y2/18|0)%2?6:-3),y2);ed(c,K,K.ink,2.6);return;}
     var r=i.rect,n=Math.max(1,Math.round((r[2]-r[0])/40)),tip=i.live?H-12:r[1]+(H-r[1])*(.18+.4*i.f);c.globalAlpha=alpha(i);
     for(var q=0;q<n;q++){var x=r[0]+(r[2]-r[0])*(q+.5)/n;c.beginPath();c.moveTo(x,r[1]);c.lineTo(x,tip-20);ed(c,K,K.ink,i.live?2.6:1.5);
       c.beginPath();c.moveTo(x-7,tip-22);c.lineTo(x,tip);c.lineTo(x+7,tip-22);c.closePath();c.fillStyle=st.charge?K.ink:K.paper;c.fill();ed(c,K,K.ink,1.3);}
@@ -22,8 +26,10 @@
   S.define(39,'chief',{cueWarn:'grooveAccent',cueLive:'charge',pose:POSE,art:spearArt,build:function(p,k,act,round){
     var out=[],w=k.w(86),a=k.pick([20,22,24]),half=k.pick([54,58,62]),x=clamp(p.x,half+70,W-half-70),gap=k.pick([44,40,36]);
     out.push(k.rect(0,w,a,x-half,TOP,x+half,H,{charge:true}));
-    out.push(k.rect(gap,w,a,0,TOP,x-half,H,{cueLive:'gateClang'}));out.push(k.rect(gap,w,a,x+half,TOP,W,H,{mute:true,quiet:true}));
-    if(round%2)out.push(k.rect(gap*2,w,a,x-half,TOP,x+half,H,{charge:true}));
+    // 돌진이 지나간 뒤 양옆 장막이 화면 끝에서 가운데로 밀려 든다 → 막 식은 돌진 자리로 들어간다.
+    var cw=Math.max(k.w(70),62),ca=k.pick([66,62,58]),ct=w+a+4-cw,lw=x-half+12,rw=W-x-half+12;
+    out.push(k.rect(ct,cw,ca,-lw,TOP,0,H,{vx:lw/ca,cueLive:'gateClang',curtain:1}));out.push(k.rect(ct,cw,ca,W,TOP,W+rw,H,{vx:-rw/ca,mute:true,quiet:true,curtain:-1}));
+    if(round%2)out.push(k.rect(ct+cw+ca+16-k.w(60),k.w(60),a,x-half,TOP,x+half,H,{charge:true}));
     return out;
   }});
 
@@ -137,12 +143,13 @@
   /* S47 전자칩: ㄱ자 회로가 영웅 자리에서 꺾이고, 회로 안쪽에 전류가 찬다 → 꺾인 접점을 돌아 바깥으로 나간다. */
   function traceArt(c,st,i,K){
     c.globalAlpha=alpha(i);
-    if(st.kind==='rect'){var r=i.rect;c.beginPath();for(var y=r[1]+16;y<r[3];y+=30)for(var x=r[0]+16;x<r[2];x+=30){c.moveTo(x-5,y);c.lineTo(x+5,y);c.moveTo(x,y-5);c.lineTo(x,y+5);}ed(c,K,K.ink,1.2);return;}
-    var l=i.bar;c.beginPath();c.moveTo(l[0],l[1]);c.lineTo(l[2],l[3]);ed(c,K,K.paper,i.live?2.2:1.2,K.ink);
+    if(st.kind==='rect'){var r=i.rect;c.beginPath();for(var y=r[1]+10;y<r[3];y+=20){c.moveTo(r[0],y);c.lineTo(r[2],y);}for(var x=r[0]+10;x<r[2];x+=20){c.moveTo(x,r[1]);c.lineTo(x,r[3]);}ed(c,K,K.ink,i.live?1.4:.9);return;}
+    var l=i.bar;c.beginPath();c.moveTo(l[0],l[1]);c.lineTo(l[2],l[3]);ed(c,K,K.paper,i.live?3.4:1.8,K.ink);
+    c.beginPath();for(var u=.12;u<1;u+=.16){var mx=l[0]+(l[2]-l[0])*u,my=l[1]+(l[3]-l[1])*u;c.moveTo(mx+5,my);c.arc(mx,my,5,0,TAU);}c.fillStyle=K.ink;c.fill();
     for(var e=0;e<2;e++){c.beginPath();c.rect(l[e*2]-6,l[e*2+1]-6,12,12);c.fillStyle=K.paper;c.fill();ed(c,K,K.ink,1.6);}
   }
   S.define(46,'p8_chip',{cueWarn:'laserWarn',cueLive:'laserFire',pose:POSE,art:traceArt,build:function(p,k,act,round){
-    var out=[],w=k.w(86),wd=24,x=clamp(p.x,70,W-70),y=clamp(p.y,TOP+70,H-90),left=p.x<W/2,ex=left?-20:W+20,gap=k.pick([36,32,28]);
+    var out=[],w=k.w(86),wd=30,x=clamp(p.x,70,W-70),y=clamp(p.y,TOP+70,H-90),left=p.x<W/2,ex=left?-20:W+20,gap=k.pick([36,32,28]);
     out.push(k.bar(0,w,20,ex,y,x,y,wd));out.push(k.bar(0,w,20,x,y,x,H+20,wd,{mute:true,quiet:true}));
     // 회로 안쪽(벽 쪽 아래 칸)에 전류가 찬다.
     out.push(k.rect(gap+20,w,26,left?0:x+wd/2,y+wd/2,left?x-wd/2:W,H,{cueLive:'inkSwell'}));
@@ -155,6 +162,8 @@
   /* S48 악몽 군집체: 두 자아가 위아래 두 줄에서 서로 반대로 쓸고 지나간다 → 엇갈리는 틈으로 길게 빠져나간다. */
   function selfArt(c,st,i,K){
     var x=st.x+st.vx*i.k,y=st.y;c.globalAlpha=alpha(i);
+    c.beginPath();c.arc(x,y,st.r,0,TAU);ed(c,K,K.ink,i.live?3.2:1.8);
+    c.beginPath();for(var t2=1;t2<=3;t2++){c.moveTo(x-(st.vx>0?1:-1)*(st.r+t2*12),y-st.r*.5+t2*8);c.lineTo(x-(st.vx>0?1:-1)*(st.r+t2*12+26),y-st.r*.5+t2*8);}ed(c,K,K.ink,1.4);
     c.beginPath();c.arc(x,y-st.r*.2,st.r*.36,0,TAU);ed(c,K,K.ink,1.8);
     c.beginPath();c.arc(x-st.r*.14,y-st.r*.24,3,0,TAU);c.arc(x+st.r*.14,y-st.r*.24,3,0,TAU);c.fillStyle=K.ink;c.fill();
     c.beginPath();c.moveTo(x-st.r*.5,y+st.r*.6);c.quadraticCurveTo(x,y,x+st.r*.5,y+st.r*.6);ed(c,K,K.ink,1.6);
