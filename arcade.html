@@ -325,6 +325,8 @@
     html.ink #arcade-party-settings{order:-2;background:transparent;border-block:1px solid rgba(138,124,104,.55);font-size:14px}
     html.ink #arcade-title .row.pick{order:-1}
     html.ink #arcade-title .language-row{order:3;font-size:13px}
+    /* 휴대폰처럼 터치만 있는 화면에서는 PC 키 안내를 숨긴다(HR-리뷰1). */
+    @media (hover:none) and (pointer:coarse){.pc-only{display:none}}
     html.ink #arcade-title>.note[data-i18n-html="controls"]{order:4;font-size:11.5px;line-height:1.5;opacity:.82;max-width:330px}
     html.ink #arcade-title>.row button{min-height:44px;padding:8px 12px;font-size:14px}
     html.ink #arcade-title select{appearance:none;-webkit-appearance:none;min-height:44px;padding:8px 30px 8px 12px;font-size:14px;
@@ -393,7 +395,7 @@
       <p class="kicker" data-i18n="kicker">HAPIL · 원큐 여정 · 52 STAGES</p>
       <h1 data-i18n="gameTitle">합일</h1>
       <label class="language-row"><span aria-hidden="true">🌐</span><span data-i18n="language">언어</span><select id="title-language" data-language-picker aria-label="언어" data-i18n-label="language"></select></label>
-      <p class="note" data-i18n-html="controls">끌어서 이동 · 공격은 자동<br><b>초능력</b>을 누른 채 다른 손가락으로 정밀 이동 · <b>폭탄</b>(필살기)으로 탄을 지웁니다<br>PC: 방향키·WASD · <span data-keyl="focus">Shift</span> 초능력 · <span data-keyl="bomb">X</span> 폭탄 · 키는 일시정지 설정에서 변경</p>
+      <p class="note" data-i18n-html="controls">끌어서 이동 · 공격은 자동<br><b>초능력</b>을 누른 채 다른 손가락으로 정밀 이동 · <b>폭탄</b>(필살기)으로 탄을 지웁니다<span class=pc-only><br>PC: 방향키·WASD · <span data-keyl="focus">Shift</span> 초능력 · <span data-keyl="bomb">X</span> 폭탄 · 키는 일시정지 설정에서 변경</span></p>
       <button id="arcade-continue" data-i18n="continue" type="button" hidden>이어하기</button>
       <p class="note" id="continue-note" hidden></p>
       <button id="arcade-start" class="primary" type="button" data-mode="full" data-i18n="loading" disabled>불러오는 중…</button>
