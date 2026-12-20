@@ -25,6 +25,11 @@ def adValue = { String prop, String env ->
     if (!(v ==~ /[A-Za-z0-9_\-]*/)) throw new GradleException("${env}: 영문·숫자·-·_ 만 쓸 수 있습니다")
     return v
 }
+// 광고 SDK를 앱에 넣을지(2026-12-20 사용자 "일단 무료로올리고 향후에 광고만 넣으면 되게"):
+// 기본은 광고 SDK 자체를 빼고 빌드한다(광고 ID 권한·광고 코드 없음). 광고 업데이트 때만 켠다.
+// 1) GitHub Actions: Android Release 의 store 입력이 onestore/play 면 워크플로가 HAPIL_ADS=1 을 넘긴다.
+// 2) 내 PC: oneadmax.properties 에 enabled=true.
+def adsEnabled = ((System.getenv('HAPIL_ADS') ?: adProps.getProperty('enabled') ?: '').trim().toLowerCase()) in ['1', 'true']
 def oneAdMaxAppKey = adValue('appKey', 'HAPIL_ONEADMAX_APP_KEY')
 def oneAdMaxInterstitialId = adValue('interstitialId', 'HAPIL_ONEADMAX_INTERSTITIAL_ID')
 def oneAdMaxRewardedId = adValue('rewardedId', 'HAPIL_ONEADMAX_REWARDED_ID')
@@ -39,7 +44,8 @@ android {
         versionCode appVersionCode
         versionName appVersionName
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
-        manifestPlaceholders = [oneAdMaxAppKey: oneAdMaxAppKey]
+        manifestPlaceholders = [oneAdMaxAppKey: adsEnabled ? oneAdMaxAppKey : '']
+        buildConfigField "boolean", "ADS_ENABLED", adsEnabled ? "true" : "false"
         buildConfigField "String", "ONEADMAX_APP_KEY", "\"${oneAdMaxAppKey}\""
         buildConfigField "String", "ONEADMAX_INTERSTITIAL_ID", "\"${oneAdMaxInterstitialId}\""
         buildConfigField "String", "ONEADMAX_REWARDED_ID", "\"${oneAdMaxRewardedId}\""
@@ -47,6 +53,12 @@ android {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
              // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+        }
+    }
+    // 광고 플러그인(HapilAdsPlugin.java)은 src/ads/java 에 따로 두고 광고판에서만 붙인다.
+    sourceSets {
+        main {
+            if (adsEnabled) java.srcDirs += 'src/ads/java'
         }
     }
     buildFeatures {
@@ -83,7 +95,7 @@ dependencies {
     implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
     implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
     implementation project(':capacitor-android')
-    implementation 'com.oneadmax.sdk:sdk-ads:1.2.5' // 원애드맥스(원스토어 광고)
+    if (adsEnabled) implementation 'com.oneadmax.sdk:sdk-ads:1.2.5' // 원애드맥스(원스토어 광고), 광고판에서만
     testImplementation "junit:junit:$junitVersion"
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
     androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"

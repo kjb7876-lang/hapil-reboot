@@ -1,7 +1,8 @@
 # 스토어 제출용 서명 APK(원스토어)·AAB(구글플레이)를 만든다. 손으로만 실행(Actions → 'Android Release' → Run workflow).
 # 서명 키는 저장소 Secrets 에서만 읽는다: HAPIL_UPLOAD_KEYSTORE_B64, HAPIL_KEYSTORE_PASSWORD, HAPIL_KEY_ALIAS, HAPIL_KEY_PASSWORD.
 # 키 만드는 법과 원스토어·구글 등록 순서: docs/release/ONESTORE-RELEASE.md
-# 원애드맥스 광고 ID는 저장소 Variables 에서 읽는다(비밀 아님, 비어 있으면 광고 없이 빌드): HAPIL_ONEADMAX_APP_KEY, HAPIL_ONEADMAX_INTERSTITIAL_ID, HAPIL_ONEADMAX_REWARDED_ID.
+# 2026-12-20 사용자 결정: 원스토어 첫 출시는 무료·광고 없음 → store 기본값 none(광고 SDK 자체를 빼고 빌드).
+# 광고 업데이트 때 store=onestore 로 돌리면 원애드맥스 SDK 를 넣는다(HAPIL_ADS=1). 광고 ID는 저장소 Variables: HAPIL_ONEADMAX_APP_KEY, HAPIL_ONEADMAX_INTERSTITIAL_ID, HAPIL_ONEADMAX_REWARDED_ID.
 # APK(원스토어)와 AAB(구글플레이)는 같은 웹 묶음(store 입력)으로 만든다.
 name: Android Release
 on:
@@ -16,10 +17,10 @@ on:
         required: true
         default: '1.0.0'
       store:
-        description: '앱판 종류: onestore(원애드맥스 광고, 결제 꺼짐) / none(광고·결제 없음) / play'
+        description: '앱판 종류: none(광고·결제 없음, 첫 출시) / onestore(원애드맥스 광고 업데이트용) / play'
         type: choice
-        options: [onestore, none, play]
-        default: onestore
+        options: [none, onestore, play]
+        default: none
       exclude_held:
         description: '닷츠 보류(QA_HOLD) 그림 빼기'
         type: boolean
@@ -80,6 +81,7 @@ jobs:
           HAPIL_ONEADMAX_APP_KEY: ${{ vars.HAPIL_ONEADMAX_APP_KEY }}
           HAPIL_ONEADMAX_INTERSTITIAL_ID: ${{ vars.HAPIL_ONEADMAX_INTERSTITIAL_ID }}
           HAPIL_ONEADMAX_REWARDED_ID: ${{ vars.HAPIL_ONEADMAX_REWARDED_ID }}
+          HAPIL_ADS: ${{ inputs.store == 'none' && '0' || '1' }}
         run: |
           if [ "${{ inputs.store }}" = "onestore" ] && [ -z "$HAPIL_ONEADMAX_APP_KEY" ]; then echo "::warning::원애드맥스 매체 키(Variables HAPIL_ONEADMAX_APP_KEY)가 비어 있어 광고 없이 빌드합니다"; fi
           ./gradlew --no-daemon assembleRelease bundleRelease
@@ -89,9 +91,17 @@ jobs:
           aab=app/android/app/build/outputs/bundle/release/app-release.aab
           signer=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner
           "$signer" verify --print-certs "$apk" | grep -E "Signer #1 certificate (DN|SHA-256)"
+          # 광고 없는 판에 광고 SDK·광고 ID 권한이 섞이지 않았는지 확인
+          if [ "${{ inputs.store }}" = "none" ]; then
+            if unzip -p "$apk" 'classes*.dex' | grep -aq 'com/oneadmax'; then echo "::error::광고 없는 판에 원애드맥스 SDK 가 들어 있습니다"; exit 1; fi
+            aapt=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)aapt2
+            if "$aapt" dump permissions "$apk" | grep -q AD_ID; then echo "::error::광고 없는 판에 AD_ID 권한이 있습니다"; exit 1; fi
+            echo "광고 없음 확인: 원애드맥스 SDK·AD_ID 권한 없음"
+          fi
           tag="v${HAPIL_VERSION_NAME}-${HAPIL_VERSION_CODE}-${GITHUB_SHA::7}"
           mkdir -p release-out
-          cp "$apk" "release-out/hapil-arcade-${tag}-onestore.apk"
+          kind=$([ "${{ inputs.store }}" = "none" ] && echo adfree || echo ads)
+          cp "$apk" "release-out/hapil-arcade-${tag}-onestore-${kind}.apk"
           cp "$aab" "release-out/hapil-arcade-${tag}-play.aab"
           rm -f "$RUNNER_TEMP/hapil-upload.jks"
       - uses: actions/upload-artifact@v4

@@ -1,0 +1,31 @@
+# 출시판 자산 권리 정리 (원스토어 첫 출시, 2026-12-20)
+
+앱 묶음(`node tools/build-app-www.cjs`, 광고 없는 판)은 파일 1,310개·83.6MB. 무엇이 어디서 왔는지와 출시 전에 사람이 확인할 것을 적는다.
+파일별 원본 경로·해시표는 11-15에 만든 프로젝트 파일 `launch/asset-rights-v43.csv`(드라이브 ID 가 들어 있어 이 공개 저장소에는 넣지 않음)에 있다.
+
+## 1. 묶음별 출처
+| 묶음 | 파일 수 | 출처 | 상업 이용 | 크레딧 |
+|---|---|---|---|---|
+| media/arcade-v43(보스·몹·배경·탄) | 996 | 사용자 HAPIL 원본 그림, 닷츠(사용자가 쓰는 GPT 작업자)가 만든 시트, 드라이브 배경(제미나이) | 사용자 소유로 봄 → 생성 도구 약관 확인 필요(아래 3) | 필요 없음 |
+| media/phase2-*, arcade-v43-ink·hero·heroes·cutin·party | 약 160 | 같은 출처(사용자·닷츠 그림) | 위와 같음 | 필요 없음 |
+| media/arcade-v43-fx | 17 | 닷츠 이펙트 시트. 14장 QA_HOLD·2장 REVIEW 표기 | 사용자 11-15 "닷츠가 만든거야" → 기본 포함 | 필요 없음 |
+| media/arcade-v43-laser | 29 | 이 프로젝트에서 만든 레이저 그림 | 가능 | 필요 없음 |
+| media/bgm(배경음악 9곡) | 11 | 직접 작곡·렌더(tools/compose-bgm-v43-gugak.py). 악기 소리 일부는 Fluid R3 GM 사운드폰트 | 가능(CC BY 3.0) | **필요**: 시작 화면 아래 줄에 표기돼 있음 |
+| media/fonts(hapil-serif-v43) | 2 | Noto Serif KR 부분 글꼴 | 가능(SIL OFL 1.1) | 라이선스 파일 함께 묶음(LICENSE-NotoSerifKR-OFL.txt) |
+| 효과음 | - | 코드로 합성(src/audio-v37.js 등) | 가능 | 필요 없음 |
+| media/gunner.webp | 1 | 기억사수 기본 그림. **출처 기록 없음** | 확인 필요 | - |
+| src/*.js, 문구 | 80 | 이 프로젝트 코드·사용자 서사 정본 | 가능 | - |
+
+음악 크레딧(앱 시작 화면 `#arcade-credit`): "음악: 자체 작곡 · 악기 소리 Fluid R3 GM (Frank Wen, CC BY 3.0)". 원스토어 상품 설명 끝에도 한 줄 넣어도 된다(선택).
+
+## 2. 닷츠 이펙트 보류분(QA_HOLD 14 + REVIEW 2)
+fx-meteor, blood-spear, corpse-burst, infection, curse-brand, tentacles, poison-mist, cold-wave, ice-spikes, lightning, gravity-well, bone-spikes, rift, barrier(QA_HOLD), light-pillar, violet-blast(REVIEW).
+- 지금: 사용자 결정(11-15)으로 출시 묶음에 **포함**. 닷츠 최종 판정 요청서 CX-0103AV 의 결과(`CX-0103AV_r1_result.json`)는 아직 받지 못했다.
+- 빼고 출시하려면 Android Release 실행 때 `exclude_held` 를 켠다. 그림이 없으면 그 효과만 건너뛰고 게임은 돈다.
+- 권리 면에서는 사용자 쪽 작업자가 만든 그림이라 외부 권리 문제는 아니다. 보류 표시는 품질 판정이다.
+
+## 3. 출시 전에 사람이 확인할 것
+1. gunner.webp(기억사수 기본 그림)의 출처. 사용자 원본이면 표에 적고 끝. 모르면 닷츠 그림으로 바꾼다.
+2. 닷츠·제미나이 그림 도구의 상업 이용 조건(유료 판매 전 필수, 무료 출시에도 확인 권장). 계정 종류별 약관을 사용자가 확인.
+3. 외부 게임(디아블로·동방 등) 그림·소리를 복사한 것은 없다(작업 규칙으로 금지, 패턴만 참고).
+4. 이름 '합일'과 보스 이름이 다른 상표와 겹치지 않는지 KIPRIS(특허정보검색)에서 한 번 검색.
