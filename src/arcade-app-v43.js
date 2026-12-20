@@ -979,7 +979,7 @@
     var playedV44=false;
     for(i=0;i<s.events.length;i++){
       var e=s.events[i];if(Spirit)Spirit.onEvent(e,s,Arcade);if(Cues)Cues.onEvent(e,s,Arcade,play);
-      if(V44R&&e.indexOf('v44')===0){var cue=e==='v44VioletCut'?'laserFire':e==='v44SwampWarn'?'inkSwell':e==='v44SwampRise'||e==='v44ChaserLock'?'gateClang':e==='v44ChaserFirst'?'charge':e==='v44ChaserCut'?'laserFire':V44R.sound(e);if(cue&&!playedV44){play(cue,s.player.x);playedV44=true;}}
+      if(V44R&&e.indexOf('v44')===0){var cue=e==='v44VioletCut'?'laserFire':e==='v44SwampWarn'?'inkSwell':e==='v44SwampRise'||e==='v44ChaserLock'?'gateClang':e==='v44ChaserFirst'?'charge':e==='v44ChaserCut'?'laserFire':V44R.sound(e);if(cue&&!playedV44&&((e!=='v44Echo'&&e!=='v44EchoLock')||(!s.cardDown&&!s.cardEnding&&s.v44&&s.v44.seg===s.seg&&s.v44.echo&&s.v44.echo.age>0))){play(cue,s.player.x);playedV44=true;}}
       else if(e==='graze'){play('graze',s.player.x);addParticle(s.player.x,s.player.y,(Math.random()-.5)*5,(Math.random()-.5)*5,12,'#ffffff',2);}
       else if(e==='bossHit'||e==='bossHitLow'){if(s.tick-(inkFx.lastHit||-99)>=9&&!(Phase2&&Phase2.active&&Phase2.active(s))){ // 보스 고유 장판(2차 패턴)이 깔린 동안은 명중 튐을 쉬어 장판 가독성을 지킨다(브라우저 검사: 튐 위의 장판 대비 20 미만)
         inkFx.lastHit=s.tick;addInkFx('hit',s.boss.x+(Math.random()-.5)*40,s.boss.y+20+Math.random()*22,42,-Math.PI/4+(Math.random()-.5)*.5);}if(settings.hitSound)play(isSeoha(s.hero)?'rainHitSeoha':'rainHitMemory',s.boss.x);} // 적중음: 빗방울 조각(서하는 낮고 늘어지게, 기억사수는 짧고 또렷하게)
