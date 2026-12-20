@@ -54,6 +54,7 @@
 
 ## 판매자 정보 (사용자가 직접 입력)
 - 판매자명(언어별), 공식 이메일, 전화번호: 원스토어 화면에 그대로 공개된다.
+- 운영자: 몽세기록소, 문의 이메일 fehu123@naver.com(사용자 12-20, 개인정보처리방침 6항에도 표기).
 - 웹사이트: https://kjb7876-lang.github.io/hapil-reboot/ 또는 공식 SNS.
 - 개인정보처리방침 주소: https://kjb7876-lang.github.io/hapil-reboot/privacy.html
 
