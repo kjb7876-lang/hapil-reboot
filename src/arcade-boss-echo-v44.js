@@ -19,8 +19,7 @@
       x:f.sx,y:f.sy,tx:p.x,ty:p.y,dx:xy[0],dy:xy[1],r:s.compact?8:9,tail:24,
       speed:[4.2,4.8,5.4][c.lvl],travel:0,step:0};
     if(track)g.exclusive='echo';
-    if(!settle)c.note(s,'v44Echo');
-    if(!track)c.note(s,'v44EchoLock');
+    // 예고 소리는 첫 step(age 0)에서 낸다: 같은 틱에 막이 끝나면 step 이 안 돌아 소리·그림이 남지 않는다(S05, 12-20).
   }
   function bounds(q){
     return [q.x+q.dx*Math.max(0,q.travel-q.tail-q.step),q.y+q.dy*Math.max(0,q.travel-q.tail-q.step),
@@ -50,7 +49,11 @@
       // Preserve in-flight patterns. Yield briefly when their projected path crosses
       // the player’s escape area; distant bullets need not clear the whole display.
       if(oldThreatAt(s,p)){if(++q.settle>=165)done(g);return false;}
-      q.phase='track';c.note(s,'v44Echo');
+      q.phase='track';
+    }
+    if(q.age===0){
+      c.note(s,'v44Echo');
+      if(!q.track)c.note(s,'v44EchoLock');
     }
     q.age++;
     if(q.phase==='track'){
