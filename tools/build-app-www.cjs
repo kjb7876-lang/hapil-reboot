@@ -43,8 +43,18 @@ fs.writeFileSync(appJs,code.replace(/var DEV_VISIBLE=true([;,])/,'var DEV_VISIBL
 // --store=onestore|play: 앱판의 결제·광고 어댑터(src/store-v43.js). 없으면 none(광고·구매 없음). 12-16부터 원스토어판은 onestore(원애드맥스 광고만, 결제는 store-v43.js CONFIG.billing 으로 꺼 둠).
 const storeArg=(process.argv.find(a=>a.startsWith('--store='))||'').slice(8)||'none';
 if(!['none','onestore','play'].includes(storeArg))throw new Error('--store must be none, onestore or play');
-const appHtml=storeArg==='none'?html:html.replace('<script src="src/store-v43.js','<script>window.HAPIL_STORE_TARGET='+JSON.stringify(storeArg)+';</script>\n  <script src="src/store-v43.js');
+let appHtml=storeArg==='none'?html:html.replace('<script src="src/store-v43.js','<script>window.HAPIL_STORE_TARGET='+JSON.stringify(storeArg)+';</script>\n  <script src="src/store-v43.js');
 if(storeArg!=='none'&&appHtml===html)throw new Error('store-v43.js script tag not found');
+// HR-스토어1(12-18): 원스토어 심사는 앱 안의 구글 플레이 링크를 다른 스토어 유도로 본다. 첫 출시판은 store=none 이므로(12-20) 구글플레이판만 빼고 모두 바꾼다(12-22). 오래된 WebView 안내는 남기고 링크와 "Play 스토어" 문구만 뺀다(웹판은 그대로).
+if(storeArg!=='play'){const swaps=[
+  ["'이 휴대폰의 Android System WebView가 오래되어 게임을 열 수 없습니다. Play 스토어에서 Android System WebView(또는 Chrome)를 업데이트한 뒤 다시 열어 주세요.'","'이 휴대폰의 Android System WebView가 오래되어 게임을 열 수 없습니다. 휴대폰의 앱 업데이트에서 Android System WebView(또는 Chrome)를 업데이트한 뒤 다시 열어 주세요.'"],
+  ["'This phone\\'s Android System WebView is too old to run the game. Update Android System WebView (or Chrome) in the Play Store, then open the game again.'","'This phone\\'s Android System WebView is too old to run the game. Update Android System WebView (or Chrome) from your phone\\'s app updates, then open the game again.'"],
+  [",url='https://play.google.com/store/apps/details?id=com.google.android.webview'",""],
+  ["n.appendChild(p);n.appendChild(a);","n.appendChild(p);"]];
+  const guard=/<script id="old-webview-guard">[\s\S]*?<\/script>/;let g=(appHtml.match(guard)||[])[0];if(!g)throw new Error('old-webview-guard not found');
+  for(const [a,b] of swaps){if(!g.includes(a))throw new Error('old-webview-guard text changed: '+a.slice(0,40));g=g.replace(a,b);}
+  g=g.replace(/\n\s*var a=d\.createElement\('a'\);[^\n]*\n/,'\n');if(/play\.google|createElement\('a'\)/.test(g))throw new Error('store link left in old-webview-guard');
+  appHtml=appHtml.replace(guard,()=>g);}
 fs.writeFileSync(path.join(out,'index.html'),appHtml);bytes+=appHtml.length;files++;
 if(storeArg!=='none')console.log('store target: '+storeArg);
 console.log(`app www: ${files} files, ${(bytes/1048576).toFixed(1)} MB → ${path.relative(root,out)}`);

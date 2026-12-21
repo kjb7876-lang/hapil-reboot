@@ -116,3 +116,50 @@ html.ink .screen button:focus-visible,html.ink .screen a:focus-visible,html.ink 
 @media (prefers-reduced-motion:reduce){html.ink button,html.ink a.button{transition:none}html.ink button:active{transform:none!important}}
 /* 기념물 제목이 화면 가운데로 내려와 다른 화면과 제목 기준선이 달랐다 */
 html.ink #arcade-keepsake-screen{justify-content:flex-start;padding-top:28px}
+
+
+/* ── 출시 전 점검(12-22): 처음 켠 휴대폰에서 어색하던 곳 ── */
+/* 앱 안 문서 창(개인정보처리방침·서사 정본, arcade-mobile-v43.js) */
+#arcade-reader .reader-text{flex:1;min-height:0;overflow:auto;padding:18px 20px 40px;white-space:pre-wrap;overflow-wrap:anywhere;word-break:keep-all;font:15px/1.85 "Noto Serif KR","Nanum Myeongjo","AppleMyungjo","Batang",serif}
+#arcade-version{opacity:.75}
+/* 설명 두 줄이 한쪽으로 기울거나 가운뎃점으로 시작하지 않게 */
+#difficulty-note,#result-detail,.screen>.note{text-wrap:balance;word-break:keep-all;overflow-wrap:anywhere}
+#arcade-title .row.pick[hidden]{display:none!important}
+/* 난이도 설명이 키아트 몸통 위를 지날 때 읽히게 종이를 깐다 */
+html.ink #difficulty-note{padding:4px 10px;background:rgba(242,233,214,.8);box-shadow:0 0 8px 6px rgba(242,233,214,.8)}
+/* 넓은 화면: 스테이지 고르기 줄만 화면 끝까지 늘어나던 것 */
+html.ink #arcade-title .row.pick{max-width:min(100%,420px)}
+html.ink #arcade-title .row.pick select{min-width:0}
+/* 잠긴 챕터: 같은 카드 일곱 장 대신 차례의 접힌 줄처럼 낮게. 다음에 열릴 챕터만 조건을 적는다 */
+html.ink #arcade-chapter-screen .ch-row.locked{grid-template-columns:52px 1fr auto;padding:7px 12px;border-width:0 0 1px;border-radius:0!important;background:transparent}
+html.ink #arcade-chapter-screen .ch-row.locked .ch-num{grid-row:1;font-size:24px}
+html.ink #arcade-chapter-screen .ch-row.locked .ch-head{font-size:12px}
+html.ink #arcade-chapter-screen .ch-row.locked .ch-veil{margin:1px 0 2px}
+html.ink #arcade-chapter-screen .ch-row.locked .ch-bar{display:none}
+html.ink #arcade-chapter-screen .ch-row.locked .ch-meta{grid-column:2/4}
+html.ink #arcade-chapter-screen .ch-row.locked:not(:has(.ch-veil.next)) .ch-meta{display:none}
+/* 성장나무: 아직 열매가 없으면 쓸 수 없는 끼우기·빼기 단추를 보이지 않는다 */
+html.ink .grove .row:has(>#grove-all:disabled){display:none}
+/* 영웅 선택(폰): 설명 아래 빈칸 대신 초상을 키우고, 손가락 화면에는 키보드 안내를 빼고 글자를 키운다 */
+@media(max-width:600px) and (min-height:640px){
+html.ink #arcade-hero-select .hs-art{height:auto;flex:1 1 200px;min-height:140px;max-height:340px}
+html.ink #hero-select-description,html.ink #hero-select-abilities{font-size:13px}
+html.ink #arcade-hero-select .hs-choice-title{font-size:10.5px}
+html.ink #arcade-hero-select .hs-hint{font-size:11px}
+}
+@media (hover:none) and (pointer:coarse){#arcade-hero-select .hs-keys-hint,.pc-only{display:none}}
+/* 게임 오버: 먹 눈꺼풀이 판에만 덮이고 위아래 여백은 밝은 종이로 남던 것 */
+body:has(#arcade-result.fallen:not([hidden])) #arcade-bleed{filter:brightness(.16) saturate(.6)}
+/* 감은 눈의 이음선이 가운데 글자(최고 점수)를 가로지르지 않게 글자 뒤만 먹으로 덮는다. 선은 양 끝에 남는다 */
+#arcade-result.fallen,html.ink #arcade-result.fallen{background:radial-gradient(62% 7% at 50% 50%,#1d1815 55%,rgba(29,24,21,0)),linear-gradient(180deg,rgba(8,7,6,.08),rgba(8,7,6,.28))}
+#arcade-result.fallen .note,html.ink #arcade-result.fallen .note{color:rgba(239,229,207,.88)}
+/* 일시정지: 뒤의 주인공·탄이 글자 사이로 비치지 않게, 바깥 여백은 한 톤 가라앉힌다 */
+html.ink #arcade-pause{background:rgba(242,233,214,.97)}
+body:has(#arcade-pause:not([hidden])) #arcade-bleed{filter:brightness(.62) sepia(.25)}
+/* 기념물: 못 얻은 칸은 먹 실루엣 */
+.keepsake .shade{filter:brightness(0);opacity:.2}
+html.ink .keepsake.locked{color:#8a7c68}
+/* 흐린 글자 대비 */
+html.ink #arcade-chapter-screen .ch-row.locked .ch-head small{opacity:1;color:#5f5344}
+html.ink #arcade-hero-select .hs-choice-title{text-wrap:balance}
+@media (hover:hover) and (pointer:fine){#arcade-hero-select .hs-touch-hint{display:none}}
