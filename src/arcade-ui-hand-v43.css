@@ -150,3 +150,16 @@ html.ink #arcade-hero-select .hs-hint{font-size:11px}
 @media (hover:none) and (pointer:coarse){#arcade-hero-select .hs-keys-hint,.pc-only{display:none}}
 /* 게임 오버: 먹 눈꺼풀이 판에만 덮이고 위아래 여백은 밝은 종이로 남던 것 */
 body:has(#arcade-result.fallen:not([hidden])) #arcade-bleed{filter:brightness(.16) saturate(.6)}
+/* 감은 눈의 이음선이 가운데 글자(최고 점수)를 가로지르지 않게 글자 뒤만 먹으로 덮는다. 선은 양 끝에 남는다 */
+#arcade-result.fallen,html.ink #arcade-result.fallen{background:radial-gradient(62% 7% at 50% 50%,#1d1815 55%,rgba(29,24,21,0)),linear-gradient(180deg,rgba(8,7,6,.08),rgba(8,7,6,.28))}
+#arcade-result.fallen .note,html.ink #arcade-result.fallen .note{color:rgba(239,229,207,.88)}
+/* 일시정지: 뒤의 주인공·탄이 글자 사이로 비치지 않게, 바깥 여백은 한 톤 가라앉힌다 */
+html.ink #arcade-pause{background:rgba(242,233,214,.97)}
+body:has(#arcade-pause:not([hidden])) #arcade-bleed{filter:brightness(.62) sepia(.25)}
+/* 기념물: 못 얻은 칸은 먹 실루엣 */
+.keepsake .shade{filter:brightness(0);opacity:.2}
+html.ink .keepsake.locked{color:#8a7c68}
+/* 흐린 글자 대비 */
+html.ink #arcade-chapter-screen .ch-row.locked .ch-head small{opacity:1;color:#5f5344}
+html.ink #arcade-hero-select .hs-choice-title{text-wrap:balance}
+@media (hover:hover) and (pointer:fine){#arcade-hero-select .hs-touch-hint{display:none}}

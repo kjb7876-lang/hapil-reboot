@@ -2866,14 +2866,20 @@
     var grid=$('arcade-keepsake-grid');grid.textContent='';
     Arcade.STAGES.forEach(function(g){
       var cell=document.createElement('div'),got=progress.rewards.indexOf(g.reward.key)>=0;cell.className='keepsake'+(got?'':' locked');
+      var key='reward-'+g.reward.key;
       if(got){
         var rewardName=localText(g.reward.name);cell.title=rewardName;cell.setAttribute('aria-label',rewardName);
-        var key='reward-'+g.reward.key;
         var e=manifest&&manifest[fileOf(key).slice(ART_DIR.length)],frames=e&&Math.floor(Number(e.frames));
         if(frames>1&&e.cell&&!failed[key]){var art=document.createElement('div');art.className='sheet';art.style.backgroundImage='url("'+fileOf(key)+'")';art.style.backgroundSize=(frames*100)+'% 100%';art.style.aspectRatio=Number(e.cell[0])+'/'+Number(e.cell[1]);cell.appendChild(art);}
         else if(listed(key)&&!failed[key]){var img=document.createElement('img');img.alt=rewardName;img.decoding='async';img.loading='lazy';img.onerror=function(){failed[key]=true;img.remove();cell.textContent=rewardName;};img.src=fileOf(key);cell.appendChild(img);}
         else cell.textContent=rewardName;
-      }else{cell.textContent='?';cell.setAttribute('aria-label',localText('아직 얻지 못함'));}
+      }else{
+        cell.setAttribute('aria-label',localText('아직 얻지 못함'));
+        // 못 얻은 칸: 이름은 감추고 먹 실루엣만 흐리게. 여러 칸짜리 시트이거나 그림이 없으면 물음표
+        var lockedEntry=manifest&&manifest[fileOf(key).slice(ART_DIR.length)];
+        if(listed(key)&&!failed[key]&&!(lockedEntry&&Number(lockedEntry.frames)>1)){var shade=document.createElement('img');shade.alt='';shade.className='shade';shade.decoding='async';shade.loading='lazy';shade.onerror=function(){shade.remove();cell.textContent='?';};shade.src=fileOf(key);cell.appendChild(shade);}
+        else cell.textContent='?';
+      }
       grid.appendChild(cell);
     });
     $('keepsake-count').textContent=progress.rewards.length+' / '+Arcade.STAGES.length+(progress.rewards.length?'':' · '+localText('스테이지를 깨면 그곳의 물건이 하나씩 놓입니다.'));
