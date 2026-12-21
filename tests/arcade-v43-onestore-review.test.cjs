@@ -13,8 +13,8 @@ function guardNote(html,lang){const i=html.indexOf('<script id="old-webview-guar
   const doc={body:{appendChild:n=>kids.push(n)},getElementById:()=>null,createElement:t=>({tagName:t,style:{},setAttribute(){},appendChild(c){(this.kids||(this.kids=[])).push(c);}}),addEventListener:(k,f)=>{if(k==='DOMContentLoaded')f();}};
   vm.runInNewContext(code,{window:{navigator:{language:lang},addEventListener(){},Function:function(){throw new SyntaxError('old');}},document:doc,Object});
   assert.equal(kids.length,1,'old WebView still gets a notice');return kids[0];}
-test('ONE store app bundle has no Google Play link or Play Store wording',()=>{
-  const html=build('onestore');
+for(const store of ['none','onestore'])test(store+' app bundle has no Google Play link or Play Store wording',()=>{ // 12-20 결정으로 원스토어 첫 출시판은 none 이다
+  const html=build(store);
   assert.doesNotMatch(html,/play\.google\.com/);assert.doesNotMatch(html,/Play 스토어|Play Store|market:\/\//);
   for(const lang of ['ko-KR','en-US']){const note=guardNote(html,lang),texts=JSON.stringify(note.kids.map(k=>[k.textContent,k.href]));
     assert.match(texts,/WebView/);assert.doesNotMatch(texts,/play\.google|Play/);}
