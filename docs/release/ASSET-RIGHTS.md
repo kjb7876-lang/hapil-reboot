@@ -14,6 +14,7 @@
 | media/bgm(배경음악 9곡) | 11 | 직접 작곡·렌더(tools/compose-bgm-v43-gugak.py). 악기 소리 일부는 Fluid R3 GM 사운드폰트 | 가능(CC BY 3.0) | **필요**: 시작 화면 아래 줄에 표기돼 있음 |
 | media/fonts(hapil-serif-v43) | 2 | Noto Serif KR 부분 글꼴 | 가능(SIL OFL 1.1) | 라이선스 파일 함께 묶음(LICENSE-NotoSerifKR-OFL.txt) |
 | 효과음 | - | 코드로 합성(src/audio-v37.js 등) | 가능 | 필요 없음 |
+| src/janggu-bank-v43.js(장구·가야금 소리) | 1 | Fluid R3 GM 원음을 다듬음(tools/build-janggu-bank-v43.py) | 가능(CC BY 3.0) | 배경음악과 같은 줄로 이미 표기돼 있음 |
 | media/gunner.webp | 1 | 기억사수 기본 그림. 사용자가 AI 로 만든 그림(사용자 12-20 "다ai로 만들었는데") | AI 도구 약관 확인(아래 3) | 필요 없음 |
 | src/*.js, 문구 | 80 | 이 프로젝트 코드·사용자 서사 정본 | 가능 | - |
 

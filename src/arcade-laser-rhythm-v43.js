@@ -5,7 +5,7 @@
  *      c = {W,H,lvl(0 이지·1 노멀·2 헬),WB(예고 박 수),BEAT(한 박 틱),pos(마디 안 박 0~7),bar,px,py,mem(마디 기억, 값만 담는다),
  *           lane(x0,x1,at,hold,o) 세로 음표, band(y0,y1,at,hold,o) 가로 음표}  — at: 지금부터 켜질 때까지 박 수, hold: 켜진 틱, o:{color:0|1,tone}
  *      다른 곳(영웅별 적 공격 비중 등)에서 가져다 쓸 때도 같은 c 를 만들어 play 를 부르면 된다.
- *   2) 화면(판정과 무관): draw(ctx,s,opt) 음표 줄·내려오는 음표머리·장단 점, sounds(s,play) 켜지는 순간의 북·가야금 소리.
+ *   2) 화면(판정과 무관): draw(ctx,s,opt) 음표 줄·내려오는 음표머리·장단 점, sounds(s,play) 켜지는 순간의 장구·가야금 소리.
  *  규칙(docs/v43/danmaku-rules.md 17~22): 모든 음표는 맵 끝에서 끝까지, 예고 2박(이지 3박), 한 박에 건너야 하는 거리는 한 줄(60px) 이하,
  *  좌우를 바꿔야 하는 음표 사이는 한 박 이상, 화면을 다 덮지 않는다. */
 (function(root,factory){var api=factory(root);if(typeof module==='object'&&module.exports)module.exports=api;root.HapilLaserRhythm=api;})(typeof globalThis!=='undefined'?globalThis:this,function(global){
@@ -141,7 +141,7 @@
   var PLUCK=['notePluck0','notePluck1','notePluck2','notePluck3','notePluck4'];
   function cueOf(l){return l.tone==='k'?'noteKung':l.tone==='t'?'noteDeok':l.tone==='d'?'noteDung':PLUCK[((l.tone|0)%5+5)%5];}
   function sounds(s,play){var L=s.lasers,done={},n=0;
-    for(var i=0;i<L.length;i++){var l=L[i];if(!isNote(l)||l.mute||l.age!==l.warn)continue;var cue=cueOf(l);if(done[cue])continue;done[cue]=1;var g=span(l);play(cue,g.v?(g.lo+g.hi)/2:undefined);n++;}
+    for(var i=0;i<L.length;i++){var l=L[i];if(!isNote(l)||l.mute||l.age!==l.warn)continue;var cue=cueOf(l);if(done[cue])continue;done[cue]=1;var g=span(l);play(cue,g.v&&l.tone!=='d'?(g.lo+g.hi)/2:undefined);n++;} // 덩은 양 끝이 함께 켜지므로 가운데에서 들린다
     return n;
   }
   return {label:label,LANES:LANES,BAND:BAND,TOP:TOP,MOTIFS:MOTIFS,INFO:INFO,JANGDAN:JANGDAN,play:play,isNote:isNote,span:span,draw:draw,drawBeats:drawBeats,sounds:sounds,cueOf:cueOf};
