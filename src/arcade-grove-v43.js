@@ -89,6 +89,64 @@
     if(s.w>3.2){ctx.strokeStyle='rgba(242,233,214,.55)';ctx.lineWidth=Math.max(.6,s.w*.07);var r=srand((s.x*31+s.y*17)|0);
       for(var j=0;j<3;j++){var o=(r()-.5)*.9,f0=.15+r()*.3,f1=.6+r()*.35;ctx.beginPath();ctx.moveTo(s.x+(s.ex-s.x)*f0+nx*a*o,s.y+(s.ey-s.y)*f0+ny*a*o);ctx.quadraticCurveTo(s.mx+nx*a*o*.8,s.my+ny*a*o*.8,s.x+(s.ex-s.x)*f1+nx*b*o,s.y+(s.ey-s.y)*f1+ny*b*o);ctx.stroke();}}
   }
+  /* ── 붓 그림(12-22): 다섯 단계 나무·뒤 풍경·열매·꽃. 원본은 tools/import-ink-art-v43.py 가 자른다. 아직 못 받았거나 없으면 아래 코드 그림(drawTree)이 대신 선다.
+     spots: 그림 폭·높이 비율로 적은 열매 자리(가지 끝 아래). 단계가 바뀌어도 같은 번호는 나무의 같은 쪽에 달린다. base: 줄기 밑동의 가로 자리 */
+  var ART_DIR='media/arcade-v43-ink/grove/',ART={},STAGES=[
+    {max:0,art:'tree-1',base:.5,tall:.52,spots:[[.46,.17]]},
+    {max:2,art:'tree-2',base:.42,tall:.74,spots:[[.7,.5],[.2,.4],[.5,.19]]},
+    {max:5,art:'tree-3',base:.46,tall:.8,spots:[[.8,.36],[.15,.37],[.36,.17],[.86,.62],[.27,.6],[.54,.24]]},
+    {max:8,art:'tree-4',base:.5,tall:.84,spots:[[.88,.36],[.12,.46],[.46,.15],[.88,.63],[.22,.66],[.7,.2],[.27,.28],[.67,.5],[.82,.49]]},
+    {max:SLOTS,art:'tree-5',base:.51,tall:.8,spots:[[.87,.3],[.12,.48],[.42,.17],[.89,.58],[.14,.68],[.62,.17],[.22,.29],[.7,.36],[.86,.72],[.33,.34]]}];
+  function stageOf(fruits){for(var i=0;i<STAGES.length;i++)if(fruits<=STAGES[i].max)return i;return STAGES.length-1;}
+  function art(name){
+    var a=ART[name];if(!a){if(!global.Image)return null;a=ART[name]=new global.Image();a.decoding='async';a.src=ART_DIR+name+'.webp';}
+    return a.complete&&a.naturalWidth>0?a:null;
+  }
+  function place(fruits,w,h){ // 같은 단계 안에서도 열매가 늘면 조금씩 커진다
+    var si=stageOf(fruits),S=STAGES[si],lo=si?STAGES[si-1].max+1:0,im=art(S.art);if(!im)return null;
+    var k=Math.min(h*S.tall/im.naturalHeight,w*.91/im.naturalWidth)*(.94+.06*(S.max>lo?(fruits-lo)/(S.max-lo):1)),iw=im.naturalWidth*k,ih=im.naturalHeight*k,x=Math.max(w*.02,Math.min(w*.98-iw,w*.5-iw*S.base)),y=h*.93-ih;
+    return {im:im,x:x,y:y,w:iw,h:ih,spots:S.spots.map(function(p){return {x:x+iw*p[0],y:y+ih*p[1]};})};
+  }
+  function sprite(ctx,im,x,y,size,rot,al){
+    var k=size/Math.max(im.naturalWidth,im.naturalHeight);ctx.save();ctx.globalAlpha=al==null?1:al;ctx.translate(x,y);if(rot)ctx.rotate(rot);ctx.drawImage(im,-im.naturalWidth*k/2,-im.naturalHeight*k/2,im.naturalWidth*k,im.naturalHeight*k);ctx.restore();
+  }
+  function drawArt(ctx,g,w,h,t,fx){
+    var q=g.fruits<SLOTS?g.grow/COST[g.fruits]:1,si=stageOf(g.fruits),P=place(g.fruits,w,h),land=art('land'),fruit=art('fruit'),bud=art('bud'),bloom=art('bloom');
+    if(!P||!land||!fruit||!bud||!bloom)return false;
+    if(si+1<STAGES.length)art(STAGES[si+1].art); // 다음 단계 그림을 미리 받아 둔다
+    ctx.fillStyle='#f2e9d6';ctx.fillRect(0,0,w,h);
+    var lk=Math.max(w/land.naturalWidth,h/land.naturalHeight),lw=land.naturalWidth*lk,lh=land.naturalHeight*lk;ctx.globalAlpha=.8;ctx.drawImage(land,(w-lw)/2,h-lh,lw,lh);ctx.globalAlpha=1;
+    // 나무: 밑동은 붙박이고 위로 갈수록 바람에 아주 조금 기운다. 자라는 순간에는 앞 단계 위로 새 단계가 번져 나온다
+    var sway=Math.sin((t||0)*.7)*.008,foot=h*.93,old=fx&&fx.ok&&fx.age<.5?place(fx.at,w,h):null,mv=old?1-Math.pow(1-fx.age*2,3):1,same=old&&old.im===P.im;
+    if(same)P={im:P.im,x:old.x+(P.x-old.x)*mv,y:old.y+(P.y-old.y)*mv,w:old.w+(P.w-old.w)*mv,h:old.h+(P.h-old.h)*mv,spots:P.spots};
+    if(old)P.spots=P.spots.map(function(p,i){var o=old.spots[i];return o?{x:o.x+(p.x-o.x)*mv,y:o.y+(p.y-o.y)*mv}:p;}); // 달린 열매는 새 자리로 미끄러져 간다
+    var growing=old&&!same?mv:1;
+    function lean(x,y){return x+sway*(foot-y);}
+    ctx.save();ctx.translate(w*.5,foot);ctx.scale(1,.09);var gs=ctx.createRadialGradient(0,0,0,0,0,P.w*.42);gs.addColorStop(0,'rgba('+INK+',.34)');gs.addColorStop(1,'rgba('+INK+',0)');ctx.fillStyle=gs;ctx.fillRect(-P.w*.42,-P.w*.42,P.w*.84,P.w*.84);ctx.restore(); // 뿌리 그늘
+    ctx.save();ctx.transform(1,0,-sway,1,sway*foot,0);
+    if(growing<1){ctx.globalAlpha=1-growing;ctx.drawImage(old.im,old.x,old.y,old.w,old.h);}
+    ctx.globalAlpha=growing;ctx.drawImage(P.im,P.x,P.y,P.w,P.h);ctx.restore();
+    // 잎이 이따금 하나씩 진다
+    if(si>1)for(var lf=0;lf<4;lf++){var lp=((t||0)*.05+lf*.27)%1,ls=P.spots[(lf*2+1)%P.spots.length];ctx.save();ctx.globalAlpha=.42*Math.sin(lp*3.14);ctx.translate(ls.x+Math.sin(lp*9+lf)*12+lp*26,ls.y+(foot-ls.y)*lp);ctx.rotate(lp*7+lf);ctx.fillStyle='rgb('+INK+')';ctx.beginPath();ctx.ellipse(0,0,3,1.5,0,0,6.283);ctx.fill();ctx.restore();}
+    var R=Math.max(10,Math.min(15,w*.034)),i,sp;
+    // 다음 열매 자리: 양분이 절반 차기 전에는 봉오리, 그 뒤에는 활짝 핀 꽃
+    if(g.fruits<SLOTS){sp=P.spots[g.fruits];if(sp)sprite(ctx,q<.5?bud:bloom,lean(sp.x,sp.y),sp.y,q<.5?R*(1.5+q*1.6):R*(1.5+q),Math.sin((t||0)*.9)*.08,growing);}
+    for(i=0;i<g.fruits;i++){sp=P.spots[i];if(!sp)continue;var fresh=fx&&fx.ok&&fx.at===i,pop=1,on=!!g.on[i],x=lean(sp.x,sp.y);
+      if(fresh){var e0=Math.min(1,fx.age*1.6);pop=e0<.35?e0/.35*1.45:1+.45*Math.max(0,1-(e0-.35)/.4)*Math.cos((e0-.35)*14);}
+      if(on){var gl=ctx.createRadialGradient(x,sp.y,R*.7,x,sp.y,R*2);gl.addColorStop(0,'rgba(72,104,178,'+(.42+.12*Math.sin((t||0)*1.6+i)).toFixed(3)+')');gl.addColorStop(1,'rgba(61,84,136,0)');ctx.fillStyle=gl;ctx.beginPath();ctx.arc(x,sp.y,R*2,0,6.283);ctx.fill();}
+      else{ctx.save();ctx.fillStyle='rgba(242,233,214,.7)';ctx.strokeStyle='#3d5488';ctx.lineWidth=1.2;ctx.setLineDash([3,2.5]);ctx.beginPath();ctx.arc(x,sp.y,R*1.12,0,6.283);ctx.fill();ctx.stroke();ctx.restore();}
+      var rot=Math.sin((t||0)*1.1+i*1.7)*.09;sprite(ctx,fruit,x-Math.sin(rot)*R,sp.y,on?R*2.4*pop:R*1.7,rot,on?1:.55);} // 꼭지에 매달려 흔들린다
+    if(fx&&fx.age<1){sp=P.spots[Math.min(P.spots.length-1,fx.at)];bloomFx(ctx,{x:lean(sp.x,sp.y),y:sp.y},fx,R);sprite(ctx,bloom,lean(sp.x,sp.y),sp.y+(fx.ok?0:fx.age*fx.age*46),R*(2.4+fx.age*(fx.ok?3:.4)),fx.age*(fx.ok?.5:1.6),Math.pow(1-fx.age,1.4));}
+    return true;
+  }
+  function bloomFx(ctx,sp,fx,R){
+    var e=fx.age;
+      if(fx.ok){var wash=ctx.createRadialGradient(sp.x,sp.y,0,sp.x,sp.y,14+e*60);wash.addColorStop(0,'rgba(61,84,136,0)');wash.addColorStop(.7,'rgba(61,84,136,'+(.22*(1-e))+')');wash.addColorStop(1,'rgba(61,84,136,0)');ctx.fillStyle=wash;ctx.beginPath();ctx.arc(sp.x,sp.y,14+e*60,0,6.283);ctx.fill();
+        var rs=srand(fx.at*97+5);for(var d0=0;d0<9;d0++){var an=rs()*6.283,dist=(16+rs()*26)*Math.min(1,e*2.2),sz=(1.2+rs()*2.4)*(1-e*.6);ctx.fillStyle='rgba('+INK+','+(.55*(1-e))+')';ctx.beginPath();ctx.ellipse(sp.x+Math.cos(an)*dist,sp.y+Math.sin(an)*dist,sz*1.6,sz,an,0,6.283);ctx.fill();}
+        ctx.strokeStyle='rgba(201,168,94,'+(.85*(1-e))+')';ctx.lineWidth=2.2*(1-e)+.6;ctx.beginPath();ctx.arc(sp.x,sp.y,R*1.6+e*6,-1.57,-1.57+6.283*Math.min(1,e*1.4));ctx.stroke();
+        ctx.save();ctx.globalAlpha=Math.min(1,(1-e)*2.2);ctx.fillStyle='#2f4577';ctx.font='600 13px "Noto Serif KR","Nanum Myeongjo",serif';ctx.textAlign='center';ctx.fillText('+'+PER+'%',sp.x,sp.y-R-12-e*14);ctx.restore();}
+      else for(var pp=0;pp<6;pp++){var px=sp.x+(pp-2.5)*6+Math.sin(e*5+pp)*8,py=sp.y+e*70*(0.6+pp%3*.25);ctx.fillStyle='rgba('+INK+','+(.35*(1-e))+')';ctx.beginPath();ctx.ellipse(px,py,3.4,2,e*4+pp,0,6.283);ctx.fill();}
+  }
   function drawTree(ctx,g,w,h,t,fx){
     var growth=g.fruits+(g.fruits<SLOTS?g.grow/COST[g.fruits]*.8:0),L=layout(growth,w,h),i;t=t||0;
     // 한지 바탕·먼 산(먹 번짐 띠 두 겹)
@@ -121,12 +179,7 @@
     for(i=0;i<g.fruits;i++){var pop=1;if(fx&&fx.ok&&fx.at===i){var e0=Math.min(1,fx.age*1.6);pop=e0<.35?e0/.35*1.45:1+.45*Math.max(0,1-(e0-.35)/.4)*Math.cos((e0-.35)*14);}
       drawFruit(ctx,L.spots[i].x,L.spots[i].y,R*pop,!!g.on[i],fx&&fx.ok&&fx.at===i?t*1.6+fx.age*6.283*1.6:t+i*.7);}
     // 꽃 핀 순간 연출(fx: {ok, age 0~1, at}) — 임시(코드 그림). 최종은 프레임 시트로 바꿀 대상
-    if(fx&&fx.age<1){var sp=L.spots[Math.max(0,Math.min(SLOTS-1,fx.at))],e=fx.age;
-      if(fx.ok){var wash=ctx.createRadialGradient(sp.x,sp.y,0,sp.x,sp.y,14+e*60);wash.addColorStop(0,'rgba(61,84,136,0)');wash.addColorStop(.7,'rgba(61,84,136,'+(.22*(1-e))+')');wash.addColorStop(1,'rgba(61,84,136,0)');ctx.fillStyle=wash;ctx.beginPath();ctx.arc(sp.x,sp.y,14+e*60,0,6.283);ctx.fill();
-        var rs=srand(fx.at*97+5);for(var d0=0;d0<9;d0++){var an=rs()*6.283,dist=(16+rs()*26)*Math.min(1,e*2.2),sz=(1.2+rs()*2.4)*(1-e*.6);ctx.fillStyle='rgba('+INK+','+(.55*(1-e))+')';ctx.beginPath();ctx.ellipse(sp.x+Math.cos(an)*dist,sp.y+Math.sin(an)*dist,sz*1.6,sz,an,0,6.283);ctx.fill();}
-        ctx.strokeStyle='rgba(201,168,94,'+(.85*(1-e))+')';ctx.lineWidth=2.2*(1-e)+.6;ctx.beginPath();ctx.arc(sp.x,sp.y,R*1.6+e*6,-1.57,-1.57+6.283*Math.min(1,e*1.4));ctx.stroke();
-        ctx.save();ctx.globalAlpha=Math.min(1,(1-e)*2.2);ctx.fillStyle='#2f4577';ctx.font='600 13px "Noto Serif KR","Nanum Myeongjo",serif';ctx.textAlign='center';ctx.fillText('+'+PER+'%',sp.x,sp.y-R-12-e*14);ctx.restore();}
-      else for(var pp=0;pp<6;pp++){var px=sp.x+(pp-2.5)*6+Math.sin(e*5+pp)*8,py=sp.y+e*70*(0.6+pp%3*.25);ctx.fillStyle='rgba('+INK+','+(.35*(1-e))+')';ctx.beginPath();ctx.ellipse(px,py,3.4,2,e*4+pp,0,6.283);ctx.fill();}}
+    if(fx&&fx.age<1)bloomFx(ctx,L.spots[Math.max(0,Math.min(SLOTS-1,fx.at))],fx,R);
     return L;
   }
   function drawFruit(ctx,x,y,R,on,t){
@@ -195,7 +248,7 @@
       var ctx=cv.getContext&&cv.getContext('2d');if(!ctx)return;ctx.setTransform(dpr,0,0,dpr,0,0);
       var now=(global.performance?global.performance.now():Date.now())/1000;if(fx){fx.age=(now-fx.t)/1.4;if(fx.age>=1)fx=null;}
       var Ink=global.HapilInk,hold=!!(Ink&&Ink.raw);if(hold)Ink.raw(1); // 수묵 변환층(ink-v43.js)이 색을 뒤집지 않게: 이 그림은 처음부터 한지·먹 색으로 그린다
-      try{drawTree(ctx,g,cw,ch,now,fx);}finally{if(hold)Ink.raw(-1);}
+      try{if(!drawArt(ctx,g,cw,ch,now,fx))drawTree(ctx,g,cw,ch,now,fx);}finally{if(hold)Ink.raw(-1);}
     }
     function loop(){if(!alive)return;draw();raf=global.requestAnimationFrame?global.requestAnimationFrame(loop):0;}
     function feedOnce(){var at=g.fruits,r=feed(g,hooks.rng);if(r.bloom){fx={ok:r.bloom.ok,t:(global.performance?global.performance.now():Date.now())/1000,at:at,age:0};
@@ -216,7 +269,7 @@
     return {paint:paint,stop:function(){alive=false;if(raf&&global.cancelAnimationFrame)global.cancelAnimationFrame(raf);}};
   }
 
-  var api={KEY:KEY,SLOTS:SLOTS,SAP_SCORE:SAP_SCORE,BASE:BASE,PER:PER,CHANCE:CHANCE,COST:COST,PITY:PITY,fresh:fresh,clean:clean,equipped:equipped,chancePct:chancePct,earn:earn,next:next,feed:feed,toggle:toggle,setAll:setAll,merge:merge,expectedSap:expectedSap,load:load,save:save,drawTree:drawTree,drawFruit:drawFruit,layout:layout,mount:mount};
+  var api={KEY:KEY,SLOTS:SLOTS,SAP_SCORE:SAP_SCORE,BASE:BASE,PER:PER,CHANCE:CHANCE,COST:COST,PITY:PITY,fresh:fresh,clean:clean,equipped:equipped,chancePct:chancePct,earn:earn,next:next,feed:feed,toggle:toggle,setAll:setAll,merge:merge,expectedSap:expectedSap,load:load,save:save,drawTree:drawTree,drawArt:drawArt,STAGES:STAGES,stageOf:stageOf,drawFruit:drawFruit,layout:layout,mount:mount};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   global.HapilArcadeGrove=api;
 })(typeof window!=='undefined'?window:globalThis);

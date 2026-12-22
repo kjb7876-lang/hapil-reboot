@@ -18789,52 +18789,48 @@
   "table": "tools/arcade-art-v43/base.json"
  },
  "reward-p1_chainr.webp": {
-  "bytes": 7922,
+  "bytes": 10216,
   "group": "rewards",
   "size": [
-   96,
-   94
+   144,
+   107
   ],
-  "source": "media/combat/fx05-parry-ring-atlas.webp",
-  "sourceSha256": "f83f4bbc41c6d1a9c206a8a08d5005a4b8738b49625d16f392d0ffb5ae032433",
-  "stamp": "2845ff67eda7c500",
-  "table": "tools/arcade-art-v43/p1.json"
+  "source": "generated:ink-art-1222/keep1#3",
+  "sourceSha256": "1e53b80716424ef644cf50c2954b59b2421d822382935dba42440e2747c342e9",
+  "table": "tools/import-ink-art-v43.py"
  },
  "reward-p1_comrades.webp": {
-  "bytes": 8856,
+  "bytes": 7122,
   "group": "rewards",
   "size": [
-   94,
-   96
+   144,
+   103
   ],
-  "source": "media/combat/player-combination-icons-v2-atlas.webp",
-  "sourceSha256": "34b8cd7b7fed1172ec9a5088b314132c7e40d5fe3bb3203a67b9de3c61e31e8c",
-  "stamp": "0a4afba563f55765",
-  "table": "tools/arcade-art-v43/p1.json"
+  "source": "generated:ink-art-1222/keep1#4",
+  "sourceSha256": "1e53b80716424ef644cf50c2954b59b2421d822382935dba42440e2747c342e9",
+  "table": "tools/import-ink-art-v43.py"
  },
  "reward-p1_ember.webp": {
-  "bytes": 8578,
+  "bytes": 8172,
   "group": "rewards",
   "size": [
-   88,
-   86
+   144,
+   101
   ],
-  "source": "media/fx-v8/ember.webp",
-  "sourceSha256": "3a37c619c84129f765d2f3703b164e15a3af69ce750d1dd3cbe8b0ae0fa571f0",
-  "stamp": "e91daa1c456b9722",
-  "table": "tools/arcade-art-v43/p1.json"
+  "source": "generated:ink-art-1222/keep1#5",
+  "sourceSha256": "1e53b80716424ef644cf50c2954b59b2421d822382935dba42440e2747c342e9",
+  "table": "tools/import-ink-art-v43.py"
  },
  "reward-p1_lamp.webp": {
-  "bytes": 3114,
+  "bytes": 8102,
   "group": "rewards",
   "size": [
-   61,
-   61
+   144,
+   102
   ],
-  "source": "media/encounter-signature-v11/lucifer-ring.png",
-  "sourceSha256": "e9106e21f663424bff962f59ef82700fb1af835a01799a450b4d585ed063bba9",
-  "stamp": "031d88c3ffa697a2",
-  "table": "tools/arcade-art-v43/p1.json"
+  "source": "generated:ink-art-1222/keep1#7",
+  "sourceSha256": "1e53b80716424ef644cf50c2954b59b2421d822382935dba42440e2747c342e9",
+  "table": "tools/import-ink-art-v43.py"
  },
  "reward-p1_moon.webp": {
   "bytes": 906,
@@ -18849,40 +18845,37 @@
   "table": "tools/arcade-art-v43/p1.json"
  },
  "reward-p1_portal.webp": {
-  "bytes": 6052,
+  "bytes": 10214,
   "group": "rewards",
   "size": [
-   86,
-   77
+   144,
+   107
   ],
-  "source": "media/fx-v8/unlock.webp",
-  "sourceSha256": "b055e44ba21822ea8783bacf13d7318622400d83bde2437095ad13484607af31",
-  "stamp": "d0335ee94aa01acb",
-  "table": "tools/arcade-art-v43/p1.json"
+  "source": "generated:ink-art-1222/keep1#1",
+  "sourceSha256": "1e53b80716424ef644cf50c2954b59b2421d822382935dba42440e2747c342e9",
+  "table": "tools/import-ink-art-v43.py"
  },
  "reward-p1_reedr.webp": {
-  "bytes": 4482,
+  "bytes": 10154,
   "group": "rewards",
   "size": [
-   96,
-   49
+   144,
+   120
   ],
-  "source": "media/fx-v6/reed.png",
-  "sourceSha256": "507c8c3dd2a0f3615b733e441dcf976c0d8cf88a3a96c572a4408db18a353e2d",
-  "stamp": "7b9cbfca9700d21f",
-  "table": "tools/arcade-art-v43/p1.json"
+  "source": "generated:ink-art-1222/keep1#2",
+  "sourceSha256": "1e53b80716424ef644cf50c2954b59b2421d822382935dba42440e2747c342e9",
+  "table": "tools/import-ink-art-v43.py"
  },
  "reward-p1_sap.webp": {
-  "bytes": 6256,
+  "bytes": 7176,
   "group": "rewards",
   "size": [
-   96,
-   73
+   144,
+   112
   ],
-  "source": "media/fx-v6/swamp-ripple.png",
-  "sourceSha256": "d9b98df621a1db35c23f8ce873f7b941629be13eb670a7b5bdccc651dfeca457",
-  "stamp": "c8ff9e9373891f32",
-  "table": "tools/arcade-art-v43/p1.json"
+  "source": "generated:ink-art-1222/keep1#0",
+  "sourceSha256": "1e53b80716424ef644cf50c2954b59b2421d822382935dba42440e2747c342e9",
+  "table": "tools/import-ink-art-v43.py"
  },
  "reward-p1_seal.webp": {
   "bytes": 746,
@@ -18897,244 +18890,224 @@
   "table": "tools/arcade-art-v43/p1.json"
  },
  "reward-p1_sigil.webp": {
-  "bytes": 8092,
+  "bytes": 7692,
   "group": "rewards",
   "size": [
-   91,
-   96
+   96,
+   144
   ],
-  "source": "media/combat/fx05-parry-ring-atlas.webp",
-  "sourceSha256": "f83f4bbc41c6d1a9c206a8a08d5005a4b8738b49625d16f392d0ffb5ae032433",
-  "stamp": "515a39b3263d872b",
-  "table": "tools/arcade-art-v43/p1.json"
+  "source": "generated:ink-art-1222/keep2#0",
+  "sourceSha256": "43e555bb680cf5fa8ba116430cf0c2bc9867b8128058a05f693f902cda02124a",
+  "table": "tools/import-ink-art-v43.py"
  },
  "reward-p1_vialr.webp": {
-  "bytes": 628,
+  "bytes": 6508,
   "group": "rewards",
   "size": [
-   73,
-   19
+   76,
+   144
   ],
-  "source": "media/encounter-signature-v11/horn-reed-needle.png",
-  "sourceSha256": "abcb9ae62518a4eea88f585f53cbb733fd25e1100386b8f9b56bb3044766a245",
-  "stamp": "00cf83fb6f02fbbb",
-  "table": "tools/arcade-art-v43/p1.json"
+  "source": "generated:ink-art-1222/keep1#8",
+  "sourceSha256": "1e53b80716424ef644cf50c2954b59b2421d822382935dba42440e2747c342e9",
+  "table": "tools/import-ink-art-v43.py"
  },
  "reward-p1_vortexr.webp": {
-  "bytes": 5648,
+  "bytes": 11466,
   "group": "rewards",
   "size": [
-   80,
-   83
+   144,
+   106
   ],
-  "source": "media/fx-v8/vortex.webp",
-  "sourceSha256": "72cd2f043c2f488d6b06c0b8253278f5632f0426d83ad0432908a692bfda8b68",
-  "stamp": "ec8e9ed7eb36cddd",
-  "table": "tools/arcade-art-v43/p1.json"
+  "source": "generated:ink-art-1222/keep1#6",
+  "sourceSha256": "1e53b80716424ef644cf50c2954b59b2421d822382935dba42440e2747c342e9",
+  "table": "tools/import-ink-art-v43.py"
  },
  "reward-p2_k_cable.webp": {
-  "bytes": 4220,
+  "bytes": 7766,
   "group": "rewards",
   "size": [
-   96,
-   77
+   144,
+   95
   ],
-  "source": "media/chapter3-v18/memory-gate.png",
-  "sourceSha256": "ce3bfa2b39fc64d3f886fb286e1b836b7562728c8ab84005d49a91c9fbfb7fb8",
-  "stamp": "db55d484ab10303a",
-  "table": "tools/arcade-art-v43/p2.json"
+  "source": "generated:ink-art-1222/keep2#7",
+  "sourceSha256": "43e555bb680cf5fa8ba116430cf0c2bc9867b8128058a05f693f902cda02124a",
+  "table": "tools/import-ink-art-v43.py"
  },
  "reward-p2_k_coin.webp": {
-  "bytes": 6698,
+  "bytes": 10844,
   "group": "rewards",
   "size": [
-   96,
-   96
+   144,
+   142
   ],
-  "source": "media/sins-v13/mammon-projectile.png",
-  "sourceSha256": "eab754f79f7927f2606d61e64f8069f5f64b6632592b63f44d62fee163f41609",
-  "stamp": "a8c9bd33885f2b19",
-  "table": "tools/arcade-art-v43/p2.json"
+  "source": "generated:ink-art-1222/keep2#6",
+  "sourceSha256": "43e555bb680cf5fa8ba116430cf0c2bc9867b8128058a05f693f902cda02124a",
+  "table": "tools/import-ink-art-v43.py"
  },
  "reward-p2_k_core.webp": {
-  "bytes": 5950,
+  "bytes": 9660,
   "group": "rewards",
   "size": [
-   96,
-   87
+   134,
+   144
   ],
-  "source": "media/chapter3-v18/migration-core.png",
-  "sourceSha256": "101ab5a8742368d192b585fe4a909ef39213f122bcbe5bee1d934b0838b1efa4",
-  "stamp": "966f61e9abc90d07",
-  "table": "tools/arcade-art-v43/p2.json"
+  "source": "generated:ink-art-1222/keep2#10",
+  "sourceSha256": "43e555bb680cf5fa8ba116430cf0c2bc9867b8128058a05f693f902cda02124a",
+  "table": "tools/import-ink-art-v43.py"
  },
  "reward-p2_k_device.webp": {
-  "bytes": 4098,
+  "bytes": 11618,
   "group": "rewards",
   "size": [
-   44,
-   96
+   112,
+   144
   ],
-  "source": "media/story-v19/cult-circuit.webp",
-  "sourceSha256": "f705c72eb4d0e4501767034c84c102771130c634b893e811073d75cb8d085229",
-  "stamp": "6bbbad92fff97021",
-  "table": "tools/arcade-art-v43/p2.json"
+  "source": "generated:ink-art-1222/keep2#1",
+  "sourceSha256": "43e555bb680cf5fa8ba116430cf0c2bc9867b8128058a05f693f902cda02124a",
+  "table": "tools/import-ink-art-v43.py"
  },
  "reward-p2_k_electrode.webp": {
-  "bytes": 752,
+  "bytes": 8830,
   "group": "rewards",
   "size": [
-   73,
-   19
+   144,
+   125
   ],
-  "source": "media/projectiles-drive-v10/false_angel_needle_edictfeather.png",
-  "sourceSha256": "d04e9be769b6d88c4469c8fe938086c7b56e4fd743fcb2bee73f644d3454edb9",
-  "stamp": "f08ce9e3d504d2e7",
-  "table": "tools/arcade-art-v43/p2.json"
+  "source": "generated:ink-art-1222/keep2#9",
+  "sourceSha256": "43e555bb680cf5fa8ba116430cf0c2bc9867b8128058a05f693f902cda02124a",
+  "table": "tools/import-ink-art-v43.py"
  },
  "reward-p2_k_glass.webp": {
-  "bytes": 4028,
+  "bytes": 6390,
   "group": "rewards",
   "size": [
-   62,
-   96
+   104,
+   144
   ],
-  "source": "media/story-v19/memory-fragment.webp",
-  "sourceSha256": "19ace585f16604f969c2d3cefc17c05c37455c848490c45270ce35c5b39e621b",
-  "stamp": "00a0238afc75bd1c",
-  "table": "tools/arcade-art-v43/p2.json"
+  "source": "generated:ink-art-1222/keep2#3",
+  "sourceSha256": "43e555bb680cf5fa8ba116430cf0c2bc9867b8128058a05f693f902cda02124a",
+  "table": "tools/import-ink-art-v43.py"
  },
  "reward-p2_k_heel.webp": {
-  "bytes": 2770,
+  "bytes": 6488,
   "group": "rewards",
   "size": [
-   68,
-   96
+   144,
+   127
   ],
-  "source": "media/sins-v13/seoyun-core.png",
-  "sourceSha256": "7b902512dcefa6e7307f888845845d938b0e5cbaf84669998394df7f7dcf8142",
-  "stamp": "9e8e6edd63adaab0",
-  "table": "tools/arcade-art-v43/p2.json"
+  "source": "generated:ink-art-1222/keep2#5",
+  "sourceSha256": "43e555bb680cf5fa8ba116430cf0c2bc9867b8128058a05f693f902cda02124a",
+  "table": "tools/import-ink-art-v43.py"
  },
  "reward-p2_k_pan.webp": {
-  "bytes": 2974,
+  "bytes": 5602,
   "group": "rewards",
   "size": [
-   61,
-   96
+   144,
+   101
   ],
-  "source": "media/sins-v13/glutton-core.png",
-  "sourceSha256": "027c1ce6572541490f23ba3a10463ddb7771f2ab3af7cf9c3a7b27cc1575a1f6",
-  "stamp": "d8ec33949eb67857",
-  "table": "tools/arcade-art-v43/p2.json"
+  "source": "generated:ink-art-1222/keep2#4",
+  "sourceSha256": "43e555bb680cf5fa8ba116430cf0c2bc9867b8128058a05f693f902cda02124a",
+  "table": "tools/import-ink-art-v43.py"
  },
  "reward-p2_k_seal.webp": {
-  "bytes": 4104,
+  "bytes": 9796,
   "group": "rewards",
   "size": [
-   68,
-   65
+   144,
+   129
   ],
-  "source": "media/encounter-signature-v11/balrog-fire.png",
-  "sourceSha256": "cd57c83c262e07a13128b920e57e66d4ac2ace0a8ebf63fffc4890f5cb0fb38a",
-  "stamp": "2f39fbaf0c837475",
-  "table": "tools/arcade-art-v43/p2.json"
+  "source": "generated:ink-art-1222/keep2#8",
+  "sourceSha256": "43e555bb680cf5fa8ba116430cf0c2bc9867b8128058a05f693f902cda02124a",
+  "table": "tools/import-ink-art-v43.py"
  },
  "reward-p2_k_tissue.webp": {
-  "bytes": 4768,
+  "bytes": 9764,
   "group": "rewards",
   "size": [
-   96,
-   79
+   139,
+   144
   ],
-  "source": "media/projectiles-hapil1-v25/sloth-tissue.webp",
-  "sourceSha256": "bffd46f57d2b164e564796c52cb0822138088ea99e99d7de338eb878947c9558",
-  "stamp": "e29cc788010471b5",
-  "table": "tools/arcade-art-v43/p2.json"
+  "source": "generated:ink-art-1222/keep2#2",
+  "sourceSha256": "43e555bb680cf5fa8ba116430cf0c2bc9867b8128058a05f693f902cda02124a",
+  "table": "tools/import-ink-art-v43.py"
  },
  "reward-p3_body.webp": {
-  "bytes": 5654,
+  "bytes": 11676,
   "group": "rewards",
   "size": [
-   96,
-   70
+   144,
+   122
   ],
-  "source": "media/chapter3-v18/migration-core.png",
-  "sourceSha256": "101ab5a8742368d192b585fe4a909ef39213f122bcbe5bee1d934b0838b1efa4",
-  "stamp": "849435c93ecf7423",
-  "table": "tools/arcade-art-v43/p3.json"
+  "source": "generated:ink-art-1222/keep3#3",
+  "sourceSha256": "da70a7760ccbf0065dfaf9737bc70878de98381f2941d6c3a8df2463aa305c14",
+  "table": "tools/import-ink-art-v43.py"
  },
  "reward-p3_casing.webp": {
-  "bytes": 752,
+  "bytes": 7176,
   "group": "rewards",
   "size": [
-   73,
-   19
+   144,
+   111
   ],
-  "source": "media/projectiles-drive-v10/false_angel_needle_edictfeather.png",
-  "sourceSha256": "d04e9be769b6d88c4469c8fe938086c7b56e4fd743fcb2bee73f644d3454edb9",
-  "stamp": "f08ce9e3d504d2e7",
-  "table": "tools/arcade-art-v43/p3.json"
+  "source": "generated:ink-art-1222/keep2#11",
+  "sourceSha256": "43e555bb680cf5fa8ba116430cf0c2bc9867b8128058a05f693f902cda02124a",
+  "table": "tools/import-ink-art-v43.py"
  },
  "reward-p3_circuit.webp": {
-  "bytes": 4098,
+  "bytes": 12570,
   "group": "rewards",
   "size": [
-   44,
-   96
+   144,
+   138
   ],
-  "source": "media/story-v19/cult-circuit.webp",
-  "sourceSha256": "f705c72eb4d0e4501767034c84c102771130c634b893e811073d75cb8d085229",
-  "stamp": "6bbbad92fff97021",
-  "table": "tools/arcade-art-v43/p3.json"
+  "source": "generated:ink-art-1222/keep3#1",
+  "sourceSha256": "da70a7760ccbf0065dfaf9737bc70878de98381f2941d6c3a8df2463aa305c14",
+  "table": "tools/import-ink-art-v43.py"
  },
  "reward-p3_exorcism.webp": {
-  "bytes": 6792,
+  "bytes": 9030,
   "group": "rewards",
   "size": [
-   84,
-   96
+   87,
+   144
   ],
-  "source": "media/story-v19/command-ring.webp",
-  "sourceSha256": "337c866b9cb64eae70701c21fd87353f111be7ed9bf9f126ba60571ae0603eab",
-  "stamp": "e8c2290488f03eef",
-  "table": "tools/arcade-art-v43/p3.json"
+  "source": "generated:ink-art-1222/keep3#2",
+  "sourceSha256": "da70a7760ccbf0065dfaf9737bc70878de98381f2941d6c3a8df2463aa305c14",
+  "table": "tools/import-ink-art-v43.py"
  },
  "reward-p3_memory.webp": {
-  "bytes": 4028,
+  "bytes": 9486,
   "group": "rewards",
   "size": [
-   62,
-   96
+   144,
+   121
   ],
-  "source": "media/story-v19/memory-fragment.webp",
-  "sourceSha256": "19ace585f16604f969c2d3cefc17c05c37455c848490c45270ce35c5b39e621b",
-  "stamp": "00a0238afc75bd1c",
-  "table": "tools/arcade-art-v43/p3.json"
+  "source": "generated:ink-art-1222/keep3#4",
+  "sourceSha256": "da70a7760ccbf0065dfaf9737bc70878de98381f2941d6c3a8df2463aa305c14",
+  "table": "tools/import-ink-art-v43.py"
  },
  "reward-p3_wall.webp": {
-  "bytes": 7288,
+  "bytes": 10468,
   "group": "rewards",
   "size": [
-   96,
-   73
+   144,
+   116
   ],
-  "source": "media/story-v19/ion-shield.webp",
-  "sourceSha256": "f56c5acaf90884bbf5c18a94691105360ccb00f87b30e9b44212aef159bb59d9",
-  "stamp": "8783af9812bc5c33",
-  "table": "tools/arcade-art-v43/p3.json"
+  "source": "generated:ink-art-1222/keep3#0",
+  "sourceSha256": "da70a7760ccbf0065dfaf9737bc70878de98381f2941d6c3a8df2463aa305c14",
+  "table": "tools/import-ink-art-v43.py"
  },
  "reward-p4_core.webp": {
-  "bytes": 7624,
+  "bytes": 12064,
   "group": "rewards",
   "size": [
-   96,
-   94
+   144,
+   138
   ],
-  "source": "media/story-v19/insomnia-gaze.webp",
-  "sourceSha256": "9116b32bb478da14f817150371eb507e5dc4cf71b25ebedf53f910fe89fe6c60",
-  "stamp": "8dae7d19985194f0",
-  "table": "tools/arcade-art-v43/p4.json"
+  "source": "generated:ink-art-1222/keep3#7",
+  "sourceSha256": "da70a7760ccbf0065dfaf9737bc70878de98381f2941d6c3a8df2463aa305c14",
+  "table": "tools/import-ink-art-v43.py"
  },
  "reward-p4_hando.webp": {
   "bytes": 2014,
@@ -19149,28 +19122,26 @@
   "table": "tools/arcade-art-v43/p4.json"
  },
  "reward-p4_roseseal.webp": {
-  "bytes": 8332,
+  "bytes": 10886,
   "group": "rewards",
   "size": [
-   93,
-   96
+   144,
+   141
   ],
-  "source": "media/story-v19/cult-rose.webp",
-  "sourceSha256": "6a6604e0239c8ecdc5cad0f94136acdb7da4e970e71335dbe543a0eabc9a5308",
-  "stamp": "30eea0faef098c35",
-  "table": "tools/arcade-art-v43/p4.json"
+  "source": "generated:ink-art-1222/keep3#5",
+  "sourceSha256": "da70a7760ccbf0065dfaf9737bc70878de98381f2941d6c3a8df2463aa305c14",
+  "table": "tools/import-ink-art-v43.py"
  },
  "reward-p4_sixcuts.webp": {
-  "bytes": 9270,
+  "bytes": 14164,
   "group": "rewards",
   "size": [
-   96,
-   93
+   144,
+   117
   ],
-  "source": "media/story-v19/knight-slash.webp",
-  "sourceSha256": "b1da051a0a55f847892eb299708b9d825fdb87a89cb51f37ad9d1afc68da3637",
-  "stamp": "44693f26d605a039",
-  "table": "tools/arcade-art-v43/p4.json"
+  "source": "generated:ink-art-1222/keep3#6",
+  "sourceSha256": "da70a7760ccbf0065dfaf9737bc70878de98381f2941d6c3a8df2463aa305c14",
+  "table": "tools/import-ink-art-v43.py"
  },
  "reward-p4_talisman.webp": {
   "bytes": 4768,
@@ -19185,220 +19156,202 @@
   "table": "tools/arcade-art-v43/p4.json"
  },
  "reward-p5_clock.webp": {
-  "bytes": 4006,
+  "bytes": 9830,
   "group": "rewards",
   "size": [
-   96,
-   63
+   133,
+   144
   ],
-  "source": "media/drive-v43/0081kc-2c-clock-generator.webp",
-  "sourceSha256": "da6dbf302169604736f37165e3f8e8d408eb77af410fec4a4c499234b5ba2d49",
-  "stamp": "d8eb214b38db5364",
-  "table": "tools/arcade-art-v43/p5.json"
+  "source": "generated:ink-art-1222/keep3#9",
+  "sourceSha256": "da70a7760ccbf0065dfaf9737bc70878de98381f2941d6c3a8df2463aa305c14",
+  "table": "tools/import-ink-art-v43.py"
  },
  "reward-p5_core.webp": {
-  "bytes": 5908,
+  "bytes": 10934,
   "group": "rewards",
   "size": [
-   96,
-   88
+   144,
+   134
   ],
-  "source": "media/story-v19/chrono-engine.webp",
-  "sourceSha256": "a26168c1e967c99212579add17627cea06c85de11e1627408cbcd0e7fb304269",
-  "stamp": "dfde4f4f6cf09e9b",
-  "table": "tools/arcade-art-v43/p5.json"
+  "source": "generated:ink-art-1222/keep3#8",
+  "sourceSha256": "da70a7760ccbf0065dfaf9737bc70878de98381f2941d6c3a8df2463aa305c14",
+  "table": "tools/import-ink-art-v43.py"
  },
  "reward-p5_edict.webp": {
-  "bytes": 3902,
+  "bytes": 8534,
   "group": "rewards",
   "size": [
-   69,
-   96
+   144,
+   111
   ],
-  "source": "media/drive-v43/0081kc-2b-command-console.webp",
-  "sourceSha256": "3d46fc8b7ca27965cf263470ed0ea068070c3e2b84d2096b683347725e43ccbd",
-  "stamp": "505d63123a2fa450",
-  "table": "tools/arcade-art-v43/p5.json"
+  "source": "generated:ink-art-1222/keep4#1",
+  "sourceSha256": "e06691d8d33f38e192c962420b74852933a5bf8bfabadd2568fd6e81ddd42771",
+  "table": "tools/import-ink-art-v43.py"
  },
  "reward-p5_furnace.webp": {
-  "bytes": 4106,
+  "bytes": 8344,
   "group": "rewards",
   "size": [
-   96,
-   85
+   144,
+   124
   ],
-  "source": "media/drive-v43/0081kc-2l-mold-ladle.webp",
-  "sourceSha256": "d67d729c2fa77c5c8838b3e3756578c3e0ea24e120bd153f4c05380a437c27f2",
-  "stamp": "44f93a397253d2a3",
-  "table": "tools/arcade-art-v43/p5.json"
+  "source": "generated:ink-art-1222/keep4#0",
+  "sourceSha256": "e06691d8d33f38e192c962420b74852933a5bf8bfabadd2568fd6e81ddd42771",
+  "table": "tools/import-ink-art-v43.py"
  },
  "reward-p5_gate.webp": {
-  "bytes": 3856,
+  "bytes": 10382,
   "group": "rewards",
   "size": [
-   69,
-   96
+   144,
+   121
   ],
-  "source": "media/drive-v43/0081kc-2i-synapse-arch.webp",
-  "sourceSha256": "f2226c0ce7998bae12ebccf176e8ca0bd34e449c9c7797bae99cdbd61161cb7a",
-  "stamp": "70867670f9285710",
-  "table": "tools/arcade-art-v43/p5.json"
+  "source": "generated:ink-art-1222/keep3#11",
+  "sourceSha256": "da70a7760ccbf0065dfaf9737bc70878de98381f2941d6c3a8df2463aa305c14",
+  "table": "tools/import-ink-art-v43.py"
  },
  "reward-p5_letter.webp": {
-  "bytes": 4768,
+  "bytes": 7860,
   "group": "rewards",
   "size": [
-   96,
-   79
+   144,
+   112
   ],
-  "source": "media/projectiles-hapil1-v25/sloth-tissue.webp",
-  "sourceSha256": "bffd46f57d2b164e564796c52cb0822138088ea99e99d7de338eb878947c9558",
-  "stamp": "e29cc788010471b5",
-  "table": "tools/arcade-art-v43/p5.json"
+  "source": "generated:ink-art-1222/keep4#4",
+  "sourceSha256": "e06691d8d33f38e192c962420b74852933a5bf8bfabadd2568fd6e81ddd42771",
+  "table": "tools/import-ink-art-v43.py"
  },
  "reward-p5_ringkey.webp": {
-  "bytes": 6052,
+  "bytes": 9732,
   "group": "rewards",
   "size": [
-   86,
-   77
+   101,
+   144
   ],
-  "source": "media/fx-v8/unlock.webp",
-  "sourceSha256": "b055e44ba21822ea8783bacf13d7318622400d83bde2437095ad13484607af31",
-  "stamp": "d0335ee94aa01acb",
-  "table": "tools/arcade-art-v43/p5.json"
+  "source": "generated:ink-art-1222/keep4#3",
+  "sourceSha256": "e06691d8d33f38e192c962420b74852933a5bf8bfabadd2568fd6e81ddd42771",
+  "table": "tools/import-ink-art-v43.py"
  },
  "reward-p5_sand.webp": {
-  "bytes": 3502,
+  "bytes": 10076,
   "group": "rewards",
   "size": [
-   96,
-   70
+   132,
+   144
   ],
-  "source": "media/drive-v43/0081kc-2h-black-sand-wreck.webp",
-  "sourceSha256": "32549c7eafc6884060efa8533f44956f0d934ad3b955ea6303abd162c297176b",
-  "stamp": "4dfdb5ca789c793a",
-  "table": "tools/arcade-art-v43/p5.json"
+  "source": "generated:ink-art-1222/keep3#10",
+  "sourceSha256": "da70a7760ccbf0065dfaf9737bc70878de98381f2941d6c3a8df2463aa305c14",
+  "table": "tools/import-ink-art-v43.py"
  },
  "reward-p5_secondhand.webp": {
-  "bytes": 2600,
+  "bytes": 5598,
   "group": "rewards",
   "size": [
-   96,
-   20
+   144,
+   118
   ],
-  "source": "media/story-v19/chrono-shard.webp",
-  "sourceSha256": "85cd0218d4f85b92eb524791283c8a38454094ebbb276439b1e74621e29597c5",
-  "stamp": "8cf3da034a15446c",
-  "table": "tools/arcade-art-v43/p5.json"
+  "source": "generated:ink-art-1222/keep4#5",
+  "sourceSha256": "e06691d8d33f38e192c962420b74852933a5bf8bfabadd2568fd6e81ddd42771",
+  "table": "tools/import-ink-art-v43.py"
  },
  "reward-p5_shard.webp": {
-  "bytes": 4028,
+  "bytes": 9174,
   "group": "rewards",
   "size": [
-   62,
-   96
+   140,
+   144
   ],
-  "source": "media/story-v19/memory-fragment.webp",
-  "sourceSha256": "19ace585f16604f969c2d3cefc17c05c37455c848490c45270ce35c5b39e621b",
-  "stamp": "00a0238afc75bd1c",
-  "table": "tools/arcade-art-v43/p5.json"
+  "source": "generated:ink-art-1222/keep4#2",
+  "sourceSha256": "e06691d8d33f38e192c962420b74852933a5bf8bfabadd2568fd6e81ddd42771",
+  "table": "tools/import-ink-art-v43.py"
  },
  "reward-p6_ego.webp": {
-  "bytes": 4028,
+  "bytes": 9322,
   "group": "rewards",
   "size": [
-   62,
-   96
+   131,
+   144
   ],
-  "source": "media/story-v19/memory-fragment.webp",
-  "sourceSha256": "19ace585f16604f969c2d3cefc17c05c37455c848490c45270ce35c5b39e621b",
-  "stamp": "00a0238afc75bd1c",
-  "table": "tools/arcade-art-v43/p6.json"
+  "source": "generated:ink-art-1222/keep4#8",
+  "sourceSha256": "e06691d8d33f38e192c962420b74852933a5bf8bfabadd2568fd6e81ddd42771",
+  "table": "tools/import-ink-art-v43.py"
  },
  "reward-p6_gate.webp": {
-  "bytes": 7288,
+  "bytes": 9922,
   "group": "rewards",
   "size": [
-   96,
-   73
+   144,
+   124
   ],
-  "source": "media/story-v19/ion-shield.webp",
-  "sourceSha256": "f56c5acaf90884bbf5c18a94691105360ccb00f87b30e9b44212aef159bb59d9",
-  "stamp": "8783af9812bc5c33",
-  "table": "tools/arcade-art-v43/p6.json"
+  "source": "generated:ink-art-1222/keep4#6",
+  "sourceSha256": "e06691d8d33f38e192c962420b74852933a5bf8bfabadd2568fd6e81ddd42771",
+  "table": "tools/import-ink-art-v43.py"
  },
  "reward-p6_seal.webp": {
-  "bytes": 6508,
+  "bytes": 11668,
   "group": "rewards",
   "size": [
-   94,
-   84
+   144,
+   134
   ],
-  "source": "media/fx-v8/unlock.webp",
-  "sourceSha256": "b055e44ba21822ea8783bacf13d7318622400d83bde2437095ad13484607af31",
-  "stamp": "42f3d933b590ace9",
-  "table": "tools/arcade-art-v43/p6.json"
+  "source": "generated:ink-art-1222/keep4#7",
+  "sourceSha256": "e06691d8d33f38e192c962420b74852933a5bf8bfabadd2568fd6e81ddd42771",
+  "table": "tools/import-ink-art-v43.py"
  },
  "reward-p7_r52.webp": {
-  "bytes": 4768,
+  "bytes": 8732,
   "group": "rewards",
   "size": [
-   96,
-   79
+   144,
+   121
   ],
-  "source": "media/projectiles-hapil1-v25/sloth-tissue.webp",
-  "sourceSha256": "bffd46f57d2b164e564796c52cb0822138088ea99e99d7de338eb878947c9558",
-  "stamp": "e29cc788010471b5",
-  "table": "tools/arcade-art-v43/p7.json"
+  "source": "generated:ink-art-1222/keep4#9",
+  "sourceSha256": "e06691d8d33f38e192c962420b74852933a5bf8bfabadd2568fd6e81ddd42771",
+  "table": "tools/import-ink-art-v43.py"
  },
  "reward-p7_r53.webp": {
-  "bytes": 2704,
+  "bytes": 4542,
   "group": "rewards",
   "size": [
-   56,
-   96
+   52,
+   144
   ],
-  "source": "media/story-v19/executor-prism.webp",
-  "sourceSha256": "6fd6c4d2f0e3915bb315873a70c7e9f09975c8fd1b7816f2ee184b594f12341a",
-  "stamp": "5acdf06e445cf3a6",
-  "table": "tools/arcade-art-v43/p7.json"
+  "source": "generated:ink-art-1222/keep4#10",
+  "sourceSha256": "e06691d8d33f38e192c962420b74852933a5bf8bfabadd2568fd6e81ddd42771",
+  "table": "tools/import-ink-art-v43.py"
  },
  "reward-p7_r54.webp": {
-  "bytes": 5950,
+  "bytes": 10616,
   "group": "rewards",
   "size": [
-   96,
-   87
+   143,
+   144
   ],
-  "source": "media/chapter3-v18/migration-core.png",
-  "sourceSha256": "101ab5a8742368d192b585fe4a909ef39213f122bcbe5bee1d934b0838b1efa4",
-  "stamp": "e8499dd084b8742c",
-  "table": "tools/arcade-art-v43/p7.json"
+  "source": "generated:ink-art-1222/keep4#11",
+  "sourceSha256": "e06691d8d33f38e192c962420b74852933a5bf8bfabadd2568fd6e81ddd42771",
+  "table": "tools/import-ink-art-v43.py"
  },
  "reward-p7_r55.webp": {
-  "bytes": 4028,
+  "bytes": 7356,
   "group": "rewards",
   "size": [
-   62,
-   96
+   120,
+   144
   ],
-  "source": "media/story-v19/memory-fragment.webp",
-  "sourceSha256": "19ace585f16604f969c2d3cefc17c05c37455c848490c45270ce35c5b39e621b",
-  "stamp": "00a0238afc75bd1c",
-  "table": "tools/arcade-art-v43/p7.json"
+  "source": "generated:ink-art-1222/keep5#0",
+  "sourceSha256": "217a175c39645ec80f836156a380eb3a125a1ac6a9b2c197a0ccac828cc331ec",
+  "table": "tools/import-ink-art-v43.py"
  },
  "reward-p8_egochip.webp": {
-  "bytes": 5950,
+  "bytes": 11234,
   "group": "rewards",
   "size": [
-   96,
-   87
+   144,
+   134
   ],
-  "source": "media/chapter3-v18/migration-core.png",
-  "sourceSha256": "101ab5a8742368d192b585fe4a909ef39213f122bcbe5bee1d934b0838b1efa4",
-  "stamp": "e8499dd084b8742c",
-  "table": "tools/arcade-art-v43/p8.json"
+  "source": "generated:ink-art-1222/keep5#1",
+  "sourceSha256": "217a175c39645ec80f836156a380eb3a125a1ac6a9b2c197a0ccac828cc331ec",
+  "table": "tools/import-ink-art-v43.py"
  },
  "reward-p8_goldcross.webp": {
   "bytes": 7880,
@@ -19413,63 +19366,59 @@
   "table": "tools/arcade-art-v43/p8.json"
  },
  "reward-p8_goldhexagram.webp": {
-  "bytes": 3816,
+  "bytes": 8152,
   "group": "rewards",
   "size": [
-   80,
-   96
+   121,
+   144
   ],
-  "source": "code:HapilArcadeApp.drawPropArt",
-  "sourceSha256": "ee4e846095db734a23c504280acc581e8f62f9465cbb4dcb46023819f9f5cf77",
-  "table": "tools/build-drawn-props-v43.cjs"
+  "source": "generated:ink-art-1222/keep5#4",
+  "sourceSha256": "217a175c39645ec80f836156a380eb3a125a1ac6a9b2c197a0ccac828cc331ec",
+  "table": "tools/import-ink-art-v43.py"
  },
  "reward-p8_hando.webp": {
-  "bytes": 2014,
+  "bytes": 6232,
   "group": "rewards",
   "size": [
-   96,
-   44
+   144,
+   130
   ],
-  "source": "media/story-v19/player-hando-slash.png",
-  "sourceSha256": "0f811aa201f2317bfea07d48109989942b3f84d3348ec8e871c50e5c086bc424",
-  "stamp": "03b043376ddf37c5",
-  "table": "tools/arcade-art-v43/p8.json"
+  "source": "generated:ink-art-1222/keep5#3",
+  "sourceSha256": "217a175c39645ec80f836156a380eb3a125a1ac6a9b2c197a0ccac828cc331ec",
+  "table": "tools/import-ink-art-v43.py"
  },
  "reward-p8_trace.webp": {
-  "bytes": 7384,
+  "bytes": 13716,
   "group": "rewards",
   "size": [
-   96,
-   91
+   127,
+   144
   ],
-  "source": "media/story-v19/insomnia-soul.webp",
-  "sourceSha256": "7d8201643bc8c1af38f76db2b9bd668db124afb4312c1f2ba6c3d720b98390c0",
-  "stamp": "c672337aba3a7c79",
-  "table": "tools/arcade-art-v43/p8.json"
+  "source": "generated:ink-art-1222/keep5#2",
+  "sourceSha256": "217a175c39645ec80f836156a380eb3a125a1ac6a9b2c197a0ccac828cc331ec",
+  "table": "tools/import-ink-art-v43.py"
  },
  "reward-p8_triplets.webp": {
-  "bytes": 4028,
+  "bytes": 7492,
   "group": "rewards",
   "size": [
-   62,
-   96
+   144,
+   114
   ],
-  "source": "media/story-v19/memory-fragment.webp",
-  "sourceSha256": "19ace585f16604f969c2d3cefc17c05c37455c848490c45270ce35c5b39e621b",
-  "stamp": "00a0238afc75bd1c",
-  "table": "tools/arcade-art-v43/p8.json"
+  "source": "generated:ink-art-1222/keep5#6",
+  "sourceSha256": "217a175c39645ec80f836156a380eb3a125a1ac6a9b2c197a0ccac828cc331ec",
+  "table": "tools/import-ink-art-v43.py"
  },
  "reward-p8_union.webp": {
-  "bytes": 4220,
+  "bytes": 12942,
   "group": "rewards",
   "size": [
-   96,
-   77
+   144,
+   144
   ],
-  "source": "media/chapter3-v18/memory-gate.png",
-  "sourceSha256": "ce3bfa2b39fc64d3f886fb286e1b836b7562728c8ab84005d49a91c9fbfb7fb8",
-  "stamp": "db55d484ab10303a",
-  "table": "tools/arcade-art-v43/p8.json"
+  "source": "generated:ink-art-1222/keep5#5",
+  "sourceSha256": "217a175c39645ec80f836156a380eb3a125a1ac6a9b2c197a0ccac828cc331ec",
+  "table": "tools/import-ink-art-v43.py"
  },
  "rian.webp": {
   "bytes": 30292,
