@@ -613,6 +613,30 @@ async function checkOneScreen(browser, baseURL){
     }finally{await context.close();}
   }
 }
+// 12-22: 그리다 오류가 한 번 나도 다음 프레임부터는 먹 변환과 그리기 상태가 제자리로 돌아와야 한다(예전에는 새로고침 전까지 원색으로 보였다).
+async function checkDrawRecovery(browser, baseURL){
+  const context=await browser.newContext({locale:'ko-KR',viewport:{width:360,height:640},isMobile:true,hasTouch:true});
+  try{
+    const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
+    await page.goto(baseURL+'/arcade.html?drill=0');
+    await page.waitForFunction(()=>window.HapilArcadeApp&&!document.querySelector('#arcade-start').disabled);
+    const r=await page.evaluate(async()=>{
+      HapilArcadeApp.debugState().jumpSegment(253,true);
+      const c=document.getElementById('arcade-canvas').getContext('2d'),wait=async n=>{while(n--)await new Promise(requestAnimationFrame);};
+      const tone=()=>{const old=c.fillStyle;c.fillStyle='#3366ff';const v=c.fillStyle;c.fillStyle=old;return v;};
+      await wait(4);const before=tone(),R=HapilBossRenderV44,field=R.field;let threw=0;
+      R.field=g=>{threw++;g.save();g.beginPath();g.rect(0,0,1,1);g.clip();throw Error('draw probe');};
+      for(let i=0;i<600&&threw<3;i++)await wait(1);
+      R.field=field;const after=tone();await wait(1);
+      c.save();c.setTransform(1,0,0,1,0,0);HapilInk.raw(1);c.fillStyle='rgb(1,200,3)';c.fillRect(20,20,2,2);HapilInk.raw(-1);c.restore();
+      return {before,after,threw,pixel:[...c.getImageData(20,20,1,1).data]};
+    });
+    assert(r.threw>=3,'the probe reached the boss layer');assert.notEqual(r.before,'#3366ff','ink conversion is on');
+    assert.equal(r.after,r.before,'ink conversion survives a drawing error');
+    assert(r.pixel[1]>150&&r.pixel[0]<60,'no clip is left behind: '+r.pixel);
+    assert(errors.length>=3&&errors.every(m=>m.includes('draw probe')),'errors are still reported: '+errors.slice(0,3));
+  }finally{await context.close();}
+}
 // Switching the pause picker must preserve the exact live run and the chosen locale on reload.
 async function checkLanguageSwitch(browser, baseURL){
   const context=await browser.newContext({locale:'ja-JP',viewport:{width:360,height:640},isMobile:true,hasTouch:true});
@@ -655,6 +679,7 @@ async function checkLanguageSwitch(browser, baseURL){
 (async()=>{
   fs.mkdirSync(out,{recursive:true});await new Promise(r=>server.listen(0,'127.0.0.1',r));let browser;
   try{browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{})});
+    await checkDrawRecovery(browser,'http://127.0.0.1:'+server.address().port);
     await checkOneScreen(browser,'http://127.0.0.1:'+server.address().port);
     await checkLanguageSwitch(browser,'http://127.0.0.1:'+server.address().port);
     reports.push({seohaAwakenedAbility:await seohaAwakenedAbility(browser,'http://127.0.0.1:'+server.address().port)});

@@ -313,6 +313,7 @@
 
   /* S20 연산핵: 일곱 기억 가운데 셋을 되짚는다(식칼 줄 → 양옆 불길 → 금화 원). 나갔다, 돌아왔다, 다시 나간다. */
   function coreArt(c,st,i,K){
+    if(st.kind==='safe')return; // 대피 원은 공통 그림만 쓴다. 불길 그림은 네모 판정을 전제로 해 여기서 오류가 났다(12-22)
     if(st.motif==='cleaver')return cleaverArt(c,st,i,K);
     if(st.motif==='coin'){var u=st.r;c.globalAlpha=alpha(i);for(var n=0;n<3;n++){c.beginPath();c.ellipse(st.x,st.y+10-n*10,u*.42,u*.16,0,0,TAU);c.fillStyle=K.paper;c.fill();ed(c,K,K.ink,1.6);}return;}
     return burnArt(c,st,i,K);

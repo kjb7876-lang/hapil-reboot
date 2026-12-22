@@ -16,6 +16,7 @@
   var hold=0; // >0 이면 색을 바꾸지 않는다(이 파일이 직접 그릴 때)
   var slow=false,still=false;global.HapilInk.setLite=function(v){slow=!!v;};
   global.HapilInk.still=function(v){still=!!v;}; // 앱이 이번 프레임을 다시 그리지 않을 때: 한지 결을 또 곱하면 화면이 점점 어두워진다 // 느린 기기(앱의 가벼운 화면): 한지 결 덧입히기·갈필을 뺀다
+  global.HapilInk.release=function(){hold=0;}; // 그리다 오류가 나 짝이 어긋났을 때 되돌린다
   global.HapilInk.raw=function(d){hold=Math.max(0,hold+d);}; // 바닥 바위처럼 원래 짙은 색 그대로 둘 그림을 감쌀 때
 
   /* ── 색 바꾸기 ── */
