@@ -1,6 +1,6 @@
 /* 합일 v37 · 전투 음향 연출.
  * 전투 규칙(core)을 읽기만 하고 절대 쓰지 않는다. 모든 소리는 Web Audio로
- * 그 자리에서 합성하므로 외부 음원 파일·라이선스 의존이 없다.
+ * 그 자리에서 합성한다(예외: 빗소리 적중음·장구·가야금은 은행 파일의 짧은 원음).
  * 관찰(collect)과 합성(create)을 분리해 관찰 규칙은 브라우저 없이 검사한다. */
 (function(root){
   'use strict';
@@ -51,16 +51,19 @@
     sparkHit:{gap:90,level:.11,rank:1},
     tbStick:{gap:150,level:.12,rank:1},
     tbBoom:{gap:140,level:.17,rank:2},
-    // 리듬 레이저(사용자 11-20 "리듬게임을 레이져 패턴으로 구현한 느낌"): 음표가 켜지는 박에 북(쿵 왼손·덕 오른손·덩 양손)과 가야금 다섯 음(황·태·중·임·남). 배경음보다 크고 귀 아픈 고음 없이.
-    noteKung:{gap:50,level:.24,rank:2},
-    noteDeok:{gap:50,level:.19,rank:2},
-    noteDung:{gap:50,level:.27,rank:2},
-    notePluck0:{gap:50,level:.17,rank:2},
-    notePluck1:{gap:50,level:.17,rank:2},
-    notePluck2:{gap:50,level:.17,rank:2},
-    notePluck3:{gap:50,level:.17,rank:2},
-    notePluck4:{gap:50,level:.17,rank:2}
+    // 리듬 레이저: 음표가 켜지는 박에 장구(쿵 왼손·덕 오른손·덩 양손)와 가야금 다섯 음. 켜진 레이저를 알리는 소리라 목소리가 모자라도 버리지 않는다(rank 4).
+    // 폰 스피커에서 다른 효과음에 묻히지 않는 크기(사용자 12-22 홍보 영상의 새 북소리 "북소리괜춘").
+    noteKung:{gap:50,level:.38,rank:4},
+    noteDeok:{gap:50,level:.46,rank:4},
+    noteDung:{gap:50,level:.27,rank:4},
+    notePluck0:{gap:50,level:.25,rank:4},
+    notePluck1:{gap:50,level:.25,rank:4},
+    notePluck2:{gap:50,level:.25,rank:4},
+    notePluck3:{gap:50,level:.25,rank:4},
+    notePluck4:{gap:50,level:.25,rank:4}
   };
+  // 가야금 다섯 음(MIDI): 배경음 곡마다 으뜸음이 다르다(boss 미, boss2 라, boss3·final 레 계면조)
+  var STRINGS={boss:[62,64,67,69,71],boss2:[62,64,67,69,72],boss3:[62,65,67,69,72],final:[62,65,67,69,72]};
   // 'phase' 이벤트는 다음 패턴·구간이 시작될 때 나오므로 격파음에 쓰지 않는다(격파는 아래 단계 전환으로 잡는다).
   var EVENT_CUES={hurt:'hurt',kill:'kill',summon:'summon',seal:'seal',release:'seal',awakening:'awakening',win:'win',lose:'lose'};
   var SKILL_CUES={memory:'skillMemory',delay:'skillDelay',counter:'skillCounter',ego:'skillEgo'};
@@ -257,13 +260,22 @@
       sparkHit:function(d,l){var v=vary();noise(d,'bandpass',2600*v,1500,3,.05,l,0,.001);noise(d,'bandpass',3400*v,2000,4,.025,l*.5,.04,.001);tone(d,'triangle',300*v,180,.06,l*.4);},
       tbStick:function(d,l){clockTick(d,l,1.1);},
       tbBoom:function(d,l){noise(d,'lowpass',2400,180,.8,.22,l);tone(d,'sine',170,60,.24,l*.8);bell(d,1046,.25,l*.25,.02);clockTick(d,l*.5,.9,.06);},
-      noteKung:function(d,l){tone(d,'sine',118,62,.22,l,0,.003);tone(d,'triangle',180,90,.1,l*.5,0,.002);noise(d,'lowpass',420,160,1,.08,l*.35,0,.002);},
-      noteDeok:function(d,l){noise(d,'bandpass',1500,1100,6,.045,l,0,.001);tone(d,'triangle',640,520,.05,l*.6,0,.001);},
-      noteDung:function(d,l){tone(d,'sine',104,52,.3,l,0,.003);tone(d,'triangle',170,84,.12,l*.5,0,.002);noise(d,'bandpass',1400,1000,5,.05,l*.6,0,.001);noise(d,'lowpass',380,140,1,.1,l*.3,0,.002);},
-      notePluck0:function(d,l){pluck(d,l,293.7);},notePluck1:function(d,l){pluck(d,l,329.6);},notePluck2:function(d,l){pluck(d,l,392);},notePluck3:function(d,l){pluck(d,l,440);},notePluck4:function(d,l){pluck(d,l,493.9);},
+      noteKung:function(d,l){janggu(d,'kung',l);},
+      noteDeok:function(d,l){janggu(d,'deok',l);},
+      noteDung:function(d,l){janggu(d,'kung',l);janggu(d,'deok',l*.93);}, // 양손: 두 가죽을 함께
+      notePluck0:function(d,l){string(d,l,0);},notePluck1:function(d,l){string(d,l,1);},notePluck2:function(d,l){string(d,l,2);},notePluck3:function(d,l){string(d,l,3);},notePluck4:function(d,l){string(d,l,4);},
       clockChime:function(d,l){bell(d,880,.9,l*.55,0);[.12,.24,.36].forEach(function(at,i){clockTick(d,l*.8,1+i*.06,at);});}
     };
-    function pluck(d,l,f){tone(d,'triangle',f*1.012,f,.34,l,0,.002);tone(d,'sine',f*2,f*2,.16,l*.32,0,.002);noise(d,'bandpass',f*3,f*2,4,.03,l*.3,0,.001);} // 가야금 뜯는 한 음: 살짝 높게 시작해 제 음으로 내려앉는다
+    // 장구·가야금 원음 은행(src/janggu-bank-v43.js). 버퍼는 이름마다 한 번만 만든다.
+    var jangguBuf=Object.create(null);
+    function janggu(d,name,l,rate){
+      var bank=root.HapilJanggu,b=jangguBuf[name];if(!bank)return;rate=rate||1;
+      if(!b){var dec=bank.decode(name);b=jangguBuf[name]=ctx.createBuffer(1,dec.samples.length,dec.rate);b.getChannelData(0).set(dec.samples);}
+      var s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=b;s.playbackRate.value=rate;g.gain.value=l;s.connect(g);g.connect(d);finish(s,ctx.currentTime,b.length/b.sampleRate/rate,[g],d);
+    }
+    // 가야금 한 음 + 받쳐 주는 여린 쿵. 음은 지금 배경음의 음계에서 고른다(반음으로 부딪치지 않게).
+    var strings=STRINGS.boss;
+    function string(d,l,i){var m=strings[i],base=m<68?64:70;janggu(d,'string'+base,l,Math.pow(2,(m-base)/12));janggu(d,'kung',l*.45);}
     function clockTick(d,l,pitch,delay){delay=delay||0;noise(d,'bandpass',2600*pitch,1800*pitch,5,.022,l*.8,delay,.001);tone(d,'sine',1900*pitch,1500*pitch,.035,l*.6,delay,.001);if(pitch===1&&!delay||pitch>1)noise(d,'bandpass',900,600,3,.03,l*.35,delay,.001);}
     function play(cue){
       var spec=CUES[cue.name],voice=VOICE[cue.name];if(!spec||!voice||!enabled||suspended||background||pageAway||volume===0||!ctx||ctx.state!=='running')return false;
@@ -278,6 +290,7 @@
     }
     return {
       unlock:unlock,observe:observe,play:function(name,panValue){return play({name:name,pan:panValue||0});},
+      tune:function(track){strings=STRINGS[track]||STRINGS.boss;},
       setEnabled:function(on){enabled=!!on;applyLevel();if(!enabled)stopVoices();},
       setVolume:function(value){var n=Number(value);if(isFinite(n))volume=Math.max(0,Math.min(1,n));applyLevel();if(volume===0)stopVoices();},
       suspend:function(on){suspended=!!on;applyLevel();if(suspended)stopVoices();},

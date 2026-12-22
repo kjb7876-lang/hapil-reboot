@@ -4,6 +4,7 @@
   사전 렌더 샘플: https://github.com/gleitz/midi-js-soundfonts (FluidR3_GM)
   라이선스: Creative Commons Attribution 3.0 (https://creativecommons.org/licenses/by/3.0/)
   → 앱 정보·크레딧에 "Instrument samples: Fluid R3 GM SoundFont by Frank Wen (CC BY 3.0)" 표기
+- 효과음 중 장구(덩·쿵·덕)와 가야금(src/janggu-bank-v43.js)도 같은 사운드폰트 원음을 다듬어 만들었다(tools/build-janggu-bank-v43.py, 2026-12-22).
 
 Background music: original compositions for this game.
 Instrument samples: Fluid R3 GM SoundFont by Frank Wen, CC BY 3.0.
