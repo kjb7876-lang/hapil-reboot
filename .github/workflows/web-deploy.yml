@@ -3,7 +3,8 @@ name: Web build (SNS link version)
 # Cloudflare 토큰을 넣어 두면 Cloudflare Pages 에 올린다. 설정 방법: docs/release/WEB-DEPLOY.md
 #   Secrets: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID
 #   Variables: CF_PAGES_PROJECT(예: hapil), WEB_SITE_URL(예: https://hapil.pages.dev), ADSENSE_CLIENT(ca-pub-…, 비우면 광고 없음),
-#              ADSENSE_BANNER_SLOT(배너 광고 단위 번호), ADSENSE_BANNER(menu|play|off), ADSENSE_TEST(on 이면 시험 광고)
+#              ADSENSE_BANNER_SLOT(배너 광고 단위 번호), ADSENSE_BANNER(menu|play|off), ADSENSE_TEST(on 이면 시험 광고),
+#              ONESTORE_REWARD_PLACEMENT·ONESTORE_INTERSTITIAL_PLACEMENT(원스토어 개발자센터에서 받은 지면 ID, 비우면 원스토어 광고 없음)
 on:
   push:
     branches: [main]
@@ -40,6 +41,8 @@ jobs:
           SLOT: ${{ vars.ADSENSE_BANNER_SLOT }}
           BANNER: ${{ vars.ADSENSE_BANNER }}
           TEST: ${{ vars.ADSENSE_TEST }}
+          ONESTORE_REWARD_PLACEMENT: ${{ vars.ONESTORE_REWARD_PLACEMENT }}
+          ONESTORE_INTERSTITIAL_PLACEMENT: ${{ vars.ONESTORE_INTERSTITIAL_PLACEMENT }}
         run: |
           set -e
           ARGS=""
