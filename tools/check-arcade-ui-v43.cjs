@@ -448,7 +448,7 @@ async function seohaAwakenedAbility(browser,baseURL){
   const mode=(p,name)=>p.waitForFunction(name=>window.HapilArcadeApp?.getState().mode===name,name);
   const state=p=>p.evaluate(()=>{const d=HapilArcadeApp.debugState(),s=d.state;return {hero:s?.hero,tick:s?.tick,ability:s?.ability,stageIndex:s?.stageIndex,seg:s?.seg,difficulty:s?.difficulty,settings:d.app.settings};});
   const near=(x,y,e=.001)=>assert.ok(Math.abs(x-y)<e,`${x} != ${y}`);
-  const pause=async p=>{await p.locator('#arcade-pause-button').click();await mode(p,'paused');};
+  const pause=async p=>{await p.locator('#arcade-pause-button').click();await mode(p,'paused');await p.locator('#pause-tab-ability').click();}; // 능력 슬라이더는 '능력·조작' 쪽에 있다(12-22)
   const resume=async p=>{await p.locator('#arcade-resume').click();await mode(p,'playing');};
   const slider=p=>p.locator('#setting-abilitySeoha');
   async function select(p,id){
@@ -588,6 +588,31 @@ async function mobile(browser,width,height){
   }catch(e){await page.screenshot({path:path.join(out,name+'-failure.png'),fullPage:true});throw e;}
   finally{await context.close();}
 }
+// 12-22 "휠등최소화": 작은 폰에서도 메뉴가 한 화면에 들어오고(세로 스크롤 없음) 규칙은 쪽으로 넘어가야 한다.
+async function checkOneScreen(browser, baseURL){
+  for(const locale of ['ko-KR','es-ES']){
+    const context=await browser.newContext({locale,viewport:{width:360,height:640},isMobile:true,hasTouch:true});
+    try{
+      const page=await context.newPage();await page.goto(baseURL+'/arcade.html?drill=0');
+      await page.waitForFunction(()=>window.HapilArcadeApp&&!document.querySelector('#arcade-start').disabled);
+      const fits=async id=>{const [need,have]=await page.evaluate(i=>{const e=document.getElementById(i);return [e.scrollHeight,e.clientHeight];},id);assert(need<=have+1,`${locale} ${id} scrolls: ${need}/${have}`);};
+      const top=()=>page.locator('#arcade-start').evaluate(e=>Math.round(e.getBoundingClientRect().top)),at=await top();
+      for(const d of ['normal','hell','handicap','gentle']){ // 난이도에 따라 편대·탄속 줄이 나타나도 넘치지 않고 시작 단추가 제자리에 있다
+        await page.locator(`[data-difficulty=${d}]`).tap();await fits('arcade-title');assert(Math.abs(await top()-at)<=1,`${locale} ${d} moved the start button`);
+      }
+      for(const [open,id] of [['#arcade-chapters','arcade-chapter-screen'],['#arcade-grove','arcade-grove-screen'],['#arcade-rules-title','arcade-rules']]){
+        await page.locator(open).tap();await page.locator('#'+id).waitFor();await fits(id);
+        if(id==='arcade-rules'){
+          await page.locator('#rules-next').tap();assert.match(await page.locator('.fit-pager span').textContent(),/^2 \//);
+          await page.locator('#arcade-rules-back').tap();
+        }else await page.evaluate(()=>HapilArcadeApp.back());
+        await page.locator('#'+id).waitFor({state:'hidden'});
+      }
+      await page.evaluate(()=>{HapilArcadeApp.debugState().jumpStage(1);HapilArcadeApp.pause();});await page.locator('#arcade-pause').waitFor();await fits('arcade-pause');
+      await page.locator('#pause-tab-ability').tap();await fits('arcade-pause');
+    }finally{await context.close();}
+  }
+}
 // Switching the pause picker must preserve the exact live run and the chosen locale on reload.
 async function checkLanguageSwitch(browser, baseURL){
   const context=await browser.newContext({locale:'ja-JP',viewport:{width:360,height:640},isMobile:true,hasTouch:true});
@@ -597,9 +622,11 @@ async function checkLanguageSwitch(browser, baseURL){
     const titlePicker=page.locator('#arcade-title [data-language-picker]');
     await page.waitForFunction(()=>window.HapilArcadeApp&&!document.querySelector('#arcade-start').disabled);
     assert.equal(await titlePicker.inputValue(),'ja');
+    await page.locator('#arcade-more-open').tap(); // 언어는 '설정·더 보기' 창 안에 있다(12-22)
     await titlePicker.selectOption('pt-BR');
     assert.equal(await page.locator('#arcade-start').textContent(),await page.evaluate(()=>HapilI18n.t('fromStart')));
     assert(await page.locator('#title-best').isVisible());
+    await page.locator('.more-close').tap();assert.equal(await page.locator('#arcade-more').isVisible(),false);
     await page.reload();
     await page.waitForFunction(()=>window.HapilArcadeApp&&!document.querySelector('#arcade-start').disabled);
     assert.equal(await titlePicker.inputValue(),'pt-BR');
@@ -628,6 +655,7 @@ async function checkLanguageSwitch(browser, baseURL){
 (async()=>{
   fs.mkdirSync(out,{recursive:true});await new Promise(r=>server.listen(0,'127.0.0.1',r));let browser;
   try{browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{})});
+    await checkOneScreen(browser,'http://127.0.0.1:'+server.address().port);
     await checkLanguageSwitch(browser,'http://127.0.0.1:'+server.address().port);
     reports.push({seohaAwakenedAbility:await seohaAwakenedAbility(browser,'http://127.0.0.1:'+server.address().port)});
     await desktop(browser);for(const size of [[390,844],[360,640],[844,390]])await mobile(browser,...size);

@@ -276,11 +276,15 @@
 
   /* 챕터 기록 화면 그리기. rows = summary(); on: {restart(part), resume(stage), exportCode(), importCode(text)->string} */
   function renderList(doc,box,rows,on){
-    injectCss(doc);box.textContent='';var current=rows.filter(function(r){return r.open&&!r.complete;})[0];
+    injectCss(doc);box.textContent='';var current=rows.filter(function(r){return r.open&&!r.complete;})[0],shown=current||rows.filter(function(r){return r.open;}).pop();
+    function expand(row){Array.prototype.forEach.call(box.children,function(x){if(!x.classList.contains('can-open'))return;x.classList.toggle('expanded',x===row);x.children[1].setAttribute('aria-expanded',String(x===row));});}
     rows.forEach(function(r){
       var row=el(doc,'div','ch-row'+(r.complete?' complete':'')+(r.open?'':' locked')+(r===current?' current':''));row.dataset.part=String(r.part);
       var num=el(doc,'div','ch-num',r.numeral);num.setAttribute('aria-hidden','true');row.appendChild(num);
       var head=el(doc,'div','ch-head');head.appendChild(el(doc,'small',null,tr('제{n}부 · STAGE {first}–{last}',{n:r.part,first:r.first+1,last:r.last+1})));if(r.open)head.appendChild(doc.createTextNode(tr(r.title)));else{var veil=el(doc,'span','ch-veil v'+(r.part%3)+(rows[r.part-2]&&rows[r.part-2].open?' next':''));veil.setAttribute('role','img');veil.setAttribute('aria-label',tr('잠긴 챕터 · 먹으로 가린 제목'));head.appendChild(veil);} /* 사용자 11-20 "해금전에 챕터 제목 묵색으로 가려서 스포방지": 잠긴 챕터는 제목 글자를 화면에 아예 넣지 않고 먹 획으로 덮는다 */
+      // 한 화면에 담기: 한 부만 펼치고 나머지는 한 줄로(제목을 누르면 펼쳐진다)
+      if(r.open){row.className+=' can-open'+(r===shown?' expanded':'');head.setAttribute('role','button');head.setAttribute('tabindex','0');head.setAttribute('aria-expanded',String(r===shown));
+        row.addEventListener('click',function(e){if(!(e.target.closest&&e.target.closest('.ch-actions')))expand(row);});head.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();expand(row);}});}
       if(r.complete){var bd=el(doc,'span','ch-badge',r.levelName?tr('{level} 완주',{level:tr(r.levelName)}):tr('완주'));head.appendChild(bd);}row.appendChild(head);
       var bar=el(doc,'div','ch-bar');bar.setAttribute('role','img');bar.setAttribute('aria-label',tr('{cleared} / {total} 스테이지',{cleared:r.cleared,total:r.total}));for(var i=0;i<r.total;i++)bar.appendChild(el(doc,'i',i<r.cleared?'on':''));row.appendChild(bar);
       row.appendChild(el(doc,'div','ch-meta',r.open?tr('스테이지 {cleared}/{total} · 별 {stars}/{max}',{cleared:r.cleared,total:r.total,stars:r.stars,max:r.maxStars})+(r.score?' · '+tr('점수 합 {score}',{score:r.score.toLocaleString(root.HapilI18n?root.HapilI18n.lang:'ko')}):''):tr('잠김 — 제{n}부를 마치면 열립니다',{n:r.part-1})));

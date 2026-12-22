@@ -184,7 +184,7 @@
   function bindNative(){
     if(!isNative())return;bindReader();var P=global.Capacitor.Plugins||{},App=P.App;if(!App||!App.addListener)return;showVersion(App);
     App.addListener('backButton',function(){var a=global.HapilArcadeApp;var st=a&&a.getState?a.getState():{},pd=document.getElementById('arcade-party-dialog');
-      if(closeReader())return;if(pd&&pd.open){if(a&&a.back)a.back();return;} // 겹친 창(문서 읽기·편대 편성)이 있으면 그것부터 닫는다. 전에는 시작 화면 위 편대 창에서 뒤로 가면 앱이 통째로 내려갔다(12-22)
+      if(closeReader())return;if(global.HapilFit&&global.HapilFit.closeMore())return;if(pd&&pd.open){if(a&&a.back)a.back();return;} // 겹친 창(문서 읽기·편대 편성)이 있으면 그것부터 닫는다. 전에는 시작 화면 위 편대 창에서 뒤로 가면 앱이 통째로 내려갔다(12-22)
       if(st.mode==='playing'&&a.pause)a.pause();else if(st.mode==='title'){if(App.minimizeApp)App.minimizeApp();}else if(a.back)a.back();});
     App.addListener('appStateChange',function(e){var a=global.HapilArcadeApp,mu=global.HapilMusic;if(mu&&mu.suspend)mu.suspend(!(e&&e.isActive));if(e&&!e.isActive){flush(true);if(a&&a.pause)a.pause();}});
   }
