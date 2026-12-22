@@ -20,8 +20,9 @@ const root=path.join(__dirname,'..');
 const ENV={'site-url':'WEB_SITE_URL','ads-client':'ADSENSE_CLIENT','ads-banner-slot':'ADSENSE_BANNER_SLOT','ads-banner':'ADSENSE_BANNER','ads-page-slot':'ADSENSE_PAGE_SLOT','onestore-sdk':'ONESTORE_SDK','onestore-reward':'ONESTORE_REWARD_PLACEMENT','onestore-interstitial':'ONESTORE_INTERSTITIAL_PLACEMENT'};
 const args=process.argv.slice(2),opt=k=>{const a=args.find(x=>x.startsWith('--'+k+'='));return a?a.slice(k.length+3):(ENV[k]&&process.env[ENV[k]]||'').trim();},flag=k=>args.includes('--'+k)||(k==='ads-test'&&process.env.ADSENSE_TEST==='on');
 const outArg=args.find(a=>!a.startsWith('--')),out=outArg?path.resolve(process.cwd(),outArg):path.join(root,'dist-web');
-const siteUrl=opt('site-url').replace(/\/+$/,''),client=opt('ads-client'),bannerSlot=opt('ads-banner-slot'),banner=opt('ads-banner')||'menu',pageSlot=opt('ads-page-slot'),adsTest=flag('ads-test');
+const siteUrl=opt('site-url').replace(/\/+$/,''),client=opt('ads-client').replace(/^pub-/,'ca-pub-'),bannerSlot=opt('ads-banner-slot'),banner=opt('ads-banner')||'menu',pageSlot=opt('ads-page-slot'),adsTest=flag('ads-test');
 if(siteUrl&&!/^https:\/\/[^\s"'<>]+$/.test(siteUrl))throw new Error('--site-url must be https://…');
+// 애드센스 계정 화면은 번호를 pub-… 로 보여 주므로 그대로 넣어도 받는다
 if(client&&!/^ca-pub-\d{6,}$/.test(client))throw new Error('--ads-client must look like ca-pub-1234567890123456');
 if(bannerSlot&&!/^\d{5,}$/.test(bannerSlot))throw new Error('--ads-banner-slot must be the numeric ad unit id');
 if(pageSlot&&!/^\d{5,}$/.test(pageSlot))throw new Error('--ads-page-slot must be the numeric ad unit id');

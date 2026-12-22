@@ -49,4 +49,5 @@ test('title links: 8 languages, story only in Korean, gone inside another page (
  for(const k of ["ko:","en:","ja:","'zh-Hans':","'zh-Hant':","es:","'pt-BR':","hi:"])assert.ok(l.includes(k),k);
  assert.match(l,/if\(w\.HAPIL_FRAMED\)\{n\.remove\(\);return;\}/);
  assert.ok(b.includes("web/links.html")&&b.includes('build-web-pages.cjs')&&b.includes("Disallow: /docs/"));
+ assert.ok(b.includes("replace(/^pub-/,'ca-pub-')"),'the id copied from the AdSense account page (pub-…) works as it is');
 });
