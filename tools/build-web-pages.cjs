@@ -57,7 +57,7 @@ ${main}
   const plate=(n,txt)=>`<div class="head pl"><div>${txt}</div><img src="/media/arcade-v43-ink/chapters/ch-${n}.webp" width="624" height="168" alt=""></div>`; // 제목 옆 먹 풍경
   const end=(lang,line)=>`<div class="end"><p>${line}</p>${play(lang)}</div>`; // 다 읽은 자리에서 게임으로
   // 차례에 지금 읽는 자리를 표시한다(PC 붙박이 차례)
-  const SPY=`<script>(function(){var t=document.querySelector('.toc');if(!t||!('IntersectionObserver' in window))return;var on={},a=[].slice.call(t.children);var o=new IntersectionObserver(function(es){es.forEach(function(e){on[e.target.id]=e.isIntersecting;});var hit=a.filter(function(x){return on[x.hash.slice(1)];})[0];if(hit)a.forEach(function(x){if(x===hit)x.setAttribute('aria-current','true');else x.removeAttribute('aria-current');});},{rootMargin:'-10% 0px -60% 0px'});a.forEach(function(x){var e=document.getElementById(x.hash.slice(1));if(e)o.observe(e);});})();</script>`;
+  const SPY=`<script>(function(){var t=document.querySelector('.toc');if(!t||!('IntersectionObserver' in window))return;var on={},a=[].slice.call(t.children);var o=new IntersectionObserver(function(es){es.forEach(function(e){on[e.target.id]=e.isIntersecting;});var hit=a.filter(function(x){return on[x.hash.slice(1)];}).pop();if(hit)a.forEach(function(x){if(x===hit)x.setAttribute('aria-current','true');else x.removeAttribute('aria-current');});},{rootMargin:'-5% 0px -62% 0px'});a.forEach(function(x){var e=document.getElementById(x.hash.slice(1));if(e)o.observe(e);});})();</script>`;
   const play=lang=>`<a class="play" href="/">${lang==='ko'?'지금 하기':'Play now'}</a>`;
 
   /* 게임 안내·만든 곳 */
@@ -101,7 +101,7 @@ ${rows.join('\n')}
       desc:ko?'합일 52개 스테이지의 보스마다 어떤 신호가 먼저 오고 어디로 움직여야 하는지 한 보스씩 정리한 공략입니다.':'What each of the 52 stage bosses in HAPIL signals first and where to move, one boss at a time.',
       main:`${plate(4,`<h1>${ko?'보스 공략':'Boss guide'}</h1><p>${ko?'합일의 보스는 저마다 다른 동작을 요구합니다. 무엇이 먼저 보이고 어디로 움직이면 되는지, 만나는 순서대로 적었습니다. 난이도가 달라도 피하는 방향은 같고 예고 시간만 달라집니다.':'Every boss in HAPIL asks for a different move. Here is what you see first and where to go, in the order you meet them. The way out is the same on every difficulty. Only the warning time changes.'}</p>
 <p>${ko?'줄거리는 적지 않았습니다. 이야기가 궁금하면 <a href="/story/">합일몽세 읽기</a>로 가세요.':'There are no story spoilers beyond boss names and their entrance lines.'}</p>`)}
-<div class="cols"><nav class="toc" id="toc" aria-label="${ko?'차례':'Contents'}">${C.list(A.STAGES).map(c=>`<a href="#part${c.part}">${ko?`제${c.part}부 `:`${c.part}. `}${esc(tr(c.title))}</a>`).join('')}</nav><div>
+<div class="cols" id="toc"><nav class="toc" aria-label="${ko?'차례':'Contents'}">${C.list(A.STAGES).map(c=>`<a href="#part${c.part}">${ko?`제${c.part}부 `:`${c.part}. `}${esc(tr(c.title))}</a>`).join('')}</nav><div>
 ${parts.join('\n')}
 ${end(lang,ko?'읽은 보스를 직접 만나 보세요. 한 번 깬 보스는 보스 체험에서 다시 연습할 수 있습니다.':'Now go and meet them. Once you clear a stage, you can practise its boss again in Boss practice.')}
 </div></div>${SPY}`});

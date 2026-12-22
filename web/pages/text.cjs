@@ -26,15 +26,15 @@ module.exports=function(lang,o){
 <tr><th scope="row">Pause</th><td>Upper-right button</td><td>Esc</td></tr></tbody></table>
 <p>On a phone you do not have to touch the hero. Drag any empty area and the hero moves the same way, so pick a spot where your finger does not cover the bullets. You can lift your finger and continue from somewhere else. On PC, the Psi and Bomb keys can be changed in the pause settings.</p>`)],
       ['first',t('첫 판 요령','Tips for your first run'),t(`
-<ol class="steps"><li><b>이지로 시작합니다.</b> 첫 판은 이기는 것보다 탄이 어떻게 오는지 보는 시간으로 쓰세요.</li>
+<ol class="steps"><li><b>시작 화면에서 ‘이지’를 고릅니다.</b> 첫 판은 이기는 것보다 탄이 어떻게 오는지 보는 시간으로 쓰세요.</li>
 <li><b>화면 아래쪽 가운데에 섭니다.</b> 좌우 어느 쪽으로든 비킬 자리가 남고, 공격은 위로 나가므로 적과 줄만 맞추면 됩니다.</li>
 <li><b>탄이 빽빽해지면 초능력을 누릅니다.</b> 길이 보이지 않으면 망설이지 말고 폭탄을 씁니다.</li>
-<li><b>붉은 것은 내 편입니다.</b> 하트는 줍고, 붉은 예고선이 뜨면 그 자리에서 비켜서세요.</li>
+<li><b>붉은색은 나를 돕는 표시입니다.</b> 하트는 줍고, 붉은 끊긴 선은 곧 레이저가 올 자리이니 비켜서세요.</li>
 <li><b>다음 부로 넘어가면 목숨이 모두 찹니다.</b> 한 부의 마지막 보스 앞에서는 남은 폭탄을 다 써도 괜찮습니다.</li></ol>`,`
-<ol class="steps"><li><b>Start on Easy.</b> Use the first run to watch how the bullets move, not to win.</li>
+<ol class="steps"><li><b>Choose Easy on the title screen.</b> Use the first run to watch how the bullets move, not to win.</li>
 <li><b>Stay near the bottom centre.</b> You keep room on both sides, and your shots go straight up, so you only need to line up with the enemy.</li>
 <li><b>When it gets crowded, hold Psi.</b> If you cannot see a way out, use a bomb without waiting.</li>
-<li><b>Red is on your side.</b> Pick up hearts, and step away when a red warning line appears.</li>
+<li><b>Red marks are there to help you.</b> Pick up hearts, and step off a broken red line, because a laser is about to land there.</li>
 <li><b>Your lives refill at the start of each part.</b> Feel free to spend your last bombs on the final boss of a part.</li></ol>`)],
       ['hitbox',t('맞는 곳은 아주 작습니다','Your hitbox is tiny'),t(`
 <p>그림 전체가 아니라 가슴의 작은 점만 맞습니다. 초능력을 누르면 이 점이 또렷이 보이고 움직임이 세밀해집니다. 탄이 빽빽한 곳에서는 크게 돌아가기보다 초능력을 누르고 조금씩 비키는 편이 안전합니다.</p>
@@ -52,16 +52,16 @@ module.exports=function(lang,o){
 <p><b>Yoon Seoha</b> controls time. Her time blades normally spread wide. Holding Psi gathers them into one stream and slows nearby bullets a great deal. In return, enemies fire more and faster bullets. Choose her if you like to thread slowly through a crowd. She comes in two forms: the trainee, and the awakened Seoha after the power of the First Command returns.</p>`)],
       ['difficulty',t('난이도 고르기','Choosing a difficulty'),t(`
 <table><thead><tr><th scope="col">난이도</th><th scope="col">시작 목숨</th><th scope="col">폭탄 보관</th><th scope="col">특징</th></tr></thead><tbody>
-<tr><th scope="row">이지</th><td>휴대폰 5, PC 3</td><td>7개까지</td><td>쉬운 패턴과 느린 탄. 맞는 순간 폭탄이 저절로 터지기도 합니다.</td></tr>
-<tr><th scope="row">노멀</th><td>휴대폰 3, PC 2</td><td>5개까지</td><td>촘촘한 본래 패턴. 자동 폭탄이 있습니다.</td></tr>
-<tr><th scope="row">헬</th><td>휴대폰 2, PC 1</td><td>3개까지</td><td>폭탄은 직접 눌러야만 나갑니다.</td></tr>
+<tr><th scope="row">이지</th><td><span class="nb">휴대폰 5,</span> <span class="nb">PC 3</span></td><td>7개까지</td><td>쉬운 패턴과 느린 탄. 맞는 순간 폭탄이 저절로 터지기도 합니다.</td></tr>
+<tr><th scope="row">노멀</th><td><span class="nb">휴대폰 3,</span> <span class="nb">PC 2</span></td><td>5개까지</td><td>촘촘한 본래 패턴. 자동 폭탄이 있습니다.</td></tr>
+<tr><th scope="row">헬</th><td><span class="nb">휴대폰 2,</span> <span class="nb">PC 1</span></td><td>3개까지</td><td>폭탄은 직접 눌러야만 나갑니다.</td></tr>
 <tr><th scope="row">핸디캡</th><td>1</td><td>2개까지</td><td>헬의 탄막에 목숨 하나. 적 탄속을 1배부터 6배까지 고릅니다.</td></tr></tbody></table>
 <p>탄막 게임이 처음이면 이지로 1부까지 가 보고, 폭탄이 남는다면 노멀로 올리세요. 같은 난이도라도 휴대폰은 PC보다 탄이 적고 느리며 레이저 예고도 더 깁니다.</p>
 <p>헬과 핸디캡에서는 'AI 편대 원정'을 켜고 동료 셋과 함께 나갈 수 있습니다. 스테이지 사이마다 보급과 보상을 고릅니다.</p>`,`
 <table><thead><tr><th scope="col">Level</th><th scope="col">Starting lives</th><th scope="col">Bombs held</th><th scope="col">What changes</th></tr></thead><tbody>
-<tr><th scope="row">Easy</th><td>Phone 5, PC 3</td><td>Up to 7</td><td>Simple patterns and slow bullets. A bomb may go off by itself when you are hit.</td></tr>
-<tr><th scope="row">Normal</th><td>Phone 3, PC 2</td><td>Up to 5</td><td>The full, dense patterns. Auto-bomb is on.</td></tr>
-<tr><th scope="row">Hell</th><td>Phone 2, PC 1</td><td>Up to 3</td><td>Bombs only go off when you press the button.</td></tr>
+<tr><th scope="row">Easy</th><td><span class="nb">Phone 5,</span> <span class="nb">PC 3</span></td><td>Up to 7</td><td>Simple patterns and slow bullets. A bomb may go off by itself when you are hit.</td></tr>
+<tr><th scope="row">Normal</th><td><span class="nb">Phone 3,</span> <span class="nb">PC 2</span></td><td>Up to 5</td><td>The full, dense patterns. Auto-bomb is on.</td></tr>
+<tr><th scope="row">Hell</th><td><span class="nb">Phone 2,</span> <span class="nb">PC 1</span></td><td>Up to 3</td><td>Bombs only go off when you press the button.</td></tr>
 <tr><th scope="row">Handicap</th><td>1</td><td>Up to 2</td><td>Hell patterns with a single life. You choose enemy bullet speed from 1 to 6 times.</td></tr></tbody></table>
 <p>If this is your first bullet-hell game, try Part 1 on Easy. If you finish it with bombs to spare, move up to Normal. On the same level, a phone gets fewer and slower bullets than a PC and longer laser warnings.</p>
 <p>On Hell and Handicap you can turn on the AI squad expedition and fly with three companions, choosing supplies and rewards between stages.</p>`)],
