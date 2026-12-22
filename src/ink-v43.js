@@ -206,7 +206,7 @@
       .then(function(r){
         if(!r||r.err||!r.bmp||washed.has(img))return img;
         var c=canvasOf(r.bmp.width,r.bmp.height);hold++;try{rawDraw.call(c.getContext('2d'),r.bmp,0,0);}finally{hold--;}if(r.bmp.close)r.bmp.close();
-        if(kind!=='bg'){c.inkScale=1;c.inkRaw=0;}washed.set(img,c);return img;
+        if(kind!=='bg'){c.inkScale=1;c.inkRaw=0;}c.inkSrc=img.src;washed.set(img,c);return img;
       },function(){return img;});
     job.then(function(){pending.delete(img);});pending.set(img,job);return job;
   }
