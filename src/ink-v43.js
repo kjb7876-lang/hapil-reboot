@@ -170,7 +170,7 @@
   /* 모바일 최적화(12-22): 그림을 처음 그리는 순간 위 굽기(픽셀 계산)를 하면 그 프레임이 멈췄다(PC 측정 스테이지 진입 0.1초, 폰은 4~6배).
      prepare(img) 는 그림을 받은 직후 같은 계산을 뒤쪽 작업자(워커)에서 돌려 결과를 washed 에 넣어 둔다. 앱은 끝난 뒤에 그림을 쓴다.
      워커·OffscreenCanvas·createImageBitmap 이 없는 옛 웹뷰나 가벼운 화면에서는 바로 끝내고, 예전처럼 처음 그릴 때 굽는다. */
-  var worker=null,workerDead=false,jobs={},jobSeq=0,pending=typeof WeakMap==='function'?new WeakMap():null;
+  var worker=null,workerDead=false,jobs={},jobSeq=0,queue=[],busy=0,pending=typeof WeakMap==='function'?new WeakMap():null;
   function workerSource(){
     return 'var mono='+mono+',INK='+JSON.stringify(INK)+',PAPER='+JSON.stringify(PAPER)+';\n'+toInk+'\n'+spritePx+'\n'+paperPx+'\n'+glowPx+'\n'+
       // 그림 풀기(디코딩)도 워커에서: 주 스레드의 createImageBitmap(img) 는 풀기를 그 자리에서 해 0.5초 멈췄다(12-22 측정). 받기가 안 되면(file:// 등) 주 스레드가 넘긴 bmp 를 쓴다.
@@ -186,11 +186,14 @@
       if(typeof Worker!=='function'||typeof OffscreenCanvas!=='function'||typeof createImageBitmap!=='function'||!global.Blob||!global.URL||!URL.createObjectURL)throw 0;
       var probe=new OffscreenCanvas(1,1);if(!probe.getContext('2d')||!probe.transferToImageBitmap)throw 0;
       var url=URL.createObjectURL(new Blob([workerSource()],{type:'text/javascript'}));worker=new Worker(url);
-      worker.onmessage=function(e){var j=jobs[e.data.id];if(!j)return;delete jobs[e.data.id];j(e.data);};
-      worker.onerror=function(){workerDead=true;worker=null;Object.keys(jobs).forEach(function(k){var j=jobs[k];delete jobs[k];j({err:'worker'});});};
+      worker.onmessage=function(e){busy=0;pump();var j=jobs[e.data.id];if(!j)return;delete jobs[e.data.id];j(e.data);};
+      worker.onerror=function(){workerDead=true;worker=null;queue.length=0;Object.keys(jobs).forEach(function(k){var j=jobs[k];delete jobs[k];j({err:'worker'});});};
     }catch(e){workerDead=true;worker=null;}
     return worker;
   }
+  /* 워커에는 한 번에 하나만 보낸다: 받은 차례대로 쌓이면 급한 일(2막 투명도)이 미리 굽기 뒤에 밀린다. 급한 일은 줄 앞에 선다. */
+  function post(m,t,urgent){return new Promise(function(done){m.id=++jobSeq;jobs[m.id]=done;var item={m:m,t:t||[]};if(urgent)queue.unshift(item);else queue.push(item);pump();});}
+  function pump(){if(busy||!worker||!queue.length)return;var it=queue.shift();busy=1;try{worker.postMessage(it.m,it.t);}catch(e){busy=0;var j=jobs[it.m.id];delete jobs[it.m.id];if(j)j({err:String(e)});pump();}}
   function kindOf(img){var bg=/\/bg-[^\/]*$/.test(img.src);return bg?'bg':/\/arcade-v43-laser\//.test(img.src)?'glow':'sprite';}
   function prepare(img){
     if(!washed||!pending||!img||!img.complete||!img.naturalWidth||washed.has(img))return Promise.resolve(img);
@@ -199,7 +202,7 @@
     var wk=getWorker();if(!wk)return Promise.resolve(img);
     var w=kind==='bg'?Math.min(480,img.naturalWidth):img.naturalWidth,h=kind==='bg'?Math.round(img.naturalHeight*w/img.naturalWidth):img.naturalHeight,seed=rnd()*4294967296>>>0;
     var msg={w:w,h:h,kind:kind,seed:seed,hero:/gunner/.test(img.src),url:img.src};
-    function send(m,t){return new Promise(function(done){m.id=++jobSeq;jobs[m.id]=done;wk.postMessage(m,t||[]);});}
+    function send(m,t){return post(m,t);}
     var job=send(msg).then(function(r){ // 워커가 주소로 못 받으면 한 번만 주 스레드에서 풀어 넘긴다
         if(!r||!r.retry||washed.has(img))return r;
         return createImageBitmap(img).then(function(bmp){var m={};for(var k in msg)m[k]=msg[k];m.bmp=bmp;return send(m,[bmp]);});})
@@ -214,8 +217,7 @@
   /* 투명도 칸(Uint8Array w*h)도 워커에서 읽는다(arcade-phase2-source-ink-v43.js 가 쓴다). 안 되면 null → 부른 쪽이 예전처럼 직접 읽는다. */
   global.HapilInk.alphaOf=function(img){
     var wk=img&&img.naturalWidth&&getWorker();if(!wk)return Promise.resolve(null);
-    return new Promise(function(done){var id=++jobSeq;jobs[id]=function(r){done(r&&r.alpha&&r.alpha.length===img.naturalWidth*img.naturalHeight?r.alpha:null);};
-      wk.postMessage({id:id,kind:'alpha',w:img.naturalWidth,h:img.naturalHeight,url:img.src});});
+    return post({kind:'alpha',w:img.naturalWidth,h:img.naturalHeight,url:img.src},null,true).then(function(r){return r&&r.alpha&&r.alpha.length===img.naturalWidth*img.naturalHeight?r.alpha:null;});
   };
   global.HapilInk.wash=function(img){return washed&&washed.get(img)||inkOf(img,0);}; // 플레이 칸 밖 여백(arcade-bleed)에도 같은 먹그림을 깐다
   var paperBg=false; // 배경 그림을 구운 뒤에 덮는 어두운 막(탄 읽히라고 누르던 것)은 한지에서는 필요 없다
