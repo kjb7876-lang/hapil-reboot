@@ -175,7 +175,7 @@
     '#arcade-chapter-screen{justify-content:flex-start;gap:10px;padding-top:max(22px,env(safe-area-inset-top))}',
     '#arcade-chapter-screen>*{flex-shrink:0}',
     '.ch-list{width:100%;max-width:520px;display:flex;flex-direction:column;gap:9px}',
-    '.ch-row{position:relative;display:grid;grid-template-columns:52px 1fr;gap:4px 12px;align-items:center;text-align:left;padding:10px 12px;border:1px solid #4a4666;border-radius:10px;background:#15152a;overflow:hidden}',
+    '.ch-row{position:relative;display:grid;grid-template-columns:52px 1fr;gap:4px 12px;align-items:center;text-align:start;padding:10px 12px;border:1px solid #4a4666;border-radius:10px;background:#15152a;overflow:hidden}',
     'html.ink .ch-row{background:#ebe0c8;border-color:#8a7c68;border-radius:13px 9px 12px 8px/9px 12px 8px 13px}',
     '.ch-row.locked{opacity:.72}',
     /* 잠긴 제목 먹칠: 길이는 고정 두 가지(제목 길이가 드러나지 않게), 붓 모양 세 가지, 끝은 갈필(빗살 마스크). 다음에 열릴 챕터는 더 진하다 */
@@ -196,7 +196,7 @@
     '.ch-meta{font-size:12px;line-height:1.5;opacity:.85;word-break:keep-all}',
     '.ch-badge{display:inline-block;margin-left:6px;padding:0 7px;border:1px solid #a8352a;border-radius:4px;color:#a8352a;font-size:11px;font-weight:700;letter-spacing:.06em}',
     '.ch-actions{grid-column:1/3;display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}.ch-actions button{flex:1 1 130px;min-height:42px;padding:8px 10px;font-size:13px;min-width:0}',
-    '.ch-save{width:100%;max-width:520px;display:flex;flex-direction:column;gap:8px;align-items:stretch;padding:10px 12px;border:1px dashed #6b6480;border-radius:10px;font-size:12.5px;text-align:left}html.ink .ch-save{border-color:#8a7c68}',
+    '.ch-save{width:100%;max-width:520px;display:flex;flex-direction:column;gap:8px;align-items:stretch;padding:10px 12px;border:1px dashed #6b6480;border-radius:10px;font-size:12.5px;text-align:start}html.ink .ch-save{border-color:#8a7c68}',
     '.ch-save .row{display:flex;gap:8px;flex-wrap:wrap}.ch-save .row button{flex:1 1 120px;min-height:42px;font-size:13px;min-width:0;padding:8px 10px}',
     '.ch-save textarea{width:100%;box-sizing:border-box;min-height:64px;font:12px/1.4 ui-monospace,Menlo,monospace;border-radius:8px;border:1px solid #6b6480;background:rgba(0,0,0,.2);color:inherit;padding:8px;resize:vertical}html.ink .ch-save textarea{background:#f6efdf;border-color:#8a7c68}',
     '.ch-save textarea[hidden]{display:none}'

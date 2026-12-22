@@ -35,7 +35,14 @@
     'zh-Hant':['準備停止','保持靜止','準備移動','保持移動','避開標記'],
     es:['Prepárate a parar','No te muevas','Prepara el avance','Sigue en marcha','Esquiva la marca'],
     'pt-BR':['Prepare-se para parar','Fique parado','Prepare-se para mover','Siga em movimento','Evite a marca'],
-    hi:['रुकने को तैयार','रुके रहें','चलने को तैयार','चलते रहें','निशान से बचें']
+    hi:['रुकने को तैयार','रुके रहें','चलने को तैयार','चलते रहें','निशान से बचें'],
+    fr:['Prêt à s\'arrêter','Restez immobile','Prêt à bouger','Continuez de bouger','Évitez la marque'],
+    id:['Siap berhenti','Tetap diam','Siap bergerak','Terus bergerak','Hindari tanda'],
+    vi:['Chuẩn bị dừng','Đứng yên','Chuẩn bị di chuyển','Tiếp tục di chuyển','Tránh dấu'],
+    th:['เตรียมหยุด','อยู่นิ่ง ๆ','เตรียมเคลื่อนที่','เคลื่อนที่ต่อไป','หลบเครื่องหมาย'],
+    tr:['Durmaya hazırlan','Kıpırdama','Harekete hazırlan','Hareket etmeye devam','İşaretten kaç'],
+    ru:['Готовься замереть','Не двигайся','Готовься двигаться','Продолжай двигаться','Уйди от метки'],
+    ar:['استعد للتوقف','اثبت مكانك','استعد للحركة','واصل الحركة','تفادَ العلامة']
   };
   function ratio(a,b){return Math.max(0,Math.min(1,a/Math.max(1,b)));}
   function point(q){return q&&isFinite(q.x)&&isFinite(q.y);}

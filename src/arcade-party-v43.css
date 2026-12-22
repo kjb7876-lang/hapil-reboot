@@ -371,4 +371,5 @@ select { width: 100%; min-width: 0; min-height: 44px; padding-inline: 7px; }
 }
 
 /* Devanagari breaks apart when tracked out (matras detach), so Hindi drops letter-spacing. */
-html[lang=hi] body *{letter-spacing:normal!important}
+html[lang=hi] body *,html[lang=th] body *,html[lang=ar] body *{letter-spacing:normal!important}
+canvas{direction:ltr} /* 아랍어(12-22)로 페이지가 dir=rtl 이 되어도 캔버스 좌표·정렬은 그대로(아랍어 글자 방향은 arcade-rtl-v43.js) */

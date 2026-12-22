@@ -2,7 +2,9 @@
 (function(global){
   'use strict';
   var KEY='hapil-arcade-lang-v43';
-  var LANGS={ko:'한국어', en:'English', ja:'日本語', 'zh-Hans':'简体中文', 'zh-Hant':'繁體中文', es:'Español', 'pt-BR':'Português (Brasil)', hi:'हिन्दी'};
+  var LANGS={ko:'한국어', en:'English', ja:'日本語', 'zh-Hans':'简体中文', 'zh-Hant':'繁體中文', es:'Español', 'pt-BR':'Português (Brasil)', hi:'हिन्दी', fr:'Français', id:'Bahasa Indonesia', vi:'Tiếng Việt', th:'ไทย', tr:'Türkçe', ru:'Русский', ar:'العربية'};
+  // 앞 7개는 표(행) 열 순서와 같다. 힌디어(12-08)와 12-22에 더한 7개 언어는 표 밖 파일(HapilLocaleHi·HapilLocaleExtra)에서 읽는다.
+  var RTL={ar:1};
   var DICT={
     ko:{
       kicker:'HAPIL · 원큐 여정 · 52 STAGES',controls:'끌어서 이동 · 공격은 자동<br><b>초능력</b>을 누른 채 다른 손가락으로 정밀 이동 · <b>폭탄</b>(필살기)으로 탄을 지웁니다<span class=pc-only><br>PC: 방향키·WASD · <span data-keyl=focus>Shift</span> 초능력 · <span data-keyl=bomb>X</span> 폭탄 · 키는 일시정지 설정에서 변경</span>',
@@ -35,7 +37,8 @@
   };
   var codes=Object.keys(LANGS);
   var extra=global.HapilLocaleUI||{},HI=global.HapilLocaleHi||{ui:{},text:{}}; // 힌디어(12-08)는 따로 둔 파일(arcade-i18n-hi-v43.js)에서 읽는다
-  extra.hi=Object.assign({},extra.hi,HI.ui);
+  var EXTRA=Object.assign({hi:HI},global.HapilLocaleExtra); // 언어별 파일(arcade-i18n-<code>-v43.js): {ui:{키:번역}, text:{한국어 원문:번역}}
+  Object.keys(EXTRA).forEach(function(code){if(EXTRA[code]&&EXTRA[code].ui)extra[code]=Object.assign({},extra[code],EXTRA[code].ui);});
   codes.forEach(function(code){
     DICT[code]=Object.assign({},DICT[code],extra[code]);
   });
@@ -56,6 +59,7 @@
       return 'zh-Hans';
     }
     if(base==='pt')return 'pt-BR';
+    if(base==='in'||base==='ms')return 'id'; // 옛 안드로이드는 인도네시아어를 in 으로 준다. 말레이어 사용자도 인도네시아어가 가깝다
     return codes.includes(base)?base:null;
   }
   function pick(){
@@ -79,12 +83,12 @@
   function text(source,vars){
     if(source==null)return '';
     var row=lang==='ko'?null:sources.get(source),value=row&&row[column];
-    if(!value&&lang==='hi')value=HI.text[source]||row&&row[1]; // 힌디어 열은 표 밖(HapilLocaleHi.text)에 있다. 없으면 영어
+    if(!value&&EXTRA[lang])value=EXTRA[lang].text&&EXTRA[lang].text[source]||row&&row[1]; // 힌디어·12-22 언어는 표 밖(언어별 파일 text)에 있다. 없으면 영어
     return format(value||String(source),vars);
   }
   function apply(root){
     if(!root||!root.querySelectorAll)return;
-    if(root.documentElement)root.documentElement.lang=lang;
+    if(root.documentElement){root.documentElement.lang=lang;root.documentElement.dir=RTL[lang]?'rtl':'ltr';} // 아랍어는 오른쪽에서 왼쪽
     root.querySelectorAll('[data-i18n]').forEach(function(el){el.textContent=t(el.getAttribute('data-i18n'));});
     // HTML translations contain only bundled markup. Interpolated/user text is never inserted here.
     root.querySelectorAll('[data-i18n-html]').forEach(function(el){el.innerHTML=t(el.getAttribute('data-i18n-html'));});
@@ -123,5 +127,5 @@
     }
     return true;
   }
-  global.HapilI18n={t:t,text:text,apply:apply,set:set,get lang(){return lang;},LANGS:LANGS,DICT:DICT};
+  global.HapilI18n={t:t,text:text,apply:apply,set:set,get lang(){return lang;},get rtl(){return !!RTL[lang];},LANGS:LANGS,DICT:DICT,EXTRA:EXTRA};
 })(typeof window!=='undefined'?window:globalThis);

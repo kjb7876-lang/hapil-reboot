@@ -14,7 +14,7 @@ const Phases = require('../src/arcade-boss-phases-v43.js');
 const root = path.join(__dirname, '..');
 const html = fs.readFileSync(path.join(root, 'arcade.html'), 'utf8');
 const scripts = [...html.matchAll(/<script src="(src\/arcade-i18n[^"?]+)/g)].map(m => m[1]);
-const locales = ['ko', 'en', 'ja', 'zh-Hans', 'zh-Hant', 'es', 'pt-BR', 'hi'];
+const locales = ['ko', 'en', 'ja', 'zh-Hans', 'zh-Hant', 'es', 'pt-BR', 'hi', 'fr', 'id', 'vi', 'th', 'tr', 'ru', 'ar'];
 const hangul = /[가-힣]/;
 
 function browser(languages, search = '', storage = new Map()) {
@@ -50,7 +50,8 @@ function checkContent(sources, label) {
 
 test('the device language, saved choice and explicit URL work across regional variants', () => {
   for (const [tag, code] of [['ja-JP','ja'], ['ko-KR','ko'], ['zh-CN','zh-Hans'], ['zh-TW','zh-Hant'],
-    ['zh-HK','zh-Hant'], ['es-MX','es'], ['pt-BR','pt-BR'], ['hi-IN','hi'], ['en-GB','en'], ['fi-FI','en']]) {
+    ['zh-HK','zh-Hant'], ['es-MX','es'], ['pt-BR','pt-BR'], ['hi-IN','hi'], ['en-GB','en'], ['fi-FI','en'],
+    ['fr-CA','fr'], ['id-ID','id'], ['in-ID','id'], ['ms-MY','id'], ['vi-VN','vi'], ['th-TH','th'], ['tr-TR','tr'], ['ru-RU','ru'], ['ar-AE','ar'], ['ar-SA','ar']]) {
     assert.equal(boot([tag]).lang, code, tag);
   }
   const store = new Map();
@@ -85,13 +86,14 @@ test('bundled source-string translations preserve every interpolation token', ()
   const policyCatalog = privacy.match(/<script src="(src\/arcade-i18n-privacy[^"?]+)/)[1];
   vm.runInContext(fs.readFileSync(path.join(root, policyCatalog), 'utf8'), sandbox);
   const issues = [];
-  // Hindi (12-08) is kept outside the seven-column tables, in HapilLocaleHi.text keyed by the Korean source.
-  const hindi = sandbox.HapilLocaleHi.text;
-  for (const [name, rows] of Object.entries(sandbox).filter(([name]) => name.startsWith('HapilLocale') && !['HapilLocaleUI', 'HapilLocaleHi'].includes(name))) {
+  // Hindi (12-08) and the seven languages of 12-22 are kept outside the seven-column tables,
+  // in HapilLocaleHi.text / HapilLocaleExtra[code].text keyed by the Korean source.
+  const extraText = code => (code === 'hi' ? sandbox.HapilLocaleHi : sandbox.HapilLocaleExtra[code]).text;
+  for (const [name, rows] of Object.entries(sandbox).filter(([name]) => name.startsWith('HapilLocale') && !['HapilLocaleUI', 'HapilLocaleHi', 'HapilLocaleExtra'].includes(name))) {
     assert(Array.isArray(rows) && rows.length, name);
     for (const tableRow of rows) {
-      assert.equal(tableRow.length, locales.length - 1, `${name}: ${tableRow[0]}`);
-      const row = tableRow.concat(hindi[tableRow[0]]);
+      assert.equal(tableRow.length, 7, `${name}: ${tableRow[0]}`);
+      const row = tableRow.concat(locales.slice(7).map(code => extraText(code)[tableRow[0]]));
       for (const [index, value] of row.entries()) {
         if (typeof value !== 'string' || !value.trim() || placeholders(value).join() !== placeholders(row[0]).join()) {
           issues.push(`${name}/${locales[index]}: ${row[0]} → ${value}`);
@@ -147,4 +149,23 @@ test('translated canvas speech wraps between phrases and long HUD names wrap ins
   assert.match(app, /querySelectorAll\('\.name:not\(\.wrap2\),\.spell'\)/, 'overflowing HUD names fall back to two lines');
   assert.match(html, /html\[lang=ja\] body\{word-break:auto-phrase\}/);
   assert.match(html, /\.mobile-boss \.spell\.wrap2\{[^}]*-webkit-line-clamp:2/);
+});
+
+test('Arabic is right-to-left; the twelve-twenty-two languages read their own files and fall back to English', () => {
+  // 12-22: fr·id·vi·th·tr·ru·ar 는 arcade-i18n-<code>-v43.js(HapilLocaleExtra). 아랍어만 오른쪽→왼쪽.
+  const i18n = boot(['ar-SA']);
+  assert.equal(i18n.lang, 'ar');
+  assert.equal(i18n.rtl, true);
+  for (const code of ['fr', 'id', 'vi', 'th', 'tr', 'ru']) { i18n.set(code); assert.equal(i18n.rtl, false, code); }
+  i18n.set('fr');
+  assert.equal(i18n.text('보스'), i18n.EXTRA.fr.text['보스']);
+  assert.equal(i18n.text('번역에 없는 문장'), '번역에 없는 문장');
+  const rtl = fs.readFileSync(path.join(root, 'src/arcade-rtl-v43.js'), 'utf8');
+  assert.match(rtl, /direction='rtl'/);
+  assert.match(html, /canvas\{direction:ltr\}/, 'canvases keep their coordinates when the page turns RTL');
+  for (const page of ['arcade.html', 'party.html', 'privacy.html']) {
+    const src = fs.readFileSync(path.join(root, page), 'utf8');
+    for (const code of ['fr', 'id', 'vi', 'th', 'tr', 'ru', 'ar']) assert.match(src, new RegExp(`src/arcade-i18n-${code}-v43\\.js`), `${page} ${code}`);
+    assert.match(src, /src\/arcade-rtl-v43\.js/, page);
+  }
 });

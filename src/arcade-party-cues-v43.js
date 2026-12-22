@@ -6,7 +6,7 @@
   const seal = '#9c4638';
   const roles = {hero:seal,archon:'#514741',drone:'#59605b',angel:'#806451',archer:'#5a5247'};
 
-  const languages = ['ko','en','ja','zh-Hans','zh-Hant','es','pt-BR','hi'];
+  const languages = ['ko','en','ja','zh-Hans','zh-Hant','es','pt-BR','hi','fr','id','vi','th','tr','ru','ar'];
   const captions = {
     guard:['대신 방어','Guard','肩代わり','格挡','格擋','Bloqueo','Bloqueio'],
     intercept:['탄 요격','Intercept','迎撃','拦截','攔截','Intercepta','Intercepta'],
@@ -46,7 +46,7 @@
     if (!notice || !actor) return;
     const locale = root.HapilI18n?.lang || root.PartyWorkshopI18n?.lang || 'ko';
     const row = captions[notice.kind], col = Math.max(0,languages.indexOf(locale));
-    const text = row[col] || (locale === 'hi' && root.HapilLocaleHi?.text?.[row[0]]) || row[1]; // 힌디어는 arcade-i18n-hi-v43.js
+    const text = row[col] || (col > 6 && (locale === 'hi' ? root.HapilLocaleHi : root.HapilLocaleExtra?.[locale])?.text?.[row[0]]) || row[1]; // 힌디어·12-22 언어는 언어별 파일
     ctx.save();
     ctx.font = 'bold 10px system-ui, sans-serif';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';

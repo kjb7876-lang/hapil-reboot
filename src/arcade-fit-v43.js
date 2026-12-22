@@ -54,22 +54,23 @@
   function rules() {
     var root = $('arcade-rules'), body = $('rules-body'); if (!root || !body) return;
     var nav = el('div', 'fit-pager'), prev = el('button', ''), next = el('button', ''), num = el('span', ''), page = 0, wheelAt = 0, x0 = null;
-    prev.textContent = '‹'; next.textContent = '›'; prev.dataset.fitLabel = '이전 쪽'; next.dataset.fitLabel = '다음 쪽'; prev.id = 'rules-prev'; next.id = 'rules-next'; num.setAttribute('aria-live', 'polite');
+    prev.textContent = '‹'; next.textContent = '›'; prev.dataset.fitLabel = '이전 쪽'; next.dataset.fitLabel = '다음 쪽'; prev.id = 'rules-prev'; next.id = 'rules-next'; num.setAttribute('aria-live', 'polite'); num.dir = 'ltr'; // '2 / 9' 는 아랍어 화면에서도 이 순서로
     nav.appendChild(prev); nav.appendChild(num); nav.appendChild(next); root.insertBefore(nav, body.nextSibling);
     var foot = el('div', 'row fit-foot'); foot.appendChild(root.querySelector('a.button')); foot.appendChild($('story-replay')); root.insertBefore(foot, $('arcade-rules-back'));
+    function rtl() { return doc.documentElement.dir === 'rtl'; } // 아랍어(12-22): 쪽이 오른쪽에서 왼쪽으로 넘어간다
     function step() { return body.clientWidth + (parseFloat(global.getComputedStyle(body).columnGap) || 0); }
     function count() { return body.clientWidth ? Math.max(1, Math.round((body.scrollWidth + step() - body.clientWidth) / step())) : 1; }
     function go(n) {
-      var max = count(); page = Math.max(0, Math.min(max - 1, n)); body.scrollLeft = page * step();
-      num.textContent = (page + 1) + ' / ' + max; prev.disabled = page === 0; next.disabled = page === max - 1;
+      var max = count(); page = Math.max(0, Math.min(max - 1, n)); body.scrollLeft = (rtl() ? -1 : 1) * page * step();
+      num.textContent = (page + 1) + ' / ' + max; prev.textContent = rtl() ? '›' : '‹'; next.textContent = rtl() ? '‹' : '›'; prev.dir = next.dir = 'ltr'; // 아랍어: 오른쪽 '이전'은 ›, 왼쪽 '다음'은 ‹ (바깥을 가리킨다) prev.disabled = page === 0; next.disabled = page === max - 1;
     }
     prev.addEventListener('click', function () { go(page - 1); }); next.addEventListener('click', function () { go(page + 1); });
     root.addEventListener('keydown', function (e) {
-      var d = e.key === 'ArrowRight' || e.key === 'PageDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'PageUp' ? -1 : 0; if (d) { e.preventDefault(); go(page + d); }
+      var fwd = rtl() ? 'ArrowLeft' : 'ArrowRight', bwd = rtl() ? 'ArrowRight' : 'ArrowLeft', d = e.key === fwd || e.key === 'PageDown' ? 1 : e.key === bwd || e.key === 'PageUp' ? -1 : 0; if (d) { e.preventDefault(); go(page + d); }
     });
     root.addEventListener('wheel', function (e) { var now = Date.now(), d = Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX; if (Math.abs(d) < 8 || now - wheelAt < 260) return; wheelAt = now; go(page + (d > 0 ? 1 : -1)); }, { passive: true });
     body.addEventListener('touchstart', function (e) { x0 = e.touches.length === 1 ? e.touches[0].clientX : null; }, { passive: true });
-    body.addEventListener('touchend', function (e) { if (x0 == null) return; var dx = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(dx) > 40) go(page + (dx < 0 ? 1 : -1)); }, { passive: true });
+    body.addEventListener('touchend', function (e) { if (x0 == null) return; var dx = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(dx) > 40) go(page + ((rtl() ? -dx : dx) < 0 ? 1 : -1)); }, { passive: true });
     // 쪽이 문장 중간에서 끊기지 않게 긴 문단을 문장 두어 개씩 나눈다(각 토막은 쪽을 걸치지 않는다).
     function chunk() {
       Array.prototype.forEach.call(body.querySelectorAll('p:not([data-cut])'), function (p) {
