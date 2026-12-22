@@ -44,7 +44,9 @@ GitHub Pages(지금 주소)는 그대로 둔다. Pages 와 앱판에는 광고·
 - 순서: 이벤트 등록(pause·resume·exit·뒤로 가기) → `initializeAsync` → `setLoadingProgress`(로딩 막대와 같이) → 첫 화면 준비가 끝나면 `startGameAsync`.
 - 원스토어 밖이면 SDK 가 `{err:'Platform Not Supported'}` 를 돌려주므로 아무것도 안 한다.
 - 멈춤(배경 등) → 판 멈춤·소리 끔, 종료 → 즉시 중간 저장, 안드로이드 뒤로 가기 → 겹친 창 닫기 / 플레이 중이면 멈춤 / 메뉴면 한 단계 뒤로 / 시작 화면이면 원스토어 앱의 종료 확인 창.
-- 원스토어 앱 안에서는 광고를 하나도 켜지 않는다(첫 출시 광고 없음). 원스토어 광고(보상형·전면)는 원스토어 콘솔에서 placementId 를 받은 뒤에 붙일 수 있다(아직 안 함).
+- 광고(사용자 12-22 "광고있는데 왜 없다고함"): 원스토어 앱 안에서는 **원스토어 광고만** 쓴다. 쓰러졌을 때 부활 = 보상형(`showRewardedAsync`, 광고마다 새 requestId, 결과가 `rewarded` 일 때만 부활), 결과 화면 = 전면(`showInterstitialAsync`, 처음 4판·15분 없음, 3판에 한 번·8분 간격). 구글 광고와 배너는 원스토어 안에서 켜지 않는다.
+- 지면 ID 는 빌드 변수 `ONESTORE_REWARD_PLACEMENT`, `ONESTORE_INTERSTITIAL_PLACEMENT` 로 넣는다(원스토어 개발자센터에서 보상형·전면 따로 발급). 비어 있으면 원스토어 광고도 꺼진다. 웹 상품 Web AID: OH01015691.
+- 보상 확인: 원스토어 문서는 서버 확인(SSV) 또는 getRewardStatusAsync 를 30초까지 기다린 뒤 주라고 권한다. 이 게임은 서버가 없고 보상이 그 판 안의 부활뿐이라, 쓰러진 화면에서 30초를 기다리게 하지 않고 `rewarded` 결과로 바로 부활시킨다(위조해도 얻는 것이 한 판 부활뿐).
 - 호스팅 헤더: `Content-Security-Policy: frame-ancestors 'self' https://*.onestore.co.kr https://*.onestore.net`, X-Frame-Options 없음(원스토어 Web SDK '02. 사전준비' 권장안). 다른 포털이 이 주소를 iframe 으로 띄워야 하면 `tools/build-web.cjs` 의 그 줄에 도메인을 더한다.
 - 실행 URL 은 **주소 끝이 `/` 인 첫 주소**로 넣는다(예: `https://hapil.pages.dev/`). `/index.html` 로 넣으면 Cloudflare 가 `/` 로 넘기는(리다이렉트) 응답을 줘서 "HTTP 200" 조건에 걸릴 수 있다.
 - 시험(원스토어 문서 07): 원스토어 콘솔 Web 상품 기본정보에 시험 URL 등록 → 시험 ID 등록 → 그 ID 로 원스토어 앱 로그인 → MY > 이용안내 > 웹게임 테스트에서 실행.
@@ -63,8 +65,9 @@ GitHub Pages(지금 주소)는 그대로 둔다. Pages 와 앱판에는 광고·
    - Build command: `npm install --no-save --no-package-lock --ignore-scripts terser@5.39.0 && node tools/build-web.cjs dist-web`
    - Build output directory: `dist-web`
    - Environment variables: `SKIP_DEPENDENCY_INSTALL` = `1`, `WEB_SITE_URL` = `https://hapil.pages.dev` (2번에서 정한 주소)
+   - 원스토어 광고 지면 ID 를 받으면 여기에 `ONESTORE_REWARD_PLACEMENT`(보상형), `ONESTORE_INTERSTITIAL_PLACEMENT`(전면)를 더하고 다시 배포(Deployments → Retry). 광고 지면을 넣으면 웹판 개인정보처리방침의 '광고 없음' 문장이 원스토어 광고 안내로 바뀐다.
 4. Save and Deploy → 몇 분 뒤 주소가 열리면 끝. 이후 main 에 병합될 때마다 자동으로 새로 올라간다.
-5. **원스토어 등록**: 실행 URL 칸에 `https://hapil.pages.dev/` (끝에 `/`). AI 사용 여부는 등록 뒤 못 바꾼다.
+5. **원스토어 등록**: 실행 URL 칸에 `https://hapil.pages.dev/` (끝에 `/`). 개인정보처리방침 주소는 `https://hapil.pages.dev/privacy.html`. 등록 문구의 광고 항목은 '있음(보상형·전면)'.
 6. (나중) **자체 도메인**: 도메인을 사서 Pages 프로젝트 → Custom domains 에 연결. 원스토어 실행 URL 을 바꾸면 재검증을 받으므로, 도메인을 쓸 거면 원스토어 등록 전에 정하는 게 낫다.
 7. (나중) **광고**: 애드센스 승인 → H5 게임 광고 신청(통과 보장 없음) → 3번 Environment variables 에 `ADSENSE_CLIENT`(ca-pub-…), 배너를 쓰면 `ADSENSE_BANNER_SLOT`. 먼저 `ADSENSE_TEST` = `on` 으로 시험 광고를 본 뒤 지운다. 광고를 켜면 개인정보처리방침의 '광고 없음' 문장이 구글 광고 안내로 바뀐다(문구 직접 확인).
 8. (광고 전) **등급**: 원스토어 등급이 한국 웹 배포에도 통하는지 게임물관리위원회에 문의.

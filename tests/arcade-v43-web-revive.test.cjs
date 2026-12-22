@@ -96,3 +96,15 @@ test('ONE store Web SDK: only inside a frame, lifecycle order, back key, no ads 
  assert.match(head,/w\.HAPIL_FRAMED=framed/);assert.match(web,/client=!framed&&/);
  assert.ok(b.includes("frame-ancestors 'self' https://*.onestore.co.kr https://*.onestore.net"));assert.ok(!/X-Frame-Options/.test(b.replace(/\/\/.*$/gm,'')),'no X-Frame-Options header');
 });
+
+test('ONE store ads: rewarded = showRewardedAsync with a fresh requestId, reward only on "rewarded"; interstitial on results; ids from build',()=>{
+ const os=read('web/onestore.html'),b=read('tools/build-web.cjs');
+ assert.match(os,/showRewardedAsync\(\{placementId:rid,requestId\}\)/);assert.match(os,/rewarded:st==='rewarded'/);
+ assert.match(os,/showInterstitialAsync\(\{placementId:iid\}\)/);assert.match(os,/S\.register\('web'/);assert.match(os,/isReadyAsync\('rewarded',rid\)/);
+ assert.ok(b.includes('ONESTORE_REWARD_PLACEMENT')&&b.includes('ONESTORE_INTERSTITIAL_PLACEMENT')&&b.includes('HAPIL_ONESTORE_ADS'));
+});
+test('privacy: build rewrites the "no ads" lines for the ads actually used',()=>{
+ const b=read('tools/build-web.cjs'),p=read('privacy.html');
+ for(const k of ['웹 버전과 현재 안드로이드 앱에는 분석 도구와 광고가 없습니다.','광고: 현재 버전에는 광고가 없습니다.','The web version and the current Android app contain no analytics tools or ads.'])assert.ok(p.includes(k)&&b.includes(k),k);
+ assert.match(b,/patchPrivacy\(!!client,!!\(osReward\|\|osInter\)\)/);
+});
