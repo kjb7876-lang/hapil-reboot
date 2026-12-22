@@ -39,6 +39,8 @@
     .kicker{margin:0;font-size:11px;letter-spacing:.32em;color:#d8c49a}
     #arcade-title{gap:11px;background:radial-gradient(120% 70% at 50% 18%,rgba(74,52,110,.5),rgba(5,5,14,.86) 62%)}
     #party-auto-row[hidden]{display:none}
+    @keyframes party-row-in{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+    @media (prefers-reduced-motion:no-preference){#arcade-party-settings{animation:party-row-in .18s ease-out}}
     #arcade-party-settings{display:flex;align-items:center;justify-content:center;gap:0 12px;flex-wrap:wrap;color:#302923;background:#f3ead7;border-block:1px solid #99866d;padding:2px 12px;width:min(100%,320px)}
     #arcade-party-settings label{display:inline-flex;align-items:center;gap:5px;min-height:44px}
     #arcade-party-settings input,#party-auto-row input{accent-color:#87392c}
@@ -322,7 +324,7 @@
     html.ink #arcade-title .row.diff{order:-5}html.ink #handicap-speed{order:-5}html.ink #handicap-speed-note{order:-5}
     html.ink #difficulty-note{order:-4;font-size:12px;line-height:1.45;max-width:320px}
     html.ink #arcade-chapters,html.ink #arcade-grove{order:-3;min-width:0!important;width:min(100%,320px);min-height:44px;padding:8px 14px}
-    html.ink #arcade-party-settings{order:-2;background:transparent;border-block:1px solid rgba(138,124,104,.55);font-size:14px}
+    html.ink #arcade-party-settings{order:0;background:transparent;border-block:1px solid rgba(138,124,104,.55);font-size:14px}
     html.ink #arcade-title .row.pick{order:-1}
     html.ink #arcade-title .language-row{order:3;font-size:13px}
     /* 휴대폰처럼 터치만 있는 화면에서는 PC 키 안내를 숨긴다(HR-리뷰1). */
@@ -400,11 +402,6 @@
       <button id="arcade-continue" data-i18n="continue" type="button" hidden>이어하기</button>
       <p class="note" id="continue-note" hidden></p>
       <button id="arcade-start" class="primary" type="button" data-mode="full" data-i18n="loading" disabled>불러오는 중…</button>
-      <div id="arcade-party-settings">
-        <label><input type="checkbox" id="arcade-party-enabled" aria-describedby="party-mode-note"><span data-i18n="partyEnabled">AI 편대 원정</span></label>
-        <button id="arcade-party-prepare" type="button" data-i18n="partyPrepare">편대 편성</button>
-        <p id="party-mode-note" hidden data-i18n="partyModeNote">동료 셋과 출격하고 스테이지마다 보급과 보상을 고릅니다.</p>
-      </div>
       <button id="arcade-chapters" data-i18n="chapterLog" type="button" style="min-width:220px">챕터 기록</button>
       <button id="arcade-grove" data-i18n="groveTitle" type="button" style="min-width:220px">성장나무</button>
       <div class="row pick">
@@ -433,6 +430,11 @@
         <button id="arcade-keepsakes" data-i18n="keepsakes" type="button">기념물</button>
         <button id="arcade-boss-open" type="button" data-mode="boss" data-i18n="bossPractice">보스 체험</button>
         <button id="arcade-sound" type="button" aria-pressed="true" data-i18n="soundOn">소리 켜짐</button>
+      </div>
+      <div id="arcade-party-settings">
+        <label><input type="checkbox" id="arcade-party-enabled" aria-describedby="party-mode-note"><span data-i18n="partyEnabled">AI 편대 원정</span></label>
+        <button id="arcade-party-prepare" type="button" data-i18n="partyPrepare">편대 편성</button>
+        <p id="party-mode-note" hidden data-i18n="partyModeNote">동료 셋과 출격하고 스테이지마다 보급과 보상을 고릅니다.</p>
       </div>
       <div class="row" style="align-items:center;flex-wrap:wrap;justify-content:center;max-width:340px">
         <button id="arcade-dev" data-i18n="devOff" type="button" aria-pressed="false">DEV 꺼짐</button>
