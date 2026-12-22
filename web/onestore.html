@@ -1,0 +1,32 @@
+  <!-- 원스토어 Web SDK(H5 Game SDK __OS_VER__, tools/build-web.cjs 가 넣는다, 12-22). 원스토어 앱은 웹 상품(AI 게임)을 iframe 으로 연다.
+       다른 페이지 안에서 열렸을 때(HAPIL_FRAMED)만 SDK 를 불러 SNS 로 바로 들어온 사람에게는 요청 하나도 늘리지 않는다.
+       원스토어 밖(일반 브라우저)에서는 initializeAsync 가 {err:'Platform Not Supported'} 로 끝나므로 아무것도 안 한다.
+       순서(문서 03. Lifecycle): 이벤트 등록 → initializeAsync → setLoadingProgress(0~100) → startGameAsync(첫 화면 준비 끝).
+       광고·결제는 쓰지 않는다(첫 출시 광고 없음). 원스토어 안에서는 웹판 구글 광고도 끈다(src/store-web-v43.js). -->
+  <script type="module">
+    const w=window;
+    if(w.HAPIL_FRAMED){
+      import('https://h5sdk.onestore.net/lib/__OS_VER__/onestore-h5-sdk.min.js').then(async({createSDK})=>{
+        const sdk=createSDK(),app=()=>w.HapilArcadeApp,st=()=>{const a=app();return a&&a.getState?a.getState():{};};
+        const mute=on=>{try{if(w.HapilMusic&&w.HapilMusic.suspend)w.HapilMusic.suspend(on);}catch(e){}};
+        sdk.on('pause',()=>{const a=app();if(a&&a.pause)a.pause();mute(true);}); // 배경·광고·결제: 판과 소리를 멈춘다(돌아오면 멈춤 화면에서 이어 하기)
+        sdk.on('resume',()=>{mute(false);});
+        sdk.on('exit',()=>{const a=app();if(a&&a.pause)a.pause();try{w.dispatchEvent(new Event('pagehide'));}catch(e){}}); // 0.5초 안에 저장: 중간 저장(arcade-mobile-v43.js)은 pagehide 에서 바로 쓴다
+        sdk.onBackPressed(()=>{ // 안드로이드 뒤로 가기: 겹친 창 → 플레이 중이면 멈춤 → 메뉴면 한 단계 뒤로, 시작 화면이면 원스토어 앱의 종료 확인 창(false)
+          try{const a=app(),m=st().mode,pd=document.getElementById('arcade-party-dialog');
+            if(pd&&pd.open){if(a&&a.back)a.back();return true;}
+            if(!a||!m||m==='title')return false;
+            if(m==='playing'){a.pause();return true;}
+            if(a.back){a.back();return true;}
+          }catch(e){}
+          return false;});
+        let info=null;try{info=await sdk.initializeAsync();}catch(e){return;} // 원스토어 앱이 응답하지 않음(시간 초과 등): 그냥 웹으로 돈다
+        if(!info||info.err)return; // 원스토어 밖에서 iframe 으로 열림
+        w.HAPIL_ONESTORE=info;document.documentElement.classList.add('in-onestore');
+        if(info.safeArea){const r=document.documentElement.style;for(const k of ['top','bottom','left','right'])if(+info.safeArea[k]>0)r.setProperty('--os-safe-'+k,info.safeArea[k]+'px');}
+        let started=false;
+        const go=(p,done)=>{if(started)return;sdk.setLoadingProgress(done?100:p);if(done&&!started){started=true;sdk.startGameAsync().catch(()=>{});}};
+        if(w.HAPIL_BOOT)w.HAPIL_BOOT.on(go);else go(100,true);
+      }).catch(()=>{}); // SDK 를 못 받으면 그냥 웹으로 돈다
+    }
+  </script>

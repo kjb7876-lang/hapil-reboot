@@ -2998,7 +2998,7 @@
     }else if(touched){
       bossV44Clear(s);p.hp--;s.hits++;s.spellClean=false;p.invulnerableUntil=s.tick+INVULN_TICKS+(s.entranceAll&&s.compact?45:0);if(!s.entranceAll)cancelAll(s);note(s,'hurt');
       // 목숨이 남았으면 폭탄이 기본 개수까지 다시 찬다.
-      if(p.hp<=0){s.stage='lost';s.stageTick=0;note(s,'lose');}else if(s.bombs<s.rules.bombs)s.bombs=s.rules.bombs;
+      if(p.hp<=0){s.reviveFrom={stage:s.stage,stageTick:s.stageTick};s.stage='lost';s.stageTick=0;note(s,'lose');}else if(s.bombs<s.rules.bombs)s.bombs=s.rules.bombs; // reviveFrom: 광고 부활(revive)이 쓰러진 그 자리로 되돌릴 때 쓴다
     }
     if(s.party)PARTY.finish(s);
     s.paceBossVolleys=false;
@@ -3072,6 +3072,15 @@
    api.DRAW_BIG=DRAW_BIG;api.BROOD_N=BROOD_N;api.BROOD_HOLD=BROOD_HOLD;api.BROOD_GATHER=BROOD_GATHER;api.CANNON_WARN=CANNON_WARN;api.CANNON_SPEED=CANNON_SPEED;api.CANNON_HIT=CANNON_HIT;api.CANNON_LOCK_SHOW=CANNON_LOCK;api.cannonRadius=cannonRadius;
    api.WEAPON_LEN=WEAPON_LEN;api.WEAPON_PHONE=WEAPON_PHONE;api.WEAPON_SPEED=WEAPON_SPEED;api.WEAPON_WARN=WEAPON_WARN;api.WEAPON_PTS=WEAPON_PTS;api.weaponPoints=weaponPoints;api.FW_FUSE=FW_FUSE;api.EXTRA_KINDS=EXTRA_KINDS;api.bossExtra=bossExtra;api.extraFire=extraFire;
    api.UNION_OFFSET=UNION_OFFSET;api.POWER_EXP_RATE=POWER_EXP_RATE;api.LASER_MORE=LASER_MORE;api.__beam=beam;api.hitSize=hitSize;api.flameContact=flameContact;api.wrathBodyTouch=wrathBodyTouch;api.WRATH_WAYPOINTS=WRATH_WAYPOINTS;api.bossWobble=bossWobble;api.WOBBLE_X=WOBBLE_X;api.WOBBLE_Y=WOBBLE_Y;api.summonBrood=summonBrood;api.throwWeapon=throwWeapon;
+   /* 광고 보고 그 자리에서 부활(2026-12-22 웹판, 사용자 "죽으면 광고보고나면 다시 부활하게끔"): 쓰러진 바로 그 순간의 판으로 돌아간다.
+      목숨 1, 필살기는 기본 개수까지, 화면의 탄을 지우고 피격 무적을 두 배로 준다. 'lost' 가 아니면 아무것도 안 한다. */
+   api.REVIVE_INVULN=INVULN_TICKS*2;
+   api.revive=function(s){
+     if(!s||s.stage!=='lost'||!s.reviveFrom)return false;var p=s.player,from=s.reviveFrom;
+     s.stage=from.stage;s.stageTick=from.stageTick;s.reviveFrom=null;s.revives=(s.revives|0)+1;
+     p.hp=Math.max(1,p.hp|0);if(s.bombs<s.rules.bombs)s.bombs=s.rules.bombs;p.invulnerableUntil=s.tick+api.REVIVE_INVULN;
+     cancelAll(s);note(s,'revive');return true;
+   };
    if(typeof module==='object'&&module.exports)module.exports=api;
   root.HapilArcade=api;
 })(typeof window!=='undefined'?window:globalThis);

@@ -84,6 +84,13 @@
     ["광고 보고 하트 하나 더 들고 다시", "Watch an ad · retry with one extra heart", "広告を見てハートを1つ増やして再挑戦", "看广告 · 多带一颗心重新挑战", "看廣告 · 多帶一顆心重新挑戰", "Ver un anuncio · reintentar con un corazón extra", "Ver um anúncio · tentar de novo com um coração extra"],
     ["광고를 끝까지 보지 않아 하트를 받지 못했습니다.", "The ad was closed early, so no extra heart this time.", "広告を最後まで見なかったため、ハートは増えませんでした。", "广告未看完，这次没有额外的心。", "廣告未看完，這次沒有額外的心。", "El anuncio se cerró antes de tiempo, así que esta vez no hay corazón extra.", "O anúncio foi fechado antes do fim, então desta vez não há coração extra."],
     ["지금은 광고를 불러오지 못했습니다. 잠시 뒤 다시 눌러 주세요.", "No ad is available right now. Please try again in a moment.", "今は広告を読み込めませんでした。少し待ってからもう一度押してください。", "暂时无法加载广告，请稍后再试。", "暫時無法載入廣告，請稍後再試。", "No hay anuncios disponibles ahora. Inténtalo de nuevo en un momento.", "Nenhum anúncio disponível agora. Tente de novo em instantes."],
+    ["쓰러졌습니다", "You fell", "倒れた", "你倒下了", "你倒下了", "Has caído", "Você caiu"],
+    ["부활하면 하트 1개와 필살기를 채우고, 화면의 탄을 지운 뒤 이 자리에서 이어 합니다.", "Revive with 1 heart and full ultimates. The screen is cleared and you continue right here.", "復活するとハート1つと必殺を補充し、画面の弾を消してこの場から続けます。", "复活后获得 1 颗心并补满必杀，清除画面上的子弹，从这里继续。", "復活後獲得 1 顆心並補滿必殺，清除畫面上的子彈，從這裡繼續。", "Revive con 1 corazón y especiales llenos. Se limpia la pantalla y sigues desde aquí.", "Reviva com 1 coração e especiais cheios. A tela é limpa e você continua daqui."],
+    ["광고 보고 이 자리에서 부활", "Watch an ad · revive here", "広告を見てこの場で復活", "看广告 · 原地复活", "看廣告 · 原地復活", "Ver un anuncio · revivir aquí", "Ver um anúncio · reviver aqui"],
+    ["그만두기", "Give up", "やめる", "放弃", "放棄", "Rendirse", "Desistir"],
+    ["광고를 확인하는 중…", "Checking for an ad…", "広告を確認中…", "正在检查广告…", "正在檢查廣告…", "Buscando un anuncio…", "Procurando um anúncio…"],
+    ["광고를 끝까지 보지 않아 부활하지 못했습니다.", "The ad was closed early, so no revive this time.", "広告を最後まで見なかったため、復活できませんでした。", "广告未看完，这次无法复活。", "廣告未看完，這次無法復活。", "El anuncio se cerró antes de tiempo, así que esta vez no hay revivir.", "O anúncio foi fechado antes do fim, então não houve revivir desta vez."],
+    ["지금은 광고를 불러오지 못했습니다.", "No ad is available right now.", "今は広告を読み込めませんでした。", "暂时无法加载广告。", "暫時無法載入廣告。", "No hay anuncios disponibles ahora.", "Nenhum anúncio disponível agora."],
     ["기기 진단", "Device diagnostics", "端末診断", "设备诊断", "裝置診斷", "Diagnóstico del dispositivo", "Diagnóstico do dispositivo"]
   ];
 })(typeof window!=='undefined'?window:globalThis);

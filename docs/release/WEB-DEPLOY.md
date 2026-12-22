@@ -1,0 +1,86 @@
+# 웹판(SNS 링크용) 배포 안내 — 2026-12-22
+
+사용자 계획: 원스토어는 등급·등록용으로 내고, 전 세계에는 SNS(쇼츠·릴스·틱톡 등) 링크로 바로 여는 웹판을 뿌린다. 수익은 광고.
+
+## 무엇이 준비됐나
+
+| 항목 | 파일 | 상태 |
+|---|---|---|
+| 웹판 빌드 | `tools/build-web.cjs` → `dist-web/` | 완료. 앱 묶음과 같은 파일 + 웹 전용 층 |
+| 첫 로딩 화면 | `web/boot-head.html`, `web/boot-body.html` | 완료. 코드가 오기 전 한지 바탕 로딩 막대, 덜 그려진 메뉴 안 보임 |
+| 코드 압축 | build-web 안 terser | 완료(ink-v43.js 제외: 워커로 함수 글을 옮기는 구조) |
+| 재방문 캐시 | `web/sw.js` | 완료. 두 번째 방문부터 코드·그림을 기기에서 읽음. 새 빌드마다 캐시 교체 |
+| 앱 안 브라우저 안내 | `web/boot-body.html` | 인스타그램·페이스북·틱톡·카카오톡·라인·네이버·X·스냅챗에서 열면 위쪽에 '브라우저로 열기' 띠(14초, 닫기 가능) |
+| 광고 부활 | `src/arcade-v43.js` `revive`, `src/arcade-app-v43.js` | 쓰러진 순간 멈추고 "광고 보고 이 자리에서 부활" 제안 → 끝까지 보면 하트 1·필살 채움·탄 지움·무적 5초로 그 자리에서 이어 함. 판당 횟수는 `src/store-v43.js` `CONFIG.revivesPerRun`(지금 1) |
+| 웹 광고 연결 | `src/store-web-v43.js` | 구글 H5 게임 광고(보상형·결과 화면 전면) + 애드센스 배너 띠. 광고 번호를 넣기 전에는 광고·부활 제안 모두 꺼짐 |
+| 링크 미리보기 | `og.jpg`(1200×630) + og 메타 | 완료 |
+| 호스팅 설정 | `_headers`, `robots.txt`, `ads.txt` | 완료(ads.txt 는 광고 번호가 있을 때만) |
+| 자동 배포 | `.github/workflows/web-deploy.yml` | main 에 병합되면 빌드. Cloudflare 설정을 넣으면 자동으로 올림 |
+
+GitHub Pages(지금 주소)는 그대로 둔다. Pages 와 앱판에는 광고·부활 제안이 뜨지 않는다(대상이 'web' 일 때만).
+
+## 첫 로딩 측정(헤드리스, 390×844 폰 크기, 압축 전송 서버)
+
+| 망 | 전 | 후 |
+|---|---|---|
+| 느린 4G(1.6Mbps, 150ms) — 시작 단추가 눌릴 때까지 | 11.6초, 1.49MB | 9.6초, 1.22MB |
+| 빠른 4G(9Mbps, 60ms) | 2.5초 | 2.3초 |
+
+- 후에는 첫 0.5초 안에 로딩 화면이 뜬다(전에는 어두운 옛 메뉴가 몇 초 보였다가 먹 화풍으로 바뀌었음).
+- Cloudflare 는 brotli 압축을 써서 실제로는 조금 더 줄어든다(미측정).
+- 실제 휴대폰·실제 인스타그램/틱톡 앱 안에서는 아직 안 열어 봤다(사용자 기기 확인 필요).
+
+## 호스팅: Cloudflare Pages 추천
+
+- GitHub Pages 는 월 100GB 대역폭 제한, 사업용 호스팅 금지(docs.github.com).
+- Cloudflare Pages 는 "All plans come with unlimited sites, seats, requests, and bandwidth"(cloudflare.com/products/pages). 무료 한도: 파일 2만 개, 파일 하나 25MiB(developers.cloudflare.com/pages/platform/limits). 웹판은 약 1,340개·84MB 로 들어간다(빌드가 넘으면 멈춤).
+- itch.io 는 HTML5 묶음 파일 수 제한이 있어 지금 통짜(1,336개)로는 안 맞을 수 있다 → 1부만 담은 맛보기판을 따로 만들어 홍보용으로 쓰는 게 낫다(아직 안 만듦).
+
+## 원스토어 웹 상품(AI 게임)
+
+원스토어 안내: AI 게임은 Web 상품으로 등록하고, 원스토어 앱에서 돌려면 Web SDK 연동이 필요하다. 앱은 게임 주소를 iframe 으로 연다.
+
+- `web/onestore.html`: 다른 페이지 안(iframe)에서 열렸을 때만 원스토어 H5 Game SDK v1.2.0(`https://h5sdk.onestore.net/lib/v1.2.0/onestore-h5-sdk.min.js`)을 부른다. SNS 로 바로 들어온 사람에게는 요청이 늘지 않는다.
+- 순서: 이벤트 등록(pause·resume·exit·뒤로 가기) → `initializeAsync` → `setLoadingProgress`(로딩 막대와 같이) → 첫 화면 준비가 끝나면 `startGameAsync`.
+- 원스토어 밖이면 SDK 가 `{err:'Platform Not Supported'}` 를 돌려주므로 아무것도 안 한다.
+- 멈춤(배경 등) → 판 멈춤·소리 끔, 종료 → 즉시 중간 저장, 안드로이드 뒤로 가기 → 겹친 창 닫기 / 플레이 중이면 멈춤 / 메뉴면 한 단계 뒤로 / 시작 화면이면 원스토어 앱의 종료 확인 창.
+- 원스토어 앱 안에서는 광고를 하나도 켜지 않는다(첫 출시 광고 없음). 원스토어 광고(보상형·전면)는 원스토어 콘솔에서 placementId 를 받은 뒤에 붙일 수 있다(아직 안 함).
+- 호스팅 헤더: `Content-Security-Policy: frame-ancestors 'self' https://*.onestore.co.kr https://*.onestore.net`, X-Frame-Options 없음(원스토어 Web SDK '02. 사전준비' 권장안). 다른 포털이 이 주소를 iframe 으로 띄워야 하면 `tools/build-web.cjs` 의 그 줄에 도메인을 더한다.
+- 실행 URL 은 **주소 끝이 `/` 인 첫 주소**로 넣는다(예: `https://hapil.pages.dev/`). `/index.html` 로 넣으면 Cloudflare 가 `/` 로 넘기는(리다이렉트) 응답을 줘서 "HTTP 200" 조건에 걸릴 수 있다.
+- 시험(원스토어 문서 07): 원스토어 콘솔 Web 상품 기본정보에 시험 URL 등록 → 시험 ID 등록 → 그 ID 로 원스토어 앱 로그인 → MY > 이용안내 > 웹게임 테스트에서 실행.
+- 검증: 가짜 SDK 로 iframe 안 동작(초기화·로딩 100·시작·뒤로 가기·종료 저장, 광고 꺼짐)과 일반 브라우저에서 SDK 요청 0건을 헤드리스로 확인. 실제 원스토어 앱 안 실행은 미검증.
+
+## 사용자가 할 일(Windows PC, 쉬운 순서)
+
+설치할 프로그램은 없다. 브라우저로만 한다.
+
+1. **Cloudflare 가입**: https://dash.cloudflare.com/sign-up (무료).
+2. **GitHub 저장소 연결**: Cloudflare 왼쪽 메뉴 Workers & Pages → Create → Pages 탭 → "Connect to Git" → GitHub 로그인 → `hapil-reboot` 저장소 선택.
+3. **빌드 설정** 화면에 이렇게 넣는다.
+   - Project name: `hapil` (주소가 `https://hapil.pages.dev/` 가 된다. 이미 있으면 다른 이름)
+   - Production branch: `main`
+   - Framework preset: None
+   - Build command: `npm install --no-save --no-package-lock --ignore-scripts terser@5.39.0 && node tools/build-web.cjs dist-web`
+   - Build output directory: `dist-web`
+   - Environment variables: `SKIP_DEPENDENCY_INSTALL` = `1`, `WEB_SITE_URL` = `https://hapil.pages.dev` (2번에서 정한 주소)
+4. Save and Deploy → 몇 분 뒤 주소가 열리면 끝. 이후 main 에 병합될 때마다 자동으로 새로 올라간다.
+5. **원스토어 등록**: 실행 URL 칸에 `https://hapil.pages.dev/` (끝에 `/`). AI 사용 여부는 등록 뒤 못 바꾼다.
+6. (나중) **자체 도메인**: 도메인을 사서 Pages 프로젝트 → Custom domains 에 연결. 원스토어 실행 URL 을 바꾸면 재검증을 받으므로, 도메인을 쓸 거면 원스토어 등록 전에 정하는 게 낫다.
+7. (나중) **광고**: 애드센스 승인 → H5 게임 광고 신청(통과 보장 없음) → 3번 Environment variables 에 `ADSENSE_CLIENT`(ca-pub-…), 배너를 쓰면 `ADSENSE_BANNER_SLOT`. 먼저 `ADSENSE_TEST` = `on` 으로 시험 광고를 본 뒤 지운다. 광고를 켜면 개인정보처리방침의 '광고 없음' 문장이 구글 광고 안내로 바뀐다(문구 직접 확인).
+8. (광고 전) **등급**: 원스토어 등급이 한국 웹 배포에도 통하는지 게임물관리위원회에 문의.
+
+GitHub Actions 로 올리는 방법(`.github/workflows/web-deploy.yml`, Secrets `CLOUDFLARE_API_TOKEN`·`CLOUDFLARE_ACCOUNT_ID`, Variables `CF_PAGES_PROJECT`·`WEB_SITE_URL`)도 있지만, 위의 Git 연결이 더 쉽다. 둘 중 하나만 쓴다. Actions 쪽은 설정이 없으면 빌드 결과(dist-web)만 남기고 올리지 않는다.
+
+## 직접 빌드해 보기
+
+```
+npm install --no-save --no-package-lock terser@5.39.0
+node tools/build-web.cjs dist-web --site-url=https://hapil.pages.dev
+# 광고 시험: --ads-client=ca-pub-… --ads-test [--ads-banner-slot=… --ads-banner=menu]
+```
+
+## 광고 위치 원칙
+
+- 플레이 중 전면광고 없음. 전면은 결과 화면에서만, 처음 4판·첫 15분 없음, 3판에 한 번·8분 간격(`CONFIG.interstitial`) + 구글 자체 빈도 제한.
+- 보상형은 사용자가 누를 때만: 쓰러졌을 때 부활(판당 1회), 결과 화면 "하트 하나 더 들고 다시".
+- 배너: 메뉴·결과 화면에만(`menu`, 사용자 12-22 결정). 플레이·부활 제안·이야기 화면에는 없음. `play` 값은 남아 있지만 쓰지 않는다.

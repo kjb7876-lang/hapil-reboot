@@ -1,0 +1,24 @@
+  <div id="web-boot" role="status" aria-live="polite"><p class="t">합일<span class="seal" aria-hidden="true">合</span></p><p class="s">HAPIL · INK DANMAKU</p><div class="bar" aria-hidden="true"><i></i></div><p class="p">LOADING</p></div>
+  <div id="web-inapp" hidden><p></p><a href="#" rel="noopener"></a><button type="button" aria-label="close">✕</button></div>
+  <script>/* 로딩 막대: 게임 스크립트 __TOTAL__ 개 중 몇 개가 왔는지. 시작 단추가 켜지면(게임 준비 끝) 로딩 화면을 걷는다. */
+  (function(d,w){var total=__TOTAL__,box=d.getElementById('web-boot'),bar=box.querySelector('.bar i'),pct=box.querySelector('.p'),seen=0,done=false;
+    var ko=/^ko/i.test(navigator.language||'');pct.textContent=ko?'불러오는 중':'LOADING';
+    var boot=w.HAPIL_BOOT={progress:0,done:false,listeners:[],on:function(fn){this.listeners.push(fn);try{fn(this.progress,this.done);}catch(e){}}}; // 원스토어 Web SDK 층(web/onestore.html)이 로딩 막대·시작을 따라간다
+    function tell(){boot.listeners.forEach(function(fn){try{fn(boot.progress,boot.done);}catch(e){}});}
+    function paint(){if(done)return;var f=Math.min(.96,seen/total);boot.progress=Math.round(f*100);tell();bar.style.width=Math.max(4,Math.round(f*100))+'%';pct.textContent=(ko?'불러오는 중 ':'LOADING ')+Math.round(f*100)+'%';}
+    try{new PerformanceObserver(function(l){l.getEntries().forEach(function(e){if(e.initiatorType==='script'&&/\/src\//.test(e.name))seen++;});paint();}).observe({type:'resource',buffered:true});}catch(e){}
+    function finish(){if(done)return;done=true;boot.progress=100;boot.done=true;tell();bar.style.width='100%';d.documentElement.classList.remove('web-booting');box.classList.add('done');setTimeout(function(){box.remove();},400);}
+    function watch(){var b=d.getElementById('arcade-start');if(!b){setTimeout(watch,100);return;}if(!b.disabled){finish();return;}new MutationObserver(function(){if(!b.disabled)finish();}).observe(b,{attributes:true,attributeFilter:['disabled']});}
+    d.addEventListener('DOMContentLoaded',watch);setTimeout(finish,45000); // 무슨 일이 있어도 45초 뒤에는 걷는다(게임 화면의 '불러오는 중' 단추가 이어 받는다)
+    /* 인스타그램·틱톡·페이스북·카카오톡 같은 앱 안 브라우저: 기록이 지워지거나 소리·전체 화면이 막힐 수 있어 바깥 브라우저로 열기를 권한다(닫을 수 있음, 한 번만) */
+    var ua=navigator.userAgent||'',app=/Instagram/i.test(ua)?'Instagram':/FBAN|FBAV|FB_IAB/i.test(ua)?'Facebook':/musical_ly|BytedanceWebview|TikTok|trill/i.test(ua)?'TikTok':/KAKAOTALK/i.test(ua)?'KakaoTalk':/\bLine\//i.test(ua)?'LINE':/NAVER\(inapp/i.test(ua)?'NAVER':/Twitter/i.test(ua)?'X':/Snapchat/i.test(ua)?'Snapchat':'';
+    w.HAPIL_INAPP=app;if(!app||w.HAPIL_FRAMED)return;var seenKey='hapil-inapp-hint';try{if(sessionStorage.getItem(seenKey))return;}catch(e){}
+    d.addEventListener('DOMContentLoaded',function(){var n=d.getElementById('web-inapp');if(!n)return;var p=n.querySelector('p'),a=n.querySelector('a'),x=n.querySelector('button'),android=/Android/i.test(ua),url=location.href;
+      var L=ko?{msg:app+' 안에서 열렸어요. 브라우저로 열면 기록과 소리가 더 잘 돼요.',ios:'⋯ 메뉴에서 "브라우저로 열기"를 눌러 주세요.',open:'브라우저로 열기'}:{msg:'Opened inside '+app+'. For saves and sound, open it in your browser.',ios:'Tap ⋯ and choose "Open in browser".',open:'Open in browser'};
+      if(app==='KakaoTalk'){a.href='kakaotalk://web/openExternal?url='+encodeURIComponent(url);a.textContent=L.open;p.textContent=L.msg;}
+      else if(android){a.href='intent://'+url.replace(/^https?:\/\//,'')+'#Intent;scheme=https;action=android.intent.action.VIEW;S.browser_fallback_url='+encodeURIComponent(url)+';end';a.textContent=L.open;p.textContent=L.msg;}
+      else{a.hidden=true;a.style.display='none';p.textContent=L.msg+' '+L.ios;}
+      x.addEventListener('click',function(){n.hidden=true;try{sessionStorage.setItem(seenKey,'1');}catch(e){}});
+      var show=function(){n.hidden=false;setTimeout(function(){n.hidden=true;},14000);};if(done)show();else{var iv=setInterval(function(){if(done){clearInterval(iv);show();}},300);}
+    });
+  })(document,window);</script>
