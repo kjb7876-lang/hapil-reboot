@@ -2756,6 +2756,8 @@
     if(!w){if(sp.cur)spEnd(s);sp.q.length=0;centerGuard(s,null);return;}
     if(w.local===SP_LEAD&&!sp.cur&&(pendingProjectiles(s)||sigilUp(s))){
       s.spHold=(s.spHold||0)+1;
+      // 붙드는 동안 보스 시계(segTick)도 멈춰 내려온 보스가 못 올라간다. 내려와 있으면(calm) 줄 선 탄은 나갈 수 없으니 버린다: 안 그러면 서로 기다리다 영영 멈춘다(12-22)
+      if(s.calm)resetVolley(s);
       s.segTick--;
       return;
     }
