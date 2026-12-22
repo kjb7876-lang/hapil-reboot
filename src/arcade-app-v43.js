@@ -2737,23 +2737,27 @@
   /* 12-22 쓰러진 자리에서 광고 보고 부활(사용자 "죽으면 광고보고나면 다시 부활하게끔"). 광고가 있는 판(웹판·광고 앱판)에서만,
      한 판에 HapilStore.reviveAllowed() 번까지. 판은 쓰러진 순간 그대로 멈춰 있고, 광고를 끝까지 보면 Arcade.revive 로 그 자리에서 잇는다.
      광고가 준비돼 있지 않거나 '그만두기'면 예전처럼 눈을 감고 결과 화면으로 간다. */
-  var reviveTicket=0;
+  var reviveTicket=0,REVIVE_WAIT_MS=10000; // 부활 제안은 10초 동안(광고를 누르면 멈춘다)
   function canRevive(s){var store=global.HapilStore;return !!(store&&store.reviveAllowed&&Arcade.revive&&s&&s.stage==='lost'&&!devMode&&!s.spellOnly&&!drill&&!storyQuiet&&(s.revives|0)<store.reviveAllowed());}
   function offerRevive(s){
     if(!canRevive(s))return false;
     var store=global.HapilStore,ticket=++reviveTicket,go=$('arcade-revive-go'),wait=$('revive-wait');if(!go)return false;
-    $('revive-title').textContent=localText('쓰러졌습니다');$('revive-detail').textContent=localText('부활하면 하트 1개와 필살기를 채우고, 화면의 탄을 지운 뒤 이 자리에서 이어 합니다.');
-    $('revive-go-text').textContent=localText('광고 보고 이 자리에서 부활');$('arcade-revive-no').textContent=localText('그만두기');
+    $('revive-title').textContent=localText('쓰러졌습니다');$('revive-detail').textContent=localText('부활하면 하트 1개와 필살기를 받고, 탄이 지워진 이 자리에서 다시 싸웁니다.');
+    var left=store.reviveAllowed()-(s.revives|0),timer=$('revive-timer');$('revive-left').textContent=localText('이번 판 부활 {n}번 남음',{n:left});$('revive-left').hidden=true;if(timer){timer.hidden=true;timer.classList.remove('run');}
+    $('revive-go-text').textContent=localText('광고 보고 이 자리에서 부활');$('revive-no-text').textContent=localText('그만두기');$('revive-sec').textContent='';$('arcade-revive').classList.remove('last');
     go.hidden=true;go.disabled=false;wait.hidden=false;wait.textContent=localText('광고를 확인하는 중…');
     setMode('revive');
-    var settled=false,give=function(ok){if(settled||ticket!==reviveTicket||state!==s||mode!=='revive')return;settled=true;if(!ok){declineRevive(s);return;}wait.hidden=true;go.hidden=false;if(go.focus)go.focus({preventScroll:true});};
+    var settled=false,give=function(ok){if(settled||ticket!==reviveTicket||state!==s||mode!=='revive')return;settled=true;if(!ok){declineRevive(s);return;}wait.hidden=true;go.hidden=false;$('revive-left').hidden=false;if(go.focus)go.focus({preventScroll:true});
+      if(timer){timer.hidden=false;timer.style.setProperty('--revive-ms',REVIVE_WAIT_MS+'ms');void timer.offsetWidth;timer.classList.add('run');} // 남은 시간 막대: 다 줄면 묻지 않고 넘어간다
+      var until=Date.now()+REVIVE_WAIT_MS,sec=$('revive-sec'),box=$('arcade-revive'); // 남은 초를 '그만두기' 옆에, 마지막 3초는 굵게
+      (function count(){if(ticket!==reviveTicket||state!==s||mode!=='revive'||go.disabled){sec.textContent='';return;}var left=Math.ceil((until-Date.now())/1000);if(left<=0){declineRevive(s);return;}sec.textContent='· '+left;box.classList.toggle('last',left<=3);setTimeout(count,250);})();};
     store.rewardedReady().then(give,function(){give(false);});setTimeout(function(){give(false);},3200); // 광고가 3초 안에 준비되지 않으면 묻지 않고 넘어간다
     return true;
   }
   function declineRevive(s){if(state!==s||mode!=='revive')return;reviveTicket++;setMode('playing');play('lose');finish();}
   function acceptRevive(){
     var s=state,store=global.HapilStore,go=$('arcade-revive-go'),wait=$('revive-wait'),ticket=reviveTicket;if(!s||mode!=='revive'||!store||go.disabled)return;
-    go.disabled=true;
+    go.disabled=true;var tm=$('revive-timer');if(tm){tm.classList.remove('run');tm.hidden=true;}$('revive-sec').textContent='';
     store.rewarded('revive').then(function(r){
       if(ticket!==reviveTicket||state!==s||mode!=='revive')return;
       if(r&&r.rewarded&&Arcade.revive(s)){reviveTicket++;oneCreditEligible=false;clearInput();accumulator=0;lastStamp=0;setMode('playing');consume();return;} // 이어 한 판은 '원 크레딧' 기록이 아니다

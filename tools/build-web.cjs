@@ -42,7 +42,7 @@ html=html.replace(storeTag,`<script>window.HAPIL_STORE_TARGET='web';window.HAPIL
 
 // 3) 첫 화면 로딩 화면·앱 안 브라우저 안내
 const total=[...html.matchAll(/<script src="src\//g)].length;
-const head=fs.readFileSync(path.join(root,'web/boot-head.html'),'utf8'),body=fs.readFileSync(path.join(root,'web/boot-body.html'),'utf8').replace(/__TOTAL__/g,String(total));
+const head=fs.readFileSync(path.join(root,'web/boot-head.html'),'utf8').replace(/url\("web-boot-logo-(ko|latin)\.webp"\)/g,(m,v)=>'url("data:image/webp;base64,'+fs.readFileSync(path.join(root,`web/boot-logo-${v}.webp`)).toString('base64')+'")'),body=fs.readFileSync(path.join(root,'web/boot-body.html'),'utf8').replace(/__TOTAL__/g,String(total)); // 로고를 HTML 안에 넣어 첫 그림과 함께 바로 보이게(각 12KB)
 if(!html.includes('</head>')||!/<body[^>]*>/.test(html))throw new Error('head/body not found');
 html=html.replace('</head>',head+'</head>').replace(/<body([^>]*)>/,m=>m+'\n'+body);
 // 원스토어 앱 안(iframe)에서 열릴 때만 원스토어 Web SDK 를 붙인다(web/onestore.html). --onestore-sdk=off 로 뺄 수 있다.

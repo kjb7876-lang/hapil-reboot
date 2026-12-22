@@ -75,8 +75,8 @@ test('app: lose offers a revive first, the overlay exists, and strings are trans
  const app=read('src/arcade-app-v43.js'),html=read('arcade.html'),menus=read('src/arcade-i18n-menus-v43.js'),hi=read('src/arcade-i18n-hi-v43.js');
  assert.match(app,/e==='lose'\)\{noteSpell\(s\);if\(offerRevive\(s\)\)\{s\.events\.length=0;return;\}play\('lose'\);finish\(\);\}/);
  assert.match(app,/revive:'arcade-revive'/);assert.match(app,/Arcade\.revive\(s\)/);
- for(const id of ['arcade-revive','arcade-revive-go','arcade-revive-no','revive-wait','revive-title','revive-detail','revive-go-text'])assert.ok(html.includes(`id="${id}"`),id);
- for(const k of ['쓰러졌습니다','광고 보고 이 자리에서 부활','그만두기','광고를 확인하는 중…','광고를 끝까지 보지 않아 부활하지 못했습니다.','지금은 광고를 불러오지 못했습니다.','부활하면 하트 1개와 필살기를 채우고, 화면의 탄을 지운 뒤 이 자리에서 이어 합니다.']){
+ for(const id of ['revive-timer','revive-left','arcade-revive','arcade-revive-go','arcade-revive-no','revive-wait','revive-title','revive-detail','revive-go-text'])assert.ok(html.includes(`id="${id}"`),id);
+ for(const k of ['쓰러졌습니다','광고 보고 이 자리에서 부활','그만두기','광고를 확인하는 중…','광고를 끝까지 보지 않아 부활하지 못했습니다.','지금은 광고를 불러오지 못했습니다.','이번 판 부활 {n}번 남음','부활하면 하트 1개와 필살기를 받고, 탄이 지워진 이 자리에서 다시 싸웁니다.']){
    const row=menus.split('\n').find(l=>l.trim().startsWith('['+JSON.stringify(k)+','));assert.ok(row,'menus row '+k);assert.equal(JSON.parse(row.trim().replace(/,$/,'')).length,7,k);
    assert.ok(hi.includes(JSON.stringify(k)+':'),'hi '+k);}
 });
