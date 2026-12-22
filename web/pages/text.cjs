@@ -7,8 +7,8 @@ module.exports=function(lang,o){
     title:t('합일 게임 안내: 조작, 영웅, 난이도, 첫 판 요령','HAPIL guide: controls, heroes, difficulty and first-run tips'),
     desc:t('먹으로 그린 세로 탄막 슈팅 합일의 조작법, 두 영웅의 차이, 네 난이도, 봉인과 수집선, 성장나무까지 한 번에 정리했습니다.','Controls, the two heroes, four difficulty levels, seals, the collection line and the growth tree of HAPIL, an ink-wash vertical bullet-hell game.'),
     h1:t('게임 안내','Game guide'),
-    lead:t('합일은 화선지에 먹으로 그린 세로 탄막 슈팅입니다. 설치 없이 브라우저에서 바로 열리고, 52개 스테이지가 여덟 부로 이어집니다. 스테이지마다 일반 적, 중간보스, 보스가 차례로 나오며, 처음부터 끝까지 가는 데 한 시간 반에서 두 시간쯤 걸립니다.',
-      'HAPIL is a vertical bullet-hell shooter painted in ink on paper. It opens in your browser with nothing to install, and its 52 stages run through eight parts. Each stage goes from regular enemies to a mid-boss to a boss. A full run takes about an hour and a half to two hours.'),
+    lead:t('합일은 화선지에 먹으로 그린 세로 탄막 슈팅입니다. 설치 없이 브라우저에서 바로 열리고, 52개 스테이지가 여덟 부로 이어집니다. 스테이지마다 일반 적, 중간보스, 보스가 차례로 나옵니다. 끝까지 가는 데 이지는 한 시간, 노멀은 한 시간 반, 헬은 두 시간쯤을 봅니다.',
+      'HAPIL is a vertical bullet-hell shooter painted in ink on paper. It opens in your browser with nothing to install, and its 52 stages run through eight parts. Each stage goes from regular enemies to a mid-boss to a boss. A full run takes about an hour on Easy, an hour and a half on Normal and two hours on Hell.'),
     body:[
       ['controls',t('조작','Controls'),t(`
 <p>공격은 저절로 나갑니다. 손으로 할 일은 움직이기, 초능력, 폭탄 세 가지입니다.</p>
@@ -25,6 +25,17 @@ module.exports=function(lang,o){
 <tr><th scope="row">Bomb</th><td>Lower-right button</td><td>X</td></tr>
 <tr><th scope="row">Pause</th><td>Upper-right button</td><td>Esc</td></tr></tbody></table>
 <p>On a phone you do not have to touch the hero. Drag any empty area and the hero moves the same way, so pick a spot where your finger does not cover the bullets. You can lift your finger and continue from somewhere else. On PC, the Psi and Bomb keys can be changed in the pause settings.</p>`)],
+      ['first',t('첫 판 요령','Tips for your first run'),t(`
+<ol class="steps"><li><b>이지로 시작합니다.</b> 첫 판은 이기는 것보다 탄이 어떻게 오는지 보는 시간으로 쓰세요.</li>
+<li><b>화면 아래쪽 가운데에 섭니다.</b> 좌우 어느 쪽으로든 비킬 자리가 남고, 공격은 위로 나가므로 적과 줄만 맞추면 됩니다.</li>
+<li><b>탄이 빽빽해지면 초능력을 누릅니다.</b> 길이 보이지 않으면 망설이지 말고 폭탄을 씁니다.</li>
+<li><b>붉은 것은 내 편입니다.</b> 하트는 줍고, 붉은 예고선이 뜨면 그 자리에서 비켜서세요.</li>
+<li><b>다음 부로 넘어가면 목숨이 모두 찹니다.</b> 한 부의 마지막 보스 앞에서는 남은 폭탄을 다 써도 괜찮습니다.</li></ol>`,`
+<ol class="steps"><li><b>Start on Easy.</b> Use the first run to watch how the bullets move, not to win.</li>
+<li><b>Stay near the bottom centre.</b> You keep room on both sides, and your shots go straight up, so you only need to line up with the enemy.</li>
+<li><b>When it gets crowded, hold Psi.</b> If you cannot see a way out, use a bomb without waiting.</li>
+<li><b>Red is on your side.</b> Pick up hearts, and step away when a red warning line appears.</li>
+<li><b>Your lives refill at the start of each part.</b> Feel free to spend your last bombs on the final boss of a part.</li></ol>`)],
       ['hitbox',t('맞는 곳은 아주 작습니다','Your hitbox is tiny'),t(`
 <p>그림 전체가 아니라 가슴의 작은 점만 맞습니다. 초능력을 누르면 이 점이 또렷이 보이고 움직임이 세밀해집니다. 탄이 빽빽한 곳에서는 크게 돌아가기보다 초능력을 누르고 조금씩 비키는 편이 안전합니다.</p>
 <p>탄 가까이를 스치면 게이지가 차고, 가득 차면 폭탄 하나를 얻습니다. 위험을 조금 받아들일수록 폭탄이 늘어나는 구조입니다.</p>`,`
@@ -33,7 +44,7 @@ module.exports=function(lang,o){
       ['heroes',t('두 영웅','Two heroes'),t(`
 <div class="heroes"><figure><img src="/media/arcade-v43-ink/portraits/memory-portrait.webp" width="512" height="512" alt="흰 두건을 쓰고 소총을 든 기억사수" loading="lazy"><figcaption>기억사수</figcaption></figure>
 <figure><img src="/media/arcade-v43-ink/portraits/seoha-portrait.webp" width="512" height="512" alt="모래시계를 든 윤서하" loading="lazy"><figcaption>윤서하</figcaption></figure></div>
-<p><b>기억사수</b>는 화력으로 밀어붙입니다. 곧은 주포와 적을 쫓는 유도탄을 함께 쏘고, 초능력을 누르는 동안 공격이 1.3배, 필살 게이지가 1.5배가 됩니다. 대신 보스가 레이저를 더 자주 씁니다. 예고선을 잘 읽는 사람에게 맞습니다.</p>
+<p><b>기억사수</b>는 화력으로 밀어붙입니다. 곧은 주포와 적을 쫓는 유도탄을 함께 쏘고, 초능력을 누르는 동안 공격이 1.3배, 폭탄 게이지가 1.5배가 됩니다. 대신 보스가 레이저를 더 자주 씁니다. 예고선을 잘 읽는 사람에게 맞습니다.</p>
 <p><b>윤서하</b>는 시간을 다룹니다. 평소에는 시간검을 넓게 펼쳐 쏘고, 초능력을 누르면 한곳에 모으면서 주변 탄을 크게 늦춥니다. 대신 적의 탄이 더 많고 빠릅니다. 탄 사이를 천천히 헤쳐 나가는 쪽이 편하다면 윤서하를 고르세요. 아카데미움 시절의 수련생과, 최초명령의 힘이 깨어난 각성, 두 모습 가운데 고를 수 있습니다.</p>`,`
 <div class="heroes"><figure><img src="/media/arcade-v43-ink/portraits/memory-portrait.webp" width="512" height="512" alt="The Memory Gunner in a white hood holding a rifle" loading="lazy"><figcaption>Memory Gunner</figcaption></figure>
 <figure><img src="/media/arcade-v43-ink/portraits/seoha-portrait.webp" width="512" height="512" alt="Yoon Seoha holding an hourglass" loading="lazy"><figcaption>Yoon Seoha</figcaption></figure></div>
@@ -58,16 +69,18 @@ module.exports=function(lang,o){
 <p>보스의 이름 붙은 패턴을 맞지 않고 폭탄도 쓰지 않은 채 넘기면 <b>봉인</b>입니다. 봉인 보너스는 시간이 갈수록 줄어들고, 봉인 세 번마다 목숨 하나를 얻습니다. 목숨이 가득이면 폭탄으로 받습니다.</p>
 <p>화면 위쪽의 점선은 <b>수집선</b>입니다. 이 선 위로 올라가면 화면의 하트를 모두 가장 높은 값으로 거둡니다. 다만 오래 머물면 가로 광선과 솟는 먹 바위가 견제하니, 올라갔다가 바로 내려오세요.</p>
 <p>적을 쓰러뜨리면 폭탄이 찹니다. 중간보스는 하나, 보스는 둘, 한 부의 마지막 보스는 셋입니다. 폭탄을 아끼다가 쓰러지는 것보다 보스 앞에서 하나 쓰고 다시 채우는 편이 낫습니다.</p>
-<figure class="shot"><img src="/guide/shot-line.jpg" width="720" height="1280" alt="수집선 근처에서 가시 탄과 솟는 바위를 피하는 장면" loading="lazy"><figcaption>위쪽 점선이 수집선입니다. 오른쪽 아래에서 먹 바위가 솟고 있습니다.</figcaption></figure>`,`
+<figure class="shot"><img src="/guide/shot-line.jpg" width="720" height="1280" alt="점선으로 그은 수집선 아래에 하트가 떨어지고 오른쪽 아래에서 바위가 솟는 전투 장면" loading="lazy"><figcaption>위쪽 점선이 수집선입니다. 오른쪽 아래에서 먹 바위가 솟고 있습니다.</figcaption></figure>`,`
 <p>If you survive a boss's named pattern without being hit and without using a bomb, you <b>seal</b> it. The seal bonus shrinks over time, and every three seals give you an extra life, or a bomb if your lives are full.</p>
 <p>The dotted line near the top is the <b>collection line</b>. Rise above it and you collect every heart on screen at its highest value. If you stay too long, side beams and rising ink rocks will push you out, so go up and come straight back.</p>
 <p>Defeating bosses refills bombs: one for a mid-boss, two for a boss, three for the last boss of a part. Spending one bomb on a hard boss and earning it back is better than falling with bombs unused.</p>
-<figure class="shot"><img src="/guide/shot-line.jpg" width="720" height="1280" alt="Dodging spiked bullets and a rising rock near the collection line" loading="lazy"><figcaption>The dotted line at the top is the collection line. An ink rock is rising at the lower right.</figcaption></figure>`)],
+<figure class="shot"><img src="/guide/shot-line.jpg" width="720" height="1280" alt="Hearts falling around the dotted collection line while a rock rises at the lower right" loading="lazy"><figcaption>The dotted line at the top is the collection line. An ink rock is rising at the lower right.</figcaption></figure>`)],
       ['lasers',t('레이저와 아래에서 솟는 것들','Lasers and things that rise from below'),t(`
 <p>레이저는 반드시 먼저 끊긴 예고선으로 자리를 알립니다. 예고선이 보이는 동안에는 지나가도 다치지 않습니다. 선이 굵어지기 전에 어느 쪽 빈칸으로 갈지 정하세요. 문양 레이저는 켜졌다 꺼지기를 되풀이하므로 꺼진 사이에 건너면 됩니다.</p>
-<p>바닥의 화살표는 적이 아래에서 올라온다는 뜻입니다. 솟아오르는 먹 바위와 떨어지는 블록은 사격으로 부술 수 있습니다. 균열이 보이는 큰 탄도 부술 수 있지만 터지면 작은 조각 셋이 남으니 바로 아래에 서 있지 마세요.</p>`,`
+<p>바닥의 화살표는 적이 아래에서 올라온다는 뜻입니다. 솟아오르는 먹 바위와 떨어지는 블록은 사격으로 부술 수 있습니다. 균열이 보이는 큰 탄도 부술 수 있지만 터지면 작은 조각 셋이 남으니 바로 아래에 서 있지 마세요.</p>
+<figure class="shot"><img src="/guide/shot-laser.jpg" width="720" height="1280" alt="세로로 내려온 끊긴 예고선과 사방으로 흩어지는 열쇠 모양 탄" loading="lazy"><figcaption>가운데 세로로 내려온 끊긴 선이 레이저 예고입니다. 옆으로 한 걸음 비켜서면 됩니다.</figcaption></figure>`,`
 <p>Every laser first shows its place with a broken warning line. While you see that line, passing through it does not hurt. Decide which gap you will take before the line grows thick. Figure lasers blink on and off, so cross while they are off.</p>
-<p>Arrows on the floor mean an enemy is coming up from below. Rising ink rocks and falling blocks can be destroyed with your shots. Large bullets with cracks can be broken too, but they leave three small pieces, so do not stand right under them.</p>`)],
+<p>Arrows on the floor mean an enemy is coming up from below. Rising ink rocks and falling blocks can be destroyed with your shots. Large bullets with cracks can be broken too, but they leave three small pieces, so do not stand right under them.</p>
+<figure class="shot"><img src="/guide/shot-laser.jpg" width="720" height="1280" alt="A broken vertical warning line and key-shaped bullets spreading out" loading="lazy"><figcaption>The broken vertical line is a laser warning. One step to the side is enough.</figcaption></figure>`)],
       ['grove',t('성장나무','The growth tree'),t(`
 <p>판을 하면서 얻은 점수는 성장나무의 양분이 됩니다. 나무를 키우면 '시공간 열매'가 맺히고, 열매를 달아 둔 만큼 위험한 순간에 주변 시간이 느려질 확률이 올라갑니다. 기본 7퍼센트에서 시작해 열매 하나마다 7퍼센트씩, 열 개를 모두 달면 77퍼센트가 됩니다.</p>
 <p>위로 갈수록 열매가 맺힐 확률이 낮아지지만, 꽃이 정해진 횟수만큼 지면 다음에는 반드시 맺힙니다. 첫 열매는 노멀 기준으로 네 스테이지쯤이면 얻습니다. 핸디캡에서는 열매의 도움을 받지 않습니다.</p>`,`
@@ -106,9 +119,9 @@ module.exports=function(lang,o){
 <p>Colour is a promise too. Enemy bullets are ink black, while vermilion is kept for what is on your side: hearts, warning lines and your own shots.</p>`)],
       ['contact',t('문의와 오류 신고','Contact and problem reports'),t(`
 <p>이메일: <a href="mailto:fehu123@naver.com">fehu123@naver.com</a></p>
-<p>오류를 알려 주실 때는 게임 시작 화면의 ‘설정·더 보기’에서 ‘기기 진단 복사’를 누른 뒤 메일에 붙여 넣어 주세요. 화면 크기와 성능 수치만 들어 있고 이름이나 위치 같은 정보는 없습니다. 어느 스테이지에서 무엇을 하던 중이었는지 한 줄만 덧붙여 주시면 훨씬 빨리 찾을 수 있습니다.</p>`,`
+<p>오류를 알려 주실 때는 휴대폰이나 PC의 종류, 쓰시는 브라우저, 어느 스테이지에서 무엇을 하던 중이었는지를 적어 주세요. 화면 사진이 있으면 훨씬 빨리 찾을 수 있습니다.</p>`,`
 <p>Email: <a href="mailto:fehu123@naver.com">fehu123@naver.com</a></p>
-<p>When you report a problem, open the settings on the title screen, choose “Copy device report”, and paste the result into your email. It contains only screen size and performance numbers, never your name or location. One line about the stage and what you were doing helps us find the cause much faster.</p>`)],
+<p>When you report a problem, tell us your phone or computer model, your browser, the stage, and what you were doing. A screenshot helps us find the cause much faster.</p>`)],
       ['credits',t('출처','Credits'),t(`
 <ul><li>이야기, 게임, 음악: 몽세기록소</li>
 <li>악기 소리: Fluid R3 GM (Frank Wen), CC BY 3.0</li>

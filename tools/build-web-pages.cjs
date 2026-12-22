@@ -54,6 +54,10 @@ ${main}
 `;
     const f=path.join(out,url.endsWith('/')?url+'index.html':url);fs.mkdirSync(path.dirname(f),{recursive:true});fs.writeFileSync(f,html);if(index)urls.push({url,pair});
   }
+  const plate=(n,txt)=>`<div class="head pl"><div>${txt}</div><img src="/media/arcade-v43-ink/chapters/ch-${n}.webp" width="624" height="168" alt=""></div>`; // 제목 옆 먹 풍경
+  const end=(lang,line)=>`<div class="end"><p>${line}</p>${play(lang)}</div>`; // 다 읽은 자리에서 게임으로
+  // 차례에 지금 읽는 자리를 표시한다(PC 붙박이 차례)
+  const SPY=`<script>(function(){var t=document.querySelector('.toc');if(!t||!('IntersectionObserver' in window))return;var on={},a=[].slice.call(t.children);var o=new IntersectionObserver(function(es){es.forEach(function(e){on[e.target.id]=e.isIntersecting;});var hit=a.filter(function(x){return on[x.hash.slice(1)];})[0];if(hit)a.forEach(function(x){if(x===hit)x.setAttribute('aria-current','true');else x.removeAttribute('aria-current');});},{rootMargin:'-10% 0px -60% 0px'});a.forEach(function(x){var e=document.getElementById(x.hash.slice(1));if(e)o.observe(e);});})();</script>`;
   const play=lang=>`<a class="play" href="/">${lang==='ko'?'지금 하기':'Play now'}</a>`;
 
   /* 게임 안내·만든 곳 */
@@ -61,38 +65,46 @@ ${main}
     const p=lang==='ko'?'':'/en',other=lang==='ko'?'/en':'',T=require('../web/pages/text.cjs')(lang,{ads:!!client});
     for(const [key,url] of [['guide','/guide/'],['about','/about/']]){
       const d=T[key],secs=d.body.map(b=>`<section id="${b[0]}"><h2>${b[1]}</h2>${b[2]}</section>`);
-      if(key==='guide')secs.splice(5,0,ad(lang)); // 봉인 설명 뒤 한 칸
+      if(key==='guide')secs.splice(6,0,ad(lang)); // 봉인 설명 뒤 한 칸
       page(p+url,{lang,alt:other+url,title:d.title,desc:d.desc,ads:key==='guide',main:
-`<div class="head${key==='guide'?' art':''}"><h1>${d.h1}</h1><p>${d.lead}</p>${key==='guide'?`<div>${play(lang)}</div>`:''}</div>
+`${key==='guide'?`<div class="head art"><h1>${d.h1}</h1><p>${d.lead}</p><div>${play(lang)}</div></div>`:plate(5,`<h1>${d.h1}</h1><p>${d.lead}</p>`)}
 <div class="cols"><nav class="toc" aria-label="${lang==='ko'?'차례':'Contents'}">${d.body.map(b=>`<a href="#${b[0]}">${b[1]}</a>`).join('')}</nav><div class="body">
 ${secs.join('\n')}
-</div></div>`});
+${end(lang,lang==='ko'?'이지로 시작하면 1부의 보스 열을 차례로 만납니다.':'Start on Easy and you will meet the ten bosses of Part 1, one by one.')}
+</div></div>${SPY}`});
     }
   }
 
   /* 보스 공략 */
   const cards=A.SEGMENTS.filter(s=>s.kind==='card'&&!s.mid);
-  function sprite(actor){const e=man[actor+'.webp']||{},cell=e.cell||e.size||[138,182],k=Math.min(132/cell[0],150/cell[1]),n=e.frames||1;
-    return `<div class="fig"><span class="spr" role="img" aria-label="__NAME__" style="width:${Math.round(cell[0]*k)}px;height:${Math.round(cell[1]*k)}px;background-image:url(/media/arcade-v43/${actor}.webp);background-size:${Math.round(cell[0]*k)*n}px ${Math.round(cell[1]*k)}px"></span></div>`;}
+  // 공격 자세로 바꿔 싣는 보스 {스테이지: 공격 그림의 칸}: 각 부의 마지막 보스(크게), 같은 보스가 되풀이되는 곳, 서 있는 그림의 무기가 잘린 3스테이지
+  const POSE={3:1,10:0,20:3,24:2,26:3,29:1,39:3,42:1,46:3,52:2};
+  function sprite(actor,no,big){const at=no in POSE,f=actor+(at?'@attack':'')+'.webp',e=man[f];if(!e)throw new Error('no sprite '+f);
+    const cell=e.cell||e.size,k=Math.min((big?190:132)/cell[0],(big?204:150)/cell[1]),n=e.frames||1,w=Math.round(cell[0]*k),h=Math.round(cell[1]*k);
+    return `<div class="fig"><span class="spr" role="img" aria-label="__NAME__" style="width:${w}px;height:${h}px;background-image:url(/media/arcade-v43/${f});background-size:${w*n}px ${h}px;background-position:-${w*(at?POSE[no]:0)}px 0"></span></div>`;}
   for(const lang of ['ko','en']){
     const ko=lang==='ko',tr=s=>ko?s:(EN.get(s)||(()=>{throw new Error('no English for '+s);})());
     const parts=C.list(A.STAGES).map(c=>{
-      const rows=c.stages.map(i=>{
+      const names=[],rows=c.stages.map(i=>{
         const mine=cards.filter(s=>s.stage===i),last=mine[mine.length-1],name=tr(A.actorName(last.actor,i)),line=L.getLine(last.actor,i),say=line&&line.text;
         const named=[...new Set(mine.filter(s=>s.spell&&!CARD_SKIP.test(s.name)).map(s=>tr(s.name)))];
-        return `<article class="boss" id="s${i+1}">${sprite(last.actor).replace('__NAME__',esc(name))}<div><p class="st">${ko?`${i+1}스테이지`:`Stage ${i+1}`} · ${esc(tr(A.STAGES[i].name))}</p><h3>${esc(name)}</h3>${say?`<q>${esc(tr(say))}</q>`:''}<p>${esc(tips[i][ko?0:1])}</p>${named.length?`<p class="cards">${ko?'이름 있는 패턴':'Named patterns'}: ${named.map(esc).join(', ')}</p>`:''}</div></article>`;});
+        names.push(`<a href="#s${i+1}"><small>${i+1}</small> ${esc(name)}</a>`);const big=i===c.last;
+        return `<article class="boss${big?' last':''}" id="s${i+1}">${sprite(last.actor,i+1,big).replace('__NAME__',esc(name))}<div><p class="st">${ko?`${i+1}스테이지`:`Stage ${i+1}`} · ${esc(tr(A.STAGES[i].name))}</p><h3>${esc(name)}</h3>${say?`<q>${esc(tr(say))}</q>`:''}<p>${esc(tips[i][ko?0:1])}</p>${named.length?`<p class="cards">${ko?'이름 있는 패턴':'Named patterns'}: ${named.map(esc).join(', ')}</p>`:''}</div></article>`;});
       return `<section class="part" id="part${c.part}"><header><h2><small>${ko?`제${c.part}부 · ${c.first+1}~${c.last+1}스테이지`:`Part ${c.part} · Stages ${c.first+1}–${c.last+1}`}</small>${esc(tr(c.title))}</h2><img src="/media/arcade-v43-ink/chapters/ch-${c.part}.webp" width="624" height="168" alt="" loading="lazy"></header>
-${rows.join('\n')}</section>`;});
+<nav class="names" aria-label="${esc(tr(c.title))}">${names.join('')}</nav>
+${rows.join('\n')}
+<a class="up" href="#toc">${ko?'차례로':'Back to contents'}</a></section>`;});
     parts.splice(2,0,ad(lang));
     const url=(ko?'':'/en')+'/guide/bosses/';
     page(url,{lang,alt:(ko?'/en':'')+'/guide/bosses/',ads:true,
       title:ko?'합일 보스 공략: 52스테이지 보스마다 피하는 법':'HAPIL boss guide: how to dodge all 52 stage bosses',
       desc:ko?'합일 52개 스테이지의 보스마다 어떤 신호가 먼저 오고 어디로 움직여야 하는지 한 보스씩 정리한 공략입니다.':'What each of the 52 stage bosses in HAPIL signals first and where to move, one boss at a time.',
-      main:`<div class="head"><h1>${ko?'보스 공략':'Boss guide'}</h1><p>${ko?'합일의 보스는 저마다 다른 동작을 요구합니다. 무엇이 먼저 보이고 어디로 움직이면 되는지, 만나는 순서대로 적었습니다. 난이도가 달라도 신호와 피하는 방향은 같고, 예고 시간만 달라집니다.':'Every boss in HAPIL asks for a different move. Here is what you see first and where to go, in the order you meet them. The signals and the way out are the same on every difficulty. Only the warning time changes.'}</p>
-<p>${ko?'줄거리에 관한 설명은 넣지 않았습니다. 이야기는 <a href="/story/">이야기</a>에서 처음부터 읽을 수 있습니다.':'There are no story spoilers in the notes beyond boss names and their entrance lines.'}</p></div>
-<div class="cols"><nav class="toc" aria-label="${ko?'차례':'Contents'}">${C.list(A.STAGES).map(c=>`<a href="#part${c.part}">${ko?`제${c.part}부 `:`${c.part}. `}${esc(tr(c.title))}</a>`).join('')}</nav><div>
+      main:`${plate(4,`<h1>${ko?'보스 공략':'Boss guide'}</h1><p>${ko?'합일의 보스는 저마다 다른 동작을 요구합니다. 무엇이 먼저 보이고 어디로 움직이면 되는지, 만나는 순서대로 적었습니다. 난이도가 달라도 피하는 방향은 같고 예고 시간만 달라집니다.':'Every boss in HAPIL asks for a different move. Here is what you see first and where to go, in the order you meet them. The way out is the same on every difficulty. Only the warning time changes.'}</p>
+<p>${ko?'줄거리는 적지 않았습니다. 이야기가 궁금하면 <a href="/story/">합일몽세 읽기</a>로 가세요.':'There are no story spoilers beyond boss names and their entrance lines.'}</p>`)}
+<div class="cols"><nav class="toc" id="toc" aria-label="${ko?'차례':'Contents'}">${C.list(A.STAGES).map(c=>`<a href="#part${c.part}">${ko?`제${c.part}부 `:`${c.part}. `}${esc(tr(c.title))}</a>`).join('')}</nav><div>
 ${parts.join('\n')}
-</div></div>`});
+${end(lang,ko?'읽은 보스를 직접 만나 보세요. 한 번 깬 보스는 보스 체험에서 다시 연습할 수 있습니다.':'Now go and meet them. Once you clear a stage, you can practise its boss again in Boss practice.')}
+</div></div>${SPY}`});
   }
 
   /* 이야기: 정본 글을 부마다 한 쪽으로. 글은 한 글자도 바꾸지 않는다. */
@@ -109,19 +121,20 @@ ${parts.join('\n')}
   if(omitted!==STORY_SKIP.size)throw new Error('story section to omit was not found');
   const list=C.list(A.STAGES);
   page('/story/',{title:'합일몽세 이야기: 여덟 부로 읽는 정본',desc:'마지막 수호자가 악마가 된 천사들 사이에서 기억을 되찾아 가는 이야기 《합일몽세》를 처음부터 끝까지 여덟 부로 나누어 읽습니다.',main:
-`<div class="head"><h1>이야기</h1><p>게임 합일의 바탕이 된 이야기 《합일몽세》입니다. 궁전 정원에 악마화 나무가 자라고 천사들이 악마가 된 뒤, 자아를 잃지 않은 마지막 수호자 EGO가 기억을 되찾아 갑니다. 게임에서는 스테이지 사이에 짧게 나오는 장면들을 여기서는 긴 글로 이어 읽을 수 있습니다.</p><p>싸움과 죽음, 병원과 중독을 다루는 어두운 이야기입니다. 15세 이상에게 권합니다. 뒤로 갈수록 게임의 결말이 드러납니다.</p></div>
+`${plate(6,`<h1>이야기</h1><p>게임 합일의 바탕이 된 이야기 《합일몽세》입니다. 궁전 정원에 악마화 나무가 자라고 천사들이 악마가 된 뒤, 자아를 잃지 않은 마지막 수호자 EGO가 기억을 되찾아 갑니다. 게임에서는 스테이지 사이에 짧게 나오는 장면들을 여기서는 긴 글로 이어 읽을 수 있습니다.</p><p>싸움과 죽음, 병원과 중독을 다루는 어두운 이야기입니다. 15세 이상에게 권합니다. 뒤로 갈수록 게임의 결말이 드러납니다.</p>`)}
 <ol class="chap">${list.map(c=>`<li><a href="/story/${c.part}/"><div><span>제${c.part}부</span><b>${esc(c.title)}</b><span>${c.part===1?'프롤로그부터 ':''}${esc(A.STAGES[c.first].name)}에서 ${c.part===8?'최종장':esc(A.STAGES[c.last].name)}까지</span></div><img src="/media/arcade-v43-ink/chapters/ch-${c.part}.webp" width="624" height="168" alt="" loading="lazy"></a></li>`).join('')}</ol>`});
   for(const c of list){const n=c.part;
     page(`/story/${n}/`,{title:`제${n}부 ${c.title} | 합일몽세 이야기`,desc:`《합일몽세》 제${n}부 ‘${c.title}’ 전문. ${A.STAGES[c.first].name}에서 시작합니다.`,main:
 `<div class="read"><div class="head"><img class="plate" src="/media/arcade-v43-ink/chapters/ch-${n}.webp" width="624" height="168" alt=""><h1>제${n}부<br>${esc(c.title)}</h1></div>
 ${chap[n]}
+${end('ko',`제${n}부는 게임의 ${c.first+1}~${c.last+1}스테이지입니다.`)}
 <nav class="turn" aria-label="다른 부">${n>1?`<a href="/story/${n-1}/">앞: 제${n-1}부 ${esc(list[n-2].title)}</a>`:'<a href="/story/">차례로</a>'}${n<8?`<a href="/story/${n+1}/">다음: 제${n+1}부 ${esc(list[n].title)}</a>`:'<a href="/story/">차례로</a>'}</nav></div>`});}
 
   /* 404: 이 파일이 없으면 Cloudflare Pages 는 없는 주소(예: 광고 전의 /ads.txt)에도 게임 화면을 200 으로 준다. */
-  page('/404.html',{title:'찾는 쪽이 없습니다 | 합일',desc:'주소를 다시 확인해 주세요.',index:false,main:`<div class="head"><h1>찾는 쪽이 없습니다</h1><p>주소가 바뀌었거나 잘못 적혔습니다. 아래에서 다시 찾아보세요.</p><p lang="en">This page does not exist. <a href="/en/guide/">Go to the English guide</a>.</p><div>${play('ko')}</div></div>`});
+  page('/404.html',{title:'찾는 쪽이 없습니다 | 합일',desc:'주소를 다시 확인해 주세요.',index:false,main:`${plate(7,`<h1>찾는 쪽이 없습니다</h1><p>주소가 바뀌었거나 잘못 적혔습니다. 아래에서 다시 찾아보세요.</p><p lang="en">This page does not exist. <a href="/en/guide/">Go to the English guide</a>.</p><div>${play('ko')}</div>`)}`});
 
   fs.copyFileSync(path.join(root,'web/pages/page.css'),path.join(out,'guide/page.css'));
-  fs.copyFileSync(path.join(root,'store/screens/04-boss-mid.jpg'),path.join(out,'guide/shot-line.jpg'));
+  for(const [f,t] of [['05-field-late','shot-line'],['06-boss-late','shot-laser']])fs.copyFileSync(path.join(root,'store/screens',f+'.jpg'),path.join(out,'guide',t+'.jpg'));
   if(siteUrl){const all=[{url:'/'},...urls,{url:'/privacy.html'}];
     fs.writeFileSync(path.join(out,'sitemap.xml'),'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+all.map(u=>`<url><loc>${abs(u.url)}</loc></url>`).join('\n')+'\n</urlset>\n');}
   return urls.length;

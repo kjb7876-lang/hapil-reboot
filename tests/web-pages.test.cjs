@@ -18,7 +18,7 @@ test('guide pages exist, link to each other and are all in the sitemap',()=>{
 });
 test('boss guide has all 52 bosses in both languages, with a written tip each',()=>{
  const w=make();
- try{for(const p of ['guide/bosses/','en/guide/bosses/']){const h=w.get(p+'index.html');assert.equal((h.match(/class="boss"/g)||[]).length,52);assert.ok(!/undefined|\[object/.test(h),p);}
+ try{for(const p of ['guide/bosses/','en/guide/bosses/']){const h=w.get(p+'index.html');assert.equal((h.match(/<article class="boss( last)?"/g)||[]).length,52);assert.ok(!/undefined|\[object/.test(h),p);}
   assert.ok(!/[가-힣]/.test(w.get('en/guide/bosses/index.html').replace(/<nav[\s\S]*?<\/nav>|<footer[\s\S]*?<\/footer>/g,'')),'no Korean left in the English boss guide');
  }finally{w.done();}
 });
