@@ -20,6 +20,9 @@
     const p=Promise.resolve().then(async()=>{
       if(!dimensions(im)[0]&&typeof im.decode==='function')await im.decode();
       const [w,h]=dimensions(im);if(!Number.isSafeInteger(w)||!Number.isSafeInteger(h)||w<=0||h<=0||w*h>16777216)return false;
+      // 12-22 모바일: 큰 시트의 getImageData 가 주 스레드를 멈췄다 → 먹 워커가 있으면 거기서 투명도만 받아 온다
+      const off=root.HapilInk&&typeof root.HapilInk.alphaOf==='function'&&typeof im.src==='string'?await root.HapilInk.alphaOf(im).catch(()=>null):null;
+      if(off&&off.length===w*h){sources.set(im,{width:w,height:h,alpha:off});return true;}
       const c=typeof root.OffscreenCanvas==='function'?new root.OffscreenCanvas(w,h):root.document?.createElement('canvas');
       if(!c)return false;
       c.width=w;c.height=h;const ctx=c.getContext('2d',{willReadFrequently:true});

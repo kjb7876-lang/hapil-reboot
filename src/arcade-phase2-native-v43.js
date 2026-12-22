@@ -125,7 +125,7 @@
     function load(d){
       if(!d||!/^media\/(?:phase2-v43|phase2-extra|phase2-p1|phase2-sheets)\/[A-Za-z0-9._-]+\.webp\?v=[a-f0-9]{12}$/.test(d.url))return null;
       const image=new Image();
-      image.decoding='async';image.addEventListener('load',()=>{void Source?.prepare(image);},{once:true});image.src=d.url; // actual HTMLImageElement is required by the native Ink wrapper.
+      image.decoding='async';image.addEventListener('load',()=>{const ink=globalThis.HapilInk;Promise.resolve(ink&&ink.prepare?ink.prepare(image):0).then(()=>Source?.prepare(image));},{once:true});image.src=d.url; // actual HTMLImageElement is required by the native Ink wrapper. 12-22: 먹 굽기(워커)를 먼저 끝내고 등록해 처음 그리는 프레임이 멈추지 않게 한다.
       const spec={...d,image};
       if(d.alternateSpec){spec.alternateSpec=load(d.alternateSpec);if(!spec.alternateSpec)return null;}
       return spec;
