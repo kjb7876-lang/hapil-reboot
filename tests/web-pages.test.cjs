@@ -44,9 +44,9 @@ test('ads: nothing without an ad client; owner mark everywhere and one unit only
   assert.ok(!/adsbygoogle/.test(on.get('404.html')));
  }finally{off.done();mark.done();on.done();}
 });
-test('title links: 8 languages, story only in Korean, gone inside another page (ONE store)',()=>{
+test('title links: 15 languages, story only in Korean, gone inside another page (ONE store)',()=>{
  const l=read('web/links.html'),b=read('tools/build-web.cjs');
- for(const k of ["ko:","en:","ja:","'zh-Hans':","'zh-Hant':","es:","'pt-BR':","hi:"])assert.ok(l.includes(k),k);
+ for(const k of ["ko:","en:","ja:","'zh-Hans':","'zh-Hant':","es:","'pt-BR':","hi:","fr:","id:","vi:","th:","tr:","ru:","ar:"])assert.ok(l.includes(k),k);
  assert.match(l,/if\(w\.HAPIL_FRAMED\)\{n\.remove\(\);return;\}/);
  assert.ok(b.includes("web/links.html")&&b.includes('build-web-pages.cjs')&&b.includes("Disallow: /docs/"));
  assert.ok(b.includes("replace(/^pub-/,'ca-pub-')"),'the id copied from the AdSense account page (pub-…) works as it is');

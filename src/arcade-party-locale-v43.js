@@ -1,9 +1,10 @@
 /* Offline strings for the formation workshop. Simulation identifiers stay language-independent. */
 (function(root){
   'use strict';
-  const languages=['ko','en','ja','zh-Hans','zh-Hant','es','pt-BR','hi'];
-  const HI=(root.HapilLocaleHi&&root.HapilLocaleHi.text)||{}; // 힌디어 열은 arcade-i18n-hi-v43.js 에 있다
-  const cell=(row,c)=>row[c]||(languages[c]==='hi'&&HI[row[0]])||row[1];
+  const languages=['ko','en','ja','zh-Hans','zh-Hant','es','pt-BR','hi','fr','id','vi','th','tr','ru','ar'];
+  // 힌디어(arcade-i18n-hi-v43.js)와 12-22 언어(arcade-i18n-<code>-v43.js)는 표 밖에서 한국어 원문으로 찾는다. 없으면 영어
+  const extraText=code=>(code==='hi'?root.HapilLocaleHi:root.HapilLocaleExtra&&root.HapilLocaleExtra[code])?.text||{};
+  const cell=(row,c)=>row[c]||(c>6&&extraText(languages[c])[row[0]])||row[1];
   const terms=`
 성궁수|Star Archer|星弓の射手|星弓手|星弓手|Arquera estelar|Arqueira estelar
 전열 수호|Vanguard tank|前衛の盾役|前排坦克|前排坦克|Tanque de vanguardia|Tanque de vanguarda
@@ -253,6 +254,7 @@
   function apply(el){
     if(!col || !el)return;
     document.documentElement.lang=languages[col];
+    document.documentElement.dir=languages[col]==='ar'?'rtl':'ltr'; // 아랍어는 오른쪽에서 왼쪽
     if(document.title.includes('합일')) document.title=text(document.title);
     const walk=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);
     let leaf;

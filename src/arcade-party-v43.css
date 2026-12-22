@@ -391,4 +391,7 @@ select { width: 100%; min-width: 0; min-height: 44px; padding-inline: 7px; }
 }
 
 /* Devanagari breaks apart when tracked out (matras detach), so Hindi drops letter-spacing. */
-html[lang=hi] body *{letter-spacing:normal!important}
+html[lang=hi] body *,html[lang=th] body *,html[lang=ar] body *{letter-spacing:normal!important}
+canvas{direction:ltr} /* 아랍어(12-22)로 페이지가 dir=rtl 이 되어도 캔버스 좌표·정렬은 그대로(아랍어 글자 방향은 arcade-rtl-v43.js) */
+/* 아랍어(12-22): 글이 오른쪽에 오므로 종이빛 그라데이션도 오른쪽에서 시작하고 그림은 왼쪽에 둔다 */
+html[dir=rtl] .hero-panel { background-image: linear-gradient(270deg, #f7ecd8 0 34%, #f7ecd8d9 52%, transparent 76%), var(--art, none); background-position: left center; }

@@ -1,9 +1,10 @@
 /* Shared between campaign sorties and the standalone expedition. The run ledger owns the rewards. */
 (function (root) {
   'use strict';
-  const languages = ['ko', 'en', 'ja', 'zh-Hans', 'zh-Hant', 'es', 'pt-BR', 'hi'];
+  const languages = ['ko', 'en', 'ja', 'zh-Hans', 'zh-Hant', 'es', 'pt-BR', 'hi', 'fr', 'id', 'vi', 'th', 'tr', 'ru', 'ar'];
   // 힌디어 열은 arcade-i18n-hi-v43.js(HapilLocaleHi.text, 한국어 원문이 키)에서 읽고, 없으면 영어.
-  const cell = (row, c) => row[c] || (languages[c] === 'hi' && root.HapilLocaleHi?.text?.[row[0]]) || row[1];
+  const extraText = code => (code === 'hi' ? root.HapilLocaleHi : root.HapilLocaleExtra?.[code])?.text || {}; // 12-22 언어도 같은 방식
+  const cell = (row, c) => row[c] || (c > 6 && extraText(languages[c])[row[0]]) || row[1];
   const words = {
     cleared: ['{n}스테이지 클리어','Stage {n} cleared','ステージ{n}クリア','第 {n} 关已通过','第 {n} 關已通過','Fase {n} superada','Fase {n} concluída'],
     title: ['편대 정비','Regroup','編隊整備','编队整备','編隊整備','Reagrupar','Reagrupar'],
@@ -152,6 +153,7 @@
     const shell = dialog = node('dialog','pstop');
     shell.id = 'party-stop-dialog';
     shell.lang = languages[col];
+    shell.dir = languages[col] === 'ar' ? 'rtl' : 'ltr';
     shell.setAttribute('aria-labelledby','party-stop-title');
     shell.addEventListener('cancel', event => event.preventDefault());
     // Prevent a key intended for the modal from reaching the battle beneath it.

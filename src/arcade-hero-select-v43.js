@@ -3,7 +3,7 @@
   'use strict';
   var STYLE_ID = 'arcade-hero-select-style';
   var CSS = `
-#arcade-hero-select,html.ink #arcade-hero-select{--hs-accent:#a7d2df;position:fixed;inset:0;z-index:20;isolation:isolate;display:flex;align-items:center;justify-content:center;width:100%;height:100dvh;overflow:auto;overscroll-behavior:contain;padding:max(24px,env(safe-area-inset-top)) max(22px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(22px,env(safe-area-inset-left));background:radial-gradient(ellipse at 25% 36%,#17343b 0,transparent 53%),linear-gradient(125deg,#070c10 0,#101b1b 52%,#070a0c 100%);color:#f1ead9;text-align:left;font:15px/1.5 system-ui,"Apple SD Gothic Neo",sans-serif;touch-action:pan-y}
+#arcade-hero-select,html.ink #arcade-hero-select{--hs-accent:#a7d2df;position:fixed;inset:0;z-index:20;isolation:isolate;display:flex;align-items:center;justify-content:center;width:100%;height:100dvh;overflow:auto;overscroll-behavior:contain;padding:max(24px,env(safe-area-inset-top)) max(22px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(22px,env(safe-area-inset-left));background:radial-gradient(ellipse at 25% 36%,#17343b 0,transparent 53%),linear-gradient(125deg,#070c10 0,#101b1b 52%,#070a0c 100%);color:#f1ead9;text-align:start;font:15px/1.5 system-ui,"Apple SD Gothic Neo",sans-serif;touch-action:pan-y}
 #arcade-hero-select[hidden],html.ink #arcade-hero-select[hidden]{display:none}
 #arcade-hero-select[data-hero^="seoha"],html.ink #arcade-hero-select[data-hero^="seoha"]{--hs-accent:#98dec6;background:radial-gradient(ellipse at 25% 36%,#183c35 0,transparent 53%),linear-gradient(125deg,#070c10 0,#14201b 52%,#070a0c 100%)}
 #arcade-hero-select:before{content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;background:repeating-linear-gradient(115deg,transparent 0 112px,#bda36a0a 113px 114px,transparent 115px 220px);border-top:8px solid #050809;border-bottom:8px solid #050809}
@@ -23,17 +23,18 @@
 #arcade-hero-select .hs-image-state{position:absolute;inset:40% 10% auto;margin:0;text-align:center;font-size:12px;color:#b6b2a4}
 #arcade-hero-select .hs-image-state[hidden]{display:none}
 #arcade-hero-select .hs-details{position:relative;z-index:2;min-width:0;padding:10px 0}
+#hero-select-abilities.hs-clamped{overflow-y:auto;overscroll-behavior:contain;padding-bottom:10px;scrollbar-width:thin;-webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 16px),transparent);mask-image:linear-gradient(180deg,#000 calc(100% - 16px),transparent)}
 #arcade-hero-select .hs-number{margin:0 0 20px;color:#c7ae7b;font:10px/1.4 ui-monospace,monospace;letter-spacing:.3em}
 #hero-select-title{margin:0 0 8px;color:var(--hs-accent);font-size:13px;letter-spacing:.12em}
 #hero-select-name{margin:0;color:#fff1d5;font:700 clamp(42px,5vw,62px)/1.15 "HapilSerif","Noto Serif KR","Nanum Myeongjo",serif;letter-spacing:.055em;text-shadow:0 3px 20px #0008;word-break:keep-all}
 #hero-select-description{max-width:390px;margin:20px 0 16px;color:#d2cdbf;font-size:14px;line-height:1.85;word-break:keep-all;overflow-wrap:anywhere}
 #hero-select-abilities{list-style:none;margin:0;padding:0;display:grid;gap:7px;color:#e5ddc9;font-size:13px}
-#hero-select-abilities li{position:relative;padding-left:17px;line-height:1.65;word-break:keep-all}
-#hero-select-abilities li:before{content:"";position:absolute;left:1px;top:8px;width:5px;height:5px;border:1px solid #d0b882;transform:rotate(45deg)}
+#hero-select-abilities li{position:relative;padding-inline-start:17px;line-height:1.65;word-break:keep-all}
+#hero-select-abilities li:before{content:"";position:absolute;inset-inline-start:1px;top:8px;width:5px;height:5px;border:1px solid #d0b882;transform:rotate(45deg)}
 #arcade-hero-select .hs-loadout{margin:18px 0 0;padding-top:12px;border-top:1px solid #bda36a33;display:flex;gap:12px;flex-wrap:wrap;color:#bdb7a7;font-size:11px;line-height:1.6}
-#arcade-hero-select .hs-loadout b{color:#d7c39a;font-weight:500;margin-right:6px}
+#arcade-hero-select .hs-loadout b{color:#d7c39a;font-weight:500;margin-inline-end:6px}
 #arcade-hero-select .hs-choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;width:100%}
-#arcade-hero-select .hs-choice,html.ink #arcade-hero-select .hs-choice{position:relative;display:flex;align-items:center;justify-content:flex-start;gap:12px;min-width:0;min-height:86px;border:1px solid #6a645455;border-radius:3px;background:#101817cc;color:#b4b7ad;padding:12px 18px;text-align:left;font:inherit;overflow:hidden;cursor:pointer;transition:border-color .2s,background .2s}
+#arcade-hero-select .hs-choice,html.ink #arcade-hero-select .hs-choice{position:relative;display:flex;align-items:center;justify-content:flex-start;gap:12px;min-width:0;min-height:86px;border:1px solid #6a645455;border-radius:3px;background:#101817cc;color:#b4b7ad;padding:12px 18px;text-align:start;font:inherit;overflow:hidden;cursor:pointer;transition:border-color .2s,background .2s}
 #arcade-hero-select .hs-choice[aria-pressed="true"],html.ink #arcade-hero-select .hs-choice[aria-pressed="true"]{border-color:#d7bd83;background:linear-gradient(110deg,#31423a,#13221f);color:#f0e4ca;box-shadow:inset 3px 0 #d7bd83,0 0 20px #8bc5ab0b}
 #arcade-hero-select .hs-choice img{width:44px;height:58px;object-fit:cover;object-position:center top;flex-shrink:0;mask-image:linear-gradient(90deg,#000 75%,transparent)}
 #arcade-hero-select .hs-choice img[hidden]{display:none}
@@ -222,6 +223,25 @@ html.ink #arcade-hero-select[data-lite="true"] .hs-wheel,html.ink #arcade-hero-s
         thumb.src = p.portrait || ''; thumb.hidden = !p.portrait; preload(p);
       });
     }
+    /* 12-22 번역 7개 언어: 폰에서 러시아어·아랍어처럼 긴 설명은 목록 마지막 줄이 영웅 카드 뒤로 들어갔다 → 카드 위에 다 보일 때까지 설명·목록 글자를 조금씩 줄인다. 한국어·넓은 화면은 그대로. */
+    function fitCopy() {
+      var list = el('hero-select-abilities'), desc = el('hero-select-description'), last = list && list.lastElementChild;
+      if (!list || !desc || !global.getComputedStyle) return;
+      list.style.fontSize = ''; desc.style.fontSize = ''; desc.style.display = ''; list.style.maxHeight = ''; list.classList.remove('hs-clamped');
+      if (!last || root.hidden || !global.HapilI18n || global.HapilI18n.lang === 'ko' || global.innerWidth > 720) return;
+      // 등장 애니메이션(transform) 중에도 맞게 offsetTop 으로 잰다. 설명은 .hs-stage 아래에서 잘리고 그 아래 영웅 카드가 온다
+      function top(n) { var y = 0; while (n && n !== root) { y += n.offsetTop; n = n.offsetParent; } return y; }
+      var box = list.closest ? list.closest('.hs-stage') : null, limit = Math.min(top(choices), box ? top(box) + box.clientHeight : 1e9) - 4;
+      var ls0 = parseFloat(global.getComputedStyle(list).fontSize) || 11, ds0 = parseFloat(global.getComputedStyle(desc).fontSize) || 12;
+      function over() { return top(last) + last.offsetHeight > limit; }
+      function shrink(minList) { var ls = ls0, ds = ds0; while (over() && ls > minList) { ls -= .5; ds = Math.max(10.5, ds - .5); list.style.fontSize = ls + 'px'; desc.style.fontSize = ds + 'px'; } }
+      shrink(10.5); // 글자는 10.5px 아래로 줄이지 않는다(2차 심사: 7px 는 못 읽음)
+      if (!over()) return;
+      // 그래도 넘치면 목록을 남은 높이 안에서 밀어 보게 하고 아래 끝을 흐리게 한다(내용은 그대로). 남은 높이가 두 줄도 안 되면 요약 문단을 접는다.
+      var room = limit - top(list);
+      if (room < (parseFloat(list.style.fontSize) || ls0) * 3.2) { desc.style.display = 'none'; room = limit - top(list); }
+      list.classList.add('hs-clamped'); list.style.maxHeight = Math.max(24, room) + 'px';
+    }
     function select(id) {
       if (IDS.indexOf(id) < 0) id = (global.HapilArcadeHeroes && global.HapilArcadeHeroes.DEFAULT_ID) || 'memory';
       var p = profile(id); selected = p.id; root.dataset.hero = selected;
@@ -235,6 +255,7 @@ html.ink #arcade-hero-select[data-lite="true"] .hs-wheel,html.ink #arcade-hero-s
       root.querySelector('.hs-glyph').textContent = p.shot && p.shot.style === 'clock-hands' ? '時' : '憶';
       var abilities = el('hero-select-abilities'); abilities.textContent = '';
       (p.abilities || []).forEach(function (text) { var li = doc.createElement('li'); li.textContent = localText(text); abilities.appendChild(li); });
+      fitCopy(); if (global.requestAnimationFrame) global.requestAnimationFrame(fitCopy);
       portrait.alt = localText('{name} 초상',{name:localText(p.name)}); portrait.hidden = !p.portrait;
       root.querySelector('.hs-image-state').hidden = true;
       if (p.portrait) portrait.src = inkArt(p); // 수묵 화면에서는 먹빛 컷인(없으면 원래 초상)

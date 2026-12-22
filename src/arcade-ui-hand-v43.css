@@ -33,7 +33,7 @@ html.ink #arcade-continue:not(.primary){background:transparent;border-color:#1e1
 /* 난이도: 네 개가 한 줄로 이어 붙은 판 */
 html.ink #arcade-title .row.diff{gap:0!important;border:1.5px solid #3a312a;border-radius:2px;background:rgba(242,233,214,.82);overflow:hidden;flex-wrap:nowrap}
 html.ink #arcade-title .row.diff button{border:0;border-radius:0;background:transparent;min-width:0;min-height:44px;flex:1 1 auto;color:#3a312a;box-shadow:none}
-html.ink #arcade-title .row.diff button+button{border-left:1px solid rgba(58,49,42,.55)}
+html.ink #arcade-title .row.diff button+button{border-inline-start:1px solid rgba(58,49,42,.55)}
 html.ink #arcade-title .row.diff button[aria-pressed="true"]{background:#2a2420;color:#f2e9d6;font-weight:700}
 html.ink #arcade-title .row.speedx button{border-radius:2px}
 /* 난이도 설명: 종이 번짐 위에 읽히게 */
@@ -49,7 +49,7 @@ html.ink #arcade-title>.row:not(.diff):not(.speedx):not(.pick)>button:not(#arcad
 html.ink #arcade-title>.row:has(#arcade-dev){border-top:0!important}
 /* 소리 켜짐/꺼짐은 눌린 상자 대신 글자 옆 작은 먹점 */
 html.ink #arcade-sound[aria-pressed]{background:rgba(242,233,214,.78)!important}
-html.ink #arcade-sound::before{content:"";width:10px;height:10px;margin-right:8px;border-radius:50%;border:1.5px solid #2a2420;background:transparent;flex:none}
+html.ink #arcade-sound::before{content:"";width:10px;height:10px;margin-inline-end:8px;border-radius:50%;border:1.5px solid #2a2420;background:transparent;flex:none}
 html.ink #arcade-sound[aria-pressed="true"]::before{background:#2a2420}
 /* 글자 줄 눌림·초점: 밑에 먹이 스미는 느낌 */
 html.ink #arcade-title button:not(.primary):not([data-difficulty]):not([data-bullet-speed]):is(:hover,:active),
@@ -266,9 +266,9 @@ html.fit #arcade-chapter-screen .ch-save{border:0;padding:0}
 .fit .grove-msg{min-height:0}.fit .grove-msg:empty{display:none}
 .fit .grove-slots{grid-template-columns:repeat(5,44px);gap:4px 12px}.fit .grove-slot{width:44px;height:44px}
 .fit .grove-how{font-size:11.5px;line-height:1.45}
-.fit .ch-row:not(.expanded) .ch-badge{position:absolute;right:0;top:50%;transform:translateY(-50%);margin:0;padding:0!important;border:0!important;background:none!important;font-size:0}
+.fit .ch-row:not(.expanded) .ch-badge{position:absolute;inset-inline-end:0;top:50%;transform:translateY(-50%);margin:0;padding:0!important;border:0!important;background:none!important;font-size:0}
 .fit .ch-row:not(.expanded) .ch-badge::after{content:"✓";font-size:19px;line-height:1}
-.fit .ch-row:not(.expanded) .ch-head{padding-right:24px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;grid-column:2/4}
+.fit .ch-row:not(.expanded) .ch-head{padding-inline-end:24px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;grid-column:2/4}
 .fit .ch-save .row button{line-height:1.2}
 html.fit:not(:lang(ko)) .ch-save .row button{font-size:12px;padding:5px 6px}
 html.fit:not(:lang(ko)) #arcade-title .title-grid button{font-size:13px!important}
@@ -300,18 +300,18 @@ html.ink.fit #arcade-title::before,html.ink.fit #arcade-title::after{display:non
 html.ink #arcade-result:not(.fallen){background:#f2e9d6}
 html.ink #arcade-result:not(.fallen) #result-bests{color:#5d5148!important}
 /* 다른 나라 말로 열려도 언어를 바꿀 곳을 알아보게 */
-.fit #arcade-more-open::before{content:"文A";margin-right:6px;font-size:.82em;opacity:.7;letter-spacing:0}
+.fit #arcade-more-open::before{content:"文A";margin-inline-end:6px;font-size:.82em;opacity:.7;letter-spacing:0}
 @media (max-height:500px) and (orientation:landscape){
 .fit #arcade-chapter-screen h2,.fit #arcade-grove-screen h2{font-size:18px;margin:0;padding-bottom:4px}.fit #arcade-chapter-screen .ch-row{min-height:34px!important;padding-block:2px}.fit #arcade-chapter-screen .ch-row.expanded{min-height:0!important;padding-block:4px}.fit #arcade-chapter-screen .ch-save button,.fit #arcade-chapter-screen>button{min-height:34px;padding-block:4px}
 .fit .grove>.grove-tree{height:142px!important}
 }
 @media (max-height:500px) and (orientation:landscape){.fit #arcade-chapter-screen>button,.fit #arcade-grove-screen button:last-child{margin-top:0!important;min-height:32px!important;padding-block:2px!important}.fit #arcade-chapter-screen{padding-block:2px}}
 @media (min-height:781px){.fit #continue-note{margin-top:5px!important}}
-@media (max-width:380px){.fit .ch-row:not(.expanded) .ch-head,.fit .ch-row:not(.expanded) .ch-head *{letter-spacing:-.035em}.fit .ch-row:not(.expanded) .ch-head{padding-right:18px;font-size:14px}}
+@media (max-width:380px){.fit .ch-row:not(.expanded) .ch-head,.fit .ch-row:not(.expanded) .ch-head *{letter-spacing:-.035em}.fit .ch-row:not(.expanded) .ch-head{padding-inline-end:18px;font-size:14px}}
 /* 심사 반영: 주 행동 하나만 먹 덩이로, 접힌 칸은 펼침 표시, 잠긴 글자는 진하게 */
 html.ink.fit #grove-feed-all:not(:disabled){background:transparent!important;border:1px solid rgba(58,49,42,.6)!important;color:#1e1a18!important}
 .fit .grove .row #grove-feed,.fit .grove .row #grove-feed-all{font-size:13px;letter-spacing:-.02em;padding-inline:4px;flex:1 1 auto}
-.fit .ch-row.can-open:not(.expanded)::after{content:"";position:absolute;right:17px;top:68%;width:7px;height:7px;margin-top:-4px;border:solid #3a312a;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);z-index:1}
+.fit .ch-row.can-open:not(.expanded)::after{content:"";position:absolute;inset-inline-end:17px;top:68%;width:7px;height:7px;margin-top:-4px;border:solid #3a312a;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);z-index:1}
 .fit .ch-row.can-open:not(.expanded) .ch-badge{top:28%}.fit .ch-row.can-open:not(.expanded) .ch-badge::after{font-size:16px}
 html.ink.fit #arcade-chapter-screen .ch-row.locked{opacity:1}html.ink.fit #arcade-chapter-screen .ch-row.locked :is(.ch-head small,.ch-meta){color:#463c33;opacity:1}html.ink.fit #arcade-chapter-screen .ch-row.locked .ch-num{opacity:.62}
 @media (max-height:700px){html.ink.fit #arcade-logo,html.ink.fit #arcade-title .logo{margin-bottom:4px}}
@@ -330,3 +330,5 @@ html.fit #arcade-title:has(>#arcade-party-settings:not([hidden]))>.title-grid{ma
 @media (max-width:600px) and (max-height:860px) and (orientation:portrait){html.fit{--head:676px}html.fit:not(:lang(ko)){--head:700px}.fit #party-mode-note,.fit #handicap-speed-note{display:none!important}}
 @media (max-width:600px) and (max-height:700px) and (orientation:portrait){html.fit,html.fit:not(:lang(ko)){--head:592px}html.ink.fit #arcade-title h1{height:70px;margin-top:14px!important}.fit #arcade-title:has(#handicap-speed:not([hidden])) #continue-note{display:none!important}}
 @media (min-aspect-ratio:1/1) and (max-height:780px){.fit #party-mode-note,.fit #handicap-speed-note{display:none!important}}
+
+/* 아랍어(12-22): 쪽 넘김 ‹ › 는 브라우저가 RTL 에서 스스로 좌우를 바꿔 그린다(따로 뒤집지 않는다) */

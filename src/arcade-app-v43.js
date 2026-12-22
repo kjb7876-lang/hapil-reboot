@@ -2511,7 +2511,7 @@
      줄 수는 가장 적게, 되도록 문장부호 뒤에서 끊고 줄 길이를 고르게 맞춘다(마지막 줄에 한두 글자만 남지 않게). 한국어 화면은 예전 줄바꿈 그대로다. */
   var HIRA_ONLY=/^[\u3041-\u309f\u30fc]+$/,PHRASE_END=/[、。，！？!?….:;—　」』）]$/,OPEN_END=/(?:[「『（(]|[あこそど]の)$/,segmenters={};
   function phraseTokens(text){
-    var lang=I18n.lang||'ko',cjk=/^(ja|zh)/.test(lang),toks=[];
+    var lang=I18n.lang||'ko',cjk=/^(ja|zh|th)/.test(lang),toks=[]; // 태국어(12-22)도 띄어쓰기 없이 낱말을 이어 쓰므로 Intl.Segmenter 로 나눈다
     if(!cjk){String(text).split(' ').forEach(function(w){if(w)toks.push({t:w,sep:' '});});return toks;}
     if(!global.Intl||!global.Intl.Segmenter)return null;
     try{var sg=segmenters[lang]||(segmenters[lang]=new global.Intl.Segmenter(lang,{granularity:'word'})),it=sg.segment(String(text))[Symbol.iterator](),n;
@@ -2525,7 +2525,7 @@
     var toks=phraseTokens(text),n=toks&&toks.length,i,j;if(!n)return null;
     for(i=0;i<n;i++){toks[i].w=ctx.measureText(toks[i].t).width;if(toks[i].w>maxW)return null;} // 한 묶음이 한 줄보다 길면 예전 방식(글자 단위)에 맡긴다
     // 줄 나누기 비용: 줄 수가 적을수록, 줄 길이가 고를수록, 문장부호 뒤에서 끊을수록 좋다. 한자와 한자 사이(頑|張る 같은 낱말 속)는 되도록 끊지 않는다.
-    var best=[0],from=[-1],cjkCut=/^(ja|zh)/.test(I18n.lang||'')?.5:.12;
+    var best=[0],from=[-1],cjkCut=/^(ja|zh|th)/.test(I18n.lang||'')?.5:.12;
     for(j=1;j<=n;j++){best[j]=Infinity;from[j]=-1;
       for(i=j-1;i>=0;i--){var row=toks.slice(i,j).map(function(k,x){return (x?k.sep:'')+k.t;}).join(''),w=ctx.measureText(row).width;if(w>maxW)break;
         var slack=(maxW-w)/maxW,last=toks[j-1].t.replace(/\s+$/,''),cut=j===n?0:PHRASE_END.test(last)?0:KANJI_END.test(last)&&KANJI_START.test(toks[j].t)?1.5:cjkCut,c=best[i]+10+slack*slack*(j===n?.5:1)+cut;
@@ -2573,9 +2573,10 @@
       ctx.font='700 16px '+INK_SERIF;ctx.textAlign='left';
       var typed=Math.max(1,Math.ceil(speech.length*Math.min(1,lt/.55))),rows=I18n.lang&&I18n.lang!=='ko'?typedRows(wrapText(speech,286),typed,speech):wrapText(speech.slice(0,typed),286),bw=316,bh=46+rows.length*22,bx=(W-bw)/2,by=line.hero?H*.59:Math.max(250,Math.min(300,H*.43));
       var speaker=line.hero?(s.union?T('unionName'):Arcade.heroProfile(s)?.name||'영웅'):(line.speaker||segName(seg));
-      brushBox(bx,by,bw,bh,a);ctx.globalAlpha=a;ctx.font='600 12px '+INK_SERIF;ctx.fillStyle=line.hero?VERMILION:'rgba(30,26,24,.7)';ctx.fillText(localText(speaker),bx+16,by+16,bw-32);
-      ctx.font='700 16px '+INK_SERIF;ctx.fillStyle=INK_DARK;for(var r=0;r<rows.length;r++)ctx.fillText(rows[r],bx+16,by+38+r*22);
-      if(t>.3){ctx.globalAlpha=a*.5;ctx.font='700 12px '+INK_SERIF;ctx.textAlign='right';ctx.fillText(localText(idx<n-1?'탭·Enter 다음 대사':'탭·Enter 넘기기'),bx+bw-12,by+bh-9);}
+      var rtl=I18n.rtl,tx0=rtl?bx+bw-16:bx+16;if(rtl)ctx.textAlign='right'; // 아랍어(12-22): 이름·대사는 상자 오른쪽에서 시작하고 넘기기 안내는 왼쪽 아래로
+      brushBox(bx,by,bw,bh,a);ctx.globalAlpha=a;ctx.font='600 12px '+INK_SERIF;ctx.fillStyle=line.hero?VERMILION:'rgba(30,26,24,.7)';ctx.fillText(localText(speaker),tx0,by+16,bw-32);
+      ctx.font='700 16px '+INK_SERIF;ctx.fillStyle=INK_DARK;for(var r=0;r<rows.length;r++)ctx.fillText(rows[r],tx0,by+38+r*22);
+      if(t>.3){ctx.globalAlpha=a*.5;ctx.font='700 12px '+INK_SERIF;ctx.textAlign=rtl?'left':'right';ctx.fillText(localText(idx<n-1?'탭·Enter 다음 대사':'탭·Enter 넘기기'),rtl?bx+18:bx+bw-12,by+bh-9);}
     }
     ctx.restore();
   }
@@ -2593,8 +2594,9 @@
     var a=Math.min(1,t/.08)*(t>.9?(1-t)/.1:1);ctx.save();ctx.textBaseline='middle';ctx.textAlign='left';ctx.font='700 16px '+INK_SERIF;
     var speech=localText(formSpeech.text),typed=Math.max(1,Math.ceil(speech.length*Math.min(1,t/.4))),rows=I18n.lang&&I18n.lang!=='ko'?typedRows(wrapText(speech,286),typed,speech):wrapText(speech.slice(0,typed),286),bw=316,bh=46+rows.length*22,bx=(W-bw)/2,by=Math.max(250,Math.min(300,H*.43));
     if(s.boss.present&&s.boss.y>205)by=92; // 보스가 내려와 있으면(패턴이 깨진 직후) 상자를 위로 올려 바뀐 모습을 가리지 않는다
-    brushBox(bx,by,bw,bh,a);ctx.globalAlpha=a;ctx.font='600 12px '+INK_SERIF;ctx.fillStyle='rgba(30,26,24,.7)';ctx.fillText(localText(formSpeech.name),bx+16,by+16,bw-32);
-    ctx.font='700 16px '+INK_SERIF;ctx.fillStyle=INK_DARK;for(var r=0;r<rows.length;r++)ctx.fillText(rows[r],bx+16,by+38+r*22);
+    var tx0=I18n.rtl?bx+bw-16:bx+16;if(I18n.rtl)ctx.textAlign='right'; // 아랍어는 오른쪽 정렬
+    brushBox(bx,by,bw,bh,a);ctx.globalAlpha=a;ctx.font='600 12px '+INK_SERIF;ctx.fillStyle='rgba(30,26,24,.7)';ctx.fillText(localText(formSpeech.name),tx0,by+16,bw-32);
+    ctx.font='700 16px '+INK_SERIF;ctx.fillStyle=INK_DARK;for(var r=0;r<rows.length;r++)ctx.fillText(rows[r],tx0,by+38+r*22);
     ctx.restore();
   }
   function beginStory(force){
