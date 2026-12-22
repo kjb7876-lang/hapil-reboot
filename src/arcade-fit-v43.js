@@ -70,9 +70,26 @@
     root.addEventListener('wheel', function (e) { var now = Date.now(), d = Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX; if (Math.abs(d) < 8 || now - wheelAt < 260) return; wheelAt = now; go(page + (d > 0 ? 1 : -1)); }, { passive: true });
     body.addEventListener('touchstart', function (e) { x0 = e.touches.length === 1 ? e.touches[0].clientX : null; }, { passive: true });
     body.addEventListener('touchend', function (e) { if (x0 == null) return; var dx = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(dx) > 40) go(page + (dx < 0 ? 1 : -1)); }, { passive: true });
+    // 쪽이 문장 중간에서 끊기지 않게 긴 문단을 문장 두어 개씩 나눈다(각 토막은 쪽을 걸치지 않는다).
+    function chunk() {
+      Array.prototype.forEach.call(body.querySelectorAll('p:not([data-cut])'), function (p) {
+        var out = [p], cur = p, most = /[\u3040-\u30ff\u4e00-\u9fff\uac00-\ud7a3]/.test(p.textContent) ? 70 : 140, nodes = Array.prototype.slice.call(p.childNodes); p.dataset.cut = ''; p.textContent = '';
+        function put(n) { cur.appendChild(n); }
+        function next() { cur = doc.createElement('p'); cur.dataset.cut = 'more'; out.push(cur); }
+        nodes.forEach(function (n) {
+          if (n.nodeType !== 3) { put(n); return; }
+          (n.nodeValue.match(/[^.。।!?]+(?:[.。।!?](?![\s'"”’」』)]|$)[^.。।!?]*)*(?:[.。।!?]+['"”’」』)]*\s*)?|[.。।!?]+\s*/g) || [n.nodeValue]).forEach(function (t) {
+            put(doc.createTextNode(t)); if (/[.。।!?]['"”’」』)]*\s*$/.test(t) && cur.textContent.length > most) next();
+          });
+        });
+        if (!cur.textContent.trim()) out.pop();
+        for (var i = out.length - 1; i > 0; i--) p.parentNode.insertBefore(out[i], p.nextSibling);
+      });
+    }
+    chunk();
     if (global.ResizeObserver) new global.ResizeObserver(function () { go(page); }).observe(body);
     if (global.MutationObserver) {
-      new global.MutationObserver(function () { go(page); }).observe(body, { childList: true });
+      new global.MutationObserver(function () { chunk(); go(page); }).observe(body, { childList: true });
       new global.MutationObserver(function () { if (!root.hidden) go(0); }).observe(root, { attributes: true, attributeFilter: ['hidden'] }); // 열 때마다 첫 쪽
     }
   }

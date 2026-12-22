@@ -226,7 +226,7 @@ html.ink .more-close{background:transparent;border:0;border-bottom:1px solid rgb
 .fit-tabs{display:flex;width:100%;max-width:340px}
 .fit-tabs button{flex:1 1 0;min-width:0;min-height:44px;padding:6px 4px;font-size:14px;border-radius:0;background:transparent;border:0;border-bottom:1px solid rgba(138,124,104,.6);word-break:keep-all}
 .fit-tabs button[aria-selected="true"]{font-weight:700;border-bottom:3px solid currentColor}
-html.ink .fit-tabs button{color:#5f5344}html.ink .fit-tabs button[aria-selected="true"]{color:#1e1a18}
+html.ink .fit-tabs button{color:#3f362f}html.ink .fit-tabs button[aria-selected="true"]{color:#1e1a18}
 .fit .pause-settings{min-height:min(352px,56dvh);align-content:start}
 .fit .pause-settings[data-show="sound"]>:not([data-page="sound"]),.fit .pause-settings[data-show="ability"]>:not([data-page="ability"]){display:none!important}
 .fit .pause-settings .ability-settings{border:0!important;padding-top:0}
@@ -236,11 +236,11 @@ html.ink .fit-foot>*{background:transparent!important;border:0!important;border-
 /* 규칙: 한 쪽씩 */
 .fit #arcade-rules{overflow:hidden;gap:8px;padding-block:14px max(10px,env(safe-area-inset-bottom))}
 .fit #arcade-rules .rules-copy{flex:1 1 0;min-height:0;overflow:hidden;column-width:100vw;column-gap:40px;column-fill:auto;scroll-behavior:smooth;line-height:1.7}
-.fit #arcade-rules .rules-copy p{orphans:3;widows:3}.fit #arcade-rules .rules-copy p>b:first-child{break-after:avoid}
+.fit #arcade-rules .rules-copy p{break-inside:avoid}.fit #arcade-rules .rules-copy p:has(+p[data-cut=more]){margin-bottom:5px}.fit #arcade-rules .rules-copy p>b:first-child{break-after:avoid}
 .fit-pager{display:flex;align-items:center;justify-content:center;gap:18px;font:600 15px/1 "Noto Serif KR","Nanum Myeongjo",serif}
 .fit-pager button{min-width:56px;min-height:44px;padding:0;font-size:26px;line-height:1}
 .fit-pager button:disabled{opacity:.25}
-html.ink .fit-pager button{background:transparent;border:0;color:#1e1a18}
+html.ink .fit-pager button{background:transparent;border:1px solid rgba(58,49,42,.6);border-radius:3px;color:#1e1a18}
 .fit-pager span{min-width:4.5em}
 @media (prefers-reduced-motion:reduce){.fit #arcade-rules .rules-copy{scroll-behavior:auto}}
 /* 챕터: 한 부만 펼친다 */
@@ -308,3 +308,11 @@ html.ink #arcade-result:not(.fallen) #result-bests{color:#5d5148!important}
 @media (max-height:500px) and (orientation:landscape){.fit #arcade-chapter-screen>button,.fit #arcade-grove-screen button:last-child{margin-top:0!important;min-height:32px!important;padding-block:2px!important}.fit #arcade-chapter-screen{padding-block:2px}}
 @media (min-height:781px){.fit #continue-note{margin-top:5px!important}}
 @media (max-width:380px){.fit .ch-row:not(.expanded) .ch-head,.fit .ch-row:not(.expanded) .ch-head *{letter-spacing:-.035em}.fit .ch-row:not(.expanded) .ch-head{padding-right:18px;font-size:14px}}
+/* 심사 반영: 주 행동 하나만 먹 덩이로, 접힌 칸은 펼침 표시, 잠긴 글자는 진하게 */
+html.ink.fit #grove-feed-all:not(:disabled){background:transparent!important;border:1px solid rgba(58,49,42,.6)!important;color:#1e1a18!important}
+.fit .grove .row #grove-feed,.fit .grove .row #grove-feed-all{font-size:13px;letter-spacing:-.02em;padding-inline:4px;flex:1 1 auto}
+.fit .ch-row.can-open:not(.expanded)::after{content:"";position:absolute;right:17px;top:68%;width:7px;height:7px;margin-top:-4px;border:solid #3a312a;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);z-index:1}
+.fit .ch-row.can-open:not(.expanded) .ch-badge{top:28%}.fit .ch-row.can-open:not(.expanded) .ch-badge::after{font-size:16px}
+html.ink.fit #arcade-chapter-screen .ch-row.locked{opacity:1}html.ink.fit #arcade-chapter-screen .ch-row.locked :is(.ch-head small,.ch-meta){color:#463c33;opacity:1}html.ink.fit #arcade-chapter-screen .ch-row.locked .ch-num{opacity:.62}
+@media (max-height:700px){html.ink.fit #arcade-logo,html.ink.fit #arcade-title .logo{margin-bottom:4px}}
+.more-body #arcade-stage-go{white-space:nowrap;flex:0 0 auto;padding-inline:12px}
