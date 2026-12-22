@@ -316,3 +316,17 @@ html.ink.fit #grove-feed-all:not(:disabled){background:transparent!important;bor
 html.ink.fit #arcade-chapter-screen .ch-row.locked{opacity:1}html.ink.fit #arcade-chapter-screen .ch-row.locked :is(.ch-head small,.ch-meta){color:#463c33;opacity:1}html.ink.fit #arcade-chapter-screen .ch-row.locked .ch-num{opacity:.62}
 @media (max-height:700px){html.ink.fit #arcade-logo,html.ink.fit #arcade-title .logo{margin-bottom:4px}}
 .more-body #arcade-stage-go{white-space:nowrap;flex:0 0 auto;padding-inline:12px}
+/* 세로 폰: 난이도를 바꿔 편대 줄·탄속 줄이 나타나도 누르던 단추가 움직이지 않게, 위쪽 묶음은 위에 아래 메뉴는 아래에 붙인다.
+   --head = 가장 긴 상태(핸디캡)의 메뉴 높이. 그만큼만 남기고 위를 비워 그림을 보인다. */
+.fit #arcade-party-settings>#party-mode-note{flex:0 0 100%}
+@media (max-width:600px) and (orientation:portrait){
+html.fit{--head:728px}html.fit:not(:lang(ko)){--head:770px}
+html.ink.fit #arcade-title{justify-content:flex-start!important;padding-top:max(6px,calc(100dvh - var(--head)))!important}
+html.ink.fit #arcade-title::before{display:none}html.fit #arcade-title>:first-child{margin-top:0!important}
+html.fit #arcade-title>#arcade-party-settings{order:2!important;margin-top:auto}html.fit #arcade-title>.title-grid{margin-top:auto!important;order:3!important}
+html.fit #arcade-title:has(>#arcade-party-settings:not([hidden]))>.title-grid{margin-top:0!important}
+.fit #handicap-speed button{white-space:nowrap;min-width:0;padding-inline:4px}
+}
+@media (max-width:600px) and (max-height:860px) and (orientation:portrait){html.fit{--head:676px}html.fit:not(:lang(ko)){--head:700px}.fit #party-mode-note,.fit #handicap-speed-note{display:none!important}}
+@media (max-width:600px) and (max-height:700px) and (orientation:portrait){html.fit,html.fit:not(:lang(ko)){--head:592px}html.ink.fit #arcade-title h1{height:70px;margin-top:14px!important}.fit #arcade-title:has(#handicap-speed:not([hidden])) #continue-note{display:none!important}}
+@media (min-aspect-ratio:1/1) and (max-height:780px){.fit #party-mode-note,.fit #handicap-speed-note{display:none!important}}

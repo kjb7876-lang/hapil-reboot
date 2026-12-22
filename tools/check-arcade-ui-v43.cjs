@@ -596,7 +596,10 @@ async function checkOneScreen(browser, baseURL){
       const page=await context.newPage();await page.goto(baseURL+'/arcade.html?drill=0');
       await page.waitForFunction(()=>window.HapilArcadeApp&&!document.querySelector('#arcade-start').disabled);
       const fits=async id=>{const [need,have]=await page.evaluate(i=>{const e=document.getElementById(i);return [e.scrollHeight,e.clientHeight];},id);assert(need<=have+1,`${locale} ${id} scrolls: ${need}/${have}`);};
-      await fits('arcade-title');
+      const top=()=>page.locator('#arcade-start').evaluate(e=>Math.round(e.getBoundingClientRect().top)),at=await top();
+      for(const d of ['normal','hell','handicap','gentle']){ // 난이도에 따라 편대·탄속 줄이 나타나도 넘치지 않고 시작 단추가 제자리에 있다
+        await page.locator(`[data-difficulty=${d}]`).tap();await fits('arcade-title');assert(Math.abs(await top()-at)<=1,`${locale} ${d} moved the start button`);
+      }
       for(const [open,id] of [['#arcade-chapters','arcade-chapter-screen'],['#arcade-grove','arcade-grove-screen'],['#arcade-rules-title','arcade-rules']]){
         await page.locator(open).tap();await page.locator('#'+id).waitFor();await fits(id);
         if(id==='arcade-rules'){
