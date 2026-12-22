@@ -84,6 +84,11 @@
     ["광고 보고 하트 하나 더 들고 다시", "Watch an ad · retry with one extra heart", "広告を見てハートを1つ増やして再挑戦", "看广告 · 多带一颗心重新挑战", "看廣告 · 多帶一顆心重新挑戰", "Ver un anuncio · reintentar con un corazón extra", "Ver um anúncio · tentar de novo com um coração extra"],
     ["광고를 끝까지 보지 않아 하트를 받지 못했습니다.", "The ad was closed early, so no extra heart this time.", "広告を最後まで見なかったため、ハートは増えませんでした。", "广告未看完，这次没有额外的心。", "廣告未看完，這次沒有額外的心。", "El anuncio se cerró antes de tiempo, así que esta vez no hay corazón extra.", "O anúncio foi fechado antes do fim, então desta vez não há coração extra."],
     ["지금은 광고를 불러오지 못했습니다. 잠시 뒤 다시 눌러 주세요.", "No ad is available right now. Please try again in a moment.", "今は広告を読み込めませんでした。少し待ってからもう一度押してください。", "暂时无法加载广告，请稍后再试。", "暫時無法載入廣告，請稍後再試。", "No hay anuncios disponibles ahora. Inténtalo de nuevo en un momento.", "Nenhum anúncio disponível agora. Tente de novo em instantes."],
-    ["기기 진단", "Device diagnostics", "端末診断", "设备诊断", "裝置診斷", "Diagnóstico del dispositivo", "Diagnóstico do dispositivo"]
+    ["기기 진단", "Device diagnostics", "端末診断", "设备诊断", "裝置診斷", "Diagnóstico del dispositivo", "Diagnóstico do dispositivo"],
+    ["설정·더 보기", "Settings & more", "設定・その他", "设置与更多", "設定與更多", "Ajustes y más", "Ajustes e mais"],
+    ["소리·화면", "Sound & display", "音と画面", "声音与画面", "聲音與畫面", "Sonido y pantalla", "Som e tela"],
+    ["능력·조작", "Powers & controls", "能力と操作", "能力与操作", "能力與操作", "Poderes y controles", "Poderes e controles"],
+    ["이전 쪽", "Previous page", "前のページ", "上一页", "上一頁", "Página anterior", "Página anterior"],
+    ["다음 쪽", "Next page", "次のページ", "下一页", "下一頁", "Página siguiente", "Próxima página"]
   ];
 })(typeof window!=='undefined'?window:globalThis);

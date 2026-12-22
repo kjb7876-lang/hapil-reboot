@@ -196,3 +196,137 @@ html.ink .grove-slot[data-state="on"]::before{filter:drop-shadow(0 2px 3px rgba(
 html.ink .grove-slot[data-state="off"]{border:1.5px dashed #3d5488!important}
 html.ink .grove-slot[data-state="off"]::before{opacity:.42;inset:6px}
 html.ink .grove-slot[data-state="empty"]::before{filter:brightness(0);opacity:.13}
+
+/* ── 한 화면(12-22 "휠등최소화하고", 짝: arcade-fit-v43.js) ── 360×640 폰부터 스크롤 없이 */
+/* 시작 화면: 남는 높이는 그림이 갖는다 */
+html.ink.fit #arcade-title{gap:8px;padding-bottom:max(12px,env(safe-area-inset-bottom))}
+html.ink.fit #arcade-title::before{height:0!important;flex:1 1 0;min-height:0;margin-bottom:0!important}
+.fit #arcade-title #difficulty-note{max-width:320px;line-height:1.45}
+.fit #arcade-title .title-grid{order:1}
+.fit #arcade-title .title-grid button{width:auto!important;min-width:0!important;max-width:none!important;min-height:46px!important;padding:5px 8px!important;font-size:14px!important;letter-spacing:.02em!important;line-height:1.3;text-wrap:balance;word-break:keep-all}
+html.ink.fit #arcade-title .title-grid{gap:0!important;background:rgba(242,233,214,.8)}
+html.ink.fit #arcade-title .title-grid button{background:none!important;border:0!important;border-bottom:1px solid rgba(58,49,42,.4)!important;border-radius:0!important}
+html.ink.fit #arcade-title .title-grid button:nth-child(odd){border-right:1px solid rgba(58,49,42,.4)!important}
+/* 설정·더 보기 창 */
+.more-sheet{width:min(92vw,400px);max-height:94dvh;margin:auto;padding:18px 20px 14px;border:1px solid #4a4666;background:#15152a;color:inherit;text-align:center}
+.more-sheet::backdrop{background:rgba(20,16,13,.62)}
+.more-sheet[open]{display:flex;flex-direction:column;align-items:center;gap:10px}
+html.ink .more-sheet{background:#f2e9d6;color:#2a2420;border:1px solid #3a312a;border-radius:2px;box-shadow:0 0 0 4px #f2e9d6,0 0 0 5px rgba(58,49,42,.5),0 18px 50px rgba(0,0,0,.4)}
+.more-body{display:flex;flex-direction:column;align-items:center;gap:12px;width:100%}
+.more-body>*{order:0!important;margin:0!important;padding-block:0!important;background:none!important;box-shadow:none!important}
+.more-body .language-row{display:flex;align-items:center;justify-content:space-between;width:100%;font-size:15px!important}
+.more-body .row.pick{display:flex;width:100%;max-width:none!important;flex-wrap:nowrap!important}.more-body .row.pick select{flex:1 1 auto;min-width:0}
+.more-body #arcade-sound{width:100%;min-height:44px}
+html.ink .more-body #arcade-sound{border:1px solid rgba(58,49,42,.5);border-radius:2px;color:#2a2420}
+.more-body .more-dev:not(:has(>:not([hidden]))){display:none!important}
+.more-sheet h2:focus{outline:none}.more-close{min-height:44px}
+html.ink .more-close{background:transparent;border:0;border-bottom:1px solid rgba(58,49,42,.55);border-radius:0;color:#1e1a18}
+/* 일시정지: 두 쪽 */
+.fit #arcade-pause{gap:10px;padding-block:14px max(10px,env(safe-area-inset-bottom));justify-content:center}
+.fit-tabs{display:flex;width:100%;max-width:340px}
+.fit-tabs button{flex:1 1 0;min-width:0;min-height:44px;padding:6px 4px;font-size:14px;border-radius:0;background:transparent;border:0;border-bottom:1px solid rgba(138,124,104,.6);word-break:keep-all}
+.fit-tabs button[aria-selected="true"]{font-weight:700;border-bottom:3px solid currentColor}
+html.ink .fit-tabs button{color:#3f362f}html.ink .fit-tabs button[aria-selected="true"]{color:#1e1a18}
+.fit .pause-settings{min-height:min(352px,56dvh);align-content:start}
+.fit .pause-settings[data-show="sound"]>:not([data-page="sound"]),.fit .pause-settings[data-show="ability"]>:not([data-page="ability"]){display:none!important}
+.fit .pause-settings .ability-settings{border:0!important;padding-top:0}
+.fit-foot{width:100%;max-width:340px;justify-content:center;gap:10px}
+.fit-foot>*{flex:1 1 0;min-width:0!important;min-height:44px;padding:6px 8px!important;font-size:14px!important;word-break:keep-all}
+html.ink .fit-foot>*{background:transparent!important;border:0!important;border-bottom:1px solid rgba(58,49,42,.55)!important;border-radius:0!important;color:#1e1a18!important}
+/* 규칙: 한 쪽씩 */
+.fit #arcade-rules{overflow:hidden;gap:8px;padding-block:14px max(10px,env(safe-area-inset-bottom))}
+.fit #arcade-rules .rules-copy{flex:1 1 0;min-height:0;overflow:hidden;column-width:100vw;column-gap:40px;column-fill:auto;scroll-behavior:smooth;line-height:1.7}
+.fit #arcade-rules .rules-copy p{break-inside:avoid}.fit #arcade-rules .rules-copy p:has(+p[data-cut=more]){margin-bottom:5px}.fit #arcade-rules .rules-copy p>b:first-child{break-after:avoid}
+.fit-pager{display:flex;align-items:center;justify-content:center;gap:18px;font:600 15px/1 "Noto Serif KR","Nanum Myeongjo",serif}
+.fit-pager button{min-width:56px;min-height:44px;padding:0;font-size:26px;line-height:1}
+.fit-pager button:disabled{opacity:.25}
+html.ink .fit-pager button{background:transparent;border:1px solid rgba(58,49,42,.6);border-radius:3px;color:#1e1a18}
+.fit-pager span{min-width:4.5em}
+@media (prefers-reduced-motion:reduce){.fit #arcade-rules .rules-copy{scroll-behavior:auto}}
+/* 챕터: 한 부만 펼친다 */
+.fit #arcade-chapter-screen{gap:8px;padding-block:14px max(10px,env(safe-area-inset-bottom))}
+.fit .ch-list{gap:0}
+html.fit #arcade-chapter-screen .ch-row:not(.expanded){min-height:46px!important;padding:3px 12px!important;border-width:0 0 1px!important;background:transparent;box-shadow:none;grid-template-columns:52px 1fr auto}
+.fit .ch-row.can-open:not(.expanded) .ch-head{cursor:pointer;font-size:15px}
+.fit .ch-row:not(.expanded) :is(.ch-bar,.ch-actions){display:none!important}
+.fit .ch-row.can-open:not(.expanded) .ch-meta{display:none}
+.fit .ch-row:not(.expanded) .ch-num{font-size:24px;grid-row:1}
+html.ink.fit #arcade-chapter-screen .ch-row.locked .ch-meta{grid-column:2/4;font-size:11.5px;margin-top:-6px}
+.fit .ch-row.expanded{margin:6px 0}
+html.fit #arcade-chapter-screen .ch-save{border:0;padding:0}
+.fit .ch-save .row{flex-wrap:nowrap}
+.fit .ch-save #chapter-save-state{text-align:center;font-size:11.5px}
+.fit #arcade-chapter-screen:has(#chapter-code:not([hidden])) .ch-list{display:none}
+/* 성장나무: 단추는 나란히, 알림은 그림 위에 */
+.fit #arcade-grove-screen{gap:6px;padding-block:12px max(8px,env(safe-area-inset-bottom))}
+.fit .grove{gap:6px;position:relative}
+.fit .grove-tree{height:min(240px,27dvh)}
+.fit .grove .row{flex-wrap:nowrap;width:100%;gap:8px}
+.fit .grove .row button{min-width:0;min-height:44px;padding:6px 10px;font-size:14px;line-height:1.25;word-break:keep-all}
+.fit .grove-msg{min-height:0}.fit .grove-msg:empty{display:none}
+.fit .grove-slots{grid-template-columns:repeat(5,44px);gap:4px 12px}.fit .grove-slot{width:44px;height:44px}
+.fit .grove-how{font-size:11.5px;line-height:1.45}
+.fit .ch-row:not(.expanded) .ch-badge{position:absolute;right:0;top:50%;transform:translateY(-50%);margin:0;padding:0!important;border:0!important;background:none!important;font-size:0}
+.fit .ch-row:not(.expanded) .ch-badge::after{content:"✓";font-size:19px;line-height:1}
+.fit .ch-row:not(.expanded) .ch-head{padding-right:24px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;grid-column:2/4}
+.fit .ch-save .row button{line-height:1.2}
+html.fit:not(:lang(ko)) .ch-save .row button{font-size:12px;padding:5px 6px}
+html.fit:not(:lang(ko)) #arcade-title .title-grid button{font-size:13px!important}
+html.fit:not(:lang(ko)) #arcade-party-settings{flex-wrap:nowrap;font-size:13px}html.fit:not(:lang(ko)) #arcade-party-settings button{min-width:0;padding-inline:12px}
+html.ink.fit .grove .row:has(#grove-all) button{background:transparent!important;border:1px solid rgba(58,49,42,.6)!important;color:#1e1a18!important;flex:0 1 auto}
+@media (min-aspect-ratio:1/1){html.ink.fit #arcade-title::before{flex-grow:.35}html.ink.fit #arcade-title::after{content:"";order:9;flex:.65 1 0}}
+@media (max-width:380px){.fit .grove .row button{font-size:13px;padding:6px 5px}}
+@media (max-height:780px){.fit #chapter-save-state{display:none}html.fit #arcade-chapter-screen .ch-row:not(.expanded){min-height:42px!important}}
+@media (max-height:700px){.fit #chapter-summary{display:none}html.fit #arcade-chapter-screen .ch-row:not(.expanded){min-height:40px!important;padding-block:1px!important}.fit .ch-row.expanded{padding-block:7px}
+.fit #arcade-title{gap:6px}html.fit #arcade-title :is(#arcade-start,#arcade-continue){min-height:46px;padding-block:8px}html.fit:not(:lang(ko)) .grove-tree{height:16dvh}html.fit:not(:lang(ko)) #arcade-title{gap:4px}html.fit:not(:lang(ko)) #arcade-chapter-screen .ch-row:not(.expanded){min-height:36px!important}.fit .screen:not(#arcade-title):not(#arcade-story)>button[id$="-back"]{min-height:42px;padding-block:6px}.fit .grove-tree{height:22dvh}.fit .screen h2{font-size:25px}.fit .pause-settings:has(.ability-settings){gap:3px}}
+@media (max-height:700px){.fit #continue-note{margin-top:1px!important}}
+@media (max-height:780px){html.fit:not(:lang(ko)) #arcade-chapter-screen .ch-row:not(.expanded){min-height:36px!important}}
+/* 가로로 눕힌 폰(웹): 두 단으로 펼친다 */
+@media (max-height:500px) and (orientation:landscape){
+html.ink.fit #arcade-title:not([hidden]){display:grid;grid-template-columns:minmax(0,300px) minmax(0,340px);grid-auto-flow:row dense;justify-content:center;align-content:center;justify-items:center;gap:6px 28px;padding:8px 16px}
+html.ink.fit #arcade-title::before,html.ink.fit #arcade-title::after{display:none}
+.fit #arcade-title>*{grid-column:1}.fit #arcade-title>:is(#difficulty-note,#arcade-party-settings,.title-grid,#save-note,#handicap-speed-note){grid-column:2}.fit #arcade-title>.title-grid{grid-row:span 3}.fit #arcade-title #arcade-continue,.fit #arcade-title #arcade-start{min-height:42px}
+.fit #arcade-pause:not([hidden]){display:grid;grid-template-columns:170px minmax(0,460px);grid-auto-flow:row dense;justify-content:center;align-content:center;gap:8px 20px}
+.fit #arcade-pause>*{grid-column:1;min-width:0!important;width:100%;max-width:none}.fit #arcade-pause>:is(.fit-tabs,.pause-settings){grid-column:2}.fit #arcade-pause>.kicker{display:none}
+.fit #arcade-pause>.pause-settings{grid-row:2/span 6;display:block;columns:2;column-gap:22px;min-height:236px}.fit .pause-settings>*{break-inside:avoid}.fit #arcade-pause>.fit-tabs{grid-row:1}
+.fit #arcade-rules .fit-foot,.fit .grove-how{display:none}.fit .ch-actions{flex-wrap:nowrap}.fit .ch-actions button{flex:1 1 0;font-size:12px;min-height:38px;padding:4px}.fit .ch-row.locked .ch-meta{white-space:nowrap}.fit #arcade-pause .fit-foot{flex-direction:column}
+.fit .keepsakes{grid-template-columns:repeat(13,1fr)!important;max-width:640px!important}
+.fit #arcade-chapter-screen{gap:4px;padding-block:6px}.fit #arcade-chapter-screen .ch-list{max-width:680px;display:grid;grid-template-columns:1fr 1fr;gap:0 16px;grid-auto-flow:row dense}.fit .ch-row.expanded{grid-row:span 3;margin:2px 0}
+.fit #arcade-chapter-screen .ch-save{max-width:420px}
+.fit #arcade-grove-screen{padding-block:6px;gap:2px}.fit #arcade-grove-screen .grove{display:grid;grid-template-columns:minmax(0,300px) minmax(0,320px);grid-auto-flow:row dense;justify-content:center;max-width:660px;gap:4px 20px;align-items:center;justify-items:center}
+.fit .grove>*{grid-column:2}.fit .grove>:is(.grove-tree,.grove-pct,.grove-info){grid-column:1}.fit .grove>.grove-tree{grid-row:1/span 4;height:170px!important}
+}
+/* 완주 결과: 최고 기록 줄이 종이색에 묻혀 안 보이던 것, 뒤 판이 비치던 것 */
+html.ink #arcade-result:not(.fallen){background:#f2e9d6}
+html.ink #arcade-result:not(.fallen) #result-bests{color:#5d5148!important}
+/* 다른 나라 말로 열려도 언어를 바꿀 곳을 알아보게 */
+.fit #arcade-more-open::before{content:"文A";margin-right:6px;font-size:.82em;opacity:.7;letter-spacing:0}
+@media (max-height:500px) and (orientation:landscape){
+.fit #arcade-chapter-screen h2,.fit #arcade-grove-screen h2{font-size:18px;margin:0;padding-bottom:4px}.fit #arcade-chapter-screen .ch-row{min-height:34px!important;padding-block:2px}.fit #arcade-chapter-screen .ch-row.expanded{min-height:0!important;padding-block:4px}.fit #arcade-chapter-screen .ch-save button,.fit #arcade-chapter-screen>button{min-height:34px;padding-block:4px}
+.fit .grove>.grove-tree{height:142px!important}
+}
+@media (max-height:500px) and (orientation:landscape){.fit #arcade-chapter-screen>button,.fit #arcade-grove-screen button:last-child{margin-top:0!important;min-height:32px!important;padding-block:2px!important}.fit #arcade-chapter-screen{padding-block:2px}}
+@media (min-height:781px){.fit #continue-note{margin-top:5px!important}}
+@media (max-width:380px){.fit .ch-row:not(.expanded) .ch-head,.fit .ch-row:not(.expanded) .ch-head *{letter-spacing:-.035em}.fit .ch-row:not(.expanded) .ch-head{padding-right:18px;font-size:14px}}
+/* 심사 반영: 주 행동 하나만 먹 덩이로, 접힌 칸은 펼침 표시, 잠긴 글자는 진하게 */
+html.ink.fit #grove-feed-all:not(:disabled){background:transparent!important;border:1px solid rgba(58,49,42,.6)!important;color:#1e1a18!important}
+.fit .grove .row #grove-feed,.fit .grove .row #grove-feed-all{font-size:13px;letter-spacing:-.02em;padding-inline:4px;flex:1 1 auto}
+.fit .ch-row.can-open:not(.expanded)::after{content:"";position:absolute;right:17px;top:68%;width:7px;height:7px;margin-top:-4px;border:solid #3a312a;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);z-index:1}
+.fit .ch-row.can-open:not(.expanded) .ch-badge{top:28%}.fit .ch-row.can-open:not(.expanded) .ch-badge::after{font-size:16px}
+html.ink.fit #arcade-chapter-screen .ch-row.locked{opacity:1}html.ink.fit #arcade-chapter-screen .ch-row.locked :is(.ch-head small,.ch-meta){color:#463c33;opacity:1}html.ink.fit #arcade-chapter-screen .ch-row.locked .ch-num{opacity:.62}
+@media (max-height:700px){html.ink.fit #arcade-logo,html.ink.fit #arcade-title .logo{margin-bottom:4px}}
+.more-body #arcade-stage-go{white-space:nowrap;flex:0 0 auto;padding-inline:12px}
+/* 세로 폰: 난이도를 바꿔 편대 줄·탄속 줄이 나타나도 누르던 단추가 움직이지 않게, 위쪽 묶음은 위에 아래 메뉴는 아래에 붙인다.
+   --head = 가장 긴 상태(핸디캡)의 메뉴 높이. 그만큼만 남기고 위를 비워 그림을 보인다. */
+.fit #arcade-party-settings>#party-mode-note{flex:0 0 100%}
+@media (max-width:600px) and (orientation:portrait){
+html.fit{--head:728px}html.fit:not(:lang(ko)){--head:770px}
+html.ink.fit #arcade-title{justify-content:flex-start!important;padding-top:max(6px,calc(100dvh - var(--head)))!important}
+html.ink.fit #arcade-title::before{display:none}html.fit #arcade-title>:first-child{margin-top:0!important}
+html.fit #arcade-title>#arcade-party-settings{order:2!important;margin-top:auto}html.fit #arcade-title>.title-grid{margin-top:auto!important;order:3!important}
+html.fit #arcade-title:has(>#arcade-party-settings:not([hidden]))>.title-grid{margin-top:0!important}
+.fit #handicap-speed button{white-space:nowrap;min-width:0;padding-inline:4px}
+}
+@media (max-width:600px) and (max-height:860px) and (orientation:portrait){html.fit{--head:676px}html.fit:not(:lang(ko)){--head:700px}.fit #party-mode-note,.fit #handicap-speed-note{display:none!important}}
+@media (max-width:600px) and (max-height:700px) and (orientation:portrait){html.fit,html.fit:not(:lang(ko)){--head:592px}html.ink.fit #arcade-title h1{height:70px;margin-top:14px!important}.fit #arcade-title:has(#handicap-speed:not([hidden])) #continue-note{display:none!important}}
+@media (min-aspect-ratio:1/1) and (max-height:780px){.fit #party-mode-note,.fit #handicap-speed-note{display:none!important}}
