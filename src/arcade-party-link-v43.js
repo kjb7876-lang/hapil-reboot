@@ -3,6 +3,8 @@
   'use strict';
   const prefKey = 'hapil.arcade.party-controls.v1';
   const modes = ['gentle','normal','hell','handicap'];
+  // The AI wing sorties from Hell upward only (user rule 2026-12-22); Easy and Normal always fly solo.
+  const wingModes = ['hell','handicap'];
   let difficulty = 'normal', choices = {}, automatic = false;
   function readPrefs() {
     try {
@@ -20,7 +22,8 @@
     catch (_) { /* Keep the in-memory preference. */ }
   }
   readPrefs();
-  const enabled = () => choices[difficulty] ?? difficulty === 'hell';
+  const allowed = () => wingModes.includes(difficulty);
+  const enabled = () => allowed() && (choices[difficulty] ?? difficulty === 'hell');
   const forge = root.PartyForge;
   let ledger = null;
   function profile() {
@@ -29,7 +32,8 @@
     return ledger;
   }
   root.HapilPartyPilotAuto = () => automatic;
-  root.HapilPartyExplicitlyEnabled = () => choices[difficulty] === true;
+  root.HapilPartyAllowed = allowed;
+  root.HapilPartyExplicitlyEnabled = () => allowed() && choices[difficulty] === true;
   root.HapilPartyLoadout = () => enabled() && forge ? forge.battleConfig(profile()) : null;
   root.HapilPartyReelStatus = () => enabled() && forge ? profile().reel.status : null;
   root.HapilPartyEnterStage = (stage, flags) => enabled() && forge ? forge.campaignEnter(profile(), stage, flags) : null;
@@ -45,6 +49,11 @@
   let opener;
   function sync() {
     if (!toggle) return;
+    const box = el('arcade-party-settings');
+    if (box) {
+      box.hidden = !allowed();
+      if (box.style) box.style.display = allowed() ? '' : 'none';
+    }
     toggle.checked = enabled();
     el('party-mode-note').hidden = !toggle.checked;
     auto.checked = automatic;
@@ -60,7 +69,7 @@
   }
   root.HapilPartySetAuto = applyAuto;
   root.HapilPartyActivate = (options = {}) => {
-    choices[difficulty] = true;
+    if (allowed()) choices[difficulty] = true;
     ledger = null;
     applyAuto(typeof options.auto === 'boolean' ? options.auto : automatic);
   };
@@ -70,7 +79,7 @@
   root.HapilPartySetDifficulty = next => {
     if (!modes.includes(next)) return;
     difficulty = next;
-    if (launchExpedition) {
+    if (launchExpedition && allowed()) {
       choices[difficulty] = true;
       savePrefs();
       launchExpedition = false;
@@ -80,6 +89,7 @@
     sync();
   };
   toggle.addEventListener('change', () => {
+    if (!allowed()) { sync(); return; }
     choices[difficulty] = toggle.checked;
     savePrefs();
     sync();
