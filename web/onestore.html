@@ -1,0 +1,57 @@
+  <!-- 원스토어 Web SDK(H5 Game SDK __OS_VER__, tools/build-web.cjs 가 넣는다, 12-22). 원스토어 앱은 웹 상품(AI 게임)을 iframe 으로 연다.
+       다른 페이지 안에서 열렸을 때(HAPIL_FRAMED)만 SDK 를 불러 SNS 로 바로 들어온 사람에게는 요청 하나도 늘리지 않는다.
+       원스토어 밖(일반 브라우저)에서는 initializeAsync 가 {err:'Platform Not Supported'} 로 끝나므로 아무것도 안 한다.
+       순서(문서 03. Lifecycle): 이벤트 등록 → initializeAsync → setLoadingProgress(0~100) → startGameAsync(첫 화면 준비 끝).
+       광고(12-22 사용자 "광고있는데 왜 없다고함"): 원스토어 앱 안에서는 원스토어 광고(보상형=쓰러진 자리 부활, 전면=결과 화면)만 쓴다. 지면 ID 는 빌드가 넣는 HAPIL_ONESTORE_ADS.
+       구글 광고는 원스토어 안에서 켜지 않는다(src/store-web-v43.js). 결제는 쓰지 않는다. -->
+  <script type="module">
+    const w=window;
+    if(w.HAPIL_FRAMED){
+      import('https://h5sdk.onestore.net/lib/__OS_VER__/onestore-h5-sdk.min.js').then(async({createSDK})=>{
+        const sdk=createSDK(),app=()=>w.HapilArcadeApp,st=()=>{const a=app();return a&&a.getState?a.getState():{};};
+        const mute=on=>{try{if(w.HapilMusic&&w.HapilMusic.suspend)w.HapilMusic.suspend(on);}catch(e){}};
+        sdk.on('pause',()=>{const a=app();if(a&&a.pause)a.pause();mute(true);}); // 배경·광고·결제: 판과 소리를 멈춘다(돌아오면 멈춤 화면에서 이어 하기)
+        sdk.on('resume',()=>{mute(false);});
+        sdk.on('exit',()=>{const a=app();if(a&&a.pause)a.pause();try{w.dispatchEvent(new Event('pagehide'));}catch(e){}}); // 0.5초 안에 저장: 중간 저장(arcade-mobile-v43.js)은 pagehide 에서 바로 쓴다
+        sdk.onBackPressed(()=>{ // 안드로이드 뒤로 가기: 겹친 창 → 플레이 중이면 멈춤 → 메뉴면 한 단계 뒤로, 시작 화면이면 원스토어 앱의 종료 확인 창(false)
+          try{const a=app(),m=st().mode,pd=document.getElementById('arcade-party-dialog');
+            if(pd&&pd.open){if(a&&a.back)a.back();return true;}
+            if(!a||!m||m==='title')return false;
+            if(m==='playing'){a.pause();return true;}
+            if(a.back){a.back();return true;}
+          }catch(e){}
+          return false;});
+        let info=null;try{info=await sdk.initializeAsync();}catch(e){return;} // 원스토어 앱이 응답하지 않음(시간 초과 등): 그냥 웹으로 돈다
+        if(!info||info.err)return; // 원스토어 밖에서 iframe 으로 열림
+        w.HAPIL_ONESTORE=info;document.documentElement.classList.add('in-onestore');
+        if(info.safeArea){const r=document.documentElement.style;for(const k of ['top','bottom','left','right'])if(+info.safeArea[k]>0)r.setProperty('--os-safe-'+k,info.safeArea[k]+'px');}
+        wireAds(sdk);
+        let started=false;
+        const go=(p,done)=>{if(started)return;sdk.setLoadingProgress(done?100:p);if(done&&!started){started=true;sdk.startGameAsync().catch(()=>{});}};
+        if(w.HAPIL_BOOT)w.HAPIL_BOOT.on(go);else go(100,true);
+      }).catch(()=>{}); // SDK 를 못 받으면 그냥 웹으로 돈다
+      /* 원스토어 광고 어댑터: HapilStore 의 'web' 자리를 바꿔 끼운다(게임 코드는 그대로 HapilStore.rewarded / onRunEnd 를 부른다).
+         보상은 showRewardedAsync 가 'rewarded' 일 때만(문서 04. IAA). 이 게임은 서버가 없고 보상이 그 판 안의 부활뿐이라 사후 확인(getRewardStatusAsync 30초 대기)은 하지 않는다. */
+      function wireAds(sdk){
+        const cfg=w.HAPIL_ONESTORE_ADS||{},rid=String(cfg.rewarded||''),iid=String(cfg.interstitial||''),ads=sdk.ads,S=w.HapilStore;
+        if(!ads||!S||!S.register||(!rid&&!iid))return;
+        const ok=k=>{try{return !!ads.isSupported(k);}catch(e){return false;}};
+        if(!ok())return;
+        const load=()=>{try{if(rid&&ok('rewarded'))ads.loadRewarded({placementId:rid});if(iid&&ok('interstitial'))ads.loadInterstitial({placementId:iid});}catch(e){}};
+        load();
+        S.register('web',{
+          billing:{available:()=>false,owned:()=>Promise.resolve([]),buy:()=>Promise.resolve({ok:false,reason:'unavailable'})},
+          ads:{available:()=>true,
+            rewardedReady:()=>!rid||!ok('rewarded')?Promise.resolve(false):ads.isReadyAsync('rewarded',rid).then(v=>v===true,()=>false),
+            rewarded:()=>{if(!rid)return Promise.resolve({rewarded:false,reason:'not_configured'});
+              const requestId='hapil-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10); // 광고마다 새 번호
+              return ads.showRewardedAsync({placementId:rid,requestId}).then(r=>{load();const st=r&&r.status;
+                return {rewarded:st==='rewarded',shown:st==='rewarded'||st==='dismissed',reason:st==='rewarded'?'viewed':st==='dismissed'?'dismissed':(r&&r.reason)||'error'};},()=>{load();return {rewarded:false,reason:'error'};});},
+            interstitial:()=>{if(!iid||!ok('interstitial'))return Promise.resolve({shown:false,reason:'unavailable'});
+              return ads.showInterstitialAsync({placementId:iid}).then(r=>{load();return {shown:!!r&&r.status==='completed',reason:r&&r.reason};},()=>({shown:false,reason:'error'}));},
+            banner:()=>Promise.resolve(false),onMode:()=>{}}
+        });
+        w.HAPIL_ONESTORE_ADS_ON=true;
+      }
+    }
+  </script>

@@ -1,6 +1,7 @@
 /* 스토어 교체층(2026-12-11, 사용자 "둘 다 모바일 저격, D-U-N-S 나오면 광고 넣고 광고 제거로 돈 벌게, 그전엔 원스토어·스토브 한국 테스트").
    게임 코드는 이 파일의 HapilStore 만 부른다. 스토어마다 다른 결제(광고 제거)·광고는 어댑터로 바꿔 끼운다.
    - 'none'(기본: 웹·GitHub Pages·원스토어 베타 시험판): 광고 없음, 구매 없음. 지금 게임 동작은 그대로다.
+   - 'web'(12-22 SNS 링크용 웹판, tools/build-web.cjs): src/store-web-v43.js 가 register('web', …) 로 구글 H5 게임 광고(Ad Placement API)를 붙인다.
    - 'onestore' / 'play': 안드로이드 앱 안에서 네이티브 플러그인(Capacitor)이 있으면 그것을 부른다.
        결제 플러그인 이름 HapilOneStoreBilling(원스토어 IAP v21, 관리형 상품을 소비하지 않고 acknowledge) / HapilPlayBilling(Play Billing 일회성 비소모).
        광고 플러그인 이름 HapilAds(플레이판=애드몹, 원스토어판=원스토어 광고. 애드몹은 원스토어를 지원 스토어로 보지 않아 제한 게재).
@@ -26,7 +27,10 @@
     /* 결과 화면 전면광고 간격(넉넉하게). firstAfterRuns: 이 판 수 전에는 안 띄움, everyRuns: 그 뒤 몇 판에 한 번, minGapMs: 광고 사이 최소 간격, graceMs: 처음 켠 뒤 이 시간 동안은 없음 */
     interstitial:{firstAfterRuns:4,everyRuns:3,minGapMs:8*60*1000,graceMs:15*60*1000},
     /* 보상형 광고를 본 직후에는 전면광고를 이만큼 쉰다(광고 두 번 연속 방지) */
-    rewardedQuietMs:8*60*1000
+    rewardedQuietMs:8*60*1000,
+    /* 쓰러진 자리에서 광고 보고 부활(12-22): 한 판(한 번 시작해서 끝날 때까지)에 몇 번까지. 0 이면 부활 제안을 안 띄운다.
+       1 은 코디네이터 추천값(탄막 긴장감 유지), 사용자 확정 전. 여기 숫자만 바꾸면 된다. */
+    revivesPerRun:1
   };
   var POLICY=CONFIG.interstitial;
   var memory={},storage=null;
@@ -108,10 +112,14 @@
       return {rewarded:r.rewarded===true,reason:r.reason};});}
   /* 보상형 광고 단추를 보여 줄지: 광고가 실제로 불러와져 있을 때만 true */
   function rewardedReady(){var a=adapter();if(!a.ads.available()||!a.ads.rewardedReady)return resolved(false);return safe(function(){return a.ads.rewardedReady();},false).then(function(v){return v===true;});}
+  /* 이번 판에서 광고 부활을 몇 번까지 줄지(광고가 아예 없는 대상이면 0) */
+  function reviveAllowed(){var a=adapter();return a.ads.available()?Math.max(0,CONFIG.revivesPerRun|0):0;}
+  /* 화면이 바뀔 때마다(app setMode). 웹판 배너처럼 화면에 따라 켜고 끄는 광고가 쓴다. 광고 제거를 샀으면 배너를 끈다. */
+  function onMode(mode){var a=adapter();if(!a.ads.available()||!a.ads.onMode)return;var off=state().adsRemoved;safe(function(){return a.ads.onMode(off?'off':mode);},null);}
   function init(){return restore().then(function(){return target();},function(){return target();});}
   return {revision:2,SKU_REMOVE_ADS:SKU_REMOVE_ADS,CONFIG:CONFIG,POLICY:POLICY,init:init,target:target,billingOn:billingOn,rewardedReady:rewardedReady,
     adsRemoved:function(){return state().adsRemoved;},canBuy:function(){return adapter().billing.available();},
-    buyRemoveAds:buyRemoveAds,restore:restore,onRunEnd:onRunEnd,rewarded:rewarded,shouldShowInterstitial:shouldShowInterstitial,
+    buyRemoveAds:buyRemoveAds,restore:restore,onRunEnd:onRunEnd,rewarded:rewarded,reviveAllowed:reviveAllowed,onMode:onMode,shouldShowInterstitial:shouldShowInterstitial,
     register:function(name,impl){if(name!=='none')adapters[name]=impl;},
     _reset:function(opts){st=null;memory={};storage=opts&&opts.storage||null;}};
 });

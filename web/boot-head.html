@@ -1,0 +1,30 @@
+  <!-- 웹판 첫 화면(tools/build-web.cjs 가 넣는다, 12-22): 게임 코드가 다 오기 전에 한지 바탕 로딩 화면을 먼저 그린다.
+       SNS 링크로 들어온 사람이 덜 그려진 메뉴(어두운 옛 화풍 → 먹 화풍으로 바뀌는 깜빡임)를 보지 않게 한다. -->
+  <script>(function(d,w){var framed=false;try{framed=w.top!==w.self;}catch(e){framed=true;}w.HAPIL_FRAMED=framed; /* 다른 페이지 안(원스토어 앱의 iframe 등)에서 열렸는지 */
+  if(!/[?&]ink=0(&|$)/.test(w.location.search))d.documentElement.classList.add('ink','web-booting');else d.documentElement.classList.add('web-booting');})(document,window);</script>
+  <style>
+    #web-boot{position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:#f2e9d6 radial-gradient(ellipse at 50% 42%,rgba(255,250,238,.9),rgba(242,233,214,0) 62%);color:#1e1a18;font-family:"Noto Serif KR","Nanum Myeongjo","Apple SD Gothic Neo",serif;transition:opacity .35s ease}
+    #web-boot.done{opacity:0;pointer-events:none}
+    #web-boot .t{width:min(78vw,300px);height:auto;aspect-ratio:1024/384;margin:0;background:center/contain no-repeat url("web-boot-logo-ko.webp")}
+    #web-boot .t.latin{background-image:url("web-boot-logo-latin.webp")}
+    #web-boot .s{font-size:13px;letter-spacing:.32em;color:#4a3f36;margin:0}
+    #web-boot .k{font-size:13px;color:#4a3f36;margin:22px 0 0;letter-spacing:.08em}
+    #web-boot .bar{width:min(58vw,240px);height:3px;background:rgba(30,26,24,.12);border-radius:2px;overflow:hidden;margin-top:14px}
+    #web-boot .bar i{display:block;height:100%;width:4%;background:#1e1a18;transition:width .25s ease}
+    #web-boot .p{font-size:12px;color:#4a3f36;margin:0;font-family:system-ui,sans-serif;letter-spacing:.06em}
+    html.web-booting body>*:not(#web-boot):not(#arcade-bleed){visibility:hidden}
+    #web-inapp{position:fixed;left:10px;right:10px;bottom:max(10px,env(safe-area-inset-bottom));z-index:2147483001;display:flex;gap:8px;align-items:center;padding:6px 6px 6px 14px;background:#f2e9d6;color:#1e1a18;border:1px solid rgba(30,26,24,.55);border-radius:3px;font:13px/1.45 "Noto Serif KR","Nanum Myeongjo",serif;box-shadow:0 6px 18px rgba(30,26,24,.22);max-width:calc(100dvh*360/640 - 20px);margin:0 auto}
+    #web-inapp[hidden]{display:none}
+    #web-inapp p{margin:0;flex:1;word-break:keep-all}
+    #web-inapp a,#web-inapp button{flex:none;min-height:48px;padding:0 12px;border:1px solid rgba(30,26,24,.4);border-radius:3px;background:transparent;color:#1e1a18;font:inherit;text-decoration:none;display:inline-flex;align-items:center}
+    #web-inapp button{min-width:48px;width:48px;justify-content:center;padding:0;border-color:transparent;font-size:16px}
+    #web-inapp a{background:#1e1a18;color:#f2e9d6;border-color:#1e1a18;font-weight:600}
+    #web-ad-banner{position:fixed;left:50%;bottom:0;transform:translateX(-50%);width:100%;max-width:calc(100dvh*360/640);z-index:40;display:flex;justify-content:center;padding:4px 0 calc(4px + env(safe-area-inset-bottom));background:#e9dfc8;border-top:1px solid rgba(30,26,24,.22);min-height:50px} /* 게임 판 폭에 맞춘다 */
+    #web-ad-banner[hidden]{display:none}
+    html.web-ad-open #web-ad-banner{display:none}
+    html.web-banner-on .screen:not([hidden]){bottom:calc(58px + env(safe-area-inset-bottom))}
+    html.web-banner-on .screen:not([hidden]):not(#arcade-revive){-webkit-mask-image:linear-gradient(#000 calc(100% - 46px),transparent);mask-image:linear-gradient(#000 calc(100% - 46px),transparent);padding-bottom:52px} /* 아래가 더 있다는 표시: 끝이 한지로 스며든다 */
+    html.web-inapp-on .screen:not([hidden]){bottom:calc(76px + env(safe-area-inset-bottom))} /* 안내 띠가 떠 있는 동안 메뉴 칸을 띠 위에서 끝낸다 */
+    html.web-inapp-on.web-banner-on .screen:not([hidden]){bottom:calc(134px + env(safe-area-inset-bottom))}
+    html.web-banner-on #web-inapp{bottom:calc(64px + env(safe-area-inset-bottom))} /* 배너 위에 */ /* 메뉴 칸을 배너 띠 위에서 끝내 아무것도 띠 밑에 깔리지 않게(넘치면 칸 안에서 굴린다) */
+  </style>

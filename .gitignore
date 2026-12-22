@@ -7,3 +7,6 @@
 *.keystore
 keystore.properties
 *.b64
+
+# 웹 배포판 빌드 결과(tools/build-web.cjs)
+/dist-web/

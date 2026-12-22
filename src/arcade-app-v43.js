@@ -1043,7 +1043,8 @@
       else if(e==='autoBomb'||e==='captureMiss')noteSpell(s);
       else if(e==='waveClear'){play('phaseBreak');flash=.3;}
       else if(e==='win'){play('win');flash=1;finish();}
-      else if(e==='lose'){noteSpell(s);play('lose');finish();}
+      else if(e==='lose'){noteSpell(s);if(offerRevive(s)){s.events.length=0;return;}play('lose');finish();} // 광고가 있는 판: 먼저 '이 자리에서 부활'을 묻는다(12-22)
+      else if(e==='revive'){play('seal',s.player.x);flash=Ink?.25:.6;shock={x:s.player.x,y:s.player.y,r:10,ink:true};}
       else if(e==='countdown'||e==='countdownLast')play(e);
       else if(e==='laserWarn')play('laserWarn',s.boss.x);
       else if(e==='riserWarn'){if(!s.special)play('inkSwell',s.risers&&s.risers.length?s.risers[s.risers.length-1].x:W/2);} // 아래에서 솟는 소재 예고음(특수 페이즈 중에는 박 소리와 겹치지 않게 뺀다)
@@ -2466,7 +2467,7 @@
 
   /* ── 메뉴 ── */
   function show(id,on){var el=$(id);if(el)el.hidden=!on;}
-  var SCREENS={title:'arcade-title',paused:'arcade-pause',result:'arcade-result',keepsakes:'arcade-keepsake-screen',boss:'arcade-boss-screen',story:'arcade-story',rules:'arcade-rules',hero:'arcade-hero-select',chapters:'arcade-chapter-screen',chapter:'arcade-chapter-card',grove:'arcade-grove-screen'};
+  var SCREENS={title:'arcade-title',paused:'arcade-pause',result:'arcade-result',revive:'arcade-revive',keepsakes:'arcade-keepsake-screen',boss:'arcade-boss-screen',story:'arcade-story',rules:'arcade-rules',hero:'arcade-hero-select',chapters:'arcade-chapter-screen',chapter:'arcade-chapter-card',grove:'arcade-grove-screen'};
   function musicMode(){return mode==='partyRest'?'paused':mode==='story'||mode==='chapter'?'playing':mode==='rules'&&rulesReturn!=='title'?'paused':mode;}
   function syncStoryFx(){var el=$('arcade-story');if(!el)return;el.dataset.paused=String(mode!=='story');el.dataset.lite=String(settings.lowQuality);el.dataset.shake=String(settings.screenShake);}
   function revealStory(){if(!story||story.phase!=='impact')return;story.phase='memory';story.elapsed=0;$('arcade-story').dataset.phase='memory';if(fx&&fx.suspend)fx.suspend(true);}
@@ -2646,6 +2647,7 @@
     if(next==='paused'){syncSettings();var resume=$('arcade-resume');if(resume&&resume.focus)resume.focus({preventScroll:true});}
     if(next!=='keepsakes')clearKeepsakes();
     if(global.HapilMusic)global.HapilMusic.update(musicMode(),state,settings.music); // 구간별 곡(arcade-music-v43.js). 없으면 예전 한 곡
+    if(global.HapilStore&&global.HapilStore.onMode)global.HapilStore.onMode(next); // 웹판 배너: 화면마다 켜고 끈다(src/store-web-v43.js)
     else if(music){if((next==='playing'||next==='story')&&settings.music&&settings.musicVolume>0){var p=music.play();if(p&&p.catch)p.catch(function(){});}else music.pause();}
   }
   // 개발자 모드 표시: 탄이 오는 필드 밖(화면 오른쪽 위 구석)에 둔다(심사 1차: 필드 안 배지가 적·탄과 겹침)
@@ -2731,6 +2733,37 @@
     var chapterEnd=won&&!s.bossOnly&&!s.spellOnly&&Chapters?(lastRun&&lastRun.chapter?Arcade.STAGES[s.stageIndex].part:s.stageIndex>=Arcade.STAGES.length-1?Chapters.count():0):0;
     if(chapterEnd&&lastRun&&lastRun.chapter){var nx=Chapters.list(Arcade.STAGES)[chapterEnd];$('result-title').textContent=localText('제{n}부 완료',{n:chapterEnd});if(nx&&Progress.canPlay(progress,nx.first)){retry.hidden=false;retry.textContent=localText('다음 챕터 · 제{n}부',{n:nx.part});retry.dataset.stage=String(nx.first);retry.dataset.chapter=String(nx.part);$('arcade-home').className='';}} // 챕터 재도전 끝: 다음 챕터로 바로
     return chapterEnd;
+  }
+  /* 12-22 쓰러진 자리에서 광고 보고 부활(사용자 "죽으면 광고보고나면 다시 부활하게끔"). 광고가 있는 판(웹판·광고 앱판)에서만,
+     한 판에 HapilStore.reviveAllowed() 번까지. 판은 쓰러진 순간 그대로 멈춰 있고, 광고를 끝까지 보면 Arcade.revive 로 그 자리에서 잇는다.
+     광고가 준비돼 있지 않거나 '그만두기'면 예전처럼 눈을 감고 결과 화면으로 간다. */
+  var reviveTicket=0,REVIVE_WAIT_MS=10000; // 부활 제안은 10초 동안(광고를 누르면 멈춘다)
+  function canRevive(s){var store=global.HapilStore;return !!(store&&store.reviveAllowed&&Arcade.revive&&s&&s.stage==='lost'&&!devMode&&!s.spellOnly&&!drill&&!storyQuiet&&(s.revives|0)<store.reviveAllowed());}
+  function offerRevive(s){
+    if(!canRevive(s))return false;
+    var store=global.HapilStore,ticket=++reviveTicket,go=$('arcade-revive-go'),wait=$('revive-wait');if(!go)return false;
+    $('revive-title').textContent=localText('쓰러졌습니다');$('revive-detail').textContent=localText('부활하면 하트 1개와 필살기를 받고, 탄이 지워진 이 자리에서 다시 싸웁니다.');
+    var left=store.reviveAllowed()-(s.revives|0),timer=$('revive-timer');$('revive-left').textContent=localText('이번 판 부활 {n}번 남음',{n:left});$('revive-left').hidden=true;if(timer){timer.hidden=true;timer.classList.remove('run');}
+    $('revive-go-text').textContent=localText('광고 보고 이 자리에서 부활');$('revive-no-text').textContent=localText('그만두기');$('revive-sec').textContent='';$('arcade-revive').classList.remove('last');
+    go.hidden=true;go.disabled=false;wait.hidden=false;wait.textContent=localText('광고를 확인하는 중…');
+    setMode('revive');
+    var settled=false,give=function(ok){if(settled||ticket!==reviveTicket||state!==s||mode!=='revive')return;settled=true;if(!ok){declineRevive(s);return;}wait.hidden=true;go.hidden=false;$('revive-left').hidden=false;if(go.focus)go.focus({preventScroll:true});
+      if(timer){timer.hidden=false;timer.style.setProperty('--revive-ms',REVIVE_WAIT_MS+'ms');void timer.offsetWidth;timer.classList.add('run');} // 남은 시간 막대: 다 줄면 묻지 않고 넘어간다
+      var until=Date.now()+REVIVE_WAIT_MS,sec=$('revive-sec'),box=$('arcade-revive'); // 남은 초를 '그만두기' 옆에, 마지막 3초는 굵게
+      (function count(){if(ticket!==reviveTicket||state!==s||mode!=='revive'||go.disabled){sec.textContent='';return;}var left=Math.ceil((until-Date.now())/1000);if(left<=0){declineRevive(s);return;}sec.textContent='· '+left;box.classList.toggle('last',left<=3);setTimeout(count,250);})();};
+    store.rewardedReady().then(give,function(){give(false);});setTimeout(function(){give(false);},3200); // 광고가 3초 안에 준비되지 않으면 묻지 않고 넘어간다
+    return true;
+  }
+  function declineRevive(s){if(state!==s||mode!=='revive')return;reviveTicket++;setMode('playing');play('lose');finish();}
+  function acceptRevive(){
+    var s=state,store=global.HapilStore,go=$('arcade-revive-go'),wait=$('revive-wait'),ticket=reviveTicket;if(!s||mode!=='revive'||!store||go.disabled)return;
+    go.disabled=true;var tm=$('revive-timer');if(tm){tm.classList.remove('run');tm.hidden=true;}$('revive-sec').textContent='';
+    store.rewarded('revive').then(function(r){
+      if(ticket!==reviveTicket||state!==s||mode!=='revive')return;
+      if(r&&r.rewarded&&Arcade.revive(s)){reviveTicket++;oneCreditEligible=false;clearInput();accumulator=0;lastStamp=0;setMode('playing');consume();return;} // 이어 한 판은 '원 크레딧' 기록이 아니다
+      go.hidden=true;wait.hidden=false;wait.textContent=localText(r&&r.reason==='dismissed'?'광고를 끝까지 보지 않아 부활하지 못했습니다.':'지금은 광고를 불러오지 못했습니다.');
+      setTimeout(function(){declineRevive(s);},1600);
+    },function(){if(ticket===reviveTicket)declineRevive(s);});
   }
   /* 12-16 원스토어판 보상형 광고(사용자 "원에드맥스 넣고 광고주기를 좀 널널하게"): 게임 오버 화면에서만, 광고가 실제로 준비돼 있을 때만 단추를 보인다.
      웹·시험판(HapilStore 대상 none)에서는 절대 보이지 않는다. 끝까지 본 경우에만 이 스테이지를 하트 하나 더 들고 다시 시작한다. */
@@ -3045,6 +3078,10 @@
     $('arcade-keepsakes').addEventListener('click',openKeepsakes);
     $('arcade-keepsake-back').addEventListener('click',function(){setMode('title');});
     if($('arcade-spell-retry'))$('arcade-spell-retry').addEventListener('click',function(){var g=Number(this.dataset.seg);if(!Number.isInteger(g)||!Arcade.SEGMENTS[g])return;start({stage:Number(this.dataset.stage)||0,segment:g,spellOnly:true,practice:true,hero:state?state.hero:selectedHero});});
+    if($('arcade-revive-go'))$('arcade-revive-go').addEventListener('click',acceptRevive);
+    if($('arcade-revive-no'))$('arcade-revive-no').addEventListener('click',function(){declineRevive(state);});
+    global.addEventListener('hapil-ad',function(ev){var open=!!(ev&&ev.detail&&ev.detail.open); // 웹판 광고가 떠 있는 동안 소리를 끈다(store-web-v43.js)
+      if(open&&mode==='playing')pause();if(fx&&fx.suspend)fx.suspend(open||mode==='paused'||mode==='rules'||mode==='partyRest');if(global.HapilMusic&&global.HapilMusic.suspend)global.HapilMusic.suspend(open);});
     if($('arcade-ad-retry'))$('arcade-ad-retry').addEventListener('click',function(){
       var b=this,n=$('arcade-ad-note'),s=state,store=global.HapilStore;if(b.disabled||!store)return;b.disabled=true;
       var i=Number(b.dataset.stage)||0,boss=b.dataset.boss==='1';
