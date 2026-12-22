@@ -610,6 +610,10 @@ async function checkOneScreen(browser, baseURL){
       }
       await page.evaluate(()=>{HapilArcadeApp.debugState().jumpStage(1);HapilArcadeApp.pause();});await page.locator('#arcade-pause').waitFor();await fits('arcade-pause');
       await page.locator('#pause-tab-ability').tap();await fits('arcade-pause');
+      await page.evaluate(()=>HapilArcadeApp.back());await page.goto(baseURL+'/party.html');await page.setViewportSize({width:360,height:596}); // 편대 창은 '돌아가기' 줄 44px 아래에 뜬다
+      const party=async what=>{const [need,have]=await page.evaluate(()=>[document.documentElement.scrollHeight,innerHeight]);assert(need<=have+1,`${locale} squad ${what} scrolls: ${need}/${have}`);};
+      await page.locator('#forge-open').waitFor();await party('home');await page.locator('#forge-open').tap();
+      for(const t of ['supply','units','shop']){await page.locator('#tab-'+t).tap();await party(t);}
     }finally{await context.close();}
   }
 }
