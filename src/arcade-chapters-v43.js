@@ -277,11 +277,11 @@
   /* 챕터 기록 화면 그리기. rows = summary(); on: {restart(part), resume(stage), exportCode(), importCode(text)->string} */
   function renderList(doc,box,rows,on){
     injectCss(doc);box.textContent='';var current=rows.filter(function(r){return r.open&&!r.complete;})[0],shown=current||rows.filter(function(r){return r.open;}).pop();
-    function expand(row){Array.prototype.forEach.call(box.children,function(x){if(!x.classList.contains('can-open'))return;x.classList.toggle('expanded',x===row);x.children[1].setAttribute('aria-expanded',String(x===row));});}
+    function expand(row){Array.prototype.forEach.call(box.children,function(x){if(!x.classList.contains('can-open'))return;x.classList.toggle('expanded',x===row);x.children[1].setAttribute('aria-expanded',String(x===row));});fitRows(box);}
     rows.forEach(function(r){
       var row=el(doc,'div','ch-row'+(r.complete?' complete':'')+(r.open?'':' locked')+(r===current?' current':''));row.dataset.part=String(r.part);
       var num=el(doc,'div','ch-num',r.numeral);num.setAttribute('aria-hidden','true');row.appendChild(num);
-      var head=el(doc,'div','ch-head');head.appendChild(el(doc,'small',null,tr('제{n}부 · STAGE {first}–{last}',{n:r.part,first:r.first+1,last:r.last+1})));if(r.open)head.appendChild(doc.createTextNode(tr(r.title)));else{var veil=el(doc,'span','ch-veil v'+(r.part%3)+(rows[r.part-2]&&rows[r.part-2].open?' next':''));veil.setAttribute('role','img');veil.setAttribute('aria-label',tr('잠긴 챕터 · 먹으로 가린 제목'));head.appendChild(veil);} /* 사용자 11-20 "해금전에 챕터 제목 묵색으로 가려서 스포방지": 잠긴 챕터는 제목 글자를 화면에 아예 넣지 않고 먹 획으로 덮는다 */
+      var head=el(doc,'div','ch-head');head.appendChild(el(doc,'small',null,tr('제{n}부 · STAGE {first}–{last}',{n:r.part,first:r.first+1,last:r.last+1})));if(r.open)head.appendChild(el(doc,'span','ch-title',tr(r.title)));else{var veil=el(doc,'span','ch-veil v'+(r.part%3)+(rows[r.part-2]&&rows[r.part-2].open?' next':''));veil.setAttribute('role','img');veil.setAttribute('aria-label',tr('잠긴 챕터 · 먹으로 가린 제목'));head.appendChild(veil);} /* 사용자 11-20 "해금전에 챕터 제목 묵색으로 가려서 스포방지": 잠긴 챕터는 제목 글자를 화면에 아예 넣지 않고 먹 획으로 덮는다 */
       // 한 화면에 담기: 한 부만 펼치고 나머지는 한 줄로(제목을 누르면 펼쳐진다)
       if(r.open){row.className+=' can-open'+(r===shown?' expanded':'');head.setAttribute('role','button');head.setAttribute('tabindex','0');head.setAttribute('aria-expanded',String(r===shown));
         row.addEventListener('click',function(e){if(!(e.target.closest&&e.target.closest('.ch-actions')))expand(row);});head.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();expand(row);}});}
@@ -295,9 +295,29 @@
       }
       box.appendChild(row);
     });
+    fitRows(box);
+    if(!box.__chFit&&root.ResizeObserver){box.__chFit=new root.ResizeObserver(function(){fitRows(box);});box.__chFit.observe(box);}
+    if(!box.__chFonts&&doc.fonts&&doc.fonts.ready){box.__chFonts=1;doc.fonts.ready.then(function(){fitRows(box);});} // 웹 글꼴이 늦게 들어오면 폭이 바뀐다
+  }
+  /* 한 줄로 접힌 제목이 번역(영·러·태)·가로 폰에서 말줄임(…)으로 잘리던 것(12-22): 넘치는 줄만 두 줄로 접는다(.ch-wrap, CSS 는 arcade-ui-hand-v43.css).
+     짧은 제목은 원래 크기 그대로. 잠김 문구는 한 줄이 맞아 조금만 줄인다(원래 크기 −1.5px 까지, 무리 전체 같은 크기) */
+  var FIT_DROP=1.5;
+  // 제목 글자가 안쪽 폭(오른쪽 ✓ 자리 padding 을 뺀 폭)을 넘는가: scrollWidth 는 padding 까지 쳐서 넘침을 놓친다
+  function overflows(e){
+    if(e.scrollWidth>e.clientWidth+1)return true;var t=e.querySelector&&e.querySelector('.ch-title');if(!t||!t.getBoundingClientRect)return false;
+    var cs=e.ownerDocument.defaultView.getComputedStyle(e),inner=e.clientWidth-(parseFloat(cs.paddingLeft)||0)-(parseFloat(cs.paddingRight)||0);
+    return t.getBoundingClientRect().width>inner+.01;
+  }
+  function fitRows(box){
+    if(!box||!box.querySelectorAll)return;
+    Array.prototype.forEach.call(box.querySelectorAll('.ch-row .ch-head'),function(e){e.classList.remove('ch-wrap');});
+    Array.prototype.forEach.call(box.querySelectorAll('.ch-row.can-open:not(.expanded) .ch-head'),function(e){if(e.clientWidth&&overflows(e))e.classList.add('ch-wrap');});
+    var list=Array.prototype.filter.call(box.querySelectorAll('.ch-row.locked .ch-meta'),function(e){e.style.fontSize='';return e.clientWidth>0;});if(!list.length)return;
+    var view=list[0].ownerDocument.defaultView,f=parseFloat(view.getComputedStyle(list[0]).fontSize)||12,floor=f-FIT_DROP,over=function(){return list.some(function(e){return e.scrollWidth>e.clientWidth+1;});};
+    while(over()&&f>floor){f=Math.max(floor,f-.5);list.forEach(function(e){e.style.fontSize=f+'px';});}
   }
 
   return {LOG_KEY:LOG_KEY,TITLES:TITLES,NUMERALS:NUMERALS,PART8:PART8,RANK:RANK,count:count,list:list,of:of,opening:opening,finale:finale,
     freshLog:freshLog,cleanLog:cleanLog,noteClear:noteClear,mergeLog:mergeLog,summary:summary,encode:encode,decode:decode,hash:hash,
-    mountCard:mountCard,renderList:renderList,CSS:CSS,END_MS:END_MS,TITLE_MS:TITLE_MS,LINE_MS:LINE_MS};
+    mountCard:mountCard,renderList:renderList,fitRows:fitRows,FIT_DROP:FIT_DROP,CSS:CSS,END_MS:END_MS,TITLE_MS:TITLE_MS,LINE_MS:LINE_MS};
 });
