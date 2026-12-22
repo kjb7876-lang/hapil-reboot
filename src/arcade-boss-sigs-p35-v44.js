@@ -18,6 +18,7 @@
     c.globalAlpha=st.fake?Math.max(0,.85-i.f*1.4):alpha(i);
     if(st.kind==='safe'){poly(c,st.x,st.y,st.r*.5,4,Math.PI/4);ed(c,K,K.ink,1.6);c.beginPath();c.rect(st.x-7,st.y-9,5,18);c.rect(st.x+2,st.y-9,5,18);c.fillStyle=K.ink;c.fill();
       if(st.fake&&i.f>.35){c.beginPath();c.moveTo(st.x-st.r*.6,st.y-st.r*.6);c.lineTo(st.x+st.r*.6,st.y+st.r*.6);ed(c,K,K.ink,2.4);}return;}
+    if(st.kind==='bar'){var l=i.bar;c.beginPath();c.moveTo(l[0],l[1]);c.lineTo(l[2],l[3]);ed(c,K,K.paper,i.live?3:1.4,K.ink);return;}
     c.beginPath();c.moveTo(st.x,st.y-st.r*1.5);c.lineTo(st.x,st.y+st.r*.5);c.moveTo(st.x-9,st.y-st.r*.1);c.lineTo(st.x,st.y+st.r*.5);c.lineTo(st.x+9,st.y-st.r*.1);ed(c,K,K.ink,i.live?3:1.8);
   }
   S.define(22,'controller',{cueWarn:'laserWarn',cueLive:'gateClang',pose:POSE,art:orderArt,build:function(p,k,act,round){

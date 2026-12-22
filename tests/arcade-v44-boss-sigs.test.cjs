@@ -48,3 +48,17 @@ for(const st of stages){
     assert.ok(forced>=all-1,`가만히 있어도 안 맞는 시작 자리가 ${all-forced}곳`);
   });
 }
+// 12-22: S20 연산핵의 대피 원에 네모 전용 그림을 부르다 오류가 나 화면이 원색으로 남았다. 모든 보스·막·획을 실제로 그려 본다.
+test('모든 고유 대응 그림은 오류나 잘못된 좌표 없이 끝까지 그려진다',()=>{
+  let bad='',saved=0;
+  const finite=(name,a)=>{for(const v of a.flat())if(typeof v==='number'&&!Number.isFinite(v))bad=bad||name+' 좌표가 숫자가 아니다';if(name==='arc'&&a[2]<0)bad=bad||'반지름이 음수다';};
+  const c=new Proxy({},{get:(o,k)=>k in o?o[k]:(...a)=>{finite(String(k),a);if(k==='save')saved++;if(k==='restore')saved--;},set:(o,k,v)=>{finite(String(k),[v]);o[k]=v;return true;}});
+  const K={ink:'#1e1a18',paper:'#f2e9d6',gray:'#8a7c68',red:'#b23a2c',mono:false};
+  for(const st of stages)for(let act=0;act<V44.PROFILES[st].move.length;act++)for(let round=0;round<2;round++)for(const compact of [false,true])for(const p of STARTS.slice(0,3)){
+    const q=S.build(S.DEFS[st],p,1,compact,act,round);q.stage=st;
+    for(q.age=0;q.age<q.total;q.age+=3){
+      try{S.paint(c,q,K);}catch(e){bad=bad||e.message;}
+      if(bad||saved)assert.fail(`S${st+1} ${S.DEFS[st].actor} act${act} ${q.age}틱: ${bad||'save/restore 짝이 안 맞는다'}`);
+    }
+  }
+});

@@ -2441,6 +2441,11 @@
     if(s.stage==='card')s.boss.hp=0;
     if(s.stage==='intro'||s.stage==='break')s.stageTick+=40;
   }
+  // 그리는 도중 오류가 나도 그 한 프레임만 잃게 한다. 예전에는 먹 변환 끄기(Ink.raw)와 ctx.save 의 짝이 남아 새로고침 전까지 화면이 원색으로 보였다(12-22, 20스테이지).
+  function recoverDraw(){
+    for(var i=0;i<64;i++)ctx.restore();
+    if(Ink&&Ink.release)Ink.release();
+  }
   function frame(stamp){
     requestAnimationFrame(frame);
     if(mode==='partyRest'){lastStamp=stamp;return;} // The full-screen workshop owns the display on phones.
@@ -2462,7 +2467,7 @@
     var still=mode==='playing'||mode==='story'||mode==='chapter'?mode==='playing'&&!!state&&!steps&&!turbo:!idleDirty&&visual-idleAt<IDLE_REDRAW_S;
     if(Ink&&Ink.still)Ink.still(still);if(still)return; // 건너뛴 칸에는 한지 결도 덧입히지 않는다(곱하기라 겹칠수록 어두워진다)
     elapsed=pendingElapsed;pendingElapsed=0;idleDirty=false;idleAt=visual;
-    draw(elapsed);
+    try{draw(elapsed);}catch(e){recoverDraw();throw e;}
   }
 
   /* ── 메뉴 ── */
