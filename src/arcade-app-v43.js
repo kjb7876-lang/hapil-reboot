@@ -1599,6 +1599,7 @@
     var captainCommand=b.actor==='p6_nightmare_captain'&&b.commandSeg===s.seg&&b.commandTick>0;
     var captainOrder=captainCommand&&b.commandTick>bp.start&&s.tick-b.commandTick<56;
     var captainFiring=captainCommand&&b.commandFireTick>=b.commandTick&&s.tick-b.commandFireTick<20;
+    if(s.stage==='card'&&s.jabCue&&s.jabCue.from>=bp.until&&!captainOrder){bp.start=s.jabCue.from;bp.beam=false;bp.until=bp.start+56;bp.acc=0;bp.n=s.n;} // 가벼운 공격은 예고와 함께 공격 자세를 시작한다
     if(s.stage==='card'&&(captainOrder||(s.n-bp.n>=6||bp.acc>=6)&&!(s.tick<bp.until&&s.tick>=bp.start))){bp.start=captainOrder?b.commandTick:s.tick;bp.beam=beam&&!captainOrder;bp.until=bp.start+(bp.beam?BOSS_BEAM_POSE:56);bp.acc=0;}bp.n=s.n; // 공격 동작: 탄을 한꺼번에 뿌린 순간, 짧은 틈에 6발 넘게 이어 쏜 순간(줄줄이 쏘는 패턴), 레이저·문양을 새로 부른 순간. 동작이 도는 동안 다시 쏴도 처음부터 다시 시작하지 않는다(11-25 실플레이 검수: 아스모데우스처럼 이어 쏘는 보스는 공격 자세가 카드 시간의 11%만 나왔다)
     if(bp.beam&&s.tick<bp.until&&s.tick-bp.start<BOSS_BEAM_HOLD&&images[ak+'@attack']&&beamsLive(s)){var hs=sheetOf(ak+'@attack',images[ak+'@attack']),htail=Math.ceil((hs.frames-1-Math.floor((hs.frames-1)*.6))*60/hs.fps)+1;if(bp.until-s.tick<=htail)bp.until=s.tick+htail;} // 빛줄기가 서 있는 동안은 팔 뻗은 칸을 붙든 채 거두지 않는다(11-25 재심사·사용자 '개선적용': 레이저가 끝나기 전에 자세가 풀림). 리듬 레이저처럼 길게 이어지면 4초에서 거둔다
     var bm=(s.tick<bp.until||captainFiring)&&images[ak+'@attack']?'attack':bp.side>0?'side':'',bphase=0;
@@ -2043,17 +2044,38 @@
     if(Math.abs(n)>1e-6){var t3=(-m-y)/n,t4=(H+m-y)/n;lo=Math.max(lo,Math.min(t3,t4));hi=Math.min(hi,Math.max(t3,t4));}else if(y<-m||y>H+m)hi=lo;
     if(hi<lo)hi=lo;return [x+c*lo,y+n*lo,x+c*hi,y+n*hi,hi-lo];}
   // 기다리는 동안의 가벼운 공격 예고(12-22): 갈래마다 끝이 뾰족한 인주색 붓 획이 보스 발치에서 뻗는다. 한지빛 테로 영웅 탄과 가른다
+  /* 가벼운 공격의 예고: 갈래마다 인주색 붓획 하나. 눌러 시작해 끝이 갈라지고, 쏘는 순간 뿌리부터 걷히며 발치에 먹이 튄다.
+   *  쏘지 못하고 거둘 때는 제자리에서 옅어진다. 판정과 무관 */
+  var jabInk={cue:null,base:0,end:-99,shot:false},JAB_FADE=11,JAB_SHAKE=[.9,-.5,.35,-.8,.6,-.2,.75,-.6];
+  function jabStroke(b,base,off,from,to,alpha,heavy){
+    var o=Arcade.jabRoot(b,base,off,1),a=base+off,c=Math.cos(a),n=Math.sin(a),k=Math.round(off*50),N=7,pts=[],len=to-from;if(len<3)return;
+    function at(d,v){return [o.x+c*(from+d)-n*v,o.y+n*(from+d)+c*v];}
+    function edge(i,side){var u=i/N,w=(u<.15?.3+u*4.8:1.02-(u-.15)*.9)*4.1*heavy+JAB_SHAKE[(i*3+k+(side>0?0:5))&7]*.55;pts.push(at(len*u,side*Math.max(.5,w)));}
+    var i;for(i=0;i<=N;i++)edge(i,1);for(i=N;i>=0;i--)edge(i,-1);
+    function line(d0,v0,d1,v1){var p=at(d0,v0),q=at(d1,v1);ctx.moveTo(p[0],p[1]);ctx.lineTo(q[0],q[1]);}
+    ctx.beginPath();pts.forEach(function(p,j){ctx[j?'lineTo':'moveTo'](p[0],p[1]);});ctx.closePath();
+    ctx.globalAlpha=alpha*.55;ctx.strokeStyle='#f3eadb';ctx.lineWidth=2.4;ctx.stroke();
+    ctx.globalAlpha=alpha*.94;ctx.fillStyle='#a92b32';ctx.fill();
+    // 갈필: 획 안에 마른 붓결 두 줄, 끝은 두 가닥으로 갈라진다
+    ctx.lineWidth=.8;ctx.globalAlpha=alpha*.6;ctx.beginPath();line(len*.34,-1.2*heavy,len*.9,-.4);line(len*.44,1.1*heavy,len*.82,.4);ctx.stroke();
+    ctx.strokeStyle='#a92b32';ctx.lineWidth=1.1;ctx.globalAlpha=alpha*.8;ctx.beginPath();line(len*.72,-1.8,len*1.06,-2.3);line(len*.72,1.6,len*1.13,2);ctx.stroke();
+  }
   function drawJabCue(s){
-    var q=s.jabCue,b=s.boss;if(!q||!b||!b.present)return;
-    var t=Math.max(0,Math.min(1,(s.tick-q.from)/Math.max(1,q.fire-q.from))),ease=1-(1-t)*(1-t),x=b.x,y=b.y+20,base=Math.atan2(s.player.y-y,s.player.x-x),near=58,far=near+22+50*ease,i,pass;
+    var q=s.jabCue,b=s.boss,j=jabInk,i,d;if(!b||!b.present){j.cue=null;return;}
+    if(q){j.cue=q;j.end=-99;j.base=Math.atan2(s.player.y-b.y-20,s.player.x-b.x);}
+    else if(j.cue&&j.end<0){j.shot=s.jabAt>=j.cue.fire&&s.tick-s.jabAt<6;j.end=j.shot?s.jabAt:s.tick;if(j.shot)j.base=s.jabAngle;}
+    if(!j.cue)return;
+    var gone=q?0:(s.tick-j.end)/JAB_FADE;if(gone<0||gone>=1){j.cue=null;return;}
+    var shot=j.shot&&!q,t=q?Math.max(0,Math.min(1,(s.tick-q.from)/Math.max(1,q.fire-q.from))):1,ease=1-(1-t)*(1-t),heavy=t>.8?1+(t-.8)*1.5:1,len=26+50*ease;
     ctx.save();if(Ink&&Ink.raw)Ink.raw(1);
     try{
-      ctx.lineJoin='round';
-      for(pass=0;pass<2;pass++){
-        ctx.globalAlpha=Math.min(1,t*4)*(pass?.92:.7);ctx.strokeStyle='#f3eadb';ctx.fillStyle='#b8323a';ctx.lineWidth=3;ctx.beginPath();
-        for(i=0;i<q.rays.length;i++){var a=base+q.rays[i],c=Math.cos(a),n=Math.sin(a),w=2.6;
-          ctx.moveTo(x+c*far,y+n*far);ctx.lineTo(x+c*(near+9)-n*w,y+n*(near+9)+c*w);ctx.lineTo(x+c*near,y+n*near);ctx.lineTo(x+c*(near+9)+n*w,y+n*(near+9)-c*w);ctx.closePath();}
-        if(pass)ctx.fill();else ctx.stroke();
+      ctx.lineJoin='round';ctx.lineCap='round';
+      for(i=0;i<j.cue.rays.length;i++)jabStroke(b,j.base,j.cue.rays[i],shot?len*gone:0,len+(shot?26*gone:0),Math.min(1,t*4)*(1-gone),heavy);
+      if(shot){ // 발사: 갈래 뿌리마다 먹 튐
+        ctx.fillStyle='#1d1a1c';ctx.globalAlpha=.75*(1-gone);ctx.beginPath();
+        for(i=0;i<j.cue.rays.length;i++){var o=Arcade.jabRoot(b,j.base,j.cue.rays[i],1);
+          for(d=0;d<5;d++){var a=j.base+j.cue.rays[i]+(d-2)*.62,r=5+gone*(15+d%2*8),z=(2.6-(d%3)*.6)*(1-gone*.6),x=o.x+Math.cos(a)*r,y=o.y+Math.sin(a)*r;ctx.moveTo(x+z,y);ctx.arc(x,y,z,0,Math.PI*2);}}
+        ctx.fill();
       }
     }finally{if(Ink&&Ink.raw)Ink.raw(-1);ctx.restore();}
   }

@@ -1495,7 +1495,7 @@
    *  다음 패턴이 빈 화면을 기다리는 동안(고유 대응·특수 구간·문양 대기, 체력이 다한 뒤 남은 탄이 나갈 때까지) 보스가 조준 예고 뒤 몇 발만 쏜다.
    *  남은 탄은 건드리지 않는다. 새 탄은 이미 남아 있던 탄보다 먼저 화면을 나갈 때만 쏘므로 기다림이 길어지지 않는다.
    *  내려와 있는 보스(calm)는 쏘지 않는다(사용자 11-19 "탄환은 위에 있을때만 생성"). */
-  var JAB_IDLE=60,JAB_CUE=30,JAB_SLACK=24,JAB_KEEP=10,JAB_ROOM={gentle:14,normal:20,hell:28},JAB_EVERY={gentle:120,normal:96,hell:78},JAB_SPEED={gentle:158,normal:146,hell:166};
+  var JAB_IDLE=60,JAB_CUE=30,JAB_SLACK=24,JAB_NEAR=100,JAB_MUZZLE=40,JAB_FAN=70,JAB_KEEP=10,JAB_ROOM={gentle:14,normal:20,hell:28},JAB_EVERY={gentle:120,normal:96,hell:78},JAB_SPEED={gentle:158,normal:146,hell:166};
   // JAB_ROOM: 아직 위쪽(높이 55%)에 남아 내려올 탄이 이보다 많으면 그것만으로 바쁘므로 쏘지 않는다
   // [조준에서 벗어난 각도, 빠르기 배율]. 한 보스는 '겨눔'과 자기 모양 하나를 번갈아 쓴다
   var JAB_AIM={gentle:[[-.2,1],[0,1],[.2,1]],normal:[[-.2,1],[0,1],[.2,1]],hell:[[-.36,1],[-.18,1],[0,1],[.18,1],[.36,1]]};
@@ -1533,8 +1533,14 @@
     return out.sort(function(a,b){return b-a;})[keep];
   }
   function jabCrowded(s){for(var i=0,n=0;i<s.n;i++)if(!s.bexit[i]&&s.by[i]<H*.55&&++n>JAB_ROOM[s.difficulty])return true;return false;}
+  // 갈래가 처음부터 따로 보이게 발치에서 조금 나온 자리에 벌려 놓는다. 앱의 예고 획도 같은 자리에서 뻗는다
+  function jabRoot(b,angle,off,quick){
+    var out=JAB_MUZZLE+((quick||1)-1)*130,a=angle+off,side=off*JAB_FAN;
+    return {x:b.x+Math.cos(a)*out-Math.sin(angle)*side,y:b.y+20+Math.sin(a)*out+Math.cos(angle)*side};
+  }
   function jabTicks(s,shape,angle){
-    var b=s.boss,most=0;for(var i=0;i<shape.length;i++)most=Math.max(most,exitTicks(b.x,b.y+20,angle+shape[i][0],JAB_SPEED[s.difficulty]*shape[i][1]*s.rules.speed));
+    var b=s.boss,most=0;
+    for(var i=0;i<shape.length;i++){var o=jabRoot(b,angle,shape[i][0],shape[i][1]);most=Math.max(most,exitTicks(o.x,o.y,angle+shape[i][0],JAB_SPEED[s.difficulty]*shape[i][1]*s.rules.speed));}
     return most+JAB_SLACK;
   }
   // 지금 떠 있는 이 보스의 탄 가운데 가장 흔한 모양을 그대로 쓴다. 너무 큰 탄·기물은 빼고, 남은 것이 없으면 보스 색의 중간 탄
@@ -1554,12 +1560,12 @@
     if(s.jabCue){
       if(s.tick<s.jabCue.fire)return;
       s.jabCue=null;s.jabT=JAB_IDLE-JAB_EVERY[s.difficulty]+JAB_CUE;
-      if(p.y<b.y+60||waitTicks(s)<jabTicks(s,shape,angle))return;
-      var look=jabLook(s);
-      for(var i=0;i<shape.length;i++){var before=s.n;placeBullet(s,b.x,b.y+20,angle+shape[i][0],JAB_SPEED[s.difficulty]*shape[i][1],{color:look.color,size:look.size,spin:look.spin,formation:true,breakable:false});if(s.n>before)s.bbounce[before]=0;}
+      if(p.y<b.y+JAB_NEAR||waitTicks(s)<jabTicks(s,shape,angle)-JAB_SLACK)return; // 예고했으면 되도록 쏜다: 여유(JAB_SLACK)까지는 봐준다
+      var look=jabLook(s);s.jabAngle=angle;
+      for(var i=0;i<shape.length;i++){var before=s.n,o=jabRoot(b,angle,shape[i][0],shape[i][1]);placeBullet(s,o.x,o.y,angle+shape[i][0],JAB_SPEED[s.difficulty]*shape[i][1],{color:look.color,size:look.size,spin:look.spin,formation:true,breakable:false});if(s.n>before)s.bbounce[before]=0;}
       s.jabN=(s.jabN||0)+1;s.jabAt=s.tick;return;
     }
-    if((s.jabT=(s.jabT||0)+1)<JAB_IDLE||jabCrowded(s)||p.y<b.y+60||waitTicks(s)<jabTicks(s,shape,angle)+JAB_CUE)return;
+    if((s.jabT=(s.jabT||0)+1)<JAB_IDLE||jabCrowded(s)||p.y<b.y+JAB_NEAR||waitTicks(s)<jabTicks(s,shape,angle)+JAB_CUE)return;
     s.jabCue={from:s.tick,fire:s.tick+JAB_CUE,rays:shape.map(function(q){return q[0];}).filter(function(v,i,all){return all.indexOf(v)===i;})}; // rays: 앱이 갈래마다 예고선을 긋는다
   }
   function calmLaser(s,openingHeld){
@@ -3147,7 +3153,7 @@
    // 그림 페이즈 졸개·먹 포탄·회전 큰 무기·불꽃놀이·보스 흔들림·광선 예고 +1초(11-20)
    api.DRAW_BIG=DRAW_BIG;api.BROOD_N=BROOD_N;api.BROOD_HOLD=BROOD_HOLD;api.BROOD_GATHER=BROOD_GATHER;api.CANNON_WARN=CANNON_WARN;api.CANNON_SPEED=CANNON_SPEED;api.CANNON_HIT=CANNON_HIT;api.CANNON_LOCK_SHOW=CANNON_LOCK;api.cannonRadius=cannonRadius;
    api.WEAPON_LEN=WEAPON_LEN;api.WEAPON_PHONE=WEAPON_PHONE;api.WEAPON_SPEED=WEAPON_SPEED;api.WEAPON_WARN=WEAPON_WARN;api.WEAPON_PTS=WEAPON_PTS;api.weaponPoints=weaponPoints;api.FW_FUSE=FW_FUSE;api.EXTRA_KINDS=EXTRA_KINDS;api.bossExtra=bossExtra;api.extraFire=extraFire;
-   api.UNION_OFFSET=UNION_OFFSET;api.POWER_EXP_RATE=POWER_EXP_RATE;api.LASER_MORE=LASER_MORE;api.__beam=beam;api.hitSize=hitSize;api.flameContact=flameContact;api.wrathBodyTouch=wrathBodyTouch;api.WRATH_WAYPOINTS=WRATH_WAYPOINTS;api.bossWobble=bossWobble;api.WOBBLE_X=WOBBLE_X;api.WOBBLE_Y=WOBBLE_Y;api.summonBrood=summonBrood;api.throwWeapon=throwWeapon;
+   api.UNION_OFFSET=UNION_OFFSET;api.POWER_EXP_RATE=POWER_EXP_RATE;api.LASER_MORE=LASER_MORE;api.__beam=beam;api.hitSize=hitSize;api.jabRoot=jabRoot;api.flameContact=flameContact;api.wrathBodyTouch=wrathBodyTouch;api.WRATH_WAYPOINTS=WRATH_WAYPOINTS;api.bossWobble=bossWobble;api.WOBBLE_X=WOBBLE_X;api.WOBBLE_Y=WOBBLE_Y;api.summonBrood=summonBrood;api.throwWeapon=throwWeapon;
    /* 광고 보고 그 자리에서 부활(2026-12-22 웹판, 사용자 "죽으면 광고보고나면 다시 부활하게끔"): 쓰러진 바로 그 순간의 판으로 돌아간다.
       목숨 1, 필살기는 기본 개수까지, 화면의 탄을 지우고 피격 무적을 두 배로 준다. 'lost' 가 아니면 아무것도 안 한다. */
    api.REVIVE_INVULN=INVULN_TICKS*2;
