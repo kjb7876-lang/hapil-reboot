@@ -269,6 +269,12 @@ html.fit #arcade-chapter-screen .ch-save{border:0;padding:0}
 .fit .ch-row:not(.expanded) .ch-badge{position:absolute;inset-inline-end:0;top:50%;transform:translateY(-50%);margin:0;padding:0!important;border:0!important;background:none!important;font-size:0}
 .fit .ch-row:not(.expanded) .ch-badge::after{content:"✓";font-size:19px;line-height:1}
 .fit .ch-row:not(.expanded) .ch-head{padding-inline-end:24px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;grid-column:2/4}
+/* 긴 번역 제목: 말줄임 대신 두 줄(12-22). 위 작은 줄은 오른쪽 ✓ 자리를 넘지 않게 자른다 */
+.fit .ch-row:not(.expanded) .ch-head small{overflow:hidden;text-overflow:ellipsis}
+.fit .ch-row:not(.expanded) .ch-head.ch-wrap{white-space:normal}
+.fit .ch-row:not(.expanded) .ch-head.ch-wrap small{font-size:10.5px;white-space:nowrap}
+.fit .ch-row:not(.expanded) .ch-head.ch-wrap .ch-title{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;font-size:13.5px;line-height:1.18;overflow-wrap:anywhere;text-wrap:balance;padding-bottom:2px}
+@media (orientation:landscape) and (max-height:500px){.fit .ch-row:not(.expanded) .ch-head small{letter-spacing:.06em}.fit .ch-row:not(.expanded) .ch-head.ch-wrap small{font-size:10px;line-height:1.1}.fit .ch-row:not(.expanded) .ch-head.ch-wrap .ch-title{font-size:12.5px;line-height:1.08}}
 .fit .ch-save .row button{line-height:1.2}
 html.fit:not(:lang(ko)) .ch-save .row button{font-size:12px;padding:5px 6px}
 html.fit:not(:lang(ko)) #arcade-title .title-grid button{font-size:13px!important}
