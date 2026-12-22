@@ -410,7 +410,7 @@
       if(mode===Arcade.MODE_TURN)return 'hook';
       if(mode===Arcade.MODE_SPLIT||mode===Arcade.MODE_BRANCH)return 'split';
     }
-    if(s.bformation[i])return 'facet';
+    if(s.bformation[i]===1)return 'facet';
     var shot=bossShot(s);if(shot)return shot; // 보스가 나와 있으면 그 보스의 고유 탄 문양 위주로
     return size===1?stageSkin:'';
   }
@@ -1599,6 +1599,7 @@
     var captainCommand=b.actor==='p6_nightmare_captain'&&b.commandSeg===s.seg&&b.commandTick>0;
     var captainOrder=captainCommand&&b.commandTick>bp.start&&s.tick-b.commandTick<56;
     var captainFiring=captainCommand&&b.commandFireTick>=b.commandTick&&s.tick-b.commandFireTick<20;
+    if(s.stage==='card'&&s.jabCue&&s.jabCue.from>=bp.until&&!captainOrder){bp.start=s.jabCue.from;bp.beam=false;bp.until=bp.start+56;bp.acc=0;bp.n=s.n;} // 가벼운 공격은 예고와 함께 공격 자세를 시작한다
     if(s.stage==='card'&&(captainOrder||(s.n-bp.n>=6||bp.acc>=6)&&!(s.tick<bp.until&&s.tick>=bp.start))){bp.start=captainOrder?b.commandTick:s.tick;bp.beam=beam&&!captainOrder;bp.until=bp.start+(bp.beam?BOSS_BEAM_POSE:56);bp.acc=0;}bp.n=s.n; // 공격 동작: 탄을 한꺼번에 뿌린 순간, 짧은 틈에 6발 넘게 이어 쏜 순간(줄줄이 쏘는 패턴), 레이저·문양을 새로 부른 순간. 동작이 도는 동안 다시 쏴도 처음부터 다시 시작하지 않는다(11-25 실플레이 검수: 아스모데우스처럼 이어 쏘는 보스는 공격 자세가 카드 시간의 11%만 나왔다)
     if(bp.beam&&s.tick<bp.until&&s.tick-bp.start<BOSS_BEAM_HOLD&&images[ak+'@attack']&&beamsLive(s)){var hs=sheetOf(ak+'@attack',images[ak+'@attack']),htail=Math.ceil((hs.frames-1-Math.floor((hs.frames-1)*.6))*60/hs.fps)+1;if(bp.until-s.tick<=htail)bp.until=s.tick+htail;} // 빛줄기가 서 있는 동안은 팔 뻗은 칸을 붙든 채 거두지 않는다(11-25 재심사·사용자 '개선적용': 레이저가 끝나기 전에 자세가 풀림). 리듬 레이저처럼 길게 이어지면 4초에서 거둔다
     var bm=(s.tick<bp.until||captainFiring)&&images[ak+'@attack']?'attack':bp.side>0?'side':'',bphase=0;
@@ -2028,7 +2029,7 @@
       var t=age/bloom;size=s.bsize[i];
       if(size===SHAPE_PROP){drawProp(s,i,1.5-.5*t,.25+.6*t);continue;}
       o=orbs[size]&&orbs[size][s.bcolor[i]];if(!o)continue;
-      var onMob=nearMob(s,x,y),grow=onMob?1:2.4-1.4*t,shape=bulletSkin(s,i,variant);
+      var onMob=nearMob(s,x,y),grow=onMob?1:s.bformation[i]===2?1.3-.3*t:2.4-1.4*t,shape=bulletSkin(s,i,variant);
       half=o.half*grow;ctx.globalAlpha=(s.bfragment&&s.bfragment[i]?.22+.1*t:.25+.6*t)*(onMob?.45:1);
       if(shape||size===SHAPE_RICE)drawOrientedBullet(s,i,shape?skinOfBullet(shape,s.bcolor[i],size):o,shape,grow);
       else{var dq2=dotOrb(size,s.bcolor[i]);if(dq2){var dh=dq2.half*grow;ctx.drawImage(dq2.image,x-dh,y-dh,dh*2,dh*2);}else ctx.drawImage(o.image,x-half,y-half,half*2,half*2);}
@@ -2042,6 +2043,42 @@
     if(Math.abs(c)>1e-6){var t1=(-m-x)/c,t2=(W+m-x)/c;lo=Math.max(lo,Math.min(t1,t2));hi=Math.min(hi,Math.max(t1,t2));}else if(x<-m||x>W+m)hi=lo;
     if(Math.abs(n)>1e-6){var t3=(-m-y)/n,t4=(H+m-y)/n;lo=Math.max(lo,Math.min(t3,t4));hi=Math.min(hi,Math.max(t3,t4));}else if(y<-m||y>H+m)hi=lo;
     if(hi<lo)hi=lo;return [x+c*lo,y+n*lo,x+c*hi,y+n*hi,hi-lo];}
+  // 기다리는 동안의 가벼운 공격 예고(12-22): 갈래마다 끝이 뾰족한 인주색 붓 획이 보스 발치에서 뻗는다. 한지빛 테로 영웅 탄과 가른다
+  /* 가벼운 공격의 예고: 갈래마다 인주색 붓획 하나. 눌러 시작해 끝이 갈라지고, 쏘는 순간 뿌리부터 걷히며 발치에 먹이 튄다.
+   *  쏘지 못하고 거둘 때는 제자리에서 옅어진다. 판정과 무관 */
+  var jabInk={cue:null,base:0,end:-99,shot:false},JAB_FADE=11,JAB_SHAKE=[.9,-.5,.35,-.8,.6,-.2,.75,-.6];
+  function jabStroke(b,base,off,from,to,alpha,heavy){
+    var o=Arcade.jabRoot(b,base,off,1),a=base+off,c=Math.cos(a),n=Math.sin(a),k=Math.round(off*50),N=7,pts=[],len=to-from;if(len<3)return;
+    function at(d,v){return [o.x+c*(from+d)-n*v,o.y+n*(from+d)+c*v];}
+    function edge(i,side){var u=i/N,w=(u<.15?.3+u*4.8:1.02-(u-.15)*.9)*4.1*heavy+JAB_SHAKE[(i*3+k+(side>0?0:5))&7]*.55;pts.push(at(len*u,side*Math.max(.5,w)));}
+    var i;for(i=0;i<=N;i++)edge(i,1);for(i=N;i>=0;i--)edge(i,-1);
+    function line(d0,v0,d1,v1){var p=at(d0,v0),q=at(d1,v1);ctx.moveTo(p[0],p[1]);ctx.lineTo(q[0],q[1]);}
+    ctx.beginPath();pts.forEach(function(p,j){ctx[j?'lineTo':'moveTo'](p[0],p[1]);});ctx.closePath();
+    ctx.globalAlpha=alpha*.55;ctx.strokeStyle='#f3eadb';ctx.lineWidth=2.4;ctx.stroke();
+    ctx.globalAlpha=alpha*.94;ctx.fillStyle='#a92b32';ctx.fill();
+    // 갈필: 획 안에 마른 붓결 두 줄, 끝은 두 가닥으로 갈라진다
+    ctx.lineWidth=.8;ctx.globalAlpha=alpha*.6;ctx.beginPath();line(len*.34,-1.2*heavy,len*.9,-.4);line(len*.44,1.1*heavy,len*.82,.4);ctx.stroke();
+    ctx.strokeStyle='#a92b32';ctx.lineWidth=1.1;ctx.globalAlpha=alpha*.8;ctx.beginPath();line(len*.72,-1.8,len*1.06,-2.3);line(len*.72,1.6,len*1.13,2);ctx.stroke();
+  }
+  function drawJabCue(s){
+    var q=s.jabCue,b=s.boss,j=jabInk,i,d;if(!b||!b.present){j.cue=null;return;}
+    if(q){j.cue=q;j.end=-99;j.base=Math.atan2(s.player.y-b.y-20,s.player.x-b.x);}
+    else if(j.cue&&j.end<0){j.shot=s.jabAt>=j.cue.fire&&s.tick-s.jabAt<6;j.end=j.shot?s.jabAt:s.tick;if(j.shot)j.base=s.jabAngle;}
+    if(!j.cue)return;
+    var gone=q?0:(s.tick-j.end)/JAB_FADE;if(gone<0||gone>=1){j.cue=null;return;}
+    var shot=j.shot&&!q,t=q?Math.max(0,Math.min(1,(s.tick-q.from)/Math.max(1,q.fire-q.from))):1,ease=1-(1-t)*(1-t),heavy=t>.8?1+(t-.8)*1.5:1,len=26+50*ease;
+    ctx.save();if(Ink&&Ink.raw)Ink.raw(1);
+    try{
+      ctx.lineJoin='round';ctx.lineCap='round';
+      for(i=0;i<j.cue.rays.length;i++)jabStroke(b,j.base,j.cue.rays[i],shot?len*gone:0,len+(shot?26*gone:0),Math.min(1,t*4)*(1-gone),heavy);
+      if(shot){ // 발사: 갈래 뿌리마다 먹 튐
+        ctx.fillStyle='#1d1a1c';ctx.globalAlpha=.75*(1-gone);ctx.beginPath();
+        for(i=0;i<j.cue.rays.length;i++){var o=Arcade.jabRoot(b,j.base,j.cue.rays[i],1);
+          for(d=0;d<5;d++){var a=j.base+j.cue.rays[i]+(d-2)*.62,r=5+gone*(15+d%2*8),z=(2.6-(d%3)*.6)*(1-gone*.6),x=o.x+Math.cos(a)*r,y=o.y+Math.sin(a)*r;ctx.moveTo(x+z,y);ctx.arc(x,y,z,0,Math.PI*2);}}
+        ctx.fill();
+      }
+    }finally{if(Ink&&Ink.raw)Ink.raw(-1);ctx.restore();}
+  }
   function drawNudgeCue(s){var q=s.nudgeCue,b=s.boss;if(!q||!b||!b.present)return;var span=Math.max(1,q.fire-q.from),t=Math.max(0,Math.min(1,(s.tick-q.from)/span)),p=s.player,x0=b.x,y0=b.y+20,dx=p.x-x0,dy=p.y-y0,d=Math.hypot(dx,dy)||1,len=Math.min(d-18,60+d*.7*t);if(len<8)return;ctx.save();ctx.globalAlpha=.25+.5*t;ctx.strokeStyle='#c9406e';ctx.lineWidth=1.5;ctx.setLineDash([6,6]);ctx.lineDashOffset=-s.tick;ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x0+dx/d*len,y0+dy/d*len);ctx.stroke();ctx.restore();} // 이지 멈춘 영웅에게 조준탄 0.4초 전 보스→영웅 끊긴 예고선(인주색=돕는 예고)
   // 화면 덮기 틈 비춤(11-20 심사): 예고 동안 틈 양쪽 가장자리에 한지빛 붓 선이 밝아지고, 틈 안이 옅게 밝다. 켜진 동안은 은은히 남는다. 판정과 무관
   function drawCoverGap(s){var c=s.coverGap;if(!c||s.tick>c.until||s.tick<c.from)return;var warm=s.tick<c.on?(s.tick-c.from)/Math.max(1,c.on-c.from):1-.6*(s.tick-c.on)/Math.max(1,c.until-c.on),a=Math.max(0,Math.min(1,warm));
@@ -2407,7 +2444,7 @@
     offsetX=offsetY=0;if(shake>0){if(settings.screenShake){var amplitude=shake*(compact?.35:.7);offsetX=(Math.random()-.5)*amplitude;offsetY=(Math.random()-.5)*amplitude;}shake--;}
     ctx.save();ctx.setTransform(scale,0,0,scale,offsetX*scale,offsetY*scale);
     // 순서: 배경 → 날씨 → 인물·몹 → 영웅 탄 → 영웅 → 장식 이펙트 → 아이템 → 광선 → 적 탄 → 판정점
-    drawBackground(s);drawEdgeShade(s);drawMidMist(s);drawForeground(s);drawFx();if(hudOut!=='mobile')drawTopShade();drawVeil(s);drawCrowdWash(s);if(Cues)Cues.drawUnder(ctx,s,Arcade,Ink);drawFigures(s,true);drawEmblems(s);drawIllusions(s);drawBoss(s);drawSkillFx(s);drawFall(s);if(Ink&&Ink.raw)Ink.raw(1);if(V44R)V44R.dark(ctx,s);drawFloor(s);if(V44R)V44R.field(ctx,s);drawRisers(s,true);if(Ink&&Ink.raw)Ink.raw(-1);drawMobs(s);if(s.party){if(Ink&&Ink.raw)Ink.raw(1);partyModule.draw(ctx,s,partySprites);if(Ink&&Ink.raw)Ink.raw(-1);}drawCardCast(s);drawPatternCue(s);drawShots(s);drawDrifts();drawInks();drawParticles();drawFlashes();drawItems(s);if(HeroFx&&HeroFx.drawUnder)HeroFx.drawUnder(ctx,s,visual);if(Spirit)Spirit.drawWorld(ctx,s,Arcade,Ink,mode==='playing',{quiet:!!toast||(bannerSpell&&banner>0),dim:s.formHold>s.tick,heart:itemSprites[0]});if(Cues)Cues.drawWorld(ctx,s,Arcade,Ink);drawLasers(s);drawFigures(s);if(Phase2)Phase2.paint(ctx,s);drawRipples(s);drawHeroLight(s);drawStormHalos(s);drawBullets(s);drawThrown(s);drawLaserCues(s);if(Cues)Cues.drawOver(ctx,s,Arcade,Ink);drawNudgeCue(s);if(Ink&&Ink.raw)Ink.raw(1);drawPieceScores(s);if(Ink&&Ink.raw)Ink.raw(-1);if(HeroFx)HeroFx.draw(ctx,s,visual);if(Ink&&Ink.raw)Ink.raw(1);drawRisers(s);if(Ink&&Ink.raw)Ink.raw(-1);drawBossOver(s);if(V44R)V44R.overlay(ctx,s);if(VioletCut)VioletCut.draw(ctx,s,Ink);if(SwampHands)SwampHands.draw(ctx,s,Ink);if(ChaserPursuit)ChaserPursuit.draw(ctx,s,Ink);drawHeroGuard(s);if(!(flash>0&&Ink))drawPlayer(s);if(s.union||!(flash>0&&Ink))drawHitbox(s);if(HeroFx)HeroFx.drawTexts(ctx,visual);if(Ink&&Ink.raw)Ink.raw(1);drawBossIntro(state);drawFormShift(state);if(Ink&&Ink.raw)Ink.raw(-1); // 영웅은 탄·레이저 위에 그려 늘 보이게 한다
+    drawBackground(s);drawEdgeShade(s);drawMidMist(s);drawForeground(s);drawFx();if(hudOut!=='mobile')drawTopShade();drawVeil(s);drawCrowdWash(s);if(Cues)Cues.drawUnder(ctx,s,Arcade,Ink);drawFigures(s,true);drawEmblems(s);drawIllusions(s);drawBoss(s);drawSkillFx(s);drawFall(s);if(Ink&&Ink.raw)Ink.raw(1);if(V44R)V44R.dark(ctx,s);drawFloor(s);if(V44R)V44R.field(ctx,s);drawRisers(s,true);if(Ink&&Ink.raw)Ink.raw(-1);drawMobs(s);if(s.party){if(Ink&&Ink.raw)Ink.raw(1);partyModule.draw(ctx,s,partySprites);if(Ink&&Ink.raw)Ink.raw(-1);}drawCardCast(s);drawPatternCue(s);drawShots(s);drawDrifts();drawInks();drawParticles();drawFlashes();drawItems(s);if(HeroFx&&HeroFx.drawUnder)HeroFx.drawUnder(ctx,s,visual);if(Spirit)Spirit.drawWorld(ctx,s,Arcade,Ink,mode==='playing',{quiet:!!toast||(bannerSpell&&banner>0),dim:s.formHold>s.tick,heart:itemSprites[0]});if(Cues)Cues.drawWorld(ctx,s,Arcade,Ink);drawLasers(s);drawFigures(s);if(Phase2)Phase2.paint(ctx,s);drawRipples(s);drawHeroLight(s);drawStormHalos(s);drawBullets(s);drawThrown(s);drawLaserCues(s);if(Cues)Cues.drawOver(ctx,s,Arcade,Ink);drawNudgeCue(s);drawJabCue(s);if(Ink&&Ink.raw)Ink.raw(1);drawPieceScores(s);if(Ink&&Ink.raw)Ink.raw(-1);if(HeroFx)HeroFx.draw(ctx,s,visual);if(Ink&&Ink.raw)Ink.raw(1);drawRisers(s);if(Ink&&Ink.raw)Ink.raw(-1);drawBossOver(s);if(V44R)V44R.overlay(ctx,s);if(VioletCut)VioletCut.draw(ctx,s,Ink);if(SwampHands)SwampHands.draw(ctx,s,Ink);if(ChaserPursuit)ChaserPursuit.draw(ctx,s,Ink);drawHeroGuard(s);if(!(flash>0&&Ink))drawPlayer(s);if(s.union||!(flash>0&&Ink))drawHitbox(s);if(HeroFx)HeroFx.drawTexts(ctx,visual);if(Ink&&Ink.raw)Ink.raw(1);drawBossIntro(state);drawFormShift(state);if(Ink&&Ink.raw)Ink.raw(-1); // 영웅은 탄·레이저 위에 그려 늘 보이게 한다
     ctx.restore();ctx.setTransform(scale,0,0,scale,0,0);
     // 스펠 선언 연출(사용자 11-18 "패턴·공격 미장센 강화"): 가장자리부터 먹이 번져 화면이 잠깐 조여졌다가 걷힌다. 보스에 시선이 모였다가 탄이 펼쳐진다(탄·영웅은 이 위에 그대로 읽힌다).
     if(spellDim>0&&Ink&&s.boss&&s.boss.present){var sd=spellDim,sx0=finite(s.boss.x,W/2),sy0=finite(s.boss.y,H/3),sg=ctx.createRadialGradient(sx0,sy0,H*.22,sx0,sy0,H*.85);if(Ink.raw)Ink.raw(1);sg.addColorStop(0,'rgba(24,20,16,0)');sg.addColorStop(.55,'rgba(24,20,16,'+(sd*.2)+')');sg.addColorStop(1,'rgba(24,20,16,'+(sd*.68)+')');ctx.fillStyle=sg;ctx.fillRect(0,0,W,H);if(Ink.raw)Ink.raw(-1);spellDim=Math.max(0,spellDim-Math.min(.05,elapsed)/1.6);}

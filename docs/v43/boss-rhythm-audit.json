@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "command": "node tools/audit-boss-rhythm-v43.cjs --output docs/v43/boss-rhythm-audit.json",
   "sourceHashes": {
-    "src/arcade-v43.js": "94835accbe1f98cdfb360139c16f626011563a17eaaffbd5e1f881197dcd17f0",
+    "src/arcade-v43.js": "6faa678a4cd532c770bc3e6879f83175ecbadb6deaeee947dcca2f2d742cb0af",
     "src/arcade-boss-rhythm-v43.js": "72e86ce49ed9cd922c7328036d63e8445604cbe484d328ee9b9bf62f454e160a",
     "src/arcade-boss-intros-v43.js": "9240b3eeb23668663010e66676318b6468f32782a97febd4d6812f93e47fde46",
     "src/arcade-heroes-v43.js": "02bdf28bcf320a5e80036877a5f8db313f7caed63f2c5d8d3d3a47ea5bda9620",

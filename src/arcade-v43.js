@@ -1491,6 +1491,83 @@
     if((s.nudgeT=(s.nudgeT||0)+1)<NUDGE_IDLE)return;
     s.nudgeCue={from:s.tick,fire:s.tick+NUDGE_CUE};
   }
+  /* 기다리는 동안의 가벼운 공격(사용자 12-22 "응 추천대로": 느린 탄이 나가기를 기다리느라 보스가 10~19초 서 있던 구간).
+   *  다음 패턴이 빈 화면을 기다리는 동안(고유 대응·특수 구간·문양 대기, 체력이 다한 뒤 남은 탄이 나갈 때까지) 보스가 조준 예고 뒤 몇 발만 쏜다.
+   *  남은 탄은 건드리지 않는다. 새 탄은 이미 남아 있던 탄보다 먼저 화면을 나갈 때만 쏘므로 기다림이 길어지지 않는다.
+   *  내려와 있는 보스(calm)는 쏘지 않는다(사용자 11-19 "탄환은 위에 있을때만 생성"). */
+  var JAB_IDLE=60,JAB_CUE=30,JAB_SLACK=24,JAB_NEAR=100,JAB_MUZZLE=40,JAB_FAN=70,JAB_KEEP=10,JAB_ROOM={gentle:14,normal:20,hell:28},JAB_EVERY={gentle:120,normal:96,hell:78},JAB_SPEED={gentle:158,normal:146,hell:166};
+  // JAB_ROOM: 아직 위쪽(높이 55%)에 남아 내려올 탄이 이보다 많으면 그것만으로 바쁘므로 쏘지 않는다
+  // [조준에서 벗어난 각도, 빠르기 배율]. 한 보스는 '겨눔'과 자기 모양 하나를 번갈아 쓴다
+  var JAB_AIM={gentle:[[-.2,1],[0,1],[.2,1]],normal:[[-.2,1],[0,1],[.2,1]],hell:[[-.36,1],[-.18,1],[0,1],[.18,1],[.36,1]]};
+  var JAB_FORMS=[
+    {gentle:[[-.12,1],[.12,1]],normal:[[-.3,1],[-.12,1],[.12,1],[.3,1]],hell:[[-.48,1],[-.3,1],[-.12,1],[.12,1],[.3,1],[.48,1]]}, // 두 갈래: 가운데가 비어 제자리를 지키는 것이 답
+    {gentle:[[0,1],[0,1.16]],normal:[[0,1],[0,1.14],[0,1.28]],hell:[[0,1],[0,1.12],[0,1.24],[0,1.36]]}, // 꼬리 물기: 한 줄로 이어 와 옆으로 비킨다
+    {gentle:[[-.45,1],[0,1.1],[.45,1]],normal:[[-.6,1],[-.3,1.06],[0,1.12],[.3,1.06],[.6,1]],hell:[[-.75,1],[-.5,1.05],[-.25,1.1],[0,1.15],[.25,1.1],[.5,1.05],[.75,1]]} // 부챗살: 넓게 벌어져 사이로 지난다
+  ];
+  function jabShape(s){return ((s.jabN||0)%2?JAB_FORMS[s.stageIndex%JAB_FORMS.length]:JAB_AIM)[s.difficulty]||JAB_AIM.normal;}
+  function jabWaiting(s){
+    if(!s.entranceAll||s.stage!=='card'||!s.boss.present||s.boss.leaving||s.calm||s.efire===false||s.formHold>s.tick||s.party&&s.party.neuralUntil>s.tick||
+      s.sp&&s.sp.cur||beamsOrFiguresLive(s)||hasVolley(s)||s.nudgeCue)return false;
+    if(s.cardEnding)return true;
+    var g=s.v44,x=g&&g.exclusive;
+    if(x)return x==='sig'?!!(g.sig&&g.sig.phase==='drain'):(x==='ring'||x==='signal'||x==='grid')&&!g.signal&&!g.grid&&!g.rings.length;
+    return !!(s.spHold||s.figPend||s.cardDown);
+  }
+  // 지금 길 그대로 곧게 날아 화면을 벗어날 때까지의 틱
+  function exitTicks(x,y,angle,speed){
+    var vx=Math.cos(angle)*speed*TICK,vy=Math.sin(angle)*speed*TICK,tx=vx>0?(W+36-x)/vx:vx<0?(-36-x)/vx:Infinity,ty=vy>0?(H+36-y)/vy:vy<0?(-48-y)/vy:Infinity;
+    return Math.max(0,Math.min(tx,ty));
+  }
+  // 떠 있는 탄이 나갈 때까지 적어도 걸리는 틱. 앞으로 빨라질 수 있는 탄은 가장 빠를 때로, 벽에서 튕기거나 아래로 휘어 내려올 탄은 곧장 아래로 떨어질 때로 본다
+  function leaveTicks(s,i){
+    var speed=Math.max(s.bs[i],s.bacc[i]>0?s.bmax[i]:0,s.bat[i]>s.bage[i]?s.bs2[i]:0),turns=!s.bformation[i]&&s.bsize[i]!==SHAPE_PROP&&!s.bfragment[i]&&s.by[i]<DESCEND_Y&&Math.sin(s.ba[i])<DOWN_SIN;
+    if(turns)speed=Math.max(speed,DESCEND_SPEED*s.rules.speed);
+    var down=Math.max(0,H+36-s.by[i])/TICK,t=turns||s.bbounce[i]?down/speed:exitTicks(s.bx[i],s.by[i],s.ba[i],speed);
+    return speed<EXPIRE_SPEED?Math.min(t,Math.max(0,s.blife[i]-s.bage[i])+down/EXPIRE_SPEED):t; // 수명이 다한 느린 탄은 EXPIRE_SPEED 로 빨라진다
+  }
+  // 기다림이 끝날 때까지 적어도 남은 틱. 고유 대응은 떠나는 탄이 JAB_KEEP발 이하면 시작하므로 그만큼 앞당겨 본다
+  function waitTicks(s){
+    var out=[],keep=s.v44&&s.v44.exclusive==='sig'?JAB_KEEP:0;
+    for(var i=0;i<s.n;i++)if(!s.bexit[i])out.push(leaveTicks(s,i));
+    if(out.length<=keep)return 0;
+    return out.sort(function(a,b){return b-a;})[keep];
+  }
+  function jabCrowded(s){for(var i=0,n=0;i<s.n;i++)if(!s.bexit[i]&&s.by[i]<H*.55&&++n>JAB_ROOM[s.difficulty])return true;return false;}
+  // 갈래가 처음부터 따로 보이게 발치에서 조금 나온 자리에 벌려 놓는다. 앱의 예고 획도 같은 자리에서 뻗는다
+  function jabRoot(b,angle,off,quick){
+    var out=JAB_MUZZLE+((quick||1)-1)*130,a=angle+off,side=off*JAB_FAN;
+    return {x:b.x+Math.cos(a)*out-Math.sin(angle)*side,y:b.y+20+Math.sin(a)*out+Math.cos(angle)*side};
+  }
+  function jabTicks(s,shape,angle){
+    var b=s.boss,most=0;
+    for(var i=0;i<shape.length;i++){var o=jabRoot(b,angle,shape[i][0],shape[i][1]);most=Math.max(most,exitTicks(o.x,o.y,angle+shape[i][0],JAB_SPEED[s.difficulty]*shape[i][1]*s.rules.speed));}
+    return most+JAB_SLACK;
+  }
+  // 지금 떠 있는 이 보스의 탄 가운데 가장 흔한 모양을 그대로 쓴다. 너무 큰 탄·기물은 빼고, 남은 것이 없으면 보스 색의 중간 탄
+  var JAB_PROP_R=39;
+  function jabLook(s){
+    var seen={},best=null,wide=null,i,key,size,color;
+    for(i=0;i<s.n;i++){
+      size=s.bsize[i];color=s.bcolor[i];if(s.bexit[i]||s.bfragment[i])continue;
+      if(size===SHAPE_PROP?color===P.p2_flame||PROP_DRAW_RADIUS[color]>JAB_PROP_R:size===4||color===RED)continue;
+      key=size+'|'+color;var q=seen[key]||(seen[key]={n:0,size:size,color:color,spin:s.bspin[i]});q.n++;if(size===2){if(!wide||q.n>wide.n)wide=q;}else if(!best||q.n>best.n)best=q;
+    }
+    var a=ACTORS[s.boss.actor]||{};return best||wide||{size:1,color:a.c1===RED||a.c1===undefined?CYAN:a.c1,spin:0};
+  }
+  function waitingJab(s){
+    if(!jabWaiting(s)){s.jabT=0;s.jabCue=null;return;}
+    var b=s.boss,p=s.player,shape=jabShape(s),angle=Math.atan2(p.y-b.y-20,p.x-b.x);
+    if(s.jabCue){
+      if(s.tick<s.jabCue.fire)return;
+      s.jabCue=null;s.jabT=JAB_IDLE-JAB_EVERY[s.difficulty]+JAB_CUE;
+      if(p.y<b.y+JAB_NEAR||waitTicks(s)<jabTicks(s,shape,angle)-JAB_SLACK)return; // 예고했으면 되도록 쏜다: 여유(JAB_SLACK)까지는 봐준다
+      var look=jabLook(s);s.jabAngle=angle;
+      for(var i=0;i<shape.length;i++){var before=s.n,o=jabRoot(b,angle,shape[i][0],shape[i][1]);placeBullet(s,o.x,o.y,angle+shape[i][0],JAB_SPEED[s.difficulty]*shape[i][1],{color:look.color,size:look.size,spin:look.spin,formation:true,breakable:false});if(s.n>before){s.bbounce[before]=0;s.bformation[before]=2;}} // 2: 곧게 나는 탄이지만 그림은 이 보스의 탄 그대로(1 은 진형 탄의 마름모)
+      s.jabN=(s.jabN||0)+1;s.jabAt=s.tick;return;
+    }
+    if((s.jabT=(s.jabT||0)+1)<JAB_IDLE||jabCrowded(s)||p.y<b.y+JAB_NEAR||waitTicks(s)<jabTicks(s,shape,angle)+JAB_CUE)return;
+    s.jabCue={from:s.tick,fire:s.tick+JAB_CUE,rays:shape.map(function(q){return q[0];}).filter(function(v,i,all){return all.indexOf(v)===i;})}; // rays: 앱이 갈래마다 예고선을 긋는다
+  }
   function calmLaser(s,openingHeld){
     calmSoft(s);if(openingHeld)return;
     if(!s.calm||s.difficulty!=='hell'||s.cardEnding||s.cardDown&&!rlPending(s)||!s.boss.present||(s.sp&&s.sp.cur)){s.calmT=0;return;} // 특수 페이즈(레이저 장단 등) 중에는 내지 않는다: 덮기 틈·음표 줄 위에 다른 광선이 서 있었다(11-20)
@@ -1555,6 +1632,8 @@
     if(!openingHeld&&s.stage==='card'&&b.actor!=='p6_nightmare_captain'&&s.segTick%150===0){b.targetX=W/2-BOSS_ROAM+rand(s)*BOSS_ROAM*2;var ty=BOSS_REST-6+rand(s)*BOSS_SWAY;if(!(s.entranceAll&&b.downHold>0))b.targetY=ty;}
     // 육망성·한자띠가 떠 있는 동안 보스가 화면 가운데보다 조금 아래까지 내려와 문양이 화면 아래 끝 가까이 닿는다(사용자 11-18). 끝나면 제자리로 돌아간다.
     if(s.stage==='card'&&s.entranceAll){if(bossDescends(s))b.downHold=DESCEND_HOLD;else if(b.downHold>0)b.downHold--;if(b.downHold>0){var wob=bossWobble(s);b.targetX=W/2+wob[0];b.targetY=BOSS_DESCEND+wob[1];b.descended=true;}else if(b.descended){b.descended=false;b.targetY=BOSS_REST;}} // 사용자 11-19 "보스가 아래로왔다가 금방위로가고 하니까 정신없어": 내려오면 문양이 끝난 뒤에도 DESCEND_HOLD 동안 머문다(다음 문양까지 이어지면 계속 아래) // 심사 반복 지적: 화면 위에 붙어 체력 띠·스펠 이름과 겹쳤다. 조금 내려 둔다(위 3분의 1 안).
+    // 남은 탄을 기다리는 동안에는 보스 시계가 멈춰 내려온 자리에 붙박인다 → 제자리로 올려 보내 가벼운 공격(waitingJab)을 할 수 있게 한다
+    if(s.entranceAll&&s.stage==='card'&&(s.cardEnding||s.spHold)&&!(b.downHold>0)&&!bossDescends(s)&&b.targetY>BOSS_REST+BOSS_SWAY)b.targetY=BOSS_REST;
     var ease=s.entranceAll?.022:.05;b.x+=(b.targetX-b.x)*.035;b.y+=(b.targetY-b.y)*ease; // 오르내림은 천천히
   }
   function movePlayer(s,input){
@@ -2981,6 +3060,7 @@
     var p=s.player,charge0=s.fills*GAUGE_FULL+s.gauge,byGimmick=false;
     if(!sweeping&&!v44Quiet){bossSpecials(s);gentleNudge(s);}
     else if(v44Quiet&&s.sp&&!s.sp.cur&&!(SWAMP&&SWAMP.owns(s))&&!(CHASER&&CHASER.owns(s)))s.sp.start++;
+    if(sweeping){s.jabT=0;s.jabCue=null;}else waitingJab(s);
     if(v44Ctx&&s.v44&&bossV44Ready(s)&&(!sweeping||v44Ctx.wrath&&!signatureOn&&!openingHeld)){
       byGimmick=V44.fields(s,v44,v44Ctx);
     }
@@ -3073,7 +3153,7 @@
    // 그림 페이즈 졸개·먹 포탄·회전 큰 무기·불꽃놀이·보스 흔들림·광선 예고 +1초(11-20)
    api.DRAW_BIG=DRAW_BIG;api.BROOD_N=BROOD_N;api.BROOD_HOLD=BROOD_HOLD;api.BROOD_GATHER=BROOD_GATHER;api.CANNON_WARN=CANNON_WARN;api.CANNON_SPEED=CANNON_SPEED;api.CANNON_HIT=CANNON_HIT;api.CANNON_LOCK_SHOW=CANNON_LOCK;api.cannonRadius=cannonRadius;
    api.WEAPON_LEN=WEAPON_LEN;api.WEAPON_PHONE=WEAPON_PHONE;api.WEAPON_SPEED=WEAPON_SPEED;api.WEAPON_WARN=WEAPON_WARN;api.WEAPON_PTS=WEAPON_PTS;api.weaponPoints=weaponPoints;api.FW_FUSE=FW_FUSE;api.EXTRA_KINDS=EXTRA_KINDS;api.bossExtra=bossExtra;api.extraFire=extraFire;
-   api.UNION_OFFSET=UNION_OFFSET;api.POWER_EXP_RATE=POWER_EXP_RATE;api.LASER_MORE=LASER_MORE;api.__beam=beam;api.hitSize=hitSize;api.flameContact=flameContact;api.wrathBodyTouch=wrathBodyTouch;api.WRATH_WAYPOINTS=WRATH_WAYPOINTS;api.bossWobble=bossWobble;api.WOBBLE_X=WOBBLE_X;api.WOBBLE_Y=WOBBLE_Y;api.summonBrood=summonBrood;api.throwWeapon=throwWeapon;
+   api.UNION_OFFSET=UNION_OFFSET;api.POWER_EXP_RATE=POWER_EXP_RATE;api.LASER_MORE=LASER_MORE;api.__beam=beam;api.hitSize=hitSize;api.jabRoot=jabRoot;api.flameContact=flameContact;api.wrathBodyTouch=wrathBodyTouch;api.WRATH_WAYPOINTS=WRATH_WAYPOINTS;api.bossWobble=bossWobble;api.WOBBLE_X=WOBBLE_X;api.WOBBLE_Y=WOBBLE_Y;api.summonBrood=summonBrood;api.throwWeapon=throwWeapon;
    /* 광고 보고 그 자리에서 부활(2026-12-22 웹판, 사용자 "죽으면 광고보고나면 다시 부활하게끔"): 쓰러진 바로 그 순간의 판으로 돌아간다.
       목숨 1, 필살기는 기본 개수까지, 화면의 탄을 지우고 피격 무적을 두 배로 준다. 'lost' 가 아니면 아무것도 안 한다. */
    api.REVIVE_INVULN=INVULN_TICKS*2;
