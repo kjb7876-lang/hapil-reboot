@@ -61,3 +61,18 @@ test('the title menu opens the tree, the run receives the equipped fruits, and D
  assert(/grove:'arcade-grove-screen'/.test(app));assert(/grove:grove\|\|undefined/.test(app),'record code carries the tree');
  const src=read('src/arcade-grove-v43.js');assert(!/#b23a2c|#c0392b|vermilion|인주색 칠/i.test(src.replace(/\/\*[\s\S]*?\*\//g,'').replace(/\/\/.*$/gm,'')),'no seal red on the tree');
 });
+
+test('the painted tree: five stages cover 0-10 fruits, every fruit and the next bud has its own branch, every picture ships small',()=>{
+ assert.equal(G.STAGES[G.stageOf(10)].max,G.SLOTS);let last=0;
+ for(let n=0;n<=G.SLOTS;n++){const i=G.stageOf(n),S=G.STAGES[i];assert(i>=last&&n<=S.max,'stage never shrinks');last=i;assert(S.spots.length>=Math.min(G.SLOTS,n+1),n+' fruits need a spot each plus the next bud');}
+ for(const S of G.STAGES){for(const p of S.spots)assert(p[0]>.05&&p[0]<.95&&p[1]>.05&&p[1]<.85);
+  for(let a=0;a<S.spots.length;a++)for(let b=0;b<a;b++)assert(Math.hypot(S.spots[a][0]-S.spots[b][0],S.spots[a][1]-S.spots[b][1])>.1,S.art+' spots '+a+'/'+b+' overlap');}
+ const names=G.STAGES.map(s=>s.art).concat('land','fruit','bud','bloom');
+ for(const n of names){const size=fs.statSync(path.join(root,'media/arcade-v43-ink/grove',n+'.webp')).size;assert(size>1000&&size<80000,n+' '+size);}
+ const css=read('src/arcade-ui-hand-v43.css');for(let i=1;i<=8;i++){assert(css.includes('chapters/ch-'+i+'.webp'));assert(fs.statSync(path.join(root,'media/arcade-v43-ink/chapters/ch-'+i+'.webp')).size<40000);}
+ assert(fs.statSync(path.join(root,'media/arcade-v43-ink/over-ink.webp')).size<60000);
+});
+
+test('without pictures (still loading, or node) the painted tree steps aside for the drawn one',()=>{
+ assert.equal(G.drawArt({},G.clean({fruits:3}),320,240,0,null),false);
+});

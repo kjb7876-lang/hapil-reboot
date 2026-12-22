@@ -8,6 +8,7 @@
 |---|---|---|---|---|
 | media/arcade-v43(보스·몹·배경·탄) | 996 | 사용자 HAPIL 원본 그림, 닷츠(사용자가 쓰는 GPT 작업자)가 만든 시트, 드라이브 배경(제미나이) | 사용자 소유로 봄 → 생성 도구 약관 확인 필요(아래 3) | 필요 없음 |
 | media/phase2-*, arcade-v43-ink·hero·heroes·cutin·party | 약 160 | 같은 출처(사용자·닷츠 그림) | 위와 같음 | 필요 없음 |
+| 기념물 reward-* 52장, media/arcade-v43-ink/grove·chapters·over-ink | 52 + 18 | 12-22 ElevenLabs 이미지 생성(gpt-image 계열)으로 새로 만듦. 자르기 tools/import-ink-art-v43.py | 생성 도구 약관 확인 필요(아래 3) | 필요 없음 |
 | media/arcade-v43-fx | 17 | 닷츠 이펙트 시트. 14장 QA_HOLD·2장 REVIEW 표기 | 사용자 11-15 "닷츠가 만든거야" → 기본 포함 | 필요 없음 |
 | media/arcade-v43-laser | 29 | 이 프로젝트에서 만든 레이저 그림 | 가능 | 필요 없음 |
 | media/bgm(배경음악 9곡) | 11 | 직접 작곡·렌더(tools/compose-bgm-v43-gugak.py). 악기 소리 일부는 Fluid R3 GM 사운드폰트 | 가능(CC BY 3.0) | **필요**: 시작 화면 아래 줄에 표기돼 있음 |
