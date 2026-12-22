@@ -54,10 +54,10 @@
 선택으로 돌아가기|Back to rewards|報酬選択に戻る|返回奖励选择|返回獎勵選擇|Volver a las recompensas|Voltar às recompensas
 편대 출격|Launch wing|編隊出撃|编队出击|編隊出擊|Desplegar escuadrón|Lançar esquadrão
 영웅이 출격하면 세 동료가 편성한 자리에서 함께 싸웁니다.|Three allies will fight beside your hero in the positions you choose.|出撃すると、3人の仲間が指定した位置で共に戦います。|出击后，三名同伴会在指定位置与你并肩作战。|出擊後，三名同伴會在指定位置與你並肩作戰。|Tres aliados lucharán junto a tu héroe en los puestos que elijas.|Três aliados vão lutar ao lado do seu herói nas posições escolhidas.
-이 편대로 본편 출격|Enter story with this wing|この編隊で本編へ|以此编队进入正篇|以此編隊進入正篇|Jugar la historia con este escuadrón|Iniciar a história com este esquadrão
+이 편대로 본편 출격|Enter story with this wing|この編隊で本編へ|以此编队进入正篇|以此編隊進入正篇|Jugar con este escuadrón|Jogar com este esquadrão
 계약·보급|Contracts & supplies|契約・補給|契约与补给|契約與補給|Contratos y suministros|Contratos e suprimentos
-42 훈련에서 배치 시험|Test formation in stage 42|第42面で編成を試す|在第42关测试阵型|在第42關測試陣形|Probar formación en la fase 42|Testar formação na fase 42
-본편으로|Back to story|本編に戻る|返回正篇|返回正篇|Volver a la historia|Voltar à história
+42 훈련에서 배치 시험|Test formation in stage 42|第42面で編成を試す|在第42关测试阵型|在第42關測試陣形|Probar en la fase 42|Testar na fase 42
+본편으로|Back to story|本編に戻る|返回正篇|返回正篇|Volver|Voltar
 정삼각 편대|Triangle formation|正三角形の陣形|正三角编队|正三角編隊|Formación triangular|Formação triangular
 탄막 제어|Bullet control|弾幕制御|弹幕控制|彈幕控制|Control de balas|Controle de balas
 공격·요격|Fire & intercept|攻撃・迎撃|攻击与拦截|攻擊與攔截|Fuego e intercepción|Ataque e interceptação

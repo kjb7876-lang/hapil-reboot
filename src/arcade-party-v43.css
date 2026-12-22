@@ -53,7 +53,7 @@ button:disabled, select:disabled {
   outline-offset: 2px;
 }
 button:not(:disabled):active, a.cta:active { transform: translateY(1px); }
-.primary, .cta, .tabs [aria-pressed="true"] {
+.primary, a.cta, .tabs [aria-pressed="true"] {
   color: #fff7e6;
   background-color: var(--ink);
   background-image: linear-gradient(177deg, #443f35 0%, transparent 48%, #1f1e195e);
@@ -115,7 +115,7 @@ button:not(:disabled):active, a.cta:active { transform: translateY(1px); }
   min-height: clamp(104px, 30vw, 160px);
   padding: 12px clamp(12px, 3.5vw, 24px);
   background-color: #f5ead4;
-  background-image: var(--art, none);
+  background-image: linear-gradient(90deg, #f7ecd8 0 34%, #f7ecd8d9 52%, transparent 76%), var(--art, none);
   background-size: cover;
   background-position: right center;
   border-block: 1px solid #ad9f87;
@@ -364,6 +364,26 @@ select { width: 100%; min-width: 0; min-height: 44px; padding-inline: 7px; }
   .reel { min-height: 75px; }
   .reel img { height: 32px; }
   .battle-ctrl { padding-inline: 6px; }
+}
+/* 12-22 작은 폰(360×640)에서 '돌아가기' 줄 아래 596px 안에 편대·계약소가 스크롤 없이 들어오게 */
+@media (max-height: 660px) and (orientation: portrait) {
+  .mast { min-height: 34px; }
+  .mast .text-button { min-height: 34px; }
+  .brandmark { width: 22px; height: 22px; font-size: 16px; }
+  .home-body { padding-block: 8px 2px; }
+  .kicker { font-size: 11px; }
+  .launch-row > * { padding: 6px 8px; }
+  .hero-copy h1 { margin-top: 1px; font-size: 25px; }
+  .mission-brief { margin: 4px 0 6px; line-height: 1.35; }
+  .section-line { margin: 7px 0 5px; }
+  .board-help { margin: 4px 0 6px; line-height: 1.35; }
+  .small { line-height: 1.35; }
+  .hero-panel { flex: 1 0 66px; max-height: 92px; min-height: 66px; padding-block: 3px; } /* 글이 짧은 언어에서는 남는 높이를 그림 띠가 채운다 */
+  #home:not([hidden]), #home .home-body { display: flex; flex-direction: column; }
+  #home .home-body { flex: 1; justify-content: space-between; }
+  .formation-preview { width: 60px; }
+  .position .portrait { height: 30px; }
+  .aux-actions :is(.text-button, .native-return) { min-height: 38px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .reel.is-rolling :is(.place, .portrait) { animation: none; }
