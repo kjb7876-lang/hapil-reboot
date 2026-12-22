@@ -15,6 +15,7 @@
 | 웹 광고 연결 | `src/store-web-v43.js` | 구글 H5 게임 광고(보상형·결과 화면 전면) + 애드센스 배너 띠. 광고 번호를 넣기 전에는 광고·부활 제안 모두 꺼짐 |
 | 링크 미리보기 | `og.jpg`(1200×630) + og 메타 | 완료 |
 | 호스팅 설정 | `_headers`, `robots.txt`, `ads.txt` | 완료(ads.txt 는 광고 번호가 있을 때만) |
+| 안내 쪽 | `tools/build-web-pages.cjs`, `web/pages/`, `web/links.html` | 완료. `/guide/`(게임 안내), `/guide/bosses/`(52보스 공략), `/about/`(만든 곳) 한국어·영어, `/story/1~8/`(정본 전문, 한국어), `404.html`, `sitemap.xml`. 시작 화면 아래에 링크 한 줄(높이 720px 이하 세로 화면은 '설정·더 보기' 창 안, 원스토어 앱 안에서는 숨김) |
 | 자동 배포 | `.github/workflows/web-deploy.yml` | main 에 병합되면 빌드. Cloudflare 설정을 넣으면 자동으로 올림 |
 
 GitHub Pages(지금 주소)는 그대로 둔다. Pages 와 앱판에는 광고·부활 제안이 뜨지 않는다(대상이 'web' 일 때만).
@@ -68,18 +69,33 @@ GitHub Pages(지금 주소)는 그대로 둔다. Pages 와 앱판에는 광고·
    - 원스토어 광고 지면 ID 를 받으면 여기에 `ONESTORE_REWARD_PLACEMENT`(보상형), `ONESTORE_INTERSTITIAL_PLACEMENT`(전면)를 더하고 다시 배포(Deployments → Retry). 광고 지면을 넣으면 웹판 개인정보처리방침의 '광고 없음' 문장이 원스토어 광고 안내로 바뀐다.
 4. Save and Deploy → 몇 분 뒤 주소가 열리면 끝. 이후 main 에 병합될 때마다 자동으로 새로 올라간다.
 5. **원스토어 등록**: 실행 URL 칸에 `https://hapil.pages.dev/` (끝에 `/`). 개인정보처리방침 주소는 `https://hapil.pages.dev/privacy.html`. 등록 문구의 광고 항목은 '있음(보상형·전면)'.
-6. (나중) **자체 도메인**: 도메인을 사서 Pages 프로젝트 → Custom domains 에 연결. 원스토어 실행 URL 을 바꾸면 재검증을 받으므로, 도메인을 쓸 거면 원스토어 등록 전에 정하는 게 낫다.
-7. (나중) **광고**: 애드센스 승인 → H5 게임 광고 신청(통과 보장 없음) → 3번 Environment variables 에 `ADSENSE_CLIENT`(ca-pub-…), 배너를 쓰면 `ADSENSE_BANNER_SLOT`. 먼저 `ADSENSE_TEST` = `on` 으로 시험 광고를 본 뒤 지운다. 광고를 켜면 개인정보처리방침의 '광고 없음' 문장이 구글 광고 안내로 바뀐다(문구 직접 확인).
+6. (광고 전) **자체 도메인**: Cloudflare 에서 도메인을 사서 Pages 프로젝트 → Custom domains 에 연결하고, 환경 변수 `WEB_SITE_URL` 을 새 주소로 바꿔 다시 배포한다. `https://hapil.pages.dev/` 는 도메인을 연결한 뒤에도 계속 열리므로 **원스토어 실행 URL 은 그대로 둔다**(바꾸면 재검증). pages.dev 를 새 도메인으로 넘기는 설정(리다이렉트)은 하지 않는다. 저장 기록은 주소마다 따로이므로 SNS 에 뿌릴 주소를 먼저 정한다.
+7. (나중) **광고**: 아래 '구글 광고 켜는 순서'.
 8. (광고 전) **등급**: 원스토어 등급이 한국 웹 배포에도 통하는지 게임물관리위원회에 문의.
 
 GitHub Actions 로 올리는 방법(`.github/workflows/web-deploy.yml`, Secrets `CLOUDFLARE_API_TOKEN`·`CLOUDFLARE_ACCOUNT_ID`, Variables `CF_PAGES_PROJECT`·`WEB_SITE_URL`)도 있지만, 위의 Git 연결이 더 쉽다. 둘 중 하나만 쓴다. Actions 쪽은 설정이 없으면 빌드 결과(dist-web)만 남기고 올리지 않는다.
+
+## 구글 광고 켜는 순서(12-22 조사)
+
+- 무료 주소로 되나: `pages.dev` 는 공용 접미사 목록(publicsuffix.org)에 있어 `hapil.pages.dev` 를 애드센스 사이트로 **추가할 수는 있다**(support.google.com/adsense/answer/12170421). 승인 여부에 대한 공개 기준은 없다. 자체 도메인을 쓰면 그 아래 하위 주소(다음 게임)는 따로 심사받지 않는다.
+- 승인 기준: 방문자에게 쓸모 있는 고유한 글과 알아보기 쉬운 메뉴(answer/7299563). 게임 화면 하나뿐이던 것을 안내 쪽으로 채웠다.
+- H5 게임 광고(부활·전면)는 애드센스 승인 뒤 따로 신청한다(adsense.google.com/start/h5-beta). 통과 보장 없음. 통과 전에는 광고가 오지 않아 부활 제안도 뜨지 않는다.
+
+1. 애드센스 가입(계정은 한 사람에 하나. 개인/사업자 종류는 나중에 못 바꾼다: answer/9729, answer/10163).
+2. 환경 변수 `ADSENSE_CLIENT` = `ca-pub-…` 를 넣고 다시 배포 → `/ads.txt` 와 모든 쪽의 `google-adsense-account` 표시가 생긴다.
+3. 애드센스에서 ads.txt 또는 메타 태그로 확인 → 검토 요청(보통 며칠, 길면 2~4주: answer/9130110).
+4. **자동 광고(Auto ads)는 끈 채로 둔다.** 켜면 구글이 게임 화면 안에도 광고를 끼워 넣는다.
+5. 승인되면: 유럽 동의 메시지(개인 정보 보호 및 메시지) 만들기(answer/13554116), H5 게임 광고 신청, 디스플레이 광고 단위 하나 → `ADSENSE_PAGE_SLOT`(게임 안내·보스 공략에 한 칸씩, 이야기 쪽에는 없음).
+6. H5 승인 뒤 `ADSENSE_TEST` = `on` 으로 확인하고 지운다.
+
+`ADSENSE_BANNER_SLOT`(게임 메뉴 배너)은 처음에 비워 둔다: 구글은 게임 화면에서 디스플레이 광고를 150px 이상 떼거나 게임이 있는 쪽에서는 빼라고 권한다(answer/2768340). 메뉴 배너는 게임과 같은 쪽이라 정책 지적 위험이 있다.
 
 ## 직접 빌드해 보기
 
 ```
 npm install --no-save --no-package-lock terser@5.39.0
 node tools/build-web.cjs dist-web --site-url=https://hapil.pages.dev
-# 광고 시험: --ads-client=ca-pub-… --ads-test [--ads-banner-slot=… --ads-banner=menu]
+# 광고 시험: --ads-client=ca-pub-… --ads-test [--ads-page-slot=…] [--ads-banner-slot=… --ads-banner=menu]
 ```
 
 ## 광고 위치 원칙

@@ -3,7 +3,7 @@ name: Web build (SNS link version)
 # Cloudflare 토큰을 넣어 두면 Cloudflare Pages 에 올린다. 설정 방법: docs/release/WEB-DEPLOY.md
 #   Secrets: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID
 #   Variables: CF_PAGES_PROJECT(예: hapil), WEB_SITE_URL(예: https://hapil.pages.dev), ADSENSE_CLIENT(ca-pub-…, 비우면 광고 없음),
-#              ADSENSE_BANNER_SLOT(배너 광고 단위 번호), ADSENSE_BANNER(menu|play|off), ADSENSE_TEST(on 이면 시험 광고),
+#              ADSENSE_BANNER_SLOT(배너 광고 단위 번호), ADSENSE_BANNER(menu|play|off), ADSENSE_PAGE_SLOT(안내 쪽 광고 단위 번호), ADSENSE_TEST(on 이면 시험 광고),
 #              ONESTORE_REWARD_PLACEMENT·ONESTORE_INTERSTITIAL_PLACEMENT(원스토어 개발자센터에서 받은 지면 ID, 비우면 원스토어 광고 없음)
 on:
   push:
@@ -16,6 +16,8 @@ on:
       - 'media/**'
       - 'web/**'
       - 'tools/build-web.cjs'
+      - 'tools/build-web-pages.cjs'
+      - 'docs/v43/canonical-story.txt'
       - 'tools/build-app-www.cjs'
       - '.github/workflows/web-deploy.yml'
   workflow_dispatch:
@@ -40,6 +42,7 @@ jobs:
           CLIENT: ${{ vars.ADSENSE_CLIENT }}
           SLOT: ${{ vars.ADSENSE_BANNER_SLOT }}
           BANNER: ${{ vars.ADSENSE_BANNER }}
+          PAGE_SLOT: ${{ vars.ADSENSE_PAGE_SLOT }}
           TEST: ${{ vars.ADSENSE_TEST }}
           ONESTORE_REWARD_PLACEMENT: ${{ vars.ONESTORE_REWARD_PLACEMENT }}
           ONESTORE_INTERSTITIAL_PLACEMENT: ${{ vars.ONESTORE_INTERSTITIAL_PLACEMENT }}
@@ -50,6 +53,7 @@ jobs:
           [ -n "$CLIENT" ] && ARGS="$ARGS --ads-client=$CLIENT"
           [ -n "$SLOT" ] && ARGS="$ARGS --ads-banner-slot=$SLOT"
           [ -n "$BANNER" ] && ARGS="$ARGS --ads-banner=$BANNER"
+          [ -n "$PAGE_SLOT" ] && ARGS="$ARGS --ads-page-slot=$PAGE_SLOT"
           [ "$TEST" = "on" ] && ARGS="$ARGS --ads-test"
           node tools/build-web.cjs dist-web $ARGS
       - uses: actions/upload-artifact@v4
