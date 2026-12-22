@@ -90,7 +90,9 @@ jobs:
           apk=app/android/app/build/outputs/apk/release/app-release.apk
           aab=app/android/app/build/outputs/bundle/release/app-release.aab
           signer=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner
-          "$signer" verify --print-certs "$apk" | grep -E "Signer #1 certificate (DN|SHA-256)"
+          # 서명 검증(실패하면 여기서 멈춘다). 새 apksigner 는 "Signer (minSdkVersion=…) certificate DN" 처럼 찍어서 번호에 매달리지 않는다.
+          "$signer" verify --print-certs "$apk" > "$RUNNER_TEMP/certs.txt"
+          grep -E "certificate (DN|SHA-256 digest)" "$RUNNER_TEMP/certs.txt" | sort -u || true
           # 광고 없는 판에 광고 SDK·광고 ID 권한이 섞이지 않았는지 확인
           if [ "${{ inputs.store }}" = "none" ]; then
             if unzip -p "$apk" 'classes*.dex' | grep -aq 'com/oneadmax'; then echo "::error::광고 없는 판에 원애드맥스 SDK 가 들어 있습니다"; exit 1; fi
