@@ -123,17 +123,21 @@
     if(!key||images[key]||loading[key]||failed[key])return;
     if(!listed(key)){failed[key]=true;return;}
     loading[key]=true;want[key]=true;
-    var img=new Image();
-    img.onload=function(){delete loading[key];if(loadedStage>=0&&!Object.keys(loading).length)warmStage(loadedStage+1);if(!want[key])return;images[key]=img;if(key.indexOf('bg-')===0)backgroundStage=-1;};
+    var early=warm[key],img=early||new Image();delete warm[key]; // 미리 받아 둔 그림(warmStage)이 있으면 그것을 쓴다
+    img.onload=function(){inked(img,function(){delete loading[key];if(loadedStage>=0&&!Object.keys(loading).length)warmStage(loadedStage+1);if(!want[key])return;images[key]=img;if(key.indexOf('bg-')===0)backgroundStage=-1;});};
     img.onerror=function(){delete loading[key];failed[key]=true;};
-    img.src=fileOf(key);
+    if(!early)img.src=fileOf(key);else if(img.complete)(img.naturalWidth?img.onload:img.onerror)(); // 아직 받는 중이면 위 onload 가 받은 뒤 불린다
   }
-  /* 미리 받기: 다음에 쓸 스테이지 그림을 브라우저 캐시에 먼저 받아 둔다(그림 객체는 들고 있지 않는다).
+  /* 모바일 최적화(12-22): 받은 그림은 먹 화풍 굽기(HapilInk.prepare, 워커)까지 끝난 뒤에 쓴다. 처음 그리는 프레임이 멈추지 않는다. */
+  function inked(img,fn){if(Ink&&Ink.prepare)Ink.prepare(img).then(fn,fn);else fn();}
+  /* 미리 받기: 다음에 쓸 스테이지 그림을 먼저 받아 둔다(가벼운 화면에서는 브라우저 캐시에만, 그 밖에는 그림 객체와 먹 굽기까지).
    * 시작 화면에서는 첫 스테이지를, 플레이 중에는 지금 스테이지 그림을 다 받은 뒤 다음 스테이지를 받는다. */
-  var warmed={};
+  var warmed={},warm={};
   function warmStage(index){
     if(!manifest||warmed[index]||!Arcade.STAGES[index])return;warmed[index]=true;
-    stageKeys(index).forEach(function(key){if(images[key]||loading[key]||failed[key]||!listed(key))return;var im=new Image();im.decoding='async';im.src=fileOf(key);});
+    // 가벼운 화면이 아니면 받은 그림을 들고 있다가 먹 굽기까지 미리 해 둔다(다음 스테이지 들어갈 때 멈춤 없음). 가벼운 화면은 예전처럼 캐시에만 받는다.
+    for(var k in warm)if(stageKeys(index).indexOf(k)<0)delete warm[k];
+    stageKeys(index).forEach(function(key){if(images[key]||loading[key]||failed[key]||warm[key]||!listed(key))return;var im=new Image();im.decoding='async';if(!lite&&Ink&&Ink.prepare){warm[key]=im;im.onload=function(){if(warm[key]===im)Ink.prepare(im);};}im.src=fileOf(key);});
   }
   /* 스테이지에 필요한 그림: 배경 · 그 스테이지 SEGMENTS의 인물 · cast의 몹 · 기념물. 기물은 처음 화면에 나올 때 받는다. */
   /* 장면마다 m0 지역표의 몹 그림을 입힌다(src/arcade-skins-v43.js). 시뮬의 몹 종류는 그대로고 그림만 바뀐다. */
@@ -485,11 +489,14 @@
     return k&&manifest&&manifest[k+'.jpg']&&manifest[k+'.jpg'].loop?k:'';}
   var backgroundTall=H+160;
   /* 플레이 칸 밖(모바일 위아래, PC 좌우)에 이 스테이지 그림을 흐리고 어둡게 깐다. */
-  var bleedKey='';
+  var bleedKey='',bleedUrl='';
   function setBleed(index){
     var el=global.document&&global.document.getElementById('arcade-bleed');if(!el)return;
     var k=loopOf(index)||('bg-'+themeOf(index).bg),im=Ink&&Ink.wash&&images[k]&&images[k].complete?images[k]:null,key=k+(im?'#w':'');if(key===bleedKey)return;bleedKey=key;
-    if(im){try{var wc=Ink.wash(im);if(wc&&wc.toDataURL){el.style.backgroundImage='url("'+wc.toDataURL('image/jpeg',.8)+'")';if(el.classList&&el.classList.add)el.classList.add('washed');return;}}catch(e){}} // 12-06 심사(환경·구도: PC 양옆이 흐린 얼룩 벽지): 여백에도 판과 같은 붓선 그림을 잇는다
+    if(im){try{var wc=Ink.wash(im);
+      // 12-22 모바일: toDataURL(JPEG 인코딩)이 스테이지마다 그리기 중에 멈춤을 냈다 → 가능하면 toBlob 으로 뒤에서 인코딩
+      if(wc&&wc.toBlob&&global.URL&&URL.createObjectURL){wc.toBlob(function(b){if(bleedKey!==key||!b)return;var u=URL.createObjectURL(b);el.style.backgroundImage='url("'+u+'")';if(bleedUrl)URL.revokeObjectURL(bleedUrl);bleedUrl=u;},'image/jpeg',.8);if(el.classList&&el.classList.add)el.classList.add('washed');return;}
+      if(wc&&wc.toDataURL){el.style.backgroundImage='url("'+wc.toDataURL('image/jpeg',.8)+'")';if(el.classList&&el.classList.add)el.classList.add('washed');return;}}catch(e){}} // 12-06 심사(환경·구도: PC 양옆이 흐린 얼룩 벽지): 여백에도 판과 같은 붓선 그림을 잇는다
     if(el.classList&&el.classList.remove)el.classList.remove('washed');el.style.backgroundImage=k&&k!=='bg-'?'url("'+fileOf(k)+'")':'none';
   }
   function buildBackground(index){
@@ -1111,7 +1118,7 @@
   function wantLaser(actor){
     var e=laserByBoss[actor],k;for(k in laserImages)if(!e||k!==e.file)delete laserImages[k];
     if(!e||laserImages[e.file]||laserPending[e.file])return;laserPending[e.file]=1;
-    var im=new Image();im.onload=function(){laserPending[e.file]=0;if(laserByBoss[fxWanted]===e)laserImages[e.file]=im;};im.onerror=function(){laserPending[e.file]=0;};im.src=LASER_DIR+e.file;
+    var im=new Image();im.onload=function(){inked(im,function(){laserPending[e.file]=0;if(laserByBoss[fxWanted]===e)laserImages[e.file]=im;});};im.onerror=function(){laserPending[e.file]=0;};im.src=LASER_DIR+e.file;
   }
   function laserSheet(s){var e=s&&s.boss&&laserByBoss[sheetWho(s)];return e&&laserImages[e.file]?{e:e,img:laserImages[e.file]}:null;}
   function loadFxList(){
@@ -1125,7 +1132,7 @@
     fxWanted=actor;wantLaser(actor);
     var e=fxByBoss[actor],k;for(k in fxImages)if(!e||k!==e.file)delete fxImages[k];
     if(!e||fxImages[e.file]||fxPending[e.file])return;fxPending[e.file]=1;
-    var im=new Image();im.onload=function(){fxPending[e.file]=0;if(fxByBoss[fxWanted]===e)fxImages[e.file]=im;};im.onerror=function(){fxPending[e.file]=0;};im.src=FX_DIR+e.file;
+    var im=new Image();im.onload=function(){inked(im,function(){fxPending[e.file]=0;if(fxByBoss[fxWanted]===e)fxImages[e.file]=im;});};im.onerror=function(){fxPending[e.file]=0;};im.src=FX_DIR+e.file;
   }
   // 초반 보스(1~6장)의 스펠 선언: 탄 난이도는 그대로 두고 눈에 닿지 않는 장식 입자만 나선으로 흩뿌려 화려하게 보인다(사용자 11-18 "초반보스도 화려하게, 난이도는 조절").
   var bloom=null;

@@ -13,6 +13,9 @@ module.exports=async function phase2Browser(browser,url,out,options={}){
    CanvasRenderingContext2D.prototype.drawImage=function(src,...args){
     const name=String(src?.src||'').match(/\/phase2-v43\/([^?]+\.webp)(?:\?|$)/)?.[1],main=this.canvas.id==='arcade-canvas';
     if(name&&!main){washed.set(this.canvas,name);t.wash++;}
+    // 12-22: 먹 굽기는 워커에서도 한다(HapilInk.prepare). 그 결과 캔버스는 inkSrc 에 원본 주소를 단다.
+    const baked=main&&!washed.has(src)&&String(src?.inkSrc||'').match(/\/phase2-v43\/([^?]+\.webp)(?:\?|$)/)?.[1];
+    if(baked){washed.set(src,baked);t.wash++;}
     if(name&&main)t.raw++;
     if(main&&washed.has(src)){t.filtered++;t.last=washed.get(src);t.bySource[t.last]=(t.bySource[t.last]||0)+1;}
     return R.call(this,src,...args);

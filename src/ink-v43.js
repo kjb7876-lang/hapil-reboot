@@ -81,10 +81,8 @@
   function canvasOf(w,h){var c=document.createElement('canvas');c.width=w;c.height=h;return c;}
   var rawDraw=proto.drawImage;
   /* 인물·몹·소품: 담채. 색은 조금만 남기고 먹 농담으로, 바깥 윤곽에는 붓선을 두른다. 영웅은 색을 더 빼 먹그림에 가깝게. */
-  function washSprite(img,f){
-    f=f||1;var w=Math.max(1,Math.round(img.naturalWidth*f)),h=Math.max(1,Math.round(img.naturalHeight*f)),c=canvasOf(w,h),g=c.getContext('2d',{willReadFrequently:true});rawDraw.call(g,img,0,0,w,h);
-    var data;try{data=g.getImageData(0,0,w,h);}catch(e){return img;}
-    var p=data.data,i,x,y,v,r,gg,b,hero=/gunner/.test(img.src),keep=mono?0:hero?.12:.14,n=w*h,A=new Uint8Array(n);
+  function spritePx(p,w,h,hero){ // 담채 굽기의 픽셀 계산(워커에서도 같은 글로 돈다: 바깥 이름은 mono·INK·PAPER만 쓴다)
+    var i,x,y,v,r,gg,b,keep=mono?0:hero?.12:.14,n=w*h,A=new Uint8Array(n);
     for(i=0;i<n;i++)A[i]=p[i*4+3];
     for(i=0;i<p.length;i+=4){if(!p[i+3])continue;r=p[i];gg=p[i+1];b=p[i+2];y=r*.299+gg*.587+b*.114;
       v=y/255;v=v<.5?2*v*v:1-2*(1-v)*(1-v);v=Math.pow(v,hero?1.05:.78);var qb=v*5,qf=Math.floor(qb),qr=qb-qf;qr=qr<.25?0:qr>.75?1:(qr-.25)*2;v=(qf+qr)/5; // 농담을 다섯 단으로 묶는다(붓으로 겹쳐 칠한 면)
@@ -96,13 +94,17 @@
     for(y=0;y<h;y++)for(x=0;x<w;x++){o=y*w+x;if(A[o]<110)continue;edge=0;
       for(k=1;k<=t&&!edge;k++){if(x-k<0||x+k>=w||y-k<0||y+k>=h||A[o-k]<50||A[o+k]<50||A[o-k*w]<50||A[o+k*w]<50)edge=1-(k-1)/t;}
       if(edge){q=o*4;k=.88*edge;p[q]=p[q]*(1-k)+INK[0]*k;p[q+1]=p[q+1]*(1-k)+INK[1]*k;p[q+2]=p[q+2]*(1-k)+INK[2]*k;}}
+  }
+  function washSprite(img,f){
+    f=f||1;var w=Math.max(1,Math.round(img.naturalWidth*f)),h=Math.max(1,Math.round(img.naturalHeight*f)),c=canvasOf(w,h),g=c.getContext('2d',{willReadFrequently:true});rawDraw.call(g,img,0,0,w,h);
+    var data;try{data=g.getImageData(0,0,w,h);}catch(e){return img;}
+    spritePx(data.data,w,h,/gunner/.test(img.src));
     g.putImageData(data,0,0);return c;
   }
   /* 배경: 한지 위 먹 번짐. 밝기 순위로 대부분을 옅게 풀고, 가장 어두운 곳만 먹으로, 윤곽에는 붓선을 얹는다. 위아래는 이어진다. */
-  function washPaper(img){
-    var w=Math.min(480,img.naturalWidth),h=Math.round(img.naturalHeight*w/img.naturalWidth),c=canvasOf(w,h),g=c.getContext('2d',{willReadFrequently:true});rawDraw.call(g,img,0,0,w,h);
-    var data;try{data=g.getImageData(0,0,w,h);}catch(e){return img;}
-    var p=data.data,n=w*h,L=new Float32Array(n),B=new Float32Array(n),T=new Float32Array(n),hist=new Uint32Array(256),i,x,y;
+  function paperPx(p,w,h,seed){ // 배경 한지 번짐의 픽셀 계산(워커에서도 같은 글로 돈다)
+    var rnd=function(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
+    var n=w*h,L=new Float32Array(n),B=new Float32Array(n),T=new Float32Array(n),hist=new Uint32Array(256),i,x,y;
     for(i=0;i<n;i++){L[i]=p[i*4]*.299+p[i*4+1]*.587+p[i*4+2]*.114;}
     // 번짐: 가로·세로 상자 흐림 두 번(세로는 위아래를 감아 이음매를 지킨다)
     function blur(src,dst,rad){var acc,k;for(y=0;y<h;y++){acc=0;for(k=-rad;k<=rad;k++)acc+=src[y*w+Math.min(w-1,Math.max(0,k))];for(x=0;x<w;x++){T[y*w+x]=acc/(rad*2+1);acc+=src[y*w+Math.min(w-1,x+rad+1)]-src[y*w+Math.max(0,x-rad)];}}
@@ -127,16 +129,24 @@
       tone=Math.max(.12,Math.min(1,tone));
       var o=i*4,sh=.25+.9*(1-tone);              // 담채는 짙은 곳에 더 밴다
       p[o]=(INK[0]+(PAPER[0]-INK[0])*tone)*(1-sh*(1-T[0]));p[o+1]=(INK[1]+(PAPER[1]-INK[1])*tone)*(1-sh*(1-T[1]));p[o+2]=(INK[2]+(PAPER[2]-INK[2])*tone)*(1-sh*(1-T[2]));p[o+3]=255;}
+  }
+  function washPaper(img){
+    var w=Math.min(480,img.naturalWidth),h=Math.round(img.naturalHeight*w/img.naturalWidth),c=canvasOf(w,h),g=c.getContext('2d',{willReadFrequently:true});rawDraw.call(g,img,0,0,w,h);
+    var data;try{data=g.getImageData(0,0,w,h);}catch(e){return img;}
+    paperPx(data.data,w,h,rnd()*4294967296>>>0);
     g.putImageData(data,0,0);return c;
   }
   /* 보스 레이저·문양 그림(media/arcade-v43-laser): 검은 바탕에 빛만 그린 더하기용 그림(투명도 없음). 인물처럼 구우면 검은 바탕이 먹 네모가 된다
      (보스 이펙트 전수조사 11-15: 스펠마다 보스 위에 먹 네모, 광선은 검은 띠). 밝기를 투명도로 바꾸고 색은 먹·안료로: 바탕은 비고 빛만 먹 번짐으로 남는다. */
+  function glowPx(p){ // 광선 그림의 픽셀 계산(워커에서도 같은 글로 돈다)
+    var i,a,k;
+    for(i=0;i<p.length;i+=4){a=Math.max(p[i],p[i+1],p[i+2]);a=a<14?0:Math.pow(Math.min(1,(a-14)/130),.7); // 심사 1차 6.41: 문양·광선이 옅어 스펠 시작·위협 신호가 약했다
+      k=toInk(p[i],p[i+1],p[i+2]);p[i]=k[0];p[i+1]=k[1];p[i+2]=k[2];p[i+3]=Math.round(a*p[i+3]);}
+  }
   function washGlow(img,f){
     f=f||1;var w=Math.max(1,Math.round(img.naturalWidth*f)),h=Math.max(1,Math.round(img.naturalHeight*f)),c=canvasOf(w,h),g=c.getContext('2d',{willReadFrequently:true});rawDraw.call(g,img,0,0,w,h);
     var data;try{data=g.getImageData(0,0,w,h);}catch(e){return img;}
-    var p=data.data,i,a,k;
-    for(i=0;i<p.length;i+=4){a=Math.max(p[i],p[i+1],p[i+2]);a=a<14?0:Math.pow(Math.min(1,(a-14)/130),.7); // 심사 1차 6.41: 문양·광선이 옅어 스펠 시작·위협 신호가 약했다
-      k=toInk(p[i],p[i+1],p[i+2]);p[i]=k[0];p[i+1]=k[1];p[i+2]=k[2];p[i+3]=Math.round(a*p[i+3]);}
+    glowPx(data.data);
     g.putImageData(data,0,0);return c;
   }
   var washed=typeof WeakMap==='function'?new WeakMap():null;
@@ -157,6 +167,58 @@
       if(c!==img&&!bg){c.inkScale=f;c.inkRaw=raw||0;}washed.set(img,c);}
     return c;
   }
+  /* 모바일 최적화(12-22): 그림을 처음 그리는 순간 위 굽기(픽셀 계산)를 하면 그 프레임이 멈췄다(PC 측정 스테이지 진입 0.1초, 폰은 4~6배).
+     prepare(img) 는 그림을 받은 직후 같은 계산을 뒤쪽 작업자(워커)에서 돌려 결과를 washed 에 넣어 둔다. 앱은 끝난 뒤에 그림을 쓴다.
+     워커·OffscreenCanvas·createImageBitmap 이 없는 옛 웹뷰나 가벼운 화면에서는 바로 끝내고, 예전처럼 처음 그릴 때 굽는다. */
+  var worker=null,workerDead=false,jobs={},jobSeq=0,queue=[],busy=0,pending=typeof WeakMap==='function'?new WeakMap():null;
+  function workerSource(){
+    return 'var mono='+mono+',INK='+JSON.stringify(INK)+',PAPER='+JSON.stringify(PAPER)+';\n'+toInk+'\n'+spritePx+'\n'+paperPx+'\n'+glowPx+'\n'+
+      // 그림 풀기(디코딩)도 워커에서: 주 스레드의 createImageBitmap(img) 는 풀기를 그 자리에서 해 0.5초 멈췄다(12-22 측정). 받기가 안 되면(file:// 등) 주 스레드가 넘긴 bmp 를 쓴다.
+      'function work(d,bmp){var c=new OffscreenCanvas(d.w,d.h),g=c.getContext("2d",{willReadFrequently:true});g.drawImage(bmp,0,0,d.w,d.h);if(bmp.close)bmp.close();'+
+      'var im=g.getImageData(0,0,d.w,d.h);if(d.kind==="alpha"){var A=new Uint8Array(d.w*d.h);for(var i=0;i<A.length;i++)A[i]=im.data[i*4+3];postMessage({id:d.id,alpha:A},[A.buffer]);return;}if(d.kind==="bg")paperPx(im.data,d.w,d.h,d.seed);else if(d.kind==="glow")glowPx(im.data);else spritePx(im.data,d.w,d.h,d.hero);'+
+      'g.putImageData(im,0,0);var out=c.transferToImageBitmap();postMessage({id:d.id,bmp:out},[out]);}'+
+      'onmessage=function(e){var d=e.data,fail=function(err){postMessage({id:d.id,err:String(err),retry:!d.bmp});};try{if(d.bmp){work(d,d.bmp);return;}'+
+      'fetch(d.url).then(function(r){if(!r.ok)throw r.status;return r.blob();}).then(function(b){return createImageBitmap(b);}).then(function(bmp){work(d,bmp);}).catch(fail);}catch(err){fail(err);}};';
+  }
+  function getWorker(){
+    if(worker||workerDead)return worker;
+    try{
+      if(typeof Worker!=='function'||typeof OffscreenCanvas!=='function'||typeof createImageBitmap!=='function'||!global.Blob||!global.URL||!URL.createObjectURL)throw 0;
+      var probe=new OffscreenCanvas(1,1);if(!probe.getContext('2d')||!probe.transferToImageBitmap)throw 0;
+      var url=URL.createObjectURL(new Blob([workerSource()],{type:'text/javascript'}));worker=new Worker(url);
+      worker.onmessage=function(e){busy=0;pump();var j=jobs[e.data.id];if(!j)return;delete jobs[e.data.id];j(e.data);};
+      worker.onerror=function(){workerDead=true;worker=null;queue.length=0;Object.keys(jobs).forEach(function(k){var j=jobs[k];delete jobs[k];j({err:'worker'});});};
+    }catch(e){workerDead=true;worker=null;}
+    return worker;
+  }
+  /* 워커에는 한 번에 하나만 보낸다: 받은 차례대로 쌓이면 급한 일(2막 투명도)이 미리 굽기 뒤에 밀린다. 급한 일은 줄 앞에 선다. */
+  function post(m,t,urgent){return new Promise(function(done){m.id=++jobSeq;jobs[m.id]=done;var item={m:m,t:t||[]};if(urgent)queue.unshift(item);else queue.push(item);pump();});}
+  function pump(){if(busy||!worker||!queue.length)return;var it=queue.shift();busy=1;try{worker.postMessage(it.m,it.t);}catch(e){busy=0;var j=jobs[it.m.id];delete jobs[it.m.id];if(j)j({err:String(e)});pump();}}
+  function kindOf(img){var bg=/\/bg-[^\/]*$/.test(img.src);return bg?'bg':/\/arcade-v43-laser\//.test(img.src)?'glow':'sprite';}
+  function prepare(img){
+    if(!washed||!pending||!img||!img.complete||!img.naturalWidth||washed.has(img))return Promise.resolve(img);
+    var kind=kindOf(img);if(slow&&kind!=='bg')return Promise.resolve(img); // 가벼운 화면은 그릴 크기에 맞춰 줄여 굽는다(liteScale): 미리 원래 크기로 굽지 않는다
+    var hit=pending.get(img);if(hit)return hit;
+    var wk=getWorker();if(!wk)return Promise.resolve(img);
+    var w=kind==='bg'?Math.min(480,img.naturalWidth):img.naturalWidth,h=kind==='bg'?Math.round(img.naturalHeight*w/img.naturalWidth):img.naturalHeight,seed=rnd()*4294967296>>>0;
+    var msg={w:w,h:h,kind:kind,seed:seed,hero:/gunner/.test(img.src),url:img.src};
+    function send(m,t){return post(m,t);}
+    var job=send(msg).then(function(r){ // 워커가 주소로 못 받으면 한 번만 주 스레드에서 풀어 넘긴다
+        if(!r||!r.retry||washed.has(img))return r;
+        return createImageBitmap(img).then(function(bmp){var m={};for(var k in msg)m[k]=msg[k];m.bmp=bmp;return send(m,[bmp]);});})
+      .then(function(r){
+        if(!r||r.err||!r.bmp||washed.has(img))return img;
+        var c=canvasOf(r.bmp.width,r.bmp.height);hold++;try{rawDraw.call(c.getContext('2d'),r.bmp,0,0);}finally{hold--;}if(r.bmp.close)r.bmp.close();
+        if(kind!=='bg'){c.inkScale=1;c.inkRaw=0;}c.inkSrc=img.src;washed.set(img,c);return img;
+      },function(){return img;});
+    job.then(function(){pending.delete(img);});pending.set(img,job);return job;
+  }
+  global.HapilInk.prepare=prepare;
+  /* 투명도 칸(Uint8Array w*h)도 워커에서 읽는다(arcade-phase2-source-ink-v43.js 가 쓴다). 안 되면 null → 부른 쪽이 예전처럼 직접 읽는다. */
+  global.HapilInk.alphaOf=function(img){
+    var wk=img&&img.naturalWidth&&getWorker();if(!wk)return Promise.resolve(null);
+    return post({kind:'alpha',w:img.naturalWidth,h:img.naturalHeight,url:img.src},null,true).then(function(r){return r&&r.alpha&&r.alpha.length===img.naturalWidth*img.naturalHeight?r.alpha:null;});
+  };
   global.HapilInk.wash=function(img){return washed&&washed.get(img)||inkOf(img,0);}; // 플레이 칸 밖 여백(arcade-bleed)에도 같은 먹그림을 깐다
   var paperBg=false; // 배경 그림을 구운 뒤에 덮는 어두운 막(탄 읽히라고 누르던 것)은 한지에서는 필요 없다
   proto.drawImage=function(src){

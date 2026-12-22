@@ -11,6 +11,9 @@ module.exports=async function extraBrowser(browser,url,out,{p1=false}={}){
    CanvasRenderingContext2D.prototype.drawImage=function(src,...args){
     const name=String(src?.src||'').match(/\/phase2-(?:extra|p1)\/([^?]+\.webp)(?:\?|$)/)?.[1],main=this.canvas.id==='arcade-canvas';
     if(name&&!main){wash.set(this.canvas,name);t.wash++;}
+    // 12-22: 먹 굽기는 워커에서도 한다(HapilInk.prepare). 그 결과 캔버스는 inkSrc 에 원본 주소를 단다.
+    const baked=main&&!wash.has(src)&&String(src?.inkSrc||'').match(/\/phase2-(?:extra|p1)\/([^?]+\.webp)(?:\?|$)/)?.[1];
+    if(baked){wash.set(src,baked);t.wash++;}
     if(name&&main)t.raw++;
     if(main&&wash.has(src)){t.filtered++;t.source=wash.get(src);}
     return R.call(this,src,...args);
