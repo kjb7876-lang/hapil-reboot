@@ -410,7 +410,7 @@
       if(mode===Arcade.MODE_TURN)return 'hook';
       if(mode===Arcade.MODE_SPLIT||mode===Arcade.MODE_BRANCH)return 'split';
     }
-    if(s.bformation[i])return 'facet';
+    if(s.bformation[i]===1)return 'facet';
     var shot=bossShot(s);if(shot)return shot; // 보스가 나와 있으면 그 보스의 고유 탄 문양 위주로
     return size===1?stageSkin:'';
   }
@@ -2029,7 +2029,7 @@
       var t=age/bloom;size=s.bsize[i];
       if(size===SHAPE_PROP){drawProp(s,i,1.5-.5*t,.25+.6*t);continue;}
       o=orbs[size]&&orbs[size][s.bcolor[i]];if(!o)continue;
-      var onMob=nearMob(s,x,y),grow=onMob?1:2.4-1.4*t,shape=bulletSkin(s,i,variant);
+      var onMob=nearMob(s,x,y),grow=onMob?1:s.bformation[i]===2?1.3-.3*t:2.4-1.4*t,shape=bulletSkin(s,i,variant);
       half=o.half*grow;ctx.globalAlpha=(s.bfragment&&s.bfragment[i]?.22+.1*t:.25+.6*t)*(onMob?.45:1);
       if(shape||size===SHAPE_RICE)drawOrientedBullet(s,i,shape?skinOfBullet(shape,s.bcolor[i],size):o,shape,grow);
       else{var dq2=dotOrb(size,s.bcolor[i]);if(dq2){var dh=dq2.half*grow;ctx.drawImage(dq2.image,x-dh,y-dh,dh*2,dh*2);}else ctx.drawImage(o.image,x-half,y-half,half*2,half*2);}

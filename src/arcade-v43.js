@@ -1562,7 +1562,7 @@
       s.jabCue=null;s.jabT=JAB_IDLE-JAB_EVERY[s.difficulty]+JAB_CUE;
       if(p.y<b.y+JAB_NEAR||waitTicks(s)<jabTicks(s,shape,angle)-JAB_SLACK)return; // 예고했으면 되도록 쏜다: 여유(JAB_SLACK)까지는 봐준다
       var look=jabLook(s);s.jabAngle=angle;
-      for(var i=0;i<shape.length;i++){var before=s.n,o=jabRoot(b,angle,shape[i][0],shape[i][1]);placeBullet(s,o.x,o.y,angle+shape[i][0],JAB_SPEED[s.difficulty]*shape[i][1],{color:look.color,size:look.size,spin:look.spin,formation:true,breakable:false});if(s.n>before)s.bbounce[before]=0;}
+      for(var i=0;i<shape.length;i++){var before=s.n,o=jabRoot(b,angle,shape[i][0],shape[i][1]);placeBullet(s,o.x,o.y,angle+shape[i][0],JAB_SPEED[s.difficulty]*shape[i][1],{color:look.color,size:look.size,spin:look.spin,formation:true,breakable:false});if(s.n>before){s.bbounce[before]=0;s.bformation[before]=2;}} // 2: 곧게 나는 탄이지만 그림은 이 보스의 탄 그대로(1 은 진형 탄의 마름모)
       s.jabN=(s.jabN||0)+1;s.jabAt=s.tick;return;
     }
     if((s.jabT=(s.jabT||0)+1)<JAB_IDLE||jabCrowded(s)||p.y<b.y+JAB_NEAR||waitTicks(s)<jabTicks(s,shape,angle)+JAB_CUE)return;
