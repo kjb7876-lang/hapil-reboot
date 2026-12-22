@@ -105,6 +105,6 @@ module.exports=[
  "One half of the field is covered, a long cut runs down the middle, then the other half is covered. Cross over, avoid the centre, and cross back."],
 ["육각 결계의 획이 하나씩 그어집니다. 한 획은 비어 있으니, 안이 차기 전에 그 빈 곳으로 나가세요.",
  "The strokes of a six-sided ward are drawn one by one. One stroke is missing. Leave through it before the inside fills."],
-["앞에서 배운 것이 페이즈마다 바뀌며 다시 나옵니다. 끌어당기는 바람, 멈춤 신호, 어둠 속의 안전한 원, 레이저 장단입니다. 이지에서도 노멀 모양의 패턴을 쓰니 필살기를 남겨서 들어가세요.",
+["앞에서 배운 것이 페이즈마다 바뀌며 다시 나옵니다. 끌어당기는 바람, 멈춤 신호, 어둠 속의 안전한 원, 레이저 장단입니다. 이지에서도 노멀 모양의 패턴을 쓰니 폭탄을 남겨서 들어가세요.",
  "Everything you have learned returns, one idea per phase: pulling wind, stop signals, a safe circle in the dark, rhythm lasers. Even Easy uses Normal patterns here, so save your bombs."]
 ];
