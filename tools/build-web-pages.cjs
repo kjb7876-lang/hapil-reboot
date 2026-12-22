@@ -38,6 +38,7 @@ ${pair?`<link rel="alternate" hreflang="ko" href="${abs(pair[0])}">\n<link rel="
 ${client?`<meta name="google-adsense-account" content="${client}">\n`:''}<meta name="theme-color" content="#f2e9d6">
 <link rel="icon" href="/media/icons/favicon.ico" sizes="any"><link rel="apple-touch-icon" href="/media/icons/apple-touch-icon.png">
 <link rel="stylesheet" href="/guide/page.css">
+<script>addEventListener('pageswap',function(e){if(e.viewTransition&&new URL(e.activation.entry.url).pathname==='/')e.viewTransition.skipTransition();});</script>
 ${ads?adsHead:''}
 </head>
 <body>
