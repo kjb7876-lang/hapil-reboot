@@ -96,40 +96,47 @@
     {max:2,art:'tree-2',base:.42,tall:.74,spots:[[.7,.5],[.2,.4],[.5,.19]]},
     {max:5,art:'tree-3',base:.46,tall:.8,spots:[[.8,.36],[.15,.37],[.36,.17],[.86,.62],[.27,.6],[.54,.24]]},
     {max:8,art:'tree-4',base:.5,tall:.84,spots:[[.88,.36],[.12,.46],[.46,.15],[.88,.63],[.22,.66],[.7,.2],[.27,.28],[.67,.5],[.82,.49]]},
-    {max:SLOTS,art:'tree-5',base:.51,tall:.84,spots:[[.87,.3],[.12,.48],[.42,.17],[.89,.58],[.14,.68],[.62,.17],[.22,.29],[.7,.36],[.86,.72],[.33,.34]]}];
+    {max:SLOTS,art:'tree-5',base:.51,tall:.8,spots:[[.87,.3],[.12,.48],[.42,.17],[.89,.58],[.14,.68],[.62,.17],[.22,.29],[.7,.36],[.86,.72],[.33,.34]]}];
   function stageOf(fruits){for(var i=0;i<STAGES.length;i++)if(fruits<=STAGES[i].max)return i;return STAGES.length-1;}
   function art(name){
     var a=ART[name];if(!a){if(!global.Image)return null;a=ART[name]=new global.Image();a.decoding='async';a.src=ART_DIR+name+'.webp';}
     return a.complete&&a.naturalWidth>0?a:null;
   }
-  function place(si,grow,w,h){
-    var S=STAGES[si],im=art(S.art);if(!im)return null;
-    var k=Math.min(h*S.tall/im.naturalHeight,w*.95/im.naturalWidth)*(.94+.06*grow),iw=im.naturalWidth*k,ih=im.naturalHeight*k,x=Math.max(w*.02,Math.min(w*.98-iw,w*.5-iw*S.base)),y=h*.93-ih;
+  function place(fruits,w,h){ // 같은 단계 안에서도 열매가 늘면 조금씩 커진다
+    var si=stageOf(fruits),S=STAGES[si],lo=si?STAGES[si-1].max+1:0,im=art(S.art);if(!im)return null;
+    var k=Math.min(h*S.tall/im.naturalHeight,w*.91/im.naturalWidth)*(.94+.06*(S.max>lo?(fruits-lo)/(S.max-lo):1)),iw=im.naturalWidth*k,ih=im.naturalHeight*k,x=Math.max(w*.02,Math.min(w*.98-iw,w*.5-iw*S.base)),y=h*.93-ih;
     return {im:im,x:x,y:y,w:iw,h:ih,spots:S.spots.map(function(p){return {x:x+iw*p[0],y:y+ih*p[1]};})};
   }
   function sprite(ctx,im,x,y,size,rot,al){
     var k=size/Math.max(im.naturalWidth,im.naturalHeight);ctx.save();ctx.globalAlpha=al==null?1:al;ctx.translate(x,y);if(rot)ctx.rotate(rot);ctx.drawImage(im,-im.naturalWidth*k/2,-im.naturalHeight*k/2,im.naturalWidth*k,im.naturalHeight*k);ctx.restore();
   }
   function drawArt(ctx,g,w,h,t,fx){
-    var q=g.fruits<SLOTS?g.grow/COST[g.fruits]:1,si=stageOf(g.fruits),P=place(si,q,w,h),land=art('land'),fruit=art('fruit'),bud=art('bud'),bloom=art('bloom');
+    var q=g.fruits<SLOTS?g.grow/COST[g.fruits]:1,si=stageOf(g.fruits),P=place(g.fruits,w,h),land=art('land'),fruit=art('fruit'),bud=art('bud'),bloom=art('bloom');
     if(!P||!land||!fruit||!bud||!bloom)return false;
     if(si+1<STAGES.length)art(STAGES[si+1].art); // 다음 단계 그림을 미리 받아 둔다
     ctx.fillStyle='#f2e9d6';ctx.fillRect(0,0,w,h);
     var lk=Math.max(w/land.naturalWidth,h/land.naturalHeight),lw=land.naturalWidth*lk,lh=land.naturalHeight*lk;ctx.globalAlpha=.8;ctx.drawImage(land,(w-lw)/2,h-lh,lw,lh);ctx.globalAlpha=1;
     // 나무: 밑동은 붙박이고 위로 갈수록 바람에 아주 조금 기운다. 자라는 순간에는 앞 단계 위로 새 단계가 번져 나온다
-    var sway=Math.sin((t||0)*.7)*.008,foot=h*.93,growing=fx&&fx.ok&&fx.age<1&&stageOf(fx.at)!==si?Math.min(1,fx.age*2.2):1,old=growing<1?place(stageOf(fx.at),1,w,h):null;
+    var sway=Math.sin((t||0)*.7)*.008,foot=h*.93,old=fx&&fx.ok&&fx.age<.5?place(fx.at,w,h):null,mv=old?1-Math.pow(1-fx.age*2,3):1,same=old&&old.im===P.im;
+    if(same)P={im:P.im,x:old.x+(P.x-old.x)*mv,y:old.y+(P.y-old.y)*mv,w:old.w+(P.w-old.w)*mv,h:old.h+(P.h-old.h)*mv,spots:P.spots};
+    if(old)P.spots=P.spots.map(function(p,i){var o=old.spots[i];return o?{x:o.x+(p.x-o.x)*mv,y:o.y+(p.y-o.y)*mv}:p;}); // 달린 열매는 새 자리로 미끄러져 간다
+    var growing=old&&!same?mv:1;
     function lean(x,y){return x+sway*(foot-y);}
+    ctx.save();ctx.translate(w*.5,foot);ctx.scale(1,.09);var gs=ctx.createRadialGradient(0,0,0,0,0,P.w*.42);gs.addColorStop(0,'rgba('+INK+',.34)');gs.addColorStop(1,'rgba('+INK+',0)');ctx.fillStyle=gs;ctx.fillRect(-P.w*.42,-P.w*.42,P.w*.84,P.w*.84);ctx.restore(); // 뿌리 그늘
     ctx.save();ctx.transform(1,0,-sway,1,sway*foot,0);
-    if(old){ctx.globalAlpha=1-growing;ctx.drawImage(old.im,old.x,old.y,old.w,old.h);}
+    if(growing<1){ctx.globalAlpha=1-growing;ctx.drawImage(old.im,old.x,old.y,old.w,old.h);}
     ctx.globalAlpha=growing;ctx.drawImage(P.im,P.x,P.y,P.w,P.h);ctx.restore();
+    // 잎이 이따금 하나씩 진다
+    if(si>1)for(var lf=0;lf<4;lf++){var lp=((t||0)*.05+lf*.27)%1,ls=P.spots[(lf*2+1)%P.spots.length];ctx.save();ctx.globalAlpha=.42*Math.sin(lp*3.14);ctx.translate(ls.x+Math.sin(lp*9+lf)*12+lp*26,ls.y+(foot-ls.y)*lp);ctx.rotate(lp*7+lf);ctx.fillStyle='rgb('+INK+')';ctx.beginPath();ctx.ellipse(0,0,3,1.5,0,0,6.283);ctx.fill();ctx.restore();}
     var R=Math.max(10,Math.min(15,w*.034)),i,sp;
     // 다음 열매 자리: 양분이 절반 차기 전에는 봉오리, 그 뒤에는 활짝 핀 꽃
     if(g.fruits<SLOTS){sp=P.spots[g.fruits];if(sp)sprite(ctx,q<.5?bud:bloom,lean(sp.x,sp.y),sp.y,q<.5?R*(1.5+q*1.6):R*(1.5+q),Math.sin((t||0)*.9)*.08,growing);}
     for(i=0;i<g.fruits;i++){sp=P.spots[i];if(!sp)continue;var fresh=fx&&fx.ok&&fx.at===i,pop=1,on=!!g.on[i],x=lean(sp.x,sp.y);
       if(fresh){var e0=Math.min(1,fx.age*1.6);pop=e0<.35?e0/.35*1.45:1+.45*Math.max(0,1-(e0-.35)/.4)*Math.cos((e0-.35)*14);}
-      if(on){var gl=ctx.createRadialGradient(x,sp.y,R*.7,x,sp.y,R*2);gl.addColorStop(0,'rgba(61,84,136,.3)');gl.addColorStop(1,'rgba(61,84,136,0)');ctx.fillStyle=gl;ctx.beginPath();ctx.arc(x,sp.y,R*2,0,6.283);ctx.fill();}
-      sprite(ctx,fruit,x,sp.y,R*2.3*pop,Math.sin((t||0)*1.1+i*1.7)*.07,on?1:.5);}
-    if(fx&&fx.age<1){sp=P.spots[Math.min(P.spots.length-1,fx.at)];bloomFx(ctx,{x:lean(sp.x,sp.y),y:sp.y},fx,R);}
+      if(on){var gl=ctx.createRadialGradient(x,sp.y,R*.7,x,sp.y,R*2);gl.addColorStop(0,'rgba(72,104,178,'+(.42+.12*Math.sin((t||0)*1.6+i)).toFixed(3)+')');gl.addColorStop(1,'rgba(61,84,136,0)');ctx.fillStyle=gl;ctx.beginPath();ctx.arc(x,sp.y,R*2,0,6.283);ctx.fill();}
+      else{ctx.save();ctx.fillStyle='rgba(242,233,214,.7)';ctx.strokeStyle='#3d5488';ctx.lineWidth=1.2;ctx.setLineDash([3,2.5]);ctx.beginPath();ctx.arc(x,sp.y,R*1.12,0,6.283);ctx.fill();ctx.stroke();ctx.restore();}
+      var rot=Math.sin((t||0)*1.1+i*1.7)*.09;sprite(ctx,fruit,x-Math.sin(rot)*R,sp.y,on?R*2.4*pop:R*1.7,rot,on?1:.55);} // 꼭지에 매달려 흔들린다
+    if(fx&&fx.age<1){sp=P.spots[Math.min(P.spots.length-1,fx.at)];bloomFx(ctx,{x:lean(sp.x,sp.y),y:sp.y},fx,R);sprite(ctx,bloom,lean(sp.x,sp.y),sp.y+(fx.ok?0:fx.age*fx.age*46),R*(2.4+fx.age*(fx.ok?3:.4)),fx.age*(fx.ok?.5:1.6),Math.pow(1-fx.age,1.4));}
     return true;
   }
   function bloomFx(ctx,sp,fx,R){

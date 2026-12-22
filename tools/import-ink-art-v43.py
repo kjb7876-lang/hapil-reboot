@@ -98,6 +98,10 @@ def rewards():
             cell[home[lab] != i] = 0
             cell = trim(Image.fromarray(cell, 'RGBA'))
             cell.thumbnail((144, 144), Image.LANCZOS)
+            if name == '+fruit':  # 작게 놓이면 검은 구슬로만 보여 쪽빛을 한 단계 밝힌다
+                px = np.asarray(cell, np.float32) / 255
+                px[..., :3] = px[..., :3] ** np.array([.8, .74, .6])
+                cell = Image.fromarray((px * 255).round().astype(np.uint8), 'RGBA')
             if name[0] == '+':
                 save(cell, os.path.join(INK, 'grove', name[1:] + '.webp'), 88)
                 continue
