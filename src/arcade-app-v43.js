@@ -2467,7 +2467,9 @@
     var still=mode==='playing'||mode==='story'||mode==='chapter'?mode==='playing'&&!!state&&!steps&&!turbo:!idleDirty&&visual-idleAt<IDLE_REDRAW_S;
     if(Ink&&Ink.still)Ink.still(still);if(still)return; // 건너뛴 칸에는 한지 결도 덧입히지 않는다(곱하기라 겹칠수록 어두워진다)
     elapsed=pendingElapsed;pendingElapsed=0;idleDirty=false;idleAt=visual;
-    try{draw(elapsed);}catch(e){recoverDraw();throw e;}
+    try{
+    draw(elapsed);
+    }catch(e){recoverDraw();throw e;}
   }
 
   /* ── 메뉴 ── */
