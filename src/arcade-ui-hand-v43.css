@@ -163,3 +163,34 @@ html.ink .keepsake.locked{color:#8a7c68}
 html.ink #arcade-chapter-screen .ch-row.locked .ch-head small{opacity:1;color:#5f5344}
 html.ink #arcade-hero-select .hs-choice-title{text-wrap:balance}
 @media (hover:hover) and (pointer:fine){#arcade-hero-select .hs-touch-hint{display:none}}
+
+/* ── 새 먹 그림(12-22, tools/import-ink-art-v43.py) ── */
+/* 챕터 줄: 부마다 제 풍경이 오른쪽에서 번져 나온다. 아직 못 간 부는 안개 속처럼 옅게(똑같은 먹칠 막대 반복 대신) */
+html.ink #arcade-chapter-screen .ch-row::before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background:var(--ch-art) right center/auto 100% no-repeat;opacity:.5;-webkit-mask-image:linear-gradient(90deg,transparent 34%,rgba(0,0,0,.4) 56%,#000 76%);mask-image:linear-gradient(90deg,transparent 34%,rgba(0,0,0,.4) 56%,#000 76%)}
+html.ink #arcade-chapter-screen .ch-row>*{position:relative;z-index:1}
+html.ink #arcade-chapter-screen .ch-row:not(.locked) :is(.ch-head,.ch-meta){text-shadow:0 0 3px #ebe0c8,0 0 6px #ebe0c8,0 0 9px #ebe0c8}
+html.ink #arcade-chapter-screen .ch-row.locked::before{opacity:.34}
+html.ink #arcade-chapter-screen .ch-row.locked .ch-veil{display:none}
+html.ink #arcade-chapter-screen .ch-row.locked{min-height:58px}
+html.ink .ch-row[data-part="1"]{--ch-art:url(../media/arcade-v43-ink/chapters/ch-1.webp)}
+html.ink .ch-row[data-part="2"]{--ch-art:url(../media/arcade-v43-ink/chapters/ch-2.webp)}
+html.ink .ch-row[data-part="3"]{--ch-art:url(../media/arcade-v43-ink/chapters/ch-3.webp)}
+html.ink .ch-row[data-part="4"]{--ch-art:url(../media/arcade-v43-ink/chapters/ch-4.webp)}
+html.ink .ch-row[data-part="5"]{--ch-art:url(../media/arcade-v43-ink/chapters/ch-5.webp)}
+html.ink .ch-row[data-part="6"]{--ch-art:url(../media/arcade-v43-ink/chapters/ch-6.webp)}
+html.ink .ch-row[data-part="7"]{--ch-art:url(../media/arcade-v43-ink/chapters/ch-7.webp)}
+html.ink .ch-row[data-part="8"]{--ch-art:url(../media/arcade-v43-ink/chapters/ch-8.webp)}
+/* 게임 오버: 나뭇결처럼 보이던 바탕 대신, 꽂힌 소총에 찢긴 망토가 걸린 먹 그림 */
+html.ink #arcade-result.fallen{background:linear-gradient(180deg,rgba(14,12,10,.5),rgba(14,12,10,.12) 62%,rgba(14,12,10,.3)),url(../media/arcade-v43-ink/over-ink.webp) center bottom/cover no-repeat #14110f}
+@media (min-aspect-ratio:1/3) and (max-aspect-ratio:1/1){html.ink #arcade-result.fallen{padding-bottom:max(30dvh,60px)}} /* 글과 단추를 위로 올려 아래 그림이 보이게 */
+@media (min-width:900px) and (min-height:561px){html.ink #arcade-result.fallen{padding-bottom:26vh}}
+html.ink #arcade-result.fallen{animation:over-ink .7s ease-out}
+@keyframes over-ink{from{opacity:0}}
+@media (prefers-reduced-motion:reduce){html.ink #arcade-result.fallen{animation:none}}
+/* 성장나무 열매 칸: 색 동그라미 대신 그림 열매. 빼 둔 열매는 옅게, 빈 칸은 먹 그림자로만 */
+html.ink .grove-slot,html.ink .grove-slot[data-state]{position:relative;background:none!important;border-color:transparent!important;box-shadow:none!important;color:transparent!important;opacity:1}
+html.ink .grove-slot::before{content:"";position:absolute;inset:1px;background:url(../media/arcade-v43-ink/grove/fruit.webp) center/contain no-repeat}
+html.ink .grove-slot[data-state="on"]::before{filter:drop-shadow(0 2px 3px rgba(42,36,32,.4))}
+html.ink .grove-slot[data-state="off"]{border:1.5px dashed #3d5488!important}
+html.ink .grove-slot[data-state="off"]::before{opacity:.42;inset:6px}
+html.ink .grove-slot[data-state="empty"]::before{filter:brightness(0);opacity:.13}
