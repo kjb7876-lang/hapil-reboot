@@ -2686,17 +2686,39 @@
      자리는 보스(위)와 영웅(아래) 사이, 1.1초 동안 왼쪽에서 붓질하듯 열렸다가 오른쪽으로 걷힌다. 판정·시간과 무관. 인주색은 쓰지 않는다. */
   var SPELL_DECLARE_TICKS=66;
   function drawSpellDeclare(s,t){
-    var open=Math.min(1,t/.2),close=t>.78?(t-.78)/.22:0,ease=1-(1-open)*(1-open),y=H*.4,bw=W+60,bh=hudOut==='mobile'?64:56,sigOn=Phase2&&Phase2.inspect&&(Phase2.inspect(s)||{}).phase;
+    var open=Math.min(1,t/.2),close=t>.78?(t-.78)/.22:0,ease=1-(1-open)*(1-open),y=H*.4,bw=W+60,bh=hudOut==='mobile'?64:56,brush=Brush&&Brush.ready(),sigOn=Phase2&&Phase2.inspect&&(Phase2.inspect(s)||{}).phase;
     ctx.save();ctx.beginPath();ctx.rect(0,0,W,H);ctx.clip(); // 띠는 판 안에서만(5차 심사: PC 에서 옆 패널 위로 삐져나갔다)
-    if(Ink.raw)Ink.raw(1);ctx.globalCompositeOperation='source-over';ctx.globalAlpha=(sigOn?.55:1)*(1-close*close);ctx.translate(W/2+close*close*W*.6,y);ctx.rotate(-.07);
+    if(Ink.raw)Ink.raw(1);ctx.globalCompositeOperation='source-over';ctx.globalAlpha=(sigOn?brush?.8:.55:1)*(1-close*close);ctx.translate(W/2+close*close*W*.6,y);ctx.rotate(-.07);
     ctx.save();ctx.beginPath();ctx.rect(-bw/2,-bh,bw*ease,bh*2);ctx.clip();
-    var base=ctx.createLinearGradient(-bw/2,0,bw/2,0);base.addColorStop(0,'rgba(14,10,8,0)');base.addColorStop(.12,'rgba(14,10,8,.88)');base.addColorStop(.88,'rgba(14,10,8,.88)');base.addColorStop(1,'rgba(14,10,8,0)');ctx.fillStyle=base;ctx.fillRect(-bw/2,-bh*.36,bw,bh*.72); // 먹 바탕을 먼저 깔아 한지색 글자가 어떤 배경에서도 읽힌다
-    ctx.drawImage(dots.beam,0,1,256,62,-bw/2,-bh/2,bw,bh);ctx.restore();
+    if(brush){ // 넓은 붓 한 획: 결이 다른 획을 겹쳐 가운데는 꽉 차고 끝은 갈라진다. 한지색 밑획이 어두운 배경과 갈라 준다
+      var L=W*1.05,hh=bh*.86;ctx.rotate(-Math.PI/2);var ga=ctx.globalAlpha;
+      ctx.globalAlpha=ga*.6;Brush.put(ctx,'paper','flat',0,-hh/2-3,-L/2-5,hh+6,L+10);ctx.globalAlpha=ga;
+      Brush.put(ctx,'ink','flat',0,-hh/2,-L/2,hh,L);Brush.put(ctx,'ink','flat',1,-hh*.44,-L*.48,hh*.88,L*.97);
+    }else{
+      var base=ctx.createLinearGradient(-bw/2,0,bw/2,0);base.addColorStop(0,'rgba(14,10,8,0)');base.addColorStop(.12,'rgba(14,10,8,.88)');base.addColorStop(.88,'rgba(14,10,8,.88)');base.addColorStop(1,'rgba(14,10,8,0)');ctx.fillStyle=base;ctx.fillRect(-bw/2,-bh*.36,bw,bh*.72); // 먹 바탕을 먼저 깔아 한지색 글자가 어떤 배경에서도 읽힌다
+      ctx.drawImage(dots.beam,0,1,256,62,-bw/2,-bh/2,bw,bh);
+    }
+    ctx.restore();
     var name=localText(bannerTitle),sub=localText(bannerSub),fs=Math.max(15,Math.min(hudOut==='mobile'?25:23,Math.floor((W-56)/Math.max(6,name.length*.62))));
-    ctx.globalAlpha*=ease;ctx.textAlign='center';ctx.textBaseline='alphabetic';ctx.shadowColor='rgba(0,0,0,.85)';ctx.shadowBlur=6;ctx.fillStyle='#f6ecd6';ctx.font='700 '+fs+'px '+SERIF;ctx.fillText(name,0,fs*.36,W-40);
-    ctx.font='600 10.5px '+SANS;ctx.fillStyle='rgba(246,236,214,.86)';ctx.fillText(sub,0,-bh*.36+12,W-60);ctx.shadowBlur=0;
-    ctx.fillStyle=themeColor(s);ctx.globalAlpha=Math.min(ctx.globalAlpha,.9);ctx.fillRect(-bw/2+30,bh*.36-2,(bw-60)*ease,2); // 띠 아래 보스 고유색 한 줄(적 쪽 소재라 인주색은 쓰지 않는다)
+    if(brush){ctx.beginPath();ctx.rect(-bw/2,-bh,bw*ease,bh*2);ctx.clip();}else ctx.globalAlpha*=ease; // 글자도 붓이 지나간 만큼만 드러난다
+    ctx.textAlign='center';ctx.textBaseline='alphabetic';ctx.shadowColor='rgba(0,0,0,.85)';ctx.shadowBlur=6;ctx.fillStyle='#f6ecd6';ctx.font='700 '+fs+'px '+SERIF;ctx.fillText(name,0,fs*.36+6,W-64); // 작은 줄과 겹치지 않게 이름을 띠의 아래쪽에 앉힌다
+    ctx.font='600 10px '+SANS;ctx.fillStyle='rgba(246,236,214,.86)';ctx.fillText(sub,0,fs*.36+6-fs*.86-5,W-92);ctx.shadowBlur=0;
+    if(!brush){ctx.fillStyle=themeColor(s);ctx.globalAlpha=Math.min(ctx.globalAlpha,.9);ctx.fillRect(-bw/2+30,bh*.36-2,(bw-60)*ease,2);} // 띠 아래 보스 고유색 한 줄(적 쪽 소재라 인주색은 쓰지 않는다)
     if(Ink.raw)Ink.raw(-1);ctx.restore();ctx.globalAlpha=1;
+  }
+  // 스테이지·보스·구간 이름: 오른쪽 가장자리에서 그어 나온 붓 한 획. 획의 길이는 이름 길이를 따르고 왼쪽 끝은 갈라져 마른다.
+  function drawNameStroke(name,sub){
+    var y=BANNER_Y+21,h=46,a=ctx.globalAlpha;
+    ctx.textAlign='right';ctx.textBaseline='alphabetic';ctx.font='600 18px '+SERIF;var tw=Math.min(W-52,ctx.measureText(name).width);
+    ctx.font='600 10px '+SANS;var len=Math.max(128,tw,Math.min(W-52,ctx.measureText(sub).width))+46;
+    if(Ink.raw)Ink.raw(1);
+    ctx.save();ctx.translate(W+8,y);ctx.rotate(Math.PI/2);
+    ctx.globalAlpha=a*.6;Brush.put(ctx,'paper','flat',2,-h/2-3,-6,h+6,len+12);ctx.globalAlpha=a;
+    Brush.put(ctx,'ink','flat',2,-h/2,0,h,len);Brush.put(ctx,'ink','flat',0,-h*.45,0,h*.9,len*.96);ctx.restore();
+    ctx.shadowColor='rgba(0,0,0,.8)';ctx.shadowBlur=4;
+    ctx.font='600 18px '+SERIF;ctx.fillStyle='#f6ecd6';ctx.fillText(name,W-14,y+3,W-52);
+    ctx.font='600 10px '+SANS;ctx.fillStyle='rgba(246,236,214,.84)';ctx.fillText(sub,W-14,y+16,W-52);ctx.shadowBlur=0;
+    if(Ink.raw)Ink.raw(-1);
   }
   function drawHud(s){
     if(mode!=='playing'){domHud(s);return;}
@@ -2707,10 +2729,12 @@
       var t=1-banner,slide=t<.18?(1-t/.18)*W:bannerSpell&&t>.72?((t-.72)/.28)*((t-.72)/.28)*W:0,alpha=bannerSpell?1:t>.75?(1-t)/.25:1; // 스펠 띠는 흐려지지 않고 오른쪽으로 빠져나간다(반투명 잔상이 받침 글자와 겹치지 않게)
       var sigOn=Phase2&&Phase2.inspect&&(Phase2.inspect(s)||{}).phase;if(sigOn)alpha*=.35; // 보스 스킬 시트가 도는 동안 띠를 옅게: 보스 머리·몸을 가리지 않는다(7전문가 11-25)
       ctx.save();ctx.globalAlpha=alpha;ctx.translate(slide,0);
+      if(!bannerSpell&&Ink&&Brush&&Brush.ready())drawNameStroke(localText(bannerTitle),localText(bannerSub));
+      else{
       var band=ctx.createLinearGradient(0,0,W,0),by0=BANNER_Y;band.addColorStop(0,'rgba(0,0,0,0)');if(bannerSpell){band.addColorStop(.3,'rgba(6,4,16,.22)');band.addColorStop(.62,'rgba(6,4,16,.3)');band.addColorStop(.8,'rgba(6,4,16,.8)');}else band.addColorStop(.3,'rgba(6,4,16,.88)');band.addColorStop(1,'rgba(6,4,16,.88)');ctx.fillStyle=band;ctx.fillRect(0,by0,W,42);
       var lx=bannerSpell?W*.55:90;ctx.fillStyle=color;ctx.fillRect(lx,by0,W-lx,1.5);ctx.fillRect(lx,by0+40.5,W-lx,1.5);
       ctx.textAlign='right';ctx.font='600 18px '+SERIF;ctx.fillStyle='#fff3cf';ctx.fillText(localText(bannerTitle),W-14,by0+24,W-34);
-      ctx.font='10px '+SANS;ctx.fillStyle=color;ctx.fillText(localText(bannerSub),W-14,by0+36,W-34);ctx.restore(); // 위쪽 HUD 바로 아래의 얇은 띠: 보스와 플레이어 사이 시야를 가리지 않는다
+      ctx.font='10px '+SANS;ctx.fillStyle=color;ctx.fillText(localText(bannerSub),W-14,by0+36,W-34);}ctx.restore(); // 위쪽 HUD 바로 아래의 얇은 띠: 보스와 플레이어 사이 시야를 가리지 않는다
     }
     if(drill)drawDrill(s);
     drawToast(); // 토스트(저장·알림)는 남긴다
