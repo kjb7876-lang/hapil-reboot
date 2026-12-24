@@ -82,11 +82,11 @@
     dx/=L;dy/=L;c.save();c.transform(-dy,dx,dx,dy,x0,y0);area(c,-w/2,-w/2,w/2,L+w/2,along(o));c.restore();
   }
   function along(o){var q={along:'y'};if(o)for(var k in o)q[k]=o[k];return q;}
-  /* 가는 획. broken 이면 길이와 눌림이 제각각인 끊긴 붓 자국. 어두운 배경에서도 읽히게 한지색 밑획을 먼저 깐다(under:0 이면 뺀다). */
+  /* 가는 획. broken 이면 길이와 눌림이 제각각인 끊긴 붓 자국. one 이면 이어 붙이지 않고 한 획을 끝까지 늘인다(긴 선의 마디를 없앤다). 어두운 배경에서도 읽히게 한지색 밑획을 먼저 깐다(under:0 이면 뺀다). */
   function seg(c,x0,y0,x1,y1,width,o){
     var dx=x1-x0,dy=y1-y0,L=Math.sqrt(dx*dx+dy*dy);if(!(L>3)||!ready())return;
     var kind=opt(o,'broken',false)?'broken':'line',tone=opt(o,'tone','ink'),seed=opt(o,'seed',0)|0,under=opt(o,'under',.75);
-    var span=kind==='broken'?212:250,n=Math.max(1,Math.round(L/span)),pl=L/n,part=Math.min(1,pl/span),h=width*(kind==='broken'?2.05:1.75),a=c.globalAlpha;
+    var span=kind==='broken'?212:250,n=opt(o,'one',false)?1:Math.max(1,Math.round(L/span)),pl=L/n,part=Math.min(1,pl/span),h=width*(kind==='broken'?2.05:1.75),a=c.globalAlpha;
     dx/=L;dy/=L;c.save();c.transform(dx,dy,-dy,dx,x0,y0);
     for(var pass=under>0?0:1;pass<2;pass++){
       var t=pass?tone:tone==='paper'?'ink':'paper',hh=pass?h:h+3.4,grow=pass?1.5:2.6;c.globalAlpha=a*(pass?opt(o,'alpha',1):under*opt(o,'alpha',1));
@@ -128,12 +128,36 @@
   // 휜 띠(번지는 고리): 평붓 획을 짧게 잘라 둘레를 따라 잇는다.
   function band(c,x,y,R,w,a0,a1,o){
     var tone=opt(o,'tone','ink'),S=sheet(tone),len=Math.abs(a1-a0)*R;if(!S||!(len>2)||!(w>.5))return;
-    var n=Math.max(3,Math.ceil(len/20)),q=CELLS.flat[opt(o,'seed',0)%3],da=(a1-a0)/n,l=len/n+.8,use=q[3]*.86,rep=Math.max(1,Math.round(len/420));
+    var n=Math.max(3,Math.ceil(len/20)),q=CELLS.flat[opt(o,'seed',0)%3],da=(a1-a0)/n,l=len/n+.8,use=q[3]*.86,rep=Math.max(1,Math.round(len/420)),cull=opt(o,'cull',false),pad=l+w;
     c.save();c.globalAlpha*=opt(o,'alpha',1);c.translate(x,y);
     for(var i=0;i<n;i++){
       var am=a0+(i+.5)*da,co=Math.cos(am),si=Math.sin(am),u=i/n*rep,k=Math.floor(u),v=u-k;if(k&1)v=1-v;
+      if(cull&&(x+co*R<-pad||x+co*R>W+pad||y+si*R<-pad||y+si*R>H+pad))continue; // 화면 밖 조각은 그리지 않는다(큰 고리)
       var sh=use*rep/n,sy=q[1]+18+Math.max(0,Math.min(use-sh,v*use-(k&1?sh:0)));
       c.save();c.transform(co,si,-si,co,co*R,si*R);c.drawImage(S,q[0]+4,sy,q[2]-8,Math.max(2,sh),-w/2,-l/2,w,l);c.restore();
+    }
+    c.restore();
+  }
+  /* 둥근 획: 붓털 여러 가닥을 나란히 긋는다. 시작은 둥글게 눌린 붓머리, 끝은 가닥마다 길이가 달라 갈라진 붓 자국이 된다.
+     한 길(path)에 모아 한 번에 칠하므로 옅게 칠해도 겹친 얼룩이나 이음매가 없다. a1<a0 이면 거꾸로 긋는다. */
+  function sweep(c,x,y,R,w,a0,a1,o){
+    var span=Math.abs(a1-a0),dir=a1>=a0?1:-1,seed=opt(o,'seed',0)|0,tone=opt(o,'tone','ink');if(!(span*R>1)||!(w>.5)||!(R>w/2))return;
+    var n=Math.max(5,Math.min(13,Math.round(w/2.4))),d=w/n,dry=Math.min(span*.4,opt(o,'dry',w*1.5)/R),i,u,r,head,tail,h;
+    c.save();c.globalAlpha*=opt(o,'alpha',1);c.lineCap='butt';c.lineWidth=d*1.3;c.strokeStyle=TONES[tone]||tone;c.beginPath();
+    for(i=0;i<n;i++){
+      u=(i+.5)/n*2-1;r=R+u*(w-d)/2;h=((i*37+seed*53+11)%29)/29; // 가닥마다 다른 길이(난수 대신 고정된 수열)
+      head=(1-Math.sqrt(Math.max(0,1-u*u*.92)))*w*.5/R;tail=dry*(.12+.88*h)*(.55+.45*u*u);
+      if(head+tail>=span)continue;
+      c.moveTo(x+Math.cos(a0+dir*head)*r,y+Math.sin(a0+dir*head)*r);c.arc(x,y,r,a0+dir*head,a1-dir*tail,dir<0);
+    }
+    c.stroke();
+    if(tone==='ink'&&w>11&&opt(o,'fleck',true)){ // 마른 결: 획이 가는 쪽을 따라 한지가 비친다. 끝으로 갈수록 길고 많다
+      c.strokeStyle=TONES.paper;c.globalAlpha*=.34;c.lineWidth=.9;c.beginPath();
+      for(i=0;i<n;i++){
+        h=((i*23+seed*31+7)%19)/19;r=R+((i+.98)/n*2-1)*(w-d)/2;head=span*(.25+.5*h);tail=head+span*(.1+.22*((i*7+seed)%5)/5);
+        c.moveTo(x+Math.cos(a0+dir*head)*r,y+Math.sin(a0+dir*head)*r);c.arc(x,y,r,a0+dir*head,a0+dir*Math.min(span-dry*.3,tail),dir<0);
+      }
+      c.stroke();
     }
     c.restore();
   }
@@ -149,6 +173,6 @@
   }
   // 이미 놓인 길(path)을 마른 붓결로 긋는다.
   function stroke(c,tone,width){c.strokeStyle=pattern(c,tone,'grain')||TONES[tone]||tone;c.lineWidth=width;c.stroke();}
-  return {SRC:SRC,SIZE:SIZE,CELLS:CELLS,TONES:TONES,load:load,ready:ready,sheet:sheet,pattern:pattern,put:put,area:area,bar:bar,seg:seg,box:box,ring:ring,disc:disc,band:band,tip:tip,plate:plate,stroke:stroke,
+  return {SRC:SRC,SIZE:SIZE,CELLS:CELLS,TONES:TONES,load:load,ready:ready,sheet:sheet,pattern:pattern,put:put,area:area,bar:bar,seg:seg,box:box,ring:ring,disc:disc,band:band,sweep:sweep,tip:tip,plate:plate,stroke:stroke,
     _reset:function(fake){img=fake||null;sheets={};cuts={};patterns={};}};
 });

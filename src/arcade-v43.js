@@ -3155,7 +3155,7 @@
    api.__patternClock=patternClock;api.__rand=rand; // 고정 탄 패턴(11-20)
    // 그림 페이즈 졸개·먹 포탄·회전 큰 무기·불꽃놀이·보스 흔들림·광선 예고 +1초(11-20)
    api.DRAW_BIG=DRAW_BIG;api.BROOD_N=BROOD_N;api.BROOD_HOLD=BROOD_HOLD;api.BROOD_GATHER=BROOD_GATHER;api.CANNON_WARN=CANNON_WARN;api.CANNON_SPEED=CANNON_SPEED;api.CANNON_HIT=CANNON_HIT;api.CANNON_LOCK_SHOW=CANNON_LOCK;api.cannonRadius=cannonRadius;
-   api.WEAPON_LEN=WEAPON_LEN;api.WEAPON_PHONE=WEAPON_PHONE;api.WEAPON_SPEED=WEAPON_SPEED;api.WEAPON_WARN=WEAPON_WARN;api.WEAPON_PTS=WEAPON_PTS;api.weaponPoints=weaponPoints;api.FW_FUSE=FW_FUSE;api.EXTRA_KINDS=EXTRA_KINDS;api.bossExtra=bossExtra;api.extraFire=extraFire;
+   api.WEAPON_LEN=WEAPON_LEN;api.WEAPON_PHONE=WEAPON_PHONE;api.WEAPON_SPEED=WEAPON_SPEED;api.WEAPON_WARN=WEAPON_WARN;api.WEAPON_PTS=WEAPON_PTS;api.WEAPON_PATHS=WEAPON_PATHS;api.weaponPoints=weaponPoints;api.FW_FUSE=FW_FUSE;api.EXTRA_KINDS=EXTRA_KINDS;api.bossExtra=bossExtra;api.extraFire=extraFire;
    api.UNION_OFFSET=UNION_OFFSET;api.POWER_EXP_RATE=POWER_EXP_RATE;api.LASER_MORE=LASER_MORE;api.__beam=beam;api.hitSize=hitSize;api.jabRoot=jabRoot;api.flameContact=flameContact;api.wrathBodyTouch=wrathBodyTouch;api.WRATH_WAYPOINTS=WRATH_WAYPOINTS;api.bossWobble=bossWobble;api.WOBBLE_X=WOBBLE_X;api.WOBBLE_Y=WOBBLE_Y;api.summonBrood=summonBrood;api.throwWeapon=throwWeapon;
    /* 광고 보고 그 자리에서 부활(2026-12-22 웹판, 사용자 "죽으면 광고보고나면 다시 부활하게끔"): 쓰러진 바로 그 순간의 판으로 돌아간다.
       목숨 1, 필살기는 기본 개수까지, 화면의 탄을 지우고 피격 무적을 두 배로 준다. 'lost' 가 아니면 아무것도 안 한다. */

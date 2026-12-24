@@ -1156,6 +1156,7 @@
     var flip=face<0&&facesRight(key); // 옆모습 그림은 오른쪽을 본다. 왼쪽으로 갈 때만 뒤집는다.
     var img=images[key];
     if(!img){
+      if(Ink){var ph=ctx.createRadialGradient(x,y,0,x,y,tall*.36);ph.addColorStop(0,'rgba(214,214,220,.5)');ph.addColorStop(.55,'rgba(214,214,220,.26)');ph.addColorStop(1,'rgba(214,214,220,0)');ctx.save();ctx.fillStyle=ph;ctx.fillRect(x-tall*.36,y-tall*.36,tall*.72,tall*.72);ctx.restore();return;} // 수묵: 그림을 받기 전에는 마름모 도형 대신 옅은 먹 안개
       ctx.save();ctx.globalAlpha*=flashOn?.9:.6;ctx.strokeStyle=fallbackColor||'#ffffff';ctx.fillStyle='rgba(10,8,20,.7)';ctx.lineWidth=2;
       var r=tall*.32;ctx.beginPath();ctx.moveTo(x,y-r);ctx.lineTo(x+r*.8,y);ctx.lineTo(x,y+r);ctx.lineTo(x-r*.8,y);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();return;
     }
@@ -1662,10 +1663,11 @@
       var dst=Arcade.WRATH_WAYPOINTS[tr.index];if(dst){var ang=Math.atan2(dst[1]-by,dst[0]-bx),ex=dst[0],ey=dst[1];
         // Native Ink keeps this exact warning token vermilion (mono 2). A paper under-stroke
         // separates the cue from the rune wheel without bypassing Ink in any palette.
+        if(hazardBrush())Hazards.path(ctx,Brush,bx,by,ex,ey,{width:3.4,tip:15,alpha:tr.active?.45:.95});else{
         ctx.save();ctx.globalAlpha=tr.active?.4:.9;ctx.lineJoin='round';
         function cueStroke(){ctx.strokeStyle='#f2e9d6';ctx.lineWidth=4;ctx.stroke();ctx.strokeStyle='#c2362a';ctx.lineWidth=2;ctx.stroke();}
         ctx.setLineDash([7,6]);ctx.beginPath();ctx.moveTo(bx,by);ctx.lineTo(ex,ey);cueStroke();
-        ctx.setLineDash([]);ctx.beginPath();ctx.moveTo(ex-10*Math.cos(ang-.55),ey-10*Math.sin(ang-.55));ctx.lineTo(ex,ey);ctx.lineTo(ex-10*Math.cos(ang+.55),ey-10*Math.sin(ang+.55));cueStroke();ctx.restore();}
+        ctx.setLineDash([]);ctx.beginPath();ctx.moveTo(ex-10*Math.cos(ang-.55),ey-10*Math.sin(ang-.55));ctx.lineTo(ex,ey);ctx.lineTo(ex-10*Math.cos(ang+.55),ey-10*Math.sin(ang+.55));cueStroke();ctx.restore();}}
     }
     var bp=bossPose;if(bp.actor!==b.actor){bp.actor=b.actor;bp.x=bx;bp.n=s.n;bp.until=-1;bp.start=0;bp.side=0;bp.born=s.enemyShotsBorn|0;bp.nl=s.lasers.length;bp.nf=s.figures.length;bp.acc=0;bp.at=s.tick;bp.beam=false;bp.m='';bp.pm='';bp.mt=-99;}if(s.tick<bp.start){bp.until=-1;bp.start=0;} // 같은 보스로 다시 시작하면 시계가 되돌아간다
     var bdx=bx-bp.x;bp.x=bx;if(Math.abs(bdx)>.3){bp.side=10;bp.dir=bdx<0?-1:1;}else if(bp.side>0)bp.side--;
@@ -1808,6 +1810,7 @@
     if(Ink){stone='#4c463f';stoneEdge=PAPER;live=PIECE;} // 수묵: 먹 바위, 한지색 테, 인주색 경고(이 함수는 HapilInk.raw 안에서 돌아 색이 그대로 찍힌다)
     ctx.save();
     for(c=0;c<N;c++)if(F.hill[c]>.5){hill=true;break;}
+    var hz=hazardBrush();if(hill&&hz){hz.hill(ctx,Brush,F,{cell:C,cols:N});hill=false;if(mode==='playing')for(c=0;c<N;c++)if(F.goal[c]>F.hill[c]+1&&Math.random()<.25)addParticle((c+Math.random())*C,H-F.hill[c],(Math.random()-.5)*1.2,-.6-Math.random()*1.2,22,stoneEdge,2.2);}
     if(hill){ // 지형: 기둥 높이를 곡선으로 잇고, 장면 색 바위에 밝은 능선
       ctx.beginPath();ctx.moveTo(-4,H+4);ctx.lineTo(-4,H-F.hill[0]);
       for(c=0;c<N;c++){var jag=F.hill[c]>4?((c*37)%7-3)*1.6:0,x=(c+.5)*C,y=H-F.hill[c]+jag,nx=(c+1.5)*C,ny=H-F.hill[Math.min(N-1,c+1)];ctx.lineTo(x-6,y+Math.abs(jag)*.5);ctx.quadraticCurveTo(x,y-2,(x+nx)/2,(y+ny)/2);} // 바위 윤곽이 매끈한 돔이 되지 않게 기둥마다 조금씩 깬다
@@ -1820,6 +1823,8 @@
     }
     // 쌓인 돌: 칸 사이 틈 없이 한 덩어리로 칠하고, 바깥 윤곽에만 테를 두른다(심사 4차: 칸마다 틈이 있는 UI 타일 같음)
     var cellAt=function(cc,rr){return cc>=0&&cc<N&&rr>=0&&rr<6&&F.grid[rr*N+cc];};
+    if(hz){var heap=[];for(r=0;r<6;r++)for(c=0;c<N;c++)if(F.grid[r*N+c])heap.push([c*C,H-(r+1)*C,cellAt(c-1,r)||c===0,cellAt(c+1,r)||c===N-1,cellAt(c,r+1),r===0||cellAt(c,r-1)]);hz.stones(ctx,Brush,heap,C);}
+    else{
     for(r=0;r<6;r++)for(c=0;c<N;c++){if(!F.grid[r*N+c])continue;var bx=c*C,by=H-(r+1)*C,vary=((r*7+c*3)%3-1)*.1,gr=ctx.createLinearGradient(0,by,0,by+C);
       gr.addColorStop(0,mix(stone,vary>0?'#ffffff':'#000000',Math.abs(vary)));gr.addColorStop(1,mix(stone,'#06050a',.55));ctx.globalAlpha=.97;ctx.fillStyle=gr;ctx.fillRect(bx,by,C,C);
       ctx.globalAlpha=.3;ctx.strokeStyle='#07060b';ctx.lineWidth=1;ctx.strokeRect(bx+.5,by+.5,C-1,C-1); // 옅은 이음매
@@ -1835,9 +1840,11 @@
     for(r=0;r<6;r++)for(c=0;c<N;c++){if(!F.grid[r*N+c])continue;var ex0=c*C,ey0=H-(r+1)*C;if(!cellAt(c-1,r)){ctx.moveTo(ex0+.75,ey0);ctx.lineTo(ex0+.75,ey0+C);}if(!cellAt(c+1,r)){ctx.moveTo(ex0+C-.75,ey0);ctx.lineTo(ex0+C-.75,ey0+C);}}
     ctx.stroke();
     ctx.globalAlpha=.85;ctx.fillStyle=Ink?PAPER:mix(theme,'#ffffff',.5);for(c=0;c<N;c++){for(r=5;r>=0&&!F.grid[r*N+c];r--);if(r>=0)ctx.fillRect(c*C,H-(r+1)*C,C,2);} // 쌓인 더미의 새 바닥선
+    }
     var next=null;for(k=0;k<F.pieces.length;k++)if(!next||F.pieces[k].y-F.pieces[k].land*C>next.y-next.land*C)next=F.pieces[k];
     for(k=0;k<F.pieces.length;k++){var q=F.pieces[k],j;
-      if(q===next){ctx.globalAlpha=Ink?.9:.75;ctx.strokeStyle=PIECE;ctx.lineWidth=Ink?2.6:1.5;ctx.setLineDash([4,3]);ctx.beginPath(); // 가장 먼저 닿을 조각의 착지 자리만, 조각 외곽선 하나로
+      if(q===next&&hz){hz.landing(ctx,Brush,q.cells.map(function(u){var has=function(dx,dy){return q.cells.some(function(z){return z[0]===u[0]+dx&&z[1]===u[1]+dy;});};return [(q.col+u[0])*C,H-(q.land+u[1]+1)*C,has(-1,0),has(1,0),has(0,1),has(0,-1)];}),C);}
+      else if(q===next){ctx.globalAlpha=Ink?.9:.75;ctx.strokeStyle=PIECE;ctx.lineWidth=Ink?2.6:1.5;ctx.setLineDash([4,3]);ctx.beginPath(); // 가장 먼저 닿을 조각의 착지 자리만, 조각 외곽선 하나로
         for(j=0;j<q.cells.length;j++){var gx=(q.col+q.cells[j][0])*C,gy=H-(q.land+q.cells[j][1]+1)*C,cx0=q.cells[j][0],cy0=q.cells[j][1],has=function(dx,dy){for(var z=0;z<q.cells.length;z++)if(q.cells[z][0]===cx0+dx&&q.cells[z][1]===cy0+dy)return true;return false;};
           if(!has(0,1)){ctx.moveTo(gx+2,gy+2);ctx.lineTo(gx+C-2,gy+2);}if(!has(0,-1)){ctx.moveTo(gx+2,gy+C-2);ctx.lineTo(gx+C-2,gy+C-2);}if(!has(-1,0)){ctx.moveTo(gx+2,gy+2);ctx.lineTo(gx+2,gy+C-2);}if(!has(1,0)){ctx.moveTo(gx+C-2,gy+2);ctx.lineTo(gx+C-2,gy+C-2);}}
         ctx.stroke();ctx.setLineDash([]);}
@@ -1859,7 +1866,7 @@
     if(F.bursts)for(k=0;k<F.bursts.length;k++){var bb=F.bursts[k],mx0=0,my0=0;for(j=0;j<bb.cells.length;j++){mx0+=(bb.col+bb.cells[j][0]+.5)*C;my0+=bb.y-(bb.cells[j][1]+.5)*C;}
       mx0/=bb.cells.length;my0/=bb.cells.length;if(bb.age<8){ctx.globalAlpha=.62*(1-bb.age/8);ctx.fillStyle=PAPER;ctx.beginPath();ctx.ellipse(mx0,my0,C*(1.1+.3*bb.cells.length),C*(1+.25*bb.cells.length),0,0,TAU);ctx.fill();}} /* 터지는 자리 뒤(탄 아래)를 한지 여백으로 걷어 탄막과 떼어 놓는다. 먹 덩이와 폭발은 drawPieceScores 에서 탄 위에 */
     ctx.globalAlpha=1;
-    for(k=0;k<F.warns.length;k++){var w=F.warns[k],a=Math.min(1,w.age/8)*(.8+.2*Math.sin(w.age*.5)); // 아래에서 올라올 몹: 바닥 가장자리에 빛과 위쪽 화살
+    for(k=0;k<F.warns.length;k++){if(hz){hz.mobWarn(ctx,Brush,F.warns[k]);continue;}var w=F.warns[k],a=Math.min(1,w.age/8)*(.8+.2*Math.sin(w.age*.5)); // 아래에서 올라올 몹: 바닥 가장자리에 빛과 위쪽 화살
       var gl=ctx.createRadialGradient(w.x,H,0,w.x,H,40);gl.addColorStop(0,HOT);gl.addColorStop(.5,'rgba(255,90,60,.35)');gl.addColorStop(1,'rgba(255,90,60,0)');ctx.globalCompositeOperation=Ink?'source-over':'lighter';ctx.globalAlpha=.95*a;ctx.fillStyle=gl;ctx.beginPath();ctx.arc(w.x,H,40,Math.PI,TAU);ctx.fill();ctx.globalCompositeOperation='source-over';
       for(var ch=0;ch<3;ch++){var cy=H-26-ch*15-(w.age%16)*.9,ca=a;ctx.globalAlpha=ca;ctx.strokeStyle='#2a0806';ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(w.x-13,cy+8);ctx.lineTo(w.x,cy-4);ctx.lineTo(w.x+13,cy+8);ctx.stroke();ctx.strokeStyle=HOT;ctx.lineWidth=3;ctx.stroke();}}
     var fog=ctx.createLinearGradient(0,H-30,0,H);fog.addColorStop(0,Ink?'rgba(242,233,214,0)':'rgba(0,0,0,0)');fog.addColorStop(1,Ink?'rgba(242,233,214,.9)':mix(theme,'#05040a',.7));ctx.globalAlpha=.75;ctx.fillStyle=fog;ctx.fillRect(0,H-30,W,30); // 바닥 요소 밑동을 장면 안개에 묻는다(접지감)
@@ -1875,7 +1882,8 @@
   /* 보스 몸 위를 지나는 솟는 그림·바위 파편은 옅게(11-18 심사 "바위 파편이 보스를 가림"): 보스 중심 70px 안은 35%, 150px에서 원래대로. 판정은 그대로 */
   function bossDuck(s,x,y){var b=s.boss;if(!b||!b.present)return 1;var d=Math.hypot(x-b.x,y-b.y);return d>=150?1:d<=70?.35:.35+.65*(d-70)/80;}
   function drawRisers(s,under){var R=s.risers;if(!R||!R.length)return;ctx.save();
-    for(var k=0;k<R.length;k++){var r=R[k],HOT=Ink?'#c2362a':FLOOR_HOT,INKC='#1e1a18',PAPERC='#f2e9d6',wide=r.size*(RISER_THIN[r.kind]||.9);
+    for(var k=0;k<R.length;k++){var r=R[k],HOT=Ink?'#c2362a':FLOOR_HOT,INKC='#1e1a18',PAPERC='#f2e9d6',wide=r.size*(RISER_THIN[r.kind]||.9),hz=hazardBrush();
+      if(hz&&r.age<Arcade.RISER_WARN){if(!under)hz.riserWarn(ctx,Brush,r,{warn:Arcade.RISER_WARN,wide:wide,art:riserSprite(r),duck:r.dir==='spit'?1:bossDuck(s,r.x,r.y)});continue;}
       if(r.age<Arcade.RISER_WARN&&r.dir==='spit'){if(under)continue; /* 보스가 뱉을 그림: 보스 입에서 날아갈 방향으로 먹 점선과 화살촉, 그림이 작게 맺힌다 */
         var sa=Math.min(1,r.age/8),ux=r.vx/(Math.hypot(r.vx,r.vy)||1),uy=r.vy/(Math.hypot(r.vx,r.vy)||1),len=60+r.age*2.2;ctx.save();ctx.globalAlpha=.8*sa;ctx.strokeStyle=INKC;ctx.lineWidth=2.2;ctx.setLineDash([7,6]);ctx.beginPath();ctx.moveTo(r.x,r.y);ctx.lineTo(r.x+ux*len,r.y+uy*len);ctx.stroke();ctx.setLineDash([]);
         ctx.fillStyle=HOT;ctx.beginPath();ctx.moveTo(r.x+ux*(len+12),r.y+uy*(len+12));ctx.lineTo(r.x+ux*len-uy*7,r.y+uy*len+ux*7);ctx.lineTo(r.x+ux*len+uy*7,r.y+uy*len-ux*7);ctx.closePath();ctx.fill();
@@ -1901,7 +1909,8 @@
       var duck=bossDuck(s,r.x,r.y);ctx.globalAlpha=(f?Math.max(0,.45-f*.9):1)*duck;if(rbl)ctx.translate((rsn&1?1.6:-1.6),0);ctx.globalCompositeOperation=Ink?'multiply':'source-over';if(!f&&RISER_FUME[mv]&&s.tick%9===k%9&&r.fumeTick!==s.tick){r.fumeTick=s.tick;var fu=RISER_FUME[mv];addParticle(r.x+(Math.random()-.5)*r.size*fu[0],r.y+r.size*fu[1],(Math.random()-.5)*.5,-.5-Math.random()*.7,34,INKC,1.4+Math.random()*1.8);} // 촛불 그을음·가마솥 김·약병 기포·모래: 먹 점이 피어오른다(그리기만)
       var blink=mv==='eye'?Math.max(0,1-Math.abs(((visual*.55+k*.37)%1)-.5)*14):0,flap=mv==='wing'?1+.05*Math.sin(visual*4.2+k):mv==='book'?1+.03*Math.sin(visual*3+k):1;
       ctx.save();if(spin)ctx.rotate(spin);if(blink)ctx.scale(1,1-.82*blink);if(flap!==1){ctx.translate(-r.size*.62,0);ctx.scale(flap,2-flap);ctx.translate(r.size*.62,0);}if(swing){ctx.translate(0,-r.size*.85);ctx.rotate(swing);ctx.translate(0,r.size*.85);}if(flick!==1){ctx.translate(0,r.size*.9);ctx.scale(2-flick,flick);ctx.translate(0,-r.size*.9);}ctx.drawImage(art.image,-art.half,-art.half,art.half*2,art.half*2);if(rbl){ctx.globalAlpha=.85;ctx.drawImage(art.image,-art.half,-art.half,art.half*2,art.half*2);} /* 맞으면 먹이 한 번 더 짙게 번쩍(바래지 않게, 재심사 연출·조명) */ctx.restore();ctx.globalCompositeOperation='source-over';
-      if(!f){var sx=Math.min(r.size*.62,(RISER_THIN[r.kind]||.9)*r.size+16),sy=r.size*.86,pl=.75+.25*Math.sin(visual*6+k);ctx.globalAlpha=.75+.25*pl;ctx.fillStyle=PAPERC;ctx.fillRect(sx-14.5,sy-14.5,29,29);ctx.fillStyle=INKC;ctx.fillRect(sx-12.5,sy-12.5,25,25);ctx.fillStyle=HOT;ctx.fillRect(sx-10.5,sy-10.5,21,21);ctx.fillStyle=PAPERC;ctx.fillRect(sx-5.2,sy-5.2,10.4,3.2);ctx.fillRect(sx-5.2,sy+2,10.4,3.2);} // 판정이 켜진 동안만 찍히는 인주 낙관(경고 표시). 사라질 때는 꺼진다
+      if(!f&&hz)hz.seal(ctx,Math.min(r.size*.62,(RISER_THIN[r.kind]||.9)*r.size+14),r.size*.86,{font:RUNE_FONT,scale:scale,alpha:(.86+.14*Math.sin(visual*5+k))*duck});
+      else if(!f){var sx=Math.min(r.size*.62,(RISER_THIN[r.kind]||.9)*r.size+16),sy=r.size*.86,pl=.75+.25*Math.sin(visual*6+k);ctx.globalAlpha=.75+.25*pl;ctx.fillStyle=PAPERC;ctx.fillRect(sx-14.5,sy-14.5,29,29);ctx.fillStyle=INKC;ctx.fillRect(sx-12.5,sy-12.5,25,25);ctx.fillStyle=HOT;ctx.fillRect(sx-10.5,sy-10.5,21,21);ctx.fillStyle=PAPERC;ctx.fillRect(sx-5.2,sy-5.2,10.4,3.2);ctx.fillRect(sx-5.2,sy+2,10.4,3.2);} // 판정이 켜진 동안만 찍히는 인주 낙관(경고 표시). 사라질 때는 꺼진다
       ctx.restore();if(r.fade)drawInkBurst(r,f,k);}
     ctx.restore();}
   /* 깨진 그림(사용자 11-16 "그림도 테트리스처럼 공격으로 폭파시킬수 있게"): 구운 그림을 네모 조각 4×5로 잘라 테트리스 조각처럼 바깥으로 튀고 돌며 떨어진다. 먹폭발은 그 뒤에 함께 핀다. */
@@ -2078,9 +2087,15 @@
      · 포탄: 졸개들이 모인 자리에 먹 덩이가 감기고 그 안에서 졸개 얼굴이 돈다. 예고 동안 겨누는 길을 인주 점선(영웅을 돕는 경고)으로, 굳힌 뒤에는 실선 화살촉으로.
      · 큰 무기: 윤곽을 따라 보스 색 구슬탄이 늘어서 함께 돈다. 속은 옅은 먹 그림자. 예고 동안 보스 아래에서 돌며 인주 점선으로 날아갈 길을 보인다. */
   var SHOW_RIM_ORBS=false; // 사용자 11-21: 외곽 판정 구슬은 그림에서 숨기고 판정만 둔다(그림 자체가 몸)
+  // 뭉친 졸개 얼굴이 먹 포탄 속에서 돈다
+  function cannonFace(s,c,R){var art=skinOf(s.stageIndex,c.kind),im=art&&images[art];if(!im||!im.width)return;var fw=im.height,sz=R*.66;ctx.save();ctx.beginPath();ctx.arc(c.x,c.y,R*.86,0,TAU);ctx.clip();ctx.globalAlpha=.6;ctx.globalCompositeOperation='screen';
+    for(var k=0;k<c.n;k++){var ang=c.spin+TAU*k/c.n,rr=c.n>1?R*.42:0;ctx.drawImage(im,0,0,fw,fw,c.x+Math.cos(ang)*rr-sz/2,c.y+Math.sin(ang)*rr-sz/2,sz,sz);}ctx.restore();}
   function drawThrown(s){
     var C=s.cannons||[],L=s.weapons||[],br=s.brood,HOT=Ink?'#c2362a':'#ff5a4e',INKC='#1e1a18',k,i;
-    if(!C.length&&!L.length&&!(br&&br.state==='gather'))return;ctx.save();if(Ink&&Ink.raw)Ink.raw(1); // 먹 포탄은 먹 그대로(탄 색 바꿈 없이) 그린다
+    if(!C.length&&!L.length&&!(br&&br.state==='gather'))return;
+    var hz=hazardBrush();if(hz){if(br&&br.state==='gather')hz.swirl(ctx,Brush,br.gx,br.gy,Math.min(1,br.g/Arcade.BROOD_GATHER),visual*3);
+      C.forEach(function(c){hz.cannon(ctx,Brush,c,{lock:Arcade.CANNON_LOCK_SHOW,face:function(R){cannonFace(s,c,R);}});});L.forEach(function(w){hz.weapon(ctx,Brush,w,{paths:Arcade.WEAPON_PATHS[w.shape],len:Arcade.WEAPON_LEN});});return;}
+    ctx.save();if(Ink&&Ink.raw)Ink.raw(1); // 먹 포탄은 먹 그대로(탄 색 바꿈 없이) 그린다
     if(br&&br.state==='gather'){var g=Math.min(1,br.g/Arcade.BROOD_GATHER);ctx.globalAlpha=.25+.5*g;var gr=ctx.createRadialGradient(br.gx,br.gy,0,br.gx,br.gy,10+30*g);gr.addColorStop(0,'rgba(20,16,14,.9)');gr.addColorStop(1,'rgba(20,16,14,0)');ctx.fillStyle=gr;ctx.beginPath();ctx.arc(br.gx,br.gy,10+30*g,0,TAU);ctx.fill();
       ctx.strokeStyle=INKC;ctx.lineWidth=2;for(k=0;k<3;k++){ctx.globalAlpha=(.6-.15*k)*g;ctx.beginPath();ctx.arc(br.gx,br.gy,(46-12*k)*(1-g*.7),visual*3+k*2,visual*3+k*2+3.6);ctx.stroke();}} // 먹 소용돌이가 졸개를 빨아들인다
     for(i=0;i<C.length;i++){var c=C[i],warn=c.age<=c.warn,ux=Math.cos(c.a),uy=Math.sin(c.a);
@@ -2187,13 +2202,14 @@
       }
     }finally{if(Ink&&Ink.raw)Ink.raw(-1);ctx.restore();}
   }
-  function drawNudgeCue(s){var q=s.nudgeCue,b=s.boss;if(!q||!b||!b.present)return;var span=Math.max(1,q.fire-q.from),t=Math.max(0,Math.min(1,(s.tick-q.from)/span)),p=s.player,x0=b.x,y0=b.y+20,dx=p.x-x0,dy=p.y-y0,d=Math.hypot(dx,dy)||1,len=Math.min(d-18,60+d*.7*t);if(len<8)return;ctx.save();ctx.globalAlpha=.25+.5*t;ctx.strokeStyle='#c9406e';ctx.lineWidth=1.5;ctx.setLineDash([6,6]);ctx.lineDashOffset=-s.tick;ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x0+dx/d*len,y0+dy/d*len);ctx.stroke();ctx.restore();} // 이지 멈춘 영웅에게 조준탄 0.4초 전 보스→영웅 끊긴 예고선(인주색=돕는 예고)
+  function drawNudgeCue(s){var q=s.nudgeCue,b=s.boss;if(!q||!b||!b.present)return;var span=Math.max(1,q.fire-q.from),t=Math.max(0,Math.min(1,(s.tick-q.from)/span)),p=s.player,x0=b.x,y0=b.y+20,dx=p.x-x0,dy=p.y-y0,d=Math.hypot(dx,dy)||1,len=Math.min(d-18,60+d*.7*t);if(len<8)return;if(hazardBrush()){Hazards.path(ctx,Brush,x0,y0,x0+dx/d*len,y0+dy/d*len,{width:2,reveal:t,alpha:.4+.5*t});return;}ctx.save();ctx.globalAlpha=.25+.5*t;ctx.strokeStyle='#c9406e';ctx.lineWidth=1.5;ctx.setLineDash([6,6]);ctx.lineDashOffset=-s.tick;ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x0+dx/d*len,y0+dy/d*len);ctx.stroke();ctx.restore();} // 이지 멈춘 영웅에게 조준탄 0.4초 전 보스→영웅 끊긴 예고선(인주색=돕는 예고)
   // 화면 덮기 틈 비춤(11-20 심사): 예고 동안 틈 양쪽 가장자리에 한지빛 붓 선이 밝아지고, 틈 안이 옅게 밝다. 켜진 동안은 은은히 남는다. 판정과 무관
   function drawCoverGap(s){var c=s.coverGap;if(!c||s.tick>c.until||s.tick<c.from)return;var warm=s.tick<c.on?(s.tick-c.from)/Math.max(1,c.on-c.from):1-.6*(s.tick-c.on)/Math.max(1,c.until-c.on),a=Math.max(0,Math.min(1,warm));
     ctx.save();ctx.globalCompositeOperation='source-over';var lo=c.lo,hi=c.hi,g;
     if(c.vert){g=ctx.createLinearGradient(lo,0,hi,0);}else{g=ctx.createLinearGradient(0,lo,0,hi);}
     g.addColorStop(0,'rgba(255,236,190,.0)');g.addColorStop(.5,'rgba(255,240,205,.55)');g.addColorStop(1,'rgba(255,236,190,.0)');ctx.globalAlpha=.55*a;ctx.fillStyle=g;
     if(c.vert)ctx.fillRect(lo,0,hi-lo,H);else ctx.fillRect(0,lo,W,hi-lo);
+    if(hazardBrush()){if(Ink.raw)Ink.raw(1);ctx.globalAlpha=.9*a;[lo+1,hi-1].forEach(function(e,z){if(c.vert)Brush.seg(ctx,e,0,e,H,2.6,{under:.8,seed:z});else Brush.seg(ctx,0,e,W,e,2.6,{under:.8,seed:z});});if(Ink.raw)Ink.raw(-1);ctx.restore();return;}
     ctx.globalAlpha=.75*a;ctx.strokeStyle='#e8c77a';ctx.lineWidth=2;ctx.setLineDash([10,7]);ctx.lineDashOffset=-s.tick*.6;ctx.beginPath();
     if(c.vert){ctx.moveTo(lo+1,0);ctx.lineTo(lo+1,H);ctx.moveTo(hi-1,0);ctx.lineTo(hi-1,H);}else{ctx.moveTo(0,lo+1);ctx.lineTo(W,lo+1);ctx.moveTo(0,hi-1);ctx.lineTo(W,hi-1);}
     ctx.stroke();ctx.restore();}
@@ -2231,7 +2247,7 @@
     if(Rhythm)Rhythm.draw(ctx,s,{COLORS:COLORS,W:W,H:H,fade:Arcade.BEAM_FADE,lite:lite,phase:cues?'over':'under',brush:Ink&&Brush&&Brush.ready()?Brush:null,raw:Ink&&Ink.raw}); // 리듬 음표: 켜진 몸은 탄 아래, 예고와 음표머리는 탄 위
     var sheet=s.stage==='card'?laserSheet(s):null,under=1;
     for(var u=0;u<s.figures.length;u++){var fu=s.figures[u];if(fu.sigil&&fu.age>=fu.warn){under=LASER_UNDER_SIGIL;break;}} // 큰 육망성이 켜진 동안 다른 광선은 한 발 물러선다(심사 6.13: 마법진 선과 방사 광선이 구분되지 않음). 판정은 그대로
-    var brushed=!!(Ink&&Brush&&Brush.ready());
+    var brushed=brushOn();
     ctx.save();ctx.lineCap='butt';
     for(var i=0;i<s.lasers.length;i++){
       var l=s.lasers[i];if(Rhythm&&l.role==='note')continue;if(cues&&!((l.floor||l.role)&&l.age<l.warn))continue; // 바닥 줄·사다리·스위퍼 예고는 탄 위에 한 번 더(심사 11-19: 탄이 많으면 인주색 예고가 탄 아래 묻힘)
@@ -2315,11 +2331,67 @@
       for(var q=0;q<6;q++){var kx=f.cx+Math.cos(a0+q*Math.PI/3)*ri,ky=f.cy+Math.sin(a0+q*Math.PI/3)*ri,kg=ctx.createRadialGradient(kx,ky,0,kx,ky,46);kg.addColorStop(0,'rgba(0,0,0,'+SIGIL_KNOT+')');kg.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=kg;ctx.fillRect(kx-46,ky-46,92,92);}}
     ctx.restore();
   }
+  var Hazards=global.HapilInkHazards;function hazardBrush(){return Hazards&&brushOn()?Hazards:null;} // 솟는 그림·포탄·큰 무기·지형의 붓 판
+  function brushOn(){return !!(Ink&&Brush&&Brush.ready());} // 붓 그림을 받았는가. 아니면 예전 선 그림으로 그린다
+  /* 붓 판(12-24): 큰 육망성과 꼭짓점 고리, 가장자리 지그재그를 붓 획으로 그린다. 선분과 굵기는 엔진 판정 그대로다.
+     예고는 사용자가 고른 인주색 가는 끊긴 선(11-18)이고, 그 위를 이어진 획이 끝까지 긋는 순간 켜진다. 꺼진 동안은 마른 자국만 남아 지나가도 된다는 것을 알린다. */
+  function figureInk(f,segs,phase,phaseTick,seed){
+    var w=f.width,ring=f.ring||0,n=segs.length-ring,over=f.age-f.warn-f.active,k=over>0?Math.max(0,1-over/Arcade.BEAM_FADE):1,big=compact?1.25:1,j,g,t,x,y;
+    var cycle=Arcade.FIGURE_ON_TICKS+Arcade.FIGURE_OFF_TICKS,a0=n?Math.atan2(segs[0][1]-f.cy,segs[0][0]-f.cx):0;
+    function seen(q){return Math.max(q[0],q[2])>-20&&Math.min(q[0],q[2])<W+20&&Math.max(q[1],q[3])>-20&&Math.min(q[1],q[3])<H+20;}
+    ctx.save();ctx.setLineDash([]);ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;if(Ink.raw)Ink.raw(1);
+    if(phase==='off'){
+      for(j=0;j<n;j++)if(seen(segs[j]))Brush.seg(ctx,segs[j][0],segs[j][1],segs[j][2],segs[j][3],w*.42,{broken:true,alpha:.2,under:0,seed:seed+j});
+      for(j=0;j<ring;j+=2){g=segs[n+j];if(seen(g))Brush.seg(ctx,g[0],g[1],g[2],g[3],w*.42,{alpha:.2,under:0,seed:j});}
+    }else if(phase==='warn'||phase==='charge'){
+      t=phase==='charge'?(phaseTick-cycle+Arcade.FIGURE_CHARGE_TICKS)/Arcade.FIGURE_CHARGE_TICKS:f.age/f.warn;
+      for(j=0;j<n;j++){g=segs[j];if(!seen(g))continue;Brush.seg(ctx,g[0],g[1],g[2],g[3],1.9*big,{tone:'red',broken:true,alpha:.66,under:.5,seed:seed+j});
+        Brush.seg(ctx,g[0],g[1],g[0]+(g[2]-g[0])*t,g[1]+(g[3]-g[1])*t,(2+w*.3*t)*big,{tone:'red',alpha:.55+.4*t,under:.5,seed:seed+j});}
+      for(j=0;j+1<ring;j+=2){g=segs[n+j];var h=segs[n+j+1],lit=j/ring<=t;x=lit?h[2]:h[0];y=lit?h[3]:h[1];if(seen([g[0],g[1],x,y]))Brush.seg(ctx,g[0],g[1],x,y,(lit?2+w*.3*t:1.7)*big,{tone:'red',alpha:lit?.55+.4*t:.5,under:.5,seed:j});}
+    }else{
+      var grow=over>0?1:Math.min(1,(phaseTick+1)/5),wide=w*1.1*(.35+.65*k);
+      if(ring){Brush.sweep(ctx,f.cx,f.cy,f.r,wide+3.4,a0,a0+TAU,{tone:'paper',alpha:.75*k,dry:0});Brush.sweep(ctx,f.cx,f.cy,f.r,wide,a0,a0+TAU,{alpha:k,seed:seed+1,dry:30});}
+      for(j=0;j<n;j++){g=segs[j];if(!seen(g))continue;x=g[0]+(g[2]-g[0])*grow;y=g[1]+(g[3]-g[1])*grow;Brush.seg(ctx,g[0],g[1],x,y,wide,{alpha:k,under:.85,seed:seed+j,one:n<8});
+        if(!lite&&over<=0){var len=Math.hypot(g[2]-g[0],g[3]-g[1])||1,ux=(g[2]-g[0])/len,uy=(g[3]-g[1])/len,at=(visual*190+j*137)%(len+90)-90,b0=Math.max(0,at),b1=Math.min(len*grow,at+90);if(b1-b0>12)Brush.seg(ctx,g[0]+ux*b0,g[1]+uy*b0,g[0]+ux*b1,g[1]+uy*b1,w*.24,{tone:'paper',under:0,alpha:.6,seed:j});}} // 획을 따라 흐르는 마른 결: 켜져 있음을 움직임으로 알린다
+      for(j=0;j<n;j++){g=segs[j];if(g[0]>-9&&g[0]<W+9&&g[1]>-9&&g[1]<H+9)Brush.disc(ctx,g[0],g[1],wide*.78,{alpha:k,seed:j,spin:j});} // 획이 꺾이는 자리는 붓을 눌러 먹이 고인다
+    }
+    if(Ink.raw)Ink.raw(-1);ctx.restore();
+  }
+  /* 한자 고리의 붓 판(12-24): 띠가 둥근 관처럼 보이던 것을 평붓 한 획으로. 예고 동안 옅은 먹이 호를 따라 차오르고 다 차면 켜진다.
+     글자(보스마다 다른 한문)는 짙은 획 위에 한지빛으로 뜬다. 띠 폭·틈·글자 자리는 예전과 같다. */
+  function runesInk(s,f){
+    var phase=Arcade.figurePhase(f,s.tick),warn=phase==='warn'||phase==='charge',cycle=Arcade.FIGURE_ON_TICKS+Arcade.FIGURE_OFF_TICKS,phaseTick=s.tick%cycle;
+    var t=phase==='charge'?(phaseTick-cycle+Arcade.FIGURE_CHARGE_TICKS)/Arcade.FIGURE_CHARGE_TICKS:Math.min(1,f.age/f.warn),over=f.age-f.warn-f.active,k=over>0?Math.max(0,1-over/Arcade.BEAM_FADE):1,w=f.width;
+    var g0=Arcade.RUNE_GROW||.62,grow=(f.fit||1)*(g0+(1-g0)*(f.grow===undefined?1:f.grow)),cx=finite(f.cx,W/2),cy=finite(f.cy,120),text=verseOf(s.boss.actor),i,j;
+    ctx.save();ctx.setLineDash([]);ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;ctx.lineCap='butt';if(Ink.raw)Ink.raw(1);
+    for(i=0;i<f.rings.length;i++){
+      var q=f.rings[i],R=q.r*grow,rot=f.turn*q.dir+q.phase,deep=q.r>=180?1:q.r>=118?.86:.72; // 바깥 겹이 짙고 안쪽일수록 옅게(보스가 묻히지 않게)
+      for(j=0;j<q.n;j++){
+        var a0=rot+TAU*j/q.n+q.gap/2,a1=rot+TAU*(j+1)/q.n-q.gap/2,from=q.dir>0?a0:a1,to=q.dir>0?a1:a0;
+        if(warn){
+          Brush.sweep(ctx,cx,cy,R,w,from,to,{alpha:.09,seed:j,dry:0});Brush.sweep(ctx,cx,cy,R,w*.94,from,from+(to-from)*t,{alpha:.2+.16*t,seed:i+j});
+          ctx.globalAlpha=(.5+.45*t)*(q.r<100?.6:1);ctx.setLineDash([9,6]);[-w/2,w/2].forEach(function(o){ctx.beginPath();ctx.arc(cx,cy,Math.max(0,R+o),a0,a1);Brush.stroke(ctx,'red',1.9+1.1*t);});ctx.setLineDash([]);ctx.globalAlpha=1;
+          continue;
+        }
+        var off=phase==='off',lit=!off&&over<=0&&phaseTick<14?1-phaseTick/14:0,al=off?.15:k*deep;
+        if(!off)Brush.sweep(ctx,cx,cy,R,w+4,from,to,{tone:'paper',alpha:.75*al,seed:i+j});
+        Brush.sweep(ctx,cx,cy,R,w*(1+.12*lit),from,to,{alpha:al,seed:i+j});
+        if(q.r<100)continue; // 가장 안쪽 겹은 글자 없이 띠만(보스 몸 위에 글자가 겹쳤다)
+        var size=w*.8,step=size*1.18/R,mid=(a0+a1)/2,line=text,n;if(step*line.length>a1-a0-.08)line=j%2?text.slice(text.length>>1):text.slice(0,text.length>>1);
+        n=line.length;if(step*n>a1-a0-.08)step=(a1-a0-.08)/n;
+        ctx.globalAlpha=off?.22:Math.min(1,k*(.86+.14*deep));ctx.fillStyle=off?'#1d1a20':'#fff3dc';ctx.font='bold '+size.toFixed(1)+'px '+RUNE_FONT;ctx.textAlign='center';ctx.textBaseline='middle';
+        for(var c=0;c<n;c++){var u=mid+(c-(n-1)/2)*step*(Math.sin(mid)>0?-1:1),x=cx+Math.cos(u)*R,y=cy+Math.sin(u)*R;if(y<78||x<-10||x>W+10)continue;ctx.fillText(line.charAt(c),x,y+1);}
+        ctx.globalAlpha=1;
+      }
+    }
+    if(Ink.raw)Ink.raw(-1);ctx.restore();
+  }
   /* 한자문 고리 공격: 엔진의 고리(틈 있는 호들)를 굵은 띠로, 띠 안에 보스의 한문 주문을 쓴다.
      심사(11-15, 5.8점): 예고가 켜진 띠보다 짙어 보였다 → 예고는 점선 윤곽만, 켜지면 띠를 짙게 채우고 글자는 바탕색으로 뒤집어(탁본처럼) 쓴다.
      글자는 호마다 한 번, 화면 기준 똑바로 세워 쓴다(아래쪽 호에서 뒤집히지 않게). 틈 양끝은 붓을 뗀 먹 맺힘으로 문을 표시. 위쪽 표시(HUD) 자리에는 글자를 쓰지 않는다.
      판정 선분은 Arcade.figureSegments와 같은 호다(띠 폭 = f.width, 판정은 그 62%). 수묵화풍에서 밝은 색은 먹으로, 어두운 색은 한지로 바뀐다. */
   function drawRunes(s,f){
+    if(brushOn()){runesInk(s,f);return;}
     var phase=Arcade.figurePhase(f,s.tick),warn=phase==='warn'||phase==='charge',cycle=Arcade.FIGURE_ON_TICKS+Arcade.FIGURE_OFF_TICKS,phaseTick=s.tick%cycle;
     var charge=phase==='charge'?(phaseTick-cycle+Arcade.FIGURE_CHARGE_TICKS)/Arcade.FIGURE_CHARGE_TICKS:Math.min(1,f.age/f.warn);
     var color='#f1f1f1',letter='#0c0a08',over=f.age-f.warn-f.active,k=phase==='off'?.16:over>0?Math.max(0,1-over/Arcade.BEAM_FADE):1,band=f.width;
@@ -2351,7 +2423,7 @@
   var runeLayer=null;
   function drawFigures(s,sigils){
     var list=s.figures;if(!list||!list.length)return;
-    var keep=null,f0=null,q0,safe=null;if(sigils){for(q0=0;q0<list.length;q0++)if(list[q0].sigil){f0=list[q0];break;}
+    var brushed=brushOn(),keep=null,f0=null,q0,safe=null;if(sigils&&!brushed){for(q0=0;q0<list.length;q0++)if(list[q0].sigil){f0=list[q0];break;}
       if(f0&&canvas.width&&canvas.height){if(!sigLayer)sigLayer=document.createElement('canvas');if(sigLayer.width!==canvas.width||sigLayer.height!==canvas.height){sigLayer.width=canvas.width;sigLayer.height=canvas.height;}
         var lc=sigLayer.getContext('2d');lc.setTransform(1,0,0,1,0,0);lc.clearRect(0,0,sigLayer.width,sigLayer.height);lc.setTransform(ctx.getTransform());keep=ctx;ctx=lc;}}
     ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
@@ -2359,6 +2431,7 @@
       var f=list[i];if(f.kind==='runes'){if(!sigils)drawRunes(s,f);continue;}if(!!f.sigil!==!!sigils)continue;ctx.globalAlpha=1;var fa=f.sigil?SIGIL_ALPHA:1;var color=COLORS[f.color]||'#ffffff',segs=Arcade.figureSegments(f),j;if(f.sigil)color=mix(color,SIGIL_MUTE,.32);
       var cool=false;if(f.sigil){color=bossTint(s)||COLORS[f.color]||'#ffffff';cool=paleOf(color);var c0=color,n0=parseInt(c0.slice(1,7),16),ba=s.boss&&s.boss.present&&Arcade.ACTORS[s.boss.actor],grey=Math.max(n0>>16&255,n0>>8&255,n0&255)-Math.min(n0>>16&255,n0>>8&255,n0&255)<60||!!(ba&&(ba.c2===0||ba.c2===2));if(cool)color=grey?mix(c0,SIGIL_VIOLET,.97):mix(color,SIGIL_COOL,.92);else color=sigilHue(color);} // 흰 보스와 붉은·보라 보조색 금빛 보스(루시퍼 등)는 보랏빛, 나머지 금빛 보스는 얼음빛: 셋이 같은 청록으로 모였다(심사 11차) // 보스 고유색(심사 6.13). 금빛·흰빛 보스는 탄도 같은 빛이라 차가운 백청으로 비튼다(심사 6.36)
       var phase=Arcade.figurePhase(f,s.tick),cycle=Arcade.FIGURE_ON_TICKS+Arcade.FIGURE_OFF_TICKS,phaseTick=s.tick%cycle,charging=phase==='charge';
+      if(brushed){figureInk(f,segs,phase,phaseTick,i);continue;}
       if(f.sigil)drawSigilFrame(f,segs.slice(0,segs.length-(f.ring||0)),color,phase==='off'?.18:phase==='on'?1:.5,phase==='on');
       ctx.beginPath();for(j=0;j<segs.length;j++){var g=segs[j];ctx.moveTo(g[0],g[1]);ctx.lineTo(g[2],g[3]);}
       if(phase==='off'){
@@ -2392,6 +2465,7 @@
   /* 켜진 큰 육망성 위에 보스 둘레를 어둡게 덮는다(필드 끝 처리는 10차부터 maskSigil이 선 자체에서 한다)(7전문가 4차 6.43: 선이 보스보다 먼저 보이고, 화면 끝에서 뚝 잘린다).
      보스·탄·영웅보다 먼저 그리므로 그것들은 어두워지지 않는다. 판정과 무관. */
   function hushSigil(s){
+    if(brushOn())return; // 붓 획은 보스 둘레를 지나지 않아 어둡게 누를 일이 없다
     var f=null;for(var i=0;i<s.figures.length;i++){var g=s.figures[i];if(g.sigil&&Arcade.figurePhase(g,s.tick)==='on'){f=g;break;}}if(!f)return;
     ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;
     var pool=mix(bossTint(s)||'#06040c','#06040c',.82),r=ctx.createRadialGradient(f.cx,f.cy,0,f.cx,f.cy,SIGIL_HUSH);r.addColorStop(0,pool+'b3');r.addColorStop(.6,pool+'66');r.addColorStop(1,pool+'00'); // 웅덩이에 보스 색을 살짝: 검은 구멍이 무대를 지웠다(심사 9차)
