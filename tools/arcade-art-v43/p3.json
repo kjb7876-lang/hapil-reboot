@@ -203,8 +203,8 @@
    "size": 140
   },
   "p3_casing": {
-   "src": "media/projectiles-drive-v10/false_angel_needle_edictfeather.png",
-   "size": 120
+   "src": "media/weapon-v13/casing.webp",
+   "size": 200
   },
   "p3_core": {
    "src": "media/chapter3-v18/migration-core.png",

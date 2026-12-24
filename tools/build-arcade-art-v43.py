@@ -11,7 +11,8 @@
   아이템: "items":{"heart":{…}} → heart.webp. "turn":90 은 칸마다 시계 방향으로 돌린다.
   배경 항목: {"src": 원화 경로, "focus":[0~1,0~1](자를 때 중심, 기본 0.5,0.5)}
 결과: media/arcade-v43/<키>.webp, bg-<키>.jpg, reward-<키>.webp, manifest.json(원본 경로·해시).
-실행: python3 tools/build-arcade-art-v43.py  (저장소 루트에서). 문제가 있으면 목록을 찍고 1로 끝난다."""
+실행: python3 tools/build-arcade-art-v43.py  (저장소 루트에서). 문제가 있으면 목록을 찍고 1로 끝난다.
+     --only 이름,이름 (파일 이름에서 확장자를 뺀 것)을 주면 그 그림만 다시 만들고 나머지 파일과 manifest 항목은 그대로 둔다(다른 도구가 바꿔 둔 그림을 되돌리지 않는다)."""
 import glob, hashlib, json, os, sys
 from PIL import Image
 from arcade_enemy_framing_v43 import update_framing
@@ -77,6 +78,7 @@ def frames_of(spec):
 def main():
     os.makedirs(OUT, exist_ok=True)
     manifest, problems, seen = {}, [], {}
+    only = set(sys.argv[sys.argv.index('--only') + 1].split(',')) if '--only' in sys.argv else None
     try: old = json.load(open(f'{OUT}/manifest.json'))
     except Exception: old = {}
     for path in sorted(glob.glob('tools/arcade-art-v43/*.json')):
@@ -93,6 +95,7 @@ def main():
                     todo.append((key + '@' + mname, extra_spec))
             for key, spec in todo:
                 name = ('bg-' + key + '.jpg') if group == 'bgs' else ('reward-' + key + '.webp') if group == 'rewards' else key + '.webp'
+                if only is not None and name.rsplit('.', 1)[0] not in only: continue
                 if name in seen:
                     problems.append(f'{path}: {name} already given by {seen[name]}'); continue
                 seen[name] = path
@@ -146,6 +149,11 @@ def main():
                     if spec.get('facing'): manifest[name]['facing'] = spec['facing']  # 옆모습 그림이 보는 쪽(화면 쪽이 가는 방향에 맞춰 뒤집는다)
                 except Exception as e:
                     problems.append(f'{path}: {key}: {e}')
+    if only is not None:
+        manifest = dict(old, **manifest)
+        json.dump(manifest, open(f'{OUT}/manifest.json', 'w'), indent=1, ensure_ascii=False, sort_keys=True)
+        for p in problems: print('PROBLEM', p)
+        sys.exit(1 if problems else 0)
     # Other builders own the loop backgrounds and the hand-drawn prop sprites.
     for name, entry in old.items():
         if entry.get('table') in {'docs/v43/vmaps.json', 'tools/build-drawn-props-v43.cjs'}:

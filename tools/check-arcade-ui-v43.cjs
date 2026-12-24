@@ -157,10 +157,12 @@ async function nearbyBulletOpacity(page,name){
     if(hero==='seoha-b')assert.match(far.source,/seoha-player-v2\.webp|hero-seoha-b-sheet\.webp/,'the new B gameplay art is actually drawn');
     await page.screenshot({path:path.join(out,name+'-'+hero+'-far.png'),fullPage:true});
     const nearAt=await page.evaluate(()=>{const a=HapilArcade,s=HapilArcadeApp.debugState().state;s.n=1;s.bx[0]=s.player.x+20;s.by[0]=s.player.y;s.ba[0]=0;s.bs[0]=0;s.bturn[0]=0;s.bacc[0]=0;s.bmin[0]=0;s.bmax[0]=1000;s.bsize[0]=1;s.bcolor[0]=0;s.bage[0]=a.BLOOM_TICKS+30;s.blife[0]=60000;s.bmode[0]=0;s.bbreakable[0]=0;s.bgrace[0]=0;return performance.now();});
-    await page.waitForFunction(({hero,at,alpha})=>window.__heroSpriteDraws[hero]&&window.__heroSpriteDraws[hero].time>at&&window.__heroSpriteDraws[hero].alpha<alpha*.45,{hero,at:nearAt,alpha:far.alpha});
+    // 12-24: 탄 곁에서 영웅이 사라지던 것(투명도 .34)을 없앴다. 영웅은 또렷하게 남고, 곁의 탄이 영웅 그림보다 나중에(위에) 그려져야 한다.
+    await page.waitForFunction(({hero,at,alpha})=>window.__heroSpriteDraws[hero]&&window.__heroSpriteDraws[hero].time>at&&window.__heroSpriteDraws[hero].alpha<alpha*.93,{hero,at:nearAt,alpha:far.alpha});
     const near=await page.evaluate(hero=>window.__heroSpriteDraws[hero],hero);
-    assert(near.alpha<far.alpha*.8,name+' '+hero+' nearby enemy bullet fades the actual sprite: '+JSON.stringify({far,near}));
-    assert(near.alpha>.1,name+' '+hero+' remains visible');
+    assert(near.alpha>far.alpha*.8,name+' '+hero+' stays solid next to an enemy bullet: '+JSON.stringify({far,near}));
+    const above=await page.evaluate(hero=>new Promise(done=>{const proto=CanvasRenderingContext2D.prototype,prev=proto.drawImage;let after=0,armed=false;proto.drawImage=function(...a){const src=a[0]&&(a[0].currentSrc||a[0].src)||'',m=this.canvas.id==='arcade-canvas'?this.getTransform():null;if(m&&/hero-|gunner|seoha-player/.test(src)&&!/cloud/.test(src)){armed=true;after=0;}else if(m&&armed){const s=HapilArcadeApp.debugState().state,k=this.canvas.width/HapilArcade.WIDTH,w=a.length===9?a[7]:a.length===5?a[3]:a[0].width,h=a.length===9?a[8]:a.length===5?a[4]:a[0].height,x=a.length===9?a[5]:a[1],y=a.length===9?a[6]:a[2],cx=m.a*(x+w/2)+m.c*(y+h/2)+m.e,cy=m.b*(x+w/2)+m.d*(y+h/2)+m.f;if(s.n&&Math.hypot(cx-s.bx[0]*k,cy-s.by[0]*k)<6*k)after++;}return prev.apply(this,a);};let left=4;const tick=()=>{if(--left){requestAnimationFrame(tick);return;}proto.drawImage=prev;done(after);};requestAnimationFrame(tick);}),hero);
+    assert(above>0,name+' '+hero+' the nearby bullet is drawn above the hero sprite');
     await page.screenshot({path:path.join(out,name+'-'+hero+'-near.png'),fullPage:true});
     const restoredAt=await page.evaluate(()=>{HapilArcadeApp.debugState().state.n=0;return performance.now();});
     await page.waitForFunction(({hero,at,alpha})=>window.__heroSpriteDraws[hero]&&window.__heroSpriteDraws[hero].time>at&&Math.abs(window.__heroSpriteDraws[hero].alpha-alpha)<.01,{hero,at:restoredAt,alpha:far.alpha});

@@ -102,37 +102,58 @@
     spritePx(data.data,w,h,/gunner/.test(img.src));
     g.putImageData(data,0,0);return c;
   }
-  /* 배경: 한지 위 먹 번짐. 밝기 순위로 대부분을 옅게 풀고, 가장 어두운 곳만 먹으로, 윤곽에는 붓선을 얹는다. 위아래는 이어진다. */
+  /* 배경: 한지 위 채색 수묵(12-24). 가운데 통로는 비우고(탄이 읽힌다) 양옆으로 갈수록 농묵·담채가 깊어진다. 위아래는 이어진다.
+     예전 굽기는 모든 장소가 같은 잿빛 연필 선화로 보였다: 이제 원화의 자리마다 색(넓은 번짐)을 담채로 남기고, 먹의 짙은 단계를 끝까지 쓴다. */
   function paperPx(p,w,h,seed){ // 배경 한지 번짐의 픽셀 계산(워커에서도 같은 글로 돈다)
     var rnd=function(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
-    var n=w*h,L=new Float32Array(n),B=new Float32Array(n),T=new Float32Array(n),hist=new Uint32Array(256),i,x,y;
-    for(i=0;i<n;i++){L[i]=p[i*4]*.299+p[i*4+1]*.587+p[i*4+2]*.114;}
-    // 번짐: 가로·세로 상자 흐림 두 번(세로는 위아래를 감아 이음매를 지킨다)
+    var n=w*h,L=new Float32Array(n),T=new Float32Array(n),hist=new Uint32Array(256),i,x,y,k,ml=0,u=Math.max(1,w/480);
+    for(i=0;i<n;i++){L[i]=p[i*4]*.299+p[i*4+1]*.587+p[i*4+2]*.114;ml+=L[i];}ml/=n;
+    // 양옆 농묵의 안쪽 가장자리: 곧은 띠로 보이지 않게 위아래로 이어지는 물결로 들쭉날쭉하게(왼쪽·오른쪽 따로)
+    var EL=new Float32Array(h),ER=new Float32Array(h),f=[];for(i=0;i<8;i++)f.push(rnd()*6.283);
+    for(y=0;y<h;y++){var a=y/h*6.2832;EL[y]=Math.sin(a*2+f[0])*.10+Math.sin(a*5+f[1])*.06+Math.sin(a*11+f[2])*.035+Math.sin(a*23+f[3])*.018;ER[y]=Math.sin(a*2+f[4])*.10+Math.sin(a*5+f[5])*.06+Math.sin(a*11+f[6])*.035+Math.sin(a*23+f[7])*.018;}
+    if(ml>165){ // 이미 한지에 그린 밝은 그림(검은장미 성채 bg-p8-r2): 종이 색만 맞추고 붓 자국을 짙게 살린다
+      for(i=0;i<n;i++)hist[Math.min(255,L[i]|0)]++;for(k=255,i=0;k>0&&i<n*.3;k--)i+=hist[k];
+      var pr=0,pg=0,pb=0,pc=0;for(i=0;i<n;i+=5)if(L[i]>=k){pr+=p[i*4];pg+=p[i*4+1];pb+=p[i*4+2];pc++;}pc=pc||1;pr/=pc;pg/=pc;pb/=pc;
+      for(y=0;y<h;y++)for(x=0;x<w;x++){i=(y*w+x)*4;var sd=Math.abs(x/w-.5)*2,dp=Math.max(0,Math.min(1,(sd-.6-(x<w/2?EL[y]:ER[y]))/.42)),mul=1-.2*dp*dp+(rnd()-.5)*.02;
+        p[i]=PAPER[0]*Math.pow(Math.min(1,p[i]/pr),2.1)*mul;p[i+1]=PAPER[1]*Math.pow(Math.min(1,p[i+1]/pg),2.1)*mul;p[i+2]=PAPER[2]*Math.pow(Math.min(1,p[i+2]/pb),2)*mul;p[i+3]=255;}
+      return;
+    }
+    // 번짐: 가로·세로 상자 흐림(세로는 위아래를 감아 이음매를 지킨다)
     function blur(src,dst,rad){var acc,k;for(y=0;y<h;y++){acc=0;for(k=-rad;k<=rad;k++)acc+=src[y*w+Math.min(w-1,Math.max(0,k))];for(x=0;x<w;x++){T[y*w+x]=acc/(rad*2+1);acc+=src[y*w+Math.min(w-1,x+rad+1)]-src[y*w+Math.max(0,x-rad)];}}
       for(x=0;x<w;x++){acc=0;for(k=-rad;k<=rad;k++)acc+=T[((k+h)%h)*w+x];for(y=0;y<h;y++){dst[y*w+x]=acc/(rad*2+1);acc+=T[((y+rad+1)%h)*w+x]-T[((y-rad+h)%h)*w+x];}}}
-    /* 12-06 판매 품질 심사(환경 4.6: "뭉개진 얼룩이라 장소가 안 읽힌다"): 넓게 풀어 6단으로 묶던 번짐을 버리고 원화의 윤곽을 가는 붓선으로 살린다.
-       가운데 통로는 한지 여백으로 비우고(탄이 읽힌다) 양옆에만 그림이 선다. 옅은 담묵 면은 넓은 번짐에서만 얻는다. */
     var D=new Float32Array(n),W6=new Float32Array(n);
-    blur(L,D,1);blur(L,W6,7);blur(W6,W6,7);
-    var mr=0,mg=0,mb=0;for(i=0;i<n;i+=7){mr+=p[i*4];mg+=p[i*4+1];mb+=p[i*4+2];}
-    var mM=Math.max(mr,mg,mb)||1,T=mono?[.64+.36*mr/mM,.64+.36*mg/mM,.64+.36*mb/mM]:[.70+.30*mr/mM,.70+.30*mg/mM,.70+.30*mb/mM];
-    if(mono){var T0=[.72+.28*mr/mM,.72+.28*mg/mM,.72+.28*mb/mM],lum=function(t){return .2126*t[0]+.7152*t[1]+.0722*t[2];},T1=[.5+.5*mr/mM,.5+.5*mg/mM,.5+.5*mb/mM],tk=lum(T0)/lum(T1);T=[T1[0]*tk,T1[1]*tk,T1[2]*tk];} // 12-07: 색 기운은 더 뚜렷하게(.5+.5), 밝기는 예전(.72+.28)과 같게 맞춘다. 어둡게만 하면 가장자리 선화 위 보스 장판 대비가 20 아래로 떨어졌다(9스테이지 318,414) // 지역 담채: 원화의 주된 색 기운을 옅게 곱한다(먹 화면에서도 스테이지마다 종이 기운이 조금 다르게)
+    blur(L,D,1);blur(L,W6,Math.round(7*u));blur(W6,W6,Math.round(7*u));
+    // 넓은 색 기운: 원화를 성긴 칸(가로 30칸)으로 모아 번지게 한 뒤 부드럽게 되읽는다 = 그 자리의 담채. 칸으로 하면 여섯 번 흐리는 것보다 훨씬 빠르다
+    var cw=30,ch=Math.max(4,Math.round(h/w*cw)),C=new Float32Array(cw*ch*3),N=new Float32Array(cw*ch),mr=0,mg=0,mb=0,c,q;
+    for(y=0;y<h;y+=2)for(x=0;x<w;x+=2){i=(y*w+x)*4;c=Math.min(ch-1,y*ch/h|0)*cw+Math.min(cw-1,x*cw/w|0);C[c*3]+=p[i];C[c*3+1]+=p[i+1];C[c*3+2]+=p[i+2];N[c]++;mr+=p[i];mg+=p[i+1];mb+=p[i+2];}
+    for(c=0;c<cw*ch;c++)for(k=0;k<3;k++)C[c*3+k]/=N[c]||1;
+    var mM=Math.max(mr,mg,mb)||1;mr/=mM;mg/=mM;mb/=mM;
+    for(q=0;q<2;q++){var S=C.slice();for(y=0;y<ch;y++)for(x=0;x<cw;x++)for(k=0;k<3;k++){var sum=0;for(var yy=-1;yy<=1;yy++)for(var xx=-1;xx<=1;xx++)sum+=S[(((y+yy+ch)%ch)*cw+Math.max(0,Math.min(cw-1,x+xx)))*3+k];C[(y*cw+x)*3+k]=sum/9;}}
+    // 칸마다 담채 물감: 자리의 색 7 + 그림 전체의 색 3, 밝기는 같게(어둡기는 먹이 맡는다). 인주색(하트·예고)과 다투지 않게 붉은 기운은 흙빛으로 누른다
+    for(c=0;c<cw*ch;c++){var m=Math.max(C[c*3],C[c*3+1],C[c*3+2],1),cr=C[c*3]/m*.7+mr*.3,cg=C[c*3+1]/m*.7+mg*.3,cb=C[c*3+2]/m*.7+mb*.3,red=Math.max(0,cr-Math.max(cg,cb)*1.05);cg+=red*.34;cb+=red*.26;C[c*3]=cr;C[c*3+1]=cg;C[c*3+2]=cb;}
     for(i=0;i<n;i++)hist[Math.min(255,D[i]|0)]++;
     var rank=new Float32Array(256),acc=0;for(i=0;i<256;i++){acc+=hist[i];rank[i]=acc/n;}
-    for(y=0;y<h;y++)for(x=0;x<w;x++){i=y*w+x;
-      var up=((y-1+h)%h)*w,dn=((y+1)%h)*w,xl=Math.max(0,x-1),xr=Math.min(w-1,x+1);
-      var gx=D[y*w+xr]-D[y*w+xl],gy=D[dn+x]-D[up+x],norm=W6[i]*.5+18;
-      var line=Math.max(0,Math.min(1,(Math.sqrt(gx*gx+gy*gy)/norm-.10)/.45)),dark=Math.max(0,Math.min(1,((W6[i]-D[i])/norm-.06)*1.6));
-      var lane=Math.max(0,Math.min(1,(Math.abs(x/w-.5)*2-.48)/.40));lane=lane*lane*(3-2*lane); // 0 가운데 통로 → 1 양옆
-      var tone=1-(.20*(1-rank[Math.min(255,W6[i]|0)])+.16*(1-rank[Math.min(255,D[i]|0)]))*(.5+.5*lane);
-      tone-=(line*.5+dark*.42)*(.3+.7*lane);
-      tone+=(rnd()-.5)*.02;                       // 먹 입자
-      tone=Math.max(.12,Math.min(1,tone));
-      var o=i*4,sh=.25+.9*(1-tone);              // 담채는 짙은 곳에 더 밴다
-      p[o]=(INK[0]+(PAPER[0]-INK[0])*tone)*(1-sh*(1-T[0]));p[o+1]=(INK[1]+(PAPER[1]-INK[1])*tone)*(1-sh*(1-T[1]));p[o+2]=(INK[2]+(PAPER[2]-INK[2])*tone)*(1-sh*(1-T[2]));p[o+3]=255;}
+    for(y=0;y<h;y++){var gy0=y/h*ch-.5,cy=Math.floor(gy0),fy=gy0-cy,r0=((cy+ch)%ch)*cw,r1=((cy+1+ch)%ch)*cw,up=((y-1+h)%h)*w,dn=((y+1)%h)*w;
+      for(x=0;x<w;x++){i=y*w+x;
+        var xl=Math.max(0,x-1),xr=Math.min(w-1,x+1),gx=(D[y*w+xr]-D[y*w+xl])*u,gy=(D[dn+x]-D[up+x])*u,norm=W6[i]*.5+18;
+        var line=Math.max(0,Math.min(1,(Math.sqrt(gx*gx+gy*gy)/norm-.10)/.45)),dark=Math.max(0,Math.min(1,((W6[i]-D[i])/norm-.06)*1.6));
+        var side=Math.abs(x/w-.5)*2,wob=x<w/2?EL[y]:ER[y],lane=Math.max(0,Math.min(1,(side-.44-wob*.5)/.42));lane=lane*lane*(3-2*lane); // 0 가운데 통로 → 1 양옆
+        var deep=Math.max(0,Math.min(1,(side-.62-wob)/.38));deep*=deep;                                                                 // 맨 가장자리로 갈수록 농묵
+        var a6=1-rank[Math.min(255,W6[i]|0)],a1=1-rank[Math.min(255,D[i]|0)];
+        var tone=1-(.20*a6+.16*a1)*(.46+.54*lane)-(.26*a6+.20*a1)*lane-.17*deep*(.2+.8*a6);
+        tone-=(line*.52+dark*.44)*(.27+.73*lane);
+        tone+=(rnd()-.5)*.02;                        // 먹 입자
+        tone=Math.max(.1,Math.min(1,tone));
+        var gx0=x/w*cw-.5,cx=Math.floor(gx0),fx=gx0-cx,c0=Math.max(0,cx),c1=Math.min(cw-1,cx+1),w00=(1-fx)*(1-fy),w10=fx*(1-fy),w01=(1-fx)*fy,w11=fx*fy;
+        var A0=(r0+c0)*3,A1=(r0+c1)*3,A2=(r1+c0)*3,A3=(r1+c1)*3,kk=.47+.24*lane;
+        var ta=1-kk+kk*(C[A0]*w00+C[A1]*w10+C[A2]*w01+C[A3]*w11),tb=1-kk+kk*(C[A0+1]*w00+C[A1+1]*w10+C[A2+1]*w01+C[A3+1]*w11),tc=1-kk+kk*(C[A0+2]*w00+C[A1+2]*w10+C[A2+2]*w01+C[A3+2]*w11);
+        var tl=.90/(.2126*ta+.7152*tb+.0722*tc);ta*=tl;tb*=tl;tc*=tl;
+        var o=i*4,sh=Math.min(1.05,.30+.95*(1-tone));   // 담채는 짙은 곳에 더 밴다
+        p[o]=(INK[0]+(PAPER[0]-INK[0])*tone)*(1-sh*(1-ta));p[o+1]=(INK[1]+(PAPER[1]-INK[1])*tone)*(1-sh*(1-tb));p[o+2]=(INK[2]+(PAPER[2]-INK[2])*tone)*(1-sh*(1-tc));p[o+3]=255;}}
   }
+  function paperWide(img){return slow?Math.min(480,img.naturalWidth):720;} // 두 배 화면(휴대폰·PC)에서 1:1 로 찍히는 폭. 가벼운 화면은 원래 폭까지만
   function washPaper(img){
-    var w=Math.min(480,img.naturalWidth),h=Math.round(img.naturalHeight*w/img.naturalWidth),c=canvasOf(w,h),g=c.getContext('2d',{willReadFrequently:true});rawDraw.call(g,img,0,0,w,h);
+    var w=paperWide(img),h=Math.round(img.naturalHeight*w/img.naturalWidth),c=canvasOf(w,h),g=c.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';rawDraw.call(g,img,0,0,w,h);
     var data;try{data=g.getImageData(0,0,w,h);}catch(e){return img;}
     paperPx(data.data,w,h,rnd()*4294967296>>>0);
     g.putImageData(data,0,0);return c;
@@ -175,7 +196,7 @@
   function workerSource(){
     return 'var mono='+mono+',INK='+JSON.stringify(INK)+',PAPER='+JSON.stringify(PAPER)+';\n'+toInk+'\n'+spritePx+'\n'+paperPx+'\n'+glowPx+'\n'+
       // 그림 풀기(디코딩)도 워커에서: 주 스레드의 createImageBitmap(img) 는 풀기를 그 자리에서 해 0.5초 멈췄다(12-22 측정). 받기가 안 되면(file:// 등) 주 스레드가 넘긴 bmp 를 쓴다.
-      'function work(d,bmp){var c=new OffscreenCanvas(d.w,d.h),g=c.getContext("2d",{willReadFrequently:true});g.drawImage(bmp,0,0,d.w,d.h);if(bmp.close)bmp.close();'+
+      'function work(d,bmp){var c=new OffscreenCanvas(d.w,d.h),g=c.getContext("2d",{willReadFrequently:true});g.imageSmoothingQuality="high";g.drawImage(bmp,0,0,d.w,d.h);if(bmp.close)bmp.close();'+
       'var im=g.getImageData(0,0,d.w,d.h);if(d.kind==="alpha"){var A=new Uint8Array(d.w*d.h);for(var i=0;i<A.length;i++)A[i]=im.data[i*4+3];postMessage({id:d.id,alpha:A},[A.buffer]);return;}if(d.kind==="bg")paperPx(im.data,d.w,d.h,d.seed);else if(d.kind==="glow")glowPx(im.data);else spritePx(im.data,d.w,d.h,d.hero);'+
       'g.putImageData(im,0,0);var out=c.transferToImageBitmap();postMessage({id:d.id,bmp:out},[out]);}'+
       'onmessage=function(e){var d=e.data,fail=function(err){postMessage({id:d.id,err:String(err),retry:!d.bmp});};try{if(d.bmp){work(d,d.bmp);return;}'+
@@ -201,7 +222,7 @@
     var kind=kindOf(img);if(slow&&kind!=='bg')return Promise.resolve(img); // 가벼운 화면은 그릴 크기에 맞춰 줄여 굽는다(liteScale): 미리 원래 크기로 굽지 않는다
     var hit=pending.get(img);if(hit)return hit;
     var wk=getWorker();if(!wk)return Promise.resolve(img);
-    var w=kind==='bg'?Math.min(480,img.naturalWidth):img.naturalWidth,h=kind==='bg'?Math.round(img.naturalHeight*w/img.naturalWidth):img.naturalHeight,seed=rnd()*4294967296>>>0;
+    var w=kind==='bg'?paperWide(img):img.naturalWidth,h=kind==='bg'?Math.round(img.naturalHeight*w/img.naturalWidth):img.naturalHeight,seed=rnd()*4294967296>>>0;
     var msg={w:w,h:h,kind:kind,seed:seed,hero:/gunner/.test(img.src),url:img.src};
     function send(m,t){return post(m,t);}
     var job=send(msg).then(function(r){ // 워커가 주소로 못 받으면 한 번만 주 스레드에서 풀어 넘긴다
@@ -222,6 +243,8 @@
   };
   global.HapilInk.wash=function(img){return washed&&washed.get(img)||inkOf(img,0);}; // 플레이 칸 밖 여백(arcade-bleed)에도 같은 먹그림을 깐다
   var paperBg=false; // 배경 그림을 구운 뒤에 덮는 어두운 막(탄 읽히라고 누르던 것)은 한지에서는 필요 없다
+  // 먹 변환을 꺼 둔 채(raw) 그리는 곳에서 그림 한 장만 먹으로 바꿔 쓰고 싶을 때: 구운 캔버스를 돌려준다(아직이면 원래 그림).
+  global.HapilInk.picture=function(img,ratio,g){return global.HTMLImageElement&&img instanceof global.HTMLImageElement?inkOf(img,ratio||0,g):img;};
   proto.drawImage=function(src){
     if(!hold&&global.HTMLImageElement&&src instanceof global.HTMLImageElement){
       var n=arguments.length,c=inkOf(src,n===9?arguments[8]/Math.max(1,arguments[4]):n===5?arguments[4]/Math.max(1,src.naturalHeight):0,this);

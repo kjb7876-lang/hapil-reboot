@@ -276,8 +276,8 @@
    "size": 120
   },
   "p2_electrode": {
-   "src": "media/projectiles-drive-v10/false_angel_needle_edictfeather.png",
-   "size": 128
+   "src": "media/weapon-v13/electrode.webp",
+   "size": 170
   }
  },
  "rewards": {

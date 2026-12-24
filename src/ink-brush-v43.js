@@ -1,0 +1,144 @@
+/* 합일 v43 · 붓 도구 한 벌(12-24 AAA 점검)
+ * 공격 예고와 판정 도형이 점선 상자·동그라미로 보여 그림이 아니라 설계도처럼 읽혔다. 같은 도형을 붓 자국으로 칠한다.
+ * 그림은 tools/build-brush-kit-v43.py 가 구운 brush-kit.webp 한 장(알파)이고, 여기서는 색을 입혀 자리에 맞춰 찍기만 한다.
+ * 판정과 그림이 어긋나지 않게 도형 안쪽만 칠하고(area 는 도형으로 오려 낸다), 테두리 획은 도형 경계 위에 얹는다.
+ * 그림을 아직 못 받았으면 ready() 가 false 라서 부르는 쪽이 예전 선 그림을 그대로 쓴다. 시계·난수·저장 없음. */
+(function(root,factory){
+  var api=factory(root);
+  if(typeof module==='object'&&module.exports)module.exports=api;
+  else root.HapilInkBrush=api;
+})(typeof window!=='undefined'?window:typeof globalThis!=='undefined'?globalThis:this,function(root){
+  'use strict';
+  var SRC='media/arcade-v43-ink/brush-kit.webp',W=360,H=640,TAU=Math.PI*2,SIZE=[1024,896];
+  // [x,y,너비,높이] — tools/build-brush-kit-v43.py 의 LAYOUT 과 같다.
+  var CELLS={
+    flat:[[2,2,156,636],[162,2,156,636],[322,2,156,636]],
+    line:[[484,2,508,26],[484,30,508,26],[484,58,508,26]],
+    broken:[[484,86,508,26],[484,114,508,26],[484,142,508,26]],
+    enso:[[484,172,252,252],[740,172,252,252]],
+    blot:[[484,428,188,188],[676,428,188,188],[2,642,188,188]],
+    wash:[[194,640,256,256]],
+    grain:[[454,640,128,128]]
+  };
+  var TONES={ink:'#1d1a20',paper:'#fff3dc',red:'#b8392d'};
+  var RING=.43,BLOT=.42,START=-Math.PI/2-.12; // 고리·얼룩의 바깥 반지름(칸 너비 비율), 고리를 그리기 시작하는 각
+  var NONE={},img=null,sheets={},cuts={},patterns={};
+  function raw(n){var ink=root.HapilInk;if(ink&&ink.raw)ink.raw(n);}
+  function load(){
+    if(img||typeof root.Image!=='function'||typeof root.document==='undefined')return;
+    img=new root.Image();img.decoding='async';img.src=SRC;
+  }
+  function ready(){return !!(img&&img.complete&&img.naturalWidth>=SIZE[0]);}
+  function canvas(w,h){var c=root.document.createElement('canvas');c.width=w;c.height=h;return c;}
+  // 색을 입힌 판. 색마다 한 번만 만든다.
+  function sheet(tone){
+    if(sheets[tone]||!ready())return sheets[tone]||null;
+    var c=canvas(SIZE[0],SIZE[1]),g=c.getContext('2d');if(!g)return null;
+    raw(1);
+    try{g.drawImage(img,0,0);g.globalCompositeOperation='source-in';g.fillStyle=TONES[tone]||TONES.ink;g.fillRect(0,0,SIZE[0],SIZE[1]);}finally{raw(-1);}
+    return sheets[tone]=c;
+  }
+  // 선·면에 입히는 결 무늬. grain 은 획의 마른 결, wash 는 넓은 번짐.
+  function pattern(c,tone,kind){
+    var key=tone+kind;if(patterns[key])return patterns[key];
+    var S=sheet(tone);if(!S)return null;
+    var q=CELLS[kind][0],cut=cuts[key];
+    if(!cut){cut=cuts[key]=canvas(q[2],q[3]);cut.getContext('2d').drawImage(S,q[0],q[1],q[2],q[3],0,0,q[2],q[3]);}
+    var p=c.createPattern(cut,'repeat');
+    if(p&&p.setTransform&&kind==='grain'&&typeof root.DOMMatrix==='function')try{p.setTransform(new root.DOMMatrix([.5,0,0,.5,0,0]));}catch(e){}
+    return patterns[key]=p;
+  }
+  function put(c,tone,kind,i,x,y,w,h,part){
+    var S=sheet(tone);if(!S)return;
+    var list=CELLS[kind],q=list[((i%list.length)+list.length)%list.length];
+    c.drawImage(S,q[0],q[1],part?q[2]*part:q[2],q[3],x,y,w,h);
+  }
+  function opt(o,k,d){return o&&o[k]!=null?o[k]:d;}
+
+  /* 네모난 면: 밑에 옅은 번짐을 고르게 깔고(판정 면 전체가 보인다) 그 위를 평붓으로 여러 번 내리긋는다.
+     reveal 0~1 = 획이 그어진 만큼. 1 보다 작으면 갈라진 붓 끝이 앞머리에 온다(예고 시계). from<0 이면 반대쪽에서 긋는다. */
+  function area(c,x0,y0,x1,y1,o){
+    var w=x1-x0,h=y1-y0;if(!(w>1&&h>1)||!ready())return;
+    var tone=opt(o,'tone','ink'),vertical=opt(o,'along',h>=w?'y':'x')==='y',short=vertical?w:h,long=vertical?h:w;
+    var a=c.globalAlpha*opt(o,'alpha',1),base=opt(o,'base',.42),reveal=opt(o,'reveal',1),seed=opt(o,'seed',0)|0,back=opt(o,'from',1)<0;
+    c.save();c.beginPath();c.rect(x0-.5,y0-.5,w+1,h+1);c.clip();
+    if(base>0){c.globalAlpha=a*base;c.fillStyle=pattern(c,tone,'wash')||TONES[tone];c.fillRect(x0,y0,w,h);}
+    if(reveal>0){
+      var n=Math.max(1,Math.round(short/opt(o,'brush',56))),step=short/n,sw=step*1.14,L=reveal<1?long*reveal+4:long*1.1+10;
+      c.globalAlpha=a;
+      if(vertical)c.transform(1,0,0,back?-1:1,x0,back?y1:y0);else c.transform(0,1,back?-1:1,0,back?x1:x0,y0);
+      for(var i=0;i<n;i++){
+        var u=(i+.5)*step,flip=(seed+i)&1;
+        if(flip)c.transform(-1,0,0,1,2*u,0);
+        put(c,tone,'flat',seed+i*2,u-sw/2,-5,sw,L);
+        if(flip)c.transform(-1,0,0,1,2*u,0);
+      }
+    }
+    c.restore();
+  }
+  // 두 점 사이 굵은 획(너비 w). 끝은 w/2 만큼 더 나간다(판정 캡슐과 같은 길이).
+  function bar(c,x0,y0,x1,y1,w,o){
+    var dx=x1-x0,dy=y1-y0,L=Math.sqrt(dx*dx+dy*dy);if(!(L>0))return;
+    dx/=L;dy/=L;c.save();c.transform(-dy,dx,dx,dy,x0,y0);area(c,-w/2,-w/2,w/2,L+w/2,along(o));c.restore();
+  }
+  function along(o){var q={along:'y'};if(o)for(var k in o)q[k]=o[k];return q;}
+  /* 가는 획. broken 이면 길이와 눌림이 제각각인 끊긴 붓 자국. 어두운 배경에서도 읽히게 한지색 밑획을 먼저 깐다(under:0 이면 뺀다). */
+  function seg(c,x0,y0,x1,y1,width,o){
+    var dx=x1-x0,dy=y1-y0,L=Math.sqrt(dx*dx+dy*dy);if(!(L>3)||!ready())return;
+    var kind=opt(o,'broken',false)?'broken':'line',tone=opt(o,'tone','ink'),seed=opt(o,'seed',0)|0,under=opt(o,'under',.75);
+    var span=kind==='broken'?212:250,n=Math.max(1,Math.round(L/span)),pl=L/n,part=Math.min(1,pl/span),h=width*(kind==='broken'?2.05:1.75),a=c.globalAlpha;
+    dx/=L;dy/=L;c.save();c.transform(dx,dy,-dy,dx,x0,y0);
+    for(var pass=under>0?0:1;pass<2;pass++){
+      var t=pass?tone:tone==='paper'?'ink':'paper',hh=pass?h:h+3.4,grow=pass?1.5:2.6;c.globalAlpha=a*(pass?opt(o,'alpha',1):under*opt(o,'alpha',1));
+      for(var i=0;i<n;i++){
+        var flip=(seed+i)&1,m=(2*i+1)*pl;
+        if(flip)c.transform(-1,0,0,1,m,0);
+        put(c,t,kind,seed+i,i*pl-grow,-hh/2,pl+grow*2,hh,part);
+        if(flip)c.transform(-1,0,0,1,m,0);
+      }
+    }
+    c.restore();
+  }
+  // 네모 테두리. 화면 밖에 놓인 변은 긋지 않는다.
+  function box(c,x0,y0,x1,y1,width,o){
+    var q=along(o),s=opt(o,'seed',0)|0,over=2.5;
+    if(x0>1){q.seed=s;seg(c,x0,Math.max(-8,y0-over),x0,Math.min(H+8,y1+over),width,q);}
+    if(x1<W-1){q.seed=s+1;seg(c,x1,Math.max(-8,y0-over),x1,Math.min(H+8,y1+over),width,q);}
+    if(y0>1){q.seed=s+2;seg(c,Math.max(-8,x0-over),y0,Math.min(W+8,x1+over),y0,width,q);}
+    if(y1<H-1){q.seed=s+1;seg(c,Math.max(-8,x0-over),y1,Math.min(W+8,x1+over),y1,width,q);}
+  }
+  // 한 붓에 돌린 고리. reveal 만큼만 그으면 그 자체가 시계다. 바깥 둘레가 r 이다.
+  function ring(c,x,y,r,o){
+    if(!(r>1)||!ready())return;
+    var tone=opt(o,'tone','ink'),f=opt(o,'reveal',1),S=r/RING,a=c.globalAlpha*opt(o,'alpha',1),under=opt(o,'under',.6),i=opt(o,'thin',r>52)?1:0,spin=opt(o,'spin',0);
+    if(f<=0)return;
+    c.save();c.translate(x,y);if(spin)c.rotate(spin);
+    if(f<1){c.beginPath();c.moveTo(0,0);c.arc(0,0,r*1.25,START,START+TAU*f);c.closePath();c.clip();}
+    if(under>0){c.globalAlpha=a*under;var U=S*1.03;put(c,tone==='paper'?'ink':'paper','enso',i,-U/2,-U/2,U,U);}
+    c.globalAlpha=a;put(c,tone,'enso',i,-S/2,-S/2,S,S);
+    c.restore();
+  }
+  // 먹 얼룩. 바깥 둘레가 r 이다.
+  function disc(c,x,y,r,o){
+    if(!(r>1)||!ready())return;
+    var S=r/BLOT,spin=opt(o,'spin',0);
+    c.save();c.globalAlpha*=opt(o,'alpha',1);c.translate(x,y);if(spin)c.rotate(spin);
+    put(c,opt(o,'tone','ink'),'blot',opt(o,'seed',0)|0,-S/2,-S/2,S,S);c.restore();
+  }
+  // 휜 띠(번지는 고리): 평붓 획을 짧게 잘라 둘레를 따라 잇는다.
+  function band(c,x,y,R,w,a0,a1,o){
+    var tone=opt(o,'tone','ink'),S=sheet(tone),len=Math.abs(a1-a0)*R;if(!S||!(len>2)||!(w>.5))return;
+    var n=Math.max(3,Math.ceil(len/20)),q=CELLS.flat[opt(o,'seed',0)%3],da=(a1-a0)/n,l=len/n+.8,use=q[3]*.86,rep=Math.max(1,Math.round(len/420));
+    c.save();c.globalAlpha*=opt(o,'alpha',1);c.translate(x,y);
+    for(var i=0;i<n;i++){
+      var am=a0+(i+.5)*da,co=Math.cos(am),si=Math.sin(am),u=i/n*rep,k=Math.floor(u),v=u-k;if(k&1)v=1-v;
+      var sh=use*rep/n,sy=q[1]+18+Math.max(0,Math.min(use-sh,v*use-(k&1?sh:0)));
+      c.save();c.transform(co,si,-si,co,co*R,si*R);c.drawImage(S,q[0]+4,sy,q[2]-8,Math.max(2,sh),-w/2,-l/2,w,l);c.restore();
+    }
+    c.restore();
+  }
+  // 이미 놓인 길(path)을 마른 붓결로 긋는다.
+  function stroke(c,tone,width){c.strokeStyle=pattern(c,tone,'grain')||TONES[tone]||tone;c.lineWidth=width;c.stroke();}
+  return {SRC:SRC,SIZE:SIZE,CELLS:CELLS,TONES:TONES,load:load,ready:ready,sheet:sheet,pattern:pattern,put:put,area:area,bar:bar,seg:seg,box:box,ring:ring,disc:disc,band:band,stroke:stroke,
+    _reset:function(fake){img=fake||null;sheets={};cuts={};patterns={};}};
+});

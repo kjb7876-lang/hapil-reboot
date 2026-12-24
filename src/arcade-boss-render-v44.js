@@ -52,6 +52,8 @@
     return g&&(g.seg==null||s.seg==null||g.seg===s.seg)?g:null;
   }
   function mono(){return root.HapilInk&&root.HapilInk.on&&root.HapilInk.mono===1;}
+  // 붓 도구(ink-brush-v43.js). 그림을 아직 못 받았거나 수묵 화풍이 아니면 null → 예전 선 그림.
+  function brush(){var B=root.HapilInkBrush,ink=root.HapilInk;return B&&ink&&ink.on&&B.ready()?B:null;}
   function line(c,x0,y0,x1,y1){c.beginPath();c.moveTo(x0,y0);c.lineTo(x1,y1);}
   function arc(c,x,y,r,f){c.beginPath();c.arc(x,y,r,UP,UP+TAU*f);}
   // Dark ground and bright paper both get a contrasting stroke.
@@ -207,7 +209,8 @@
       grad.addColorStop(1,'rgba(32,28,34,'+f+')');c.fillStyle=grad;c.fillRect(0,0,W,H);
     }finally{finish(c);}
   }
-  function field(c,s){
+  // stamp: 앱이 주는 무기 그림 도장 (c,key,x,y,긴 변,각도,투명도) → 찍었으면 true. 없으면 고유 대응이 선 그림을 쓴다.
+  function field(c,s,stamp){
     var g=state(s);if(!g)return;
     var zones=g.zones||NONE,marks=g.marks||NONE,rings=g.rings||NONE,escort=g.escort||NONE;
     if(!zones.length&&!marks.length&&!rings.length&&!escort.length&&!g.gear32&&!g.legion21&&!g.sig&&!g.dash&&!g.blink&&!g.echo&&!(g.duet&&g.duet.active)&&!(g.wind&&g.wind.on)&&!(g.signal&&g.signal.penalty))return;
@@ -220,7 +223,7 @@
       if(Duet&&g.duet)Duet.paint(c,g.duet,INK,PAPER);
       if(Gear&&g.gear32&&!s.cardDown&&!s.cardEnding)Gear.paint(c,g.gear32,INK,PAPER,GRAY,RED,mono());
       if(Legion&&g.legion21&&!s.cardDown&&!s.cardEnding)Legion.paint(c,g.legion21,INK,PAPER,GRAY);
-      if(Sigs&&g.sig&&!s.cardDown&&!s.cardEnding)Sigs.paint(c,g.sig,{ink:INK,paper:PAPER,gray:GRAY,red:RED,mono:mono()});
+      if(Sigs&&g.sig&&!s.cardDown&&!s.cardEnding)Sigs.paint(c,g.sig,{ink:INK,paper:PAPER,gray:GRAY,red:RED,mono:mono(),brush:brush(),prop:stamp||null});
       guards(c,escort);
       for(i=0;i<zones.length;i++)hazard(c,zones[i],'zone');
       for(i=0;i<marks.length;i++)hazard(c,marks[i],'mark');

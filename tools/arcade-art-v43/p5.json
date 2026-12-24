@@ -244,6 +244,12 @@
   },
   "p5_ring": {
    "src": "media/story-v19/command-ring.webp",
+   "box": [
+    0,
+    0,
+    512,
+    420
+   ],
    "size": 160
   }
  },

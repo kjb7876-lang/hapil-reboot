@@ -2408,15 +2408,16 @@
   "table": "tools/arcade-art-v43/forms.json"
  },
  "demon-hand.webp": {
-  "bytes": 3728,
+  "bytes": 15320,
   "group": "props",
   "size": [
-   112,
-   96
+   240,
+   132
   ],
-  "source": "code:HapilArcadeApp.drawPropArt",
-  "sourceSha256": "26aab39c6aedab1fb8d57f7e45a09bc40121e5bac95415a1e3c6a9b76de5d5d9",
-  "table": "tools/build-drawn-props-v43.cjs"
+  "source": "media/weapon-v13/hand.webp",
+  "sourceSha256": "294ad78136eea30fdfdeb6327b240f325589881ac47a5bc15a72ba5b5dcf21d7",
+  "stamp": "482b0bed420f8c1d",
+  "table": "tools/arcade-art-v43/base.json"
  },
  "drone.webp": {
   "bytes": 7660,
@@ -15027,15 +15028,15 @@
   "table": "tools/arcade-art-v43/p1.json"
  },
  "p1_syringe.webp": {
-  "bytes": 752,
+  "bytes": 7904,
   "group": "props",
   "size": [
-   73,
-   19
+   240,
+   51
   ],
-  "source": "media/projectiles-drive-v10/false_angel_needle_edictfeather.png",
-  "sourceSha256": "d04e9be769b6d88c4469c8fe938086c7b56e4fd743fcb2bee73f644d3454edb9",
-  "stamp": "e8eb5b618f402693",
+  "source": "media/weapon-v13/syringe.webp",
+  "sourceSha256": "fec9f04f5a7d70b2eaaaff72ff7b13d3d0da45b01504d4525f1b667db43c6196",
+  "stamp": "9685b3f812116a83",
   "table": "tools/arcade-art-v43/p1.json"
  },
  "p1_tree.webp": {
@@ -15585,15 +15586,15 @@
   "table": "tools/arcade-art-v43/p2.json"
  },
  "p2_electrode.webp": {
-  "bytes": 752,
+  "bytes": 6976,
   "group": "props",
   "size": [
-   73,
-   19
+   167,
+   146
   ],
-  "source": "media/projectiles-drive-v10/false_angel_needle_edictfeather.png",
-  "sourceSha256": "d04e9be769b6d88c4469c8fe938086c7b56e4fd743fcb2bee73f644d3454edb9",
-  "stamp": "31be87692eb470aa",
+  "source": "media/weapon-v13/electrode.webp",
+  "sourceSha256": "dfd3fc971762668b9f47802f2016358edc54935505b1ae65f33d57d51cd8c6eb",
+  "stamp": "31d268912874d75a",
   "table": "tools/arcade-art-v43/p2.json"
  },
  "p2_flame.webp": {
@@ -16190,15 +16191,15 @@
   "table": "tools/arcade-art-v43/p3.json"
  },
  "p3_casing.webp": {
-  "bytes": 752,
+  "bytes": 6346,
   "group": "props",
   "size": [
-   73,
-   19
+   200,
+   57
   ],
-  "source": "media/projectiles-drive-v10/false_angel_needle_edictfeather.png",
-  "sourceSha256": "d04e9be769b6d88c4469c8fe938086c7b56e4fd743fcb2bee73f644d3454edb9",
-  "stamp": "1225fa4d7ab590c4",
+  "source": "media/weapon-v13/casing.webp",
+  "sourceSha256": "479057e1049cfa382a7bec5ebd4ed029137f2385d06c6b3d0f32faa8446a7043",
+  "stamp": "a15869a4e427707a",
   "table": "tools/arcade-art-v43/p3.json"
  },
  "p3_core.webp": {
@@ -17434,15 +17435,15 @@
   "table": "tools/arcade-art-v43/p5.json"
  },
  "p5_ring.webp": {
-  "bytes": 14408,
+  "bytes": 17652,
   "group": "props",
   "size": [
-   140,
-   160
+   160,
+   157
   ],
   "source": "media/story-v19/command-ring.webp",
   "sourceSha256": "337c866b9cb64eae70701c21fd87353f111be7ed9bf9f126ba60571ae0603eab",
-  "stamp": "5c4612bcf3dec062",
+  "stamp": "bc41a7583b3ff767",
   "table": "tools/arcade-art-v43/p5.json"
  },
  "p5_rings.webp": {
@@ -18079,15 +18080,15 @@
   "table": "tools/arcade-art-v43/p7.json"
  },
  "p7_sedan.webp": {
-  "bytes": 2096,
+  "bytes": 16580,
   "group": "props",
   "size": [
-   70,
-   55
+   240,
+   233
   ],
-  "source": "media/story-v19/executor-prism.webp",
-  "sourceSha256": "6fd6c4d2f0e3915bb315873a70c7e9f09975c8fd1b7816f2ee184b594f12341a",
-  "stamp": "5df0e5dd5409b098",
+  "source": "media/weapon-v13/sedan.webp",
+  "sourceSha256": "e6694ff9c40d98328d1b8d911f952cd08551949a1014d0279739d31a9c20d75d",
+  "stamp": "4265abf5c1e5cda6",
   "table": "tools/arcade-art-v43/p7.json"
  },
  "p7_shade.webp": {
@@ -18201,15 +18202,15 @@
   "table": "tools/arcade-art-v43/p7.json"
  },
  "p7_signal.webp": {
-  "bytes": 3380,
+  "bytes": 12060,
   "group": "props",
   "size": [
-   80,
-   137
+   185,
+   240
   ],
-  "source": "media/story-v19/executor-prism.webp",
-  "sourceSha256": "6fd6c4d2f0e3915bb315873a70c7e9f09975c8fd1b7816f2ee184b594f12341a",
-  "stamp": "5acdf06e445cf3a6",
+  "source": "media/weapon-v13/signal.webp",
+  "sourceSha256": "a0ee2f7a310edd35fe60e7bdeb604a4d75b44591f225ccf90e9711c0b33e3118",
+  "stamp": "e8f0c51fcb3568f8",
   "table": "tools/arcade-art-v43/p7.json"
  },
  "p8_believer.webp": {
@@ -19605,15 +19606,16 @@
   "table": "tools/arcade-art-v43/base.json"
  },
  "skull.webp": {
-  "bytes": 2936,
+  "bytes": 15898,
   "group": "props",
   "size": [
-   96,
-   96
+   240,
+   161
   ],
-  "source": "code:HapilArcadeApp.drawPropArt",
-  "sourceSha256": "efc85133d54703e93a24fa758f2e535f6f3cabbfe5f5a5f809a656075611ad03",
-  "table": "tools/build-drawn-props-v43.cjs"
+  "source": "media/weapon-v13/skull.webp",
+  "sourceSha256": "2f34634c0f5bcbc8c42e02230dff4d001275c8e639d943d61928c8bce71ec6cd",
+  "stamp": "7a196a87493e684a",
+  "table": "tools/arcade-art-v43/base.json"
  },
  "slime.webp": {
   "bytes": 6130,
@@ -19647,15 +19649,15 @@
   "table": "tools/arcade-art-v43/base.json"
  },
  "spire.webp": {
-  "bytes": 9070,
+  "bytes": 10228,
   "group": "props",
   "size": [
-   139,
+   155,
    200
   ],
   "source": "media/story-v19/neural-obelisk.webp",
   "sourceSha256": "18ef070275d6cc287a8088e9dd6b92fcf4453013cc41feb336f8a2548078006f",
-  "stamp": "f34098b49c0b306a",
+  "stamp": "eeb1455625eb5d79",
   "table": "tools/arcade-art-v43/base.json"
  },
  "sword-balrog.webp": {

@@ -206,8 +206,8 @@
  },
  "props": {
   "p1_syringe": {
-   "src": "media/projectiles-drive-v10/false_angel_needle_edictfeather.png",
-   "size": 140
+   "src": "media/weapon-v13/syringe.webp",
+   "size": 240
   },
   "p1_shard": {
    "src": "media/weapon-v12/lucifer-shard.png",

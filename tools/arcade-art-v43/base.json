@@ -470,6 +470,12 @@
   },
   "spire": {
    "src": "media/story-v19/neural-obelisk.webp",
+   "box": [
+    0,
+    0,
+    512,
+    484
+   ],
    "size": 200
   },
   "twin-blade": {
@@ -503,6 +509,14 @@
   "gear": {
    "src": "media/story-v19/chrono-engine.webp",
    "size": 200
+  },
+  "skull": {
+   "src": "media/weapon-v13/skull.webp",
+   "size": 240
+  },
+  "demon-hand": {
+   "src": "media/weapon-v13/hand.webp",
+   "size": 240
   }
  },
  "bgs": {},

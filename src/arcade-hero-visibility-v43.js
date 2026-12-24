@@ -1,14 +1,16 @@
-/* Rendering only: reveal nearby hostile shapes through the hero, without changing combat. */
+/* Rendering only: keep nearby hostile shapes readable around the hero, without changing combat.
+ * 12-24: bullets are now drawn again on top of the hero, so a bullet only dims the hero slightly (BULLET_OPACITY).
+ * Beams and lit figures stay underneath the hero, so those still let the hero go translucent (MIN_OPACITY). */
 (function(root,factory){
   var api=factory();
   if(typeof module==='object'&&module.exports)module.exports=api;
   else root.HapilHeroVisibility=api;
 })(typeof globalThis!=='undefined'?globalThis:this,function(){
   'use strict';
-  var MIN_OPACITY=.34,NEAR=26,FAR=74,LASER_LENGTH=1000;
+  var MIN_OPACITY=.6,BULLET_OPACITY=.88,NEAR=26,FAR=74,LASER_LENGTH=1000;
   function finite(n){return typeof n==='number'&&isFinite(n);}
   function clamp(n){return Math.max(MIN_OPACITY,Math.min(1,n));}
-  function opacity(edge){if(edge<=NEAR)return MIN_OPACITY;if(edge>=FAR)return 1;var t=(edge-NEAR)/(FAR-NEAR);return MIN_OPACITY+(1-MIN_OPACITY)*t*t*(3-2*t);}
+  function opacity(edge,low){if(edge<=NEAR)return low;if(edge>=FAR)return 1;var t=(edge-NEAR)/(FAR-NEAR);return low+(1-low)*t*t*(3-2*t);}
   function segmentDistance(px,py,x0,y0,x1,y1){
     var dx=x1-x0,dy=y1-y0,len=dx*dx+dy*dy,u=len?((px-x0)*dx+(py-y0)*dy)/len:0;
     u=Math.max(0,Math.min(1,u));dx=px-x0-u*dx;dy=py-y0-u*dy;return Math.sqrt(dx*dx+dy*dy);
@@ -25,8 +27,9 @@
       if(!finite(r))continue;
       dx=px-x;dy=py-y;limit=best+r;
       if(Math.abs(dx)>=limit||Math.abs(dy)>=limit||dx*dx+dy*dy>=limit*limit)continue;
-      d=Math.sqrt(dx*dx+dy*dy)-r;if(d<=NEAR)return MIN_OPACITY;if(d<best)best=d;
+      d=Math.sqrt(dx*dx+dy*dy)-r;if(d<best)best=d;if(best<=NEAR)break;
     }
+    var bullets=opacity(best,BULLET_OPACITY);best=FAR;
     var lasers=s.lasers||[];
     for(i=0;i<lasers.length;i++){
       var l=lasers[i];if(l.age<l.warn||l.age>=l.warn+l.active)continue;
@@ -49,7 +52,7 @@
       var segments=A.figureSegments(f);
       for(j=0;j<segments.length;j++){var q=segments[j];d=segmentDistance(px,py,q[0],q[1],q[2],q[3])-r;if(d<=NEAR)return MIN_OPACITY;if(d<best)best=d;}
     }
-    return opacity(best);
+    return Math.min(bullets,opacity(best,MIN_OPACITY));
   }
   function smooth(current,wanted,elapsed){
     current=finite(current)?clamp(current):1;wanted=finite(wanted)?clamp(wanted):1;
@@ -57,5 +60,5 @@
     var dt=Math.min(.1,elapsed),tau=wanted<current?.07:.18;
     return clamp(wanted+(current-wanted)*Math.exp(-dt/tau));
   }
-  return Object.freeze({target:target,smooth:smooth,MIN_OPACITY:MIN_OPACITY,NEAR:NEAR,FAR:FAR});
+  return Object.freeze({target:target,smooth:smooth,MIN_OPACITY:MIN_OPACITY,BULLET_OPACITY:BULLET_OPACITY,NEAR:NEAR,FAR:FAR});
 });

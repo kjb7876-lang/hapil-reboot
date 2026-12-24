@@ -97,22 +97,12 @@
  },
  "props": {
   "p7_sedan": {
-   "src": "media/story-v19/executor-prism.webp",
-   "box": [
-    118,
-    165,
-    70,
-    55
-   ]
+   "src": "media/weapon-v13/sedan.webp",
+   "size": 240
   },
   "p7_signal": {
-   "src": "media/story-v19/executor-prism.webp",
-   "box": [
-    232,
-    40,
-    80,
-    140
-   ]
+   "src": "media/weapon-v13/signal.webp",
+   "size": 240
   }
  },
  "rewards": {
