@@ -176,8 +176,8 @@
      윤곽을 둥글게 다듬고, 원화의 밝기 결은 농묵 안쪽의 농담으로만 남기고, 가장자리에 먹을 고이게 하고, 바깥에 한지 테를 두른다. */
   /* 두 걸음으로 굽는다(바깥 이름은 INK·PAPER 만 쓴다. 워커에서도 같은 글로 돈다).
      1) 원본 크기에서 R=다듬은 윤곽, G=넓은 번짐(가장자리·테), B=밝기 결을 만들고 2) 매끄럽게 늘린 뒤 먹으로 옮긴다. */
-  function panelMap(p,w,h,cw,ch,lane){
-    var n=w*h,i,x,y,k,A=new Float32Array(n),B=new Float32Array(n),C=new Float32Array(n),L=new Uint8Array(n),T=new Float32Array(Math.max(cw,ch)),hist=new Uint32Array(256),cnt=0,lo=0,hi=255,acc=0;
+  function panelMap(p,w,h,cw,ch,lane,calm){
+    var n=w*h,i,x,y,k,A=new Float32Array(n),B=new Float32Array(n),C=new Float32Array(n),F=new Float32Array(n),V=calm?new Float32Array(n):null,L=new Uint8Array(n),T=new Float32Array(Math.max(cw,ch)),hist=new Uint32Array(256),cnt=0,lo=0,hi=255,acc=0;
     for(i=0;i<n;i++){k=p[i*4+3];if(!k)continue;A[i]=k/255;L[i]=p[i*4]*.299+p[i*4+1]*.587+p[i*4+2]*.114;if(k>127){hist[L[i]]++;cnt++;}}
     // 원화가 칼로 자른 듯 끝나는 곳(비워 둔 길 양옆, 칸 맨 위)을 붓 끝처럼 뜯는다. 결은 자리에만 달려 있어 프레임이 넘어가도 떨리지 않는다
     function hair(i,seed){var a=i*.37+seed,b=Math.sin(Math.floor(i/2)*12.9898+seed*78.233)*43758.5453;b-=Math.floor(b);return .34+.33*Math.sin(a)*Math.sin(a*.31+seed)+.5*b*b;}
@@ -199,14 +199,21 @@
     }
     for(var cy=0;cy+ch<=h;cy+=ch)for(var cx=0;cx+cw<=w;cx+=cw){
       blur(A,B,1,cx,cy,true);if(cw<=200)blur(B,B,1,cx,cy,true); // 크게 늘려 쓰는 작은 칸은 두 번 다듬는다
-      blur(B,C,2,cx,cy);blur(C,C,2,cx,cy);
+      blur(B,F,2,cx,cy);
+      for(y=cy;y<cy+ch;y++)for(x=cx,i=y*w+cx;x<cx+cw;x++,i++)C[i]=step(.26,.54,B[i]); // 한지 테는 획의 몸통에만 두른다. 둘레의 옅은 얼룩까지 두르면 네 배로 늘렸을 때 각진 종이 조각이 떠 보였다
+      blur(C,C,2,cx,cy);blur(C,C,2,cx,cy);
     }
+    // 글씨가 뭉개져 물결로 보이던 납작한 판(23스테이지 명찰): 판마다 제 왼쪽 위를 기준으로 글줄을 새로 새긴다. 판이 떨어져도 글줄이 함께 움직인다
+    if(V)for(var seen=new Uint8Array(n),Q=new Int32Array(n),s0=0;s0<n;s0++)if(!seen[s0]&&C[s0]>.7){
+      var qa=0,qb=1,bx=s0%w,by=s0/w|0,q1,nb;Q[0]=s0;seen[s0]=1;
+      while(qa<qb){q1=Q[qa++];x=q1%w;y=q1/w|0;if(x<bx)bx=x;for(k=0;k<4;k++){nb=k===0?(x%cw?q1-1:-1):k===1?((x+1)%cw?q1+1:-1):k===2?(y%ch?q1-w:-1):((y+1)%ch?q1+w:-1);if(nb>=0&&nb<n&&!seen[nb]&&C[nb]>.7){seen[nb]=1;Q[qb++]=nb;}}}
+      for(k=1;k<qb-1;k++){q1=Q[k];x=q1%w-bx;y=(q1/w|0)-by;if(C[q1]>.9)V[q1]=(.5+.5*Math.sin((y-2+.7*Math.sin(x*.5)+.35*Math.sin(x*1.3))*1.05))*(Math.sin(x*.37+Math.floor(y/6)*2.4)+.5*Math.sin(x*.83+Math.floor(y/6))>-.7?1:.2);}}
     for(i=0;i<n;i++){
-      var c=C[i],thin=A[i]*step(.5,.2,c)*.95,v=(L[i]-lo)/(hi-lo);v=v<0?0:v>1?1:v; // 가는 실은 다듬다 사라지지 않게 원래 진하기로 남긴다
-      p[i*4]=255*Math.max(B[i],thin>.02?.36+.24*(.5-Math.sin(Math.asin(1-2*thin)/3)):0);p[i*4+1]=255*c;p[i*4+2]=255*Math.pow(v,1.35);p[i*4+3]=255;
+      var c=C[i],thin=Math.max(0,Math.min(1,(A[i]-F[i]*1.15)*1.7))*step(.5,.2,F[i])*.95,v=V?V[i]:(L[i]-lo)/(hi-lo);v=v<0?0:v>1?1:v; // 가는 실은 다듬다 사라지지 않게 원래 진하기로 남긴다
+      p[i*4]=255*Math.max(B[i],thin>.02?.36+.24*(.5-Math.sin(Math.asin(1-2*thin)/3)):0);p[i*4+1]=255*c;p[i*4+2]=255*(V?v:Math.pow(v,1.35));p[i*4+3]=255;
     }
   }
-  function panelInk(p,w,h,S){
+  function panelInk(p,w,h,S,calm){
     var N=256,D=new Float32Array(N*N),x,y,i,o,k,u,q,g,R=new Float32Array(256),E=new Float32Array(256),K=new Float32Array(256);
     function step(a,b,v){v=(v-a)/(b-a);v=v<0?0:v>1?1:v;return v*v*(3-2*v);}
     for(i=0;i<256;i++){R[i]=step(.36,.6,i/255);E[i]=step(.1,.34,i/255);K[i]=.45+.55*step(.62,.98,i/255);}
@@ -214,20 +221,20 @@
     for(y=0,o=0;y<h;y++)for(x=0;x<w;x++,o+=4){
       var a=R[p[o]],rim=E[p[o+1]]*(1-a),sum=a+rim;
       if(sum<.004){p[o+3]=0;continue;}
-      var v=(.05+p[o+2]*.00235294+D[(y&255)*N+(x&255)])*K[p[o+1]],m=a/sum; // 가장자리로 갈수록 먹이 고인다
+      var v=(calm?.12+.4*step(.7,.84,p[o+2]/255)+D[(y&255)*N+(x&255)]*3:.05+p[o+2]*.00235294+D[(y&255)*N+(x&255)])*K[p[o+1]],m=a/sum; // 가장자리로 갈수록 먹이 고인다
       for(k=0;k<3;k++)p[o+k]=(INK[k]+(PAPER[k]-INK[k])*v)*m+PAPER[k]*(1-m);
       p[o+3]=Math.min(255,(a+rim*.82)*255);
     }
   }
   function panelBake(bmp,z,make){
     var a=make(z.sw,z.sh),g=a.getContext('2d',{willReadFrequently:true}),b=make(z.w,z.h),q=b.getContext('2d',{willReadFrequently:true}),im;
-    g.drawImage(bmp,0,0,z.sw,z.sh);im=g.getImageData(0,0,z.sw,z.sh);panelMap(im.data,z.sw,z.sh,z.scw,z.sch,z.lane);g.putImageData(im,0,0);
-    q.imageSmoothingQuality='high';q.drawImage(a,0,0,z.w,z.h);im=q.getImageData(0,0,z.w,z.h);panelInk(im.data,z.w,z.h,z.w/z.sw);q.putImageData(im,0,0);return b;
+    g.drawImage(bmp,0,0,z.sw,z.sh);im=g.getImageData(0,0,z.sw,z.sh);panelMap(im.data,z.sw,z.sh,z.scw,z.sch,z.lane,z.calm);g.putImageData(im,0,0);
+    q.imageSmoothingQuality='high';q.drawImage(a,0,0,z.w,z.h);im=q.getImageData(0,0,z.w,z.h);panelInk(im.data,z.w,z.h,z.w/z.sw,z.calm);q.putImageData(im,0,0);return b;
   }
   // 굽는 크기: 칸 크기가 정수로 떨어지게 두 배까지(큰 원화와 가벼운 화면은 메모리에 맞춰 덜) 늘린다. 칸 크기는 불러오는 쪽이 img.inkCell=[너비,높이] 로, 늘 비워 두는 가운데 길은 img.inkLane=[왼쪽,오른쪽](칸 너비 비율)으로 알려 준다.
   function panelSize(img){
     var W=img.naturalWidth,H=img.naturalHeight,q=img.inkCell||[W,H],S=slow?1:Math.max(1,Math.min(2,Math.sqrt(3.6e6/(W*H)))),cw=Math.round(q[0]*S),ch=Math.round(q[1]*S);
-    return {w:Math.round(W/q[0])*cw,h:Math.round(H/q[1])*ch,sw:W,sh:H,scw:q[0],sch:q[1],lane:img.inkLane||null};
+    return {w:Math.round(W/q[0])*cw,h:Math.round(H/q[1])*ch,sw:W,sh:H,scw:q[0],sch:q[1],lane:img.inkLane||null,calm:!!img.inkCalm};
   }
   function washPanel(img){try{return panelBake(img,panelSize(img),canvasOf);}catch(e){return img;}}
   function isPanel(img){return !!img.inkCell&&/\/phase2-/.test(img.src);}
@@ -478,8 +485,8 @@
     g.lineCap='round';
     for(i=0;i<420;i++){var fx=rnd()*W,fy=rnd()*H,ang=rnd()*Math.PI,len=4+rnd()*16,bend=(rnd()-.5)*6;g.strokeStyle=rnd()<.7?'rgba(120,98,70,'+(.05+rnd()*.09)+')':'rgba(255,252,240,'+(.25+rnd()*.3)+')';g.lineWidth=.4+rnd()*.7;
       g.beginPath();g.moveTo(fx,fy);g.quadraticCurveTo(fx+Math.cos(ang)*len/2+bend,fy+Math.sin(ang)*len/2+bend,fx+Math.cos(ang)*len,fy+Math.sin(ang)*len);g.stroke();}
-    // 가장자리 먹 번짐: 고르지 않게 번진 테두리
-    for(i=0;i<70;i++){var t=rnd(),side=i%4,ex=side===0?rnd()*W:side===1?rnd()*W:side===2?-8+rnd()*14:W+8-rnd()*14,ey=side===0?-8+rnd()*14:side===1?H+8-rnd()*14:rnd()*H,er=26+t*60,eg=g.createRadialGradient(ex,ey,0,ex,ey,er),ea=.06+rnd()*.1;
+    // 가장자리 먹 번짐: 고르지 않게 번진 테두리. 위아래는 더 옅게(아래 가운데 얼룩이 영웅 자리에서 그림자나 장판처럼 보였다)
+    for(i=0;i<70;i++){var t=rnd(),side=i%4,ex=side===0?rnd()*W:side===1?rnd()*W:side===2?-8+rnd()*14:W+8-rnd()*14,ey=side===0?-8+rnd()*14:side===1?H+8-rnd()*14:rnd()*H,er=26+t*60,eg=g.createRadialGradient(ex,ey,0,ex,ey,er),ea=(.06+rnd()*.1)*(side<2?.42:.8);
       eg.addColorStop(0,'rgba(52,44,38,'+ea+')');eg.addColorStop(.6,'rgba(52,44,38,'+ea*.45+')');eg.addColorStop(1,'rgba(52,44,38,0)');g.fillStyle=eg;g.fillRect(ex-er,ey-er,er*2,er*2);}
     hold--;return c;
   }

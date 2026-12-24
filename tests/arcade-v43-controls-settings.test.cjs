@@ -124,15 +124,20 @@ test('Seoha A retains its saved identity and original art while B selection, ret
  const resumed=harness({...b.storage,'hapil-arcade-hero-v43':'memory'});resumed.nodes.get('arcade-continue').click();assert.equal(resumed.w.HapilArcadeApp.debugState().state.hero,'seoha-b');
 });
 
-test('actual sprite drawing fades all three heroes near enemy bullets, freezes opacity on pause, and restores it afterward',()=>{
+test('actual sprite drawing keeps all three heroes readable near bullets, fades them under beams, freezes opacity on pause, and restores it afterward',()=>{
  for(const hero of ['memory','seoha','seoha-b']){
   const {h,w,s,imageDraws}=harness();s.hero=hero;s.player.invulnerableUntil=0;h.heroImages();
   const sprite=w.HapilArcadeHeroes.get(hero).sprite,alpha=()=>imageDraws.filter(d=>d.source===sprite).at(-1).alpha;
   h.frame(1000);h.frame(1100);const far=alpha();assert.equal(far,.95,hero+' clear sprite');
+  // 12-24: bullets are painted again above the hero, so a bullet dims the sprite only a little instead of making it vanish
   s.n=1;s.bx[0]=s.player.x+20;s.by[0]=s.player.y;s.bs[0]=0;s.bage[0]=100;s.blife[0]=1000;s.bsize[0]=1;s.bcolor[0]=0;
-  for(let t=1200;t<=1800;t+=100)h.frame(t);const near=alpha();assert(near<far*.45&&near>.1,hero+' real draw uses reduced opacity');assert.equal(s.hits,0);
-  h.mode('paused');s.n=0;h.frame(1900);h.frame(2000);assert.equal(alpha(),near,'paused opacity stays fixed');
-  h.mode('playing');for(let t=2100;t<=3100;t+=100)h.frame(t);assert(alpha()>.94,hero+' clears back to full opacity');
+  for(let t=1200;t<=1800;t+=100)h.frame(t);const bullet=alpha();assert(bullet<far&&bullet>far*.8,hero+' stays readable beside a bullet, '+bullet);assert.equal(s.hits,0);
+  // beams stay underneath the hero, so the hero still turns translucent there
+  s.n=0;const beam={x:s.player.x+30,y:0,angle:Math.PI/2,width:12,warn:10,active:1e6,age:20,full:true,color:0};s.lasers.push(beam);s.player.invulnerableUntil=1e9;
+  const seen=()=>imageDraws.filter(d=>d.source===sprite).length;let drawn=seen();
+  for(let t=1900;t<=2700;t+=100)h.frame(t);assert(seen()>drawn,hero+' is drawn beside a beam');const near=alpha();assert(near<far*.7&&near>.1,hero+' real draw uses reduced opacity under a beam, '+near);
+  h.mode('paused');s.lasers.length=0;h.frame(2800);h.frame(2900);assert.equal(alpha(),near,'paused opacity stays fixed');
+  h.mode('playing');s.player.invulnerableUntil=0;for(let t=3000;t<=4000;t+=100)h.frame(t);assert(alpha()>.94,hero+' clears back to full opacity');
  }
 });
 

@@ -111,7 +111,10 @@
   }
   /* 그림 전체가 판정인 공격(12-24 AAA 점검): 계산한 마스크로 오리면 문짝·화살·밧줄 그림이 톱니 조각으로 잘려 보였다.
      칠과 판정 모두 그림 모양 전체를 쓰고 늘 비워 두는 통로(safeLane)만 뺀다. 판정은 그림의 투명도에서 읽는다(hit). */
-  const wholeArt=new Set(['machine-tentacles','asymmetric-memory-gates','return-coordinate-grid','asymmetric-noiron-cables','reversing-rooftop-route','cause-lock-shutters']);
+  const wholeArt=new Set(['machine-tentacles','asymmetric-memory-gates','return-coordinate-grid','asymmetric-noiron-cables','reversing-rooftop-route','cause-lock-shutters',
+    'feather-erasure','inscription-collapse','hope-mask-peel']);
+  // 10스테이지: 원화가 '다 자란 뒤 지워지는' 순서라, 정해진 비율로 나누면 맞는 순간에 이미 조각만 남아 있었다. 다 자란 그림이 맞는 순간에 오게 나눈다.
+  const grownFrames=Object.freeze({'feather-erasure':{telegraph:[0,6],active:[7,10],decay:[11,23]},'hope-mask-peel':{telegraph:[0,1],active:[2,5],decay:[6,16]}});
   function openSpans(p){const [a,b]=p.safeLane,r=p.area;return [[r.x0,a],[b,r.x1]].filter(([x0,x1])=>x1>x0);}
   // Same integer cell union is exported for both paint clipping and center point collisions.
   function contains(p,x,y,landing=null) {
@@ -272,7 +275,7 @@
     const rate=localEffects(event,s).phaseTextureRate;
     const u=ph.name==='active'?1-Math.pow(1-progress, (p.theme==='time-acceleration'?rate:1)*1.85):progress;
     const span=a.style==='impactTile'?(ph.name==='telegraph'?[0,.49]:ph.name==='active'?[.50,.77]:[.78,1]):range;
-    const fspan=a.framesByPhase?.[ph.name]||span.map(v=>v*(a.frameCount-1));
+    const fspan=a.framesByPhase?.[ph.name]||grownFrames[p.theme]?.[ph.name]||span.map(v=>v*(a.frameCount-1));
     const frame=Math.min(a.frameCount-1,Math.round(fspan[0]+(fspan[1]-fspan[0])*u));
     function src(f,...to){f=clamp(f,0,a.frameCount-1);const cell=a.cells?a.cells[f]:[(f%a.columns)*a.cellWidth,Math.floor(f/a.columns)*a.cellHeight,a.cellWidth,a.cellHeight];ctx.drawImage(a.image,...cell,...to);}
     if(p.cuts)return paintSlash(ctx,p,ph,src);
@@ -284,7 +287,8 @@
       else for(let y=0;y<rows.length;y++) {const l=rows[y];for(let i=0;i<l.length;i+=2)ctx.rect(l[i],r.y0+y,l[i+1]-l[i],1);}
       ctx.clip();
       // The actual inked atlas is the only visible attack footprint; no blanket underlay.
-      ctx.globalAlpha*=tint;
+      // 화면에서는 예고가 옅게 시작해 짙어지다가, 맞는 순간 꽉 찬 먹이 된다(예고와 발동의 진하기가 거의 같아 구분이 안 됐다). 판정을 재는 쪽은 예전 진하기 그대로다.
+      ctx.globalAlpha*=!ctx.canvas?tint:ph.name==='telegraph'?.36+.26*progress:ph.name==='active'?1:tint;
       ctx.globalAlpha=Math.min(1,ctx.globalAlpha*1.17);
       const W=r.x1-r.x0,H=r.y1-r.y0;
       if(a.style==='vehicleLand'&&ph.name!=='telegraph'){

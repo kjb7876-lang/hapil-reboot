@@ -719,9 +719,10 @@
   }
 
   function fit(){
-    var dpr=Math.min(2,global.devicePixelRatio||1),next=lite?1:Math.max(1,Math.min(scaleCap,dpr));idleDirty=true;
-    if(next!==scale||!orbs.length||canvas.width!==W*next){scale=next;canvas.width=W*scale;canvas.height=H*scale;buildSprites();}
     var stage=$('arcade-stage'),room=stage.getBoundingClientRect(),k=Math.min(room.width/W,room.height/H);
+    // 화면에 실제로 놓이는 크기만큼 그린다: PC(배율 1)에서는 360×640 을 1.5배로 늘려 보여 글자와 먹선이 뿌옜다. 반 단계로 끊어 창 크기를 바꾸는 동안 다시 굽지 않는다
+    var dpr=Math.min(2,Math.ceil((global.devicePixelRatio||1)*Math.max(1,finite(k,1))*2-.15)/2),next=lite?1:Math.max(1,Math.min(scaleCap,dpr));idleDirty=true;
+    if(next!==scale||!orbs.length||canvas.width!==W*next){scale=next;canvas.width=W*scale;canvas.height=H*scale;buildSprites();}
     canvas.style.width=Math.floor(W*k)+'px';canvas.style.height=Math.floor(H*k)+'px';fieldRect=null;
     placeHud();
   }
@@ -2236,8 +2237,9 @@
     var w=l.width,len=Math.min(reach,1000),a=over?.62:1,sd;
     ctx.save();ctx.setLineDash([]);ctx.globalCompositeOperation='source-over';if(Ink.raw)Ink.raw(1);ctx.translate(lx,ly);ctx.rotate(angle);ctx.globalAlpha=1;
     if(w>7){
+      var calm=w>34?Math.max(.42,34/w):1; // 넓은 띠는 면을 풀고 가장자리 획으로 폭을 읽힌다: 화면 절반이 붉게 차면 탄과 영웅이 묻힌다
       if(!over){Brush.area(ctx,0,-w/2,len,w/2,{along:'x',tone:'paper',reveal:0,base:1,alpha:.24});
-        Brush.area(ctx,0,-w/2,len,w/2,{along:'x',tone:'red',alpha:.14+.3*t,base:.34,reveal:Math.max(.04,t),seed:seed,brush:54});}
+        Brush.area(ctx,0,-w/2,len,w/2,{along:'x',tone:'red',alpha:(.14+.3*t)*calm,base:.34,reveal:Math.max(.04,t),seed:seed,brush:54});}
       for(sd=-1;sd<=1;sd+=2)Brush.seg(ctx,0,sd*w/2,len,sd*w/2,1.7+1.5*t,{tone:'red',broken:t<.86,alpha:(.5+.48*t)*a,under:.45,seed:seed+sd+1});
     }else{Brush.seg(ctx,0,0,len,0,1.8,{tone:'red',broken:true,alpha:.55*a,under:.45,seed:seed});Brush.seg(ctx,0,0,Math.max(4,len*t),0,2+w*.35*t,{tone:'red',alpha:(.5+.45*t)*a,under:.45,seed:seed});}
     if(Ink.raw)Ink.raw(-1);ctx.restore();

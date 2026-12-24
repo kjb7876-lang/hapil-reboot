@@ -17,7 +17,7 @@
   var W=360,H=640,TAU=Math.PI*2,VERMILION='#a8382a',GOLD='#ffd86a',PAPER='#f6ead2',INK='rgba(20,16,14,.78)';
   var SERIF='"HapilSerif","Noto Serif KR","Noto Serif CJK KR","Nanum Myeongjo",serif',SANS='system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif';
   var BOOK_KEY='hapil-arcade-v43-spellbook',POPUP_CAP=24,POPUP_TICKS=42,STAMP_TICKS=132,MISS_TICKS=84,LINE_INTRO=300;
-  var book=null,popups=[],stamp=null,lineGlow=0,lineSeen=0,lineAge=0,bonusShown=-1,cleanSeg=-1,lostAt=-1e9,LABEL_TICKS=150,LOST_TICKS=36;
+  var book=null,popups=[],stamp=null,lineGlow=0,lineSeen=0,lineAge=0,lineReach=0,lineShows=0,bonusShown=-1,cleanSeg=-1,lostAt=-1e9,LABEL_TICKS=150,LOST_TICKS=36;
   function finite(n,d){return typeof n==='number'&&isFinite(n)?n:d;}
   function comma(n){n=Math.max(0,Math.floor(finite(n,0)));return String(n).replace(/\B(?=(\d{3})+(?!\d))/g,',');}
   function loadBook(){if(book)return book;book={};try{var raw=global.localStorage&&global.localStorage.getItem(BOOK_KEY),v=raw?JSON.parse(raw):null;if(v&&typeof v==='object'&&!Array.isArray(v))Object.keys(v).slice(0,400).forEach(function(k){var e=v[k];if(Array.isArray(e)&&e.length===2&&e[0]>=0&&e[1]>=0&&e[1]<=e[0])book[k]=[Math.floor(e[0]),Math.floor(e[1])];});}catch(e){book={};}return book;}
@@ -31,7 +31,7 @@
   var SEAL_SRC='media/arcade-v43/seal-v43.webp',sealImg=null;
   function seal(){if(sealImg===null&&global.Image&&global.document){sealImg=new global.Image();sealImg.decoding='async';sealImg.src=SEAL_SRC;}return sealImg&&sealImg.complete&&sealImg.naturalWidth?sealImg:null;}
   var lifePop=null,LIFE_POP_TICKS=90,LIFE_POP_DELAY=16,LIFE_FLY=26;
-  function reset(){seal();jack=null;lifePop=null;popups.length=0;stamp=null;lineGlow=0;lineSeen=0;lineAge=0;bonusShown=-1;cleanSeg=-1;lostAt=-1e9;}
+  function reset(){seal();jack=null;lifePop=null;popups.length=0;stamp=null;lineGlow=0;lineSeen=0;lineAge=0;lineReach=0;lineShows=0;bonusShown=-1;cleanSeg=-1;lostAt=-1e9;}
   var sound=null;function useSound(fn){sound=typeof fn==='function'?fn:null;}
   function onEvent(e,s,A){
     if(!s)return;
@@ -122,17 +122,27 @@
     raw(Ink,1);ctx.save();ctx.globalCompositeOperation='source-over';
     // 수집선: 하트가 있을 때, 그리고 여정 첫 구간에서 잠깐.
     var intro=s.started!==false&&s.tick<LINE_INTRO&&s.stageIndex===0&&!s.results.length,want=s.itemCount>0||intro||lineGlow>0;
-    if(playing){lineSeen+=((want?1:0)-lineSeen)*.12;lineAge=want?lineAge+1:lineSeen<.05?0:lineAge;}
+    if(playing){lineSeen+=((want?1:0)-lineSeen)*.12;if(want&&!lineAge)lineShows++;lineAge=want?lineAge+1:lineSeen<.05?0:lineAge;}
     if(lineSeen>.02&&s.stage!=='lost'&&s.stage!=='won'&&!stamp){ // 낙관이 떠 있는 동안에는 선을 감춘다(낙관 쪽지 뒤로 점선이 지나가지 않게)
       var above=p.y<y0,on=above||lineGlow>0,a=lineSeen*(on?.95:.7)*(opt.dim?.25:1); // dim: 보스가 모습을 바꾸는 동안은 선을 물린다(보스 몸 위로 안내선이 지나가지 않게)
+      var la=opt.quiet||opt.dim||stamp?0:above?1:intro?1:lineShows>2?0:Math.max(0,Math.min(1,(LABEL_TICKS-lineAge)/30)); // 안내 글은 한 판에 두 번까지만 잠깐. 알림 띠·낙관이 떠 있는 동안에는 숨긴다
+      /* 12-24 AAA 점검: 하트가 있는 내내 화면을 가로지르던 검은 점선을 걷었다. 쉬는 동안에는 양 끝에 짧은 붓 자국만 남고,
+         영웅이 선 가까이 올라오면 두 획이 가운데로 자라 이어진다. 안내 글이 떠 있을 때와 선이 켜졌을 때는 끝까지 긋는다. */
+      var near=on||la>0?1:Math.max(0,Math.min(1,(y0+150-p.y)/90)),B=Ink&&ctx.canvas&&global.HapilInkBrush;
+      if(playing)lineReach+=(near-lineReach)*.14;
+      if(B&&B.ready&&B.ready()){
+        var len=34+(W/2-38)*lineReach;ctx.globalAlpha=a*(.55+.4*lineReach);
+        B.seg(ctx,5,y0,5+len,y0,2.7,{tone:'ink',under:.7,seed:2,one:true});B.seg(ctx,W-5,y0,W-5-len,y0,2.7,{tone:'ink',under:.7,seed:4,one:true});
+        if(on){ctx.globalAlpha=a*.95;ctx.strokeStyle=c.gold;ctx.lineWidth=1.3;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(9,y0-.4);ctx.lineTo(9+(W-18)*lineReach,y0-.4);ctx.stroke();}
+      }else{
       ctx.lineCap='round';
       if(on){ctx.globalAlpha=a*.5;ctx.strokeStyle=c.text;ctx.lineWidth=1;ctx.setLineDash([]);ctx.beginPath();ctx.moveTo(10,y0+1.6);ctx.lineTo(W-10,y0+1.6);ctx.stroke();} // 금빛 선 아래 가는 먹 밑선: 한지 위에서도 선이 끝까지 보인다
       ctx.globalAlpha=a;ctx.strokeStyle=on?c.gold:c.text;ctx.lineWidth=1.5;ctx.setLineDash([3,6]);ctx.lineDashOffset=on?-(s.tick%18)*.5:0; // 켜진 동안 점선이 흐른다
       ctx.beginPath();ctx.moveTo(10,y0);ctx.lineTo(W-10,y0);ctx.stroke();ctx.setLineDash([]);ctx.lineDashOffset=0;
-      var la=opt.quiet||opt.dim||stamp?0:above?1:intro?1:Math.max(0,Math.min(1,(LABEL_TICKS-lineAge)/30)); // 안내 글은 처음 잠깐만(선은 남는다). 알림 띠·낙관이 떠 있는 동안에는 숨긴다
-      if(la>0){ctx.font='700 11px '+SANS;ctx.textAlign='left';ctx.textBaseline='alphabetic';var label=localText(above?'모두 거두는 중 · 최대값':'선 위에 위치하는 자, 소소한 행복이 있으리.');
+      }
+      if(la>0){ctx.font='700 11px '+(Ink?SERIF:SANS);ctx.textAlign='left';ctx.textBaseline='alphabetic';var label=localText(above?'모두 거두는 중 · 최대값':'선 위에 위치하는 자, 소소한 행복이 있으리.');
         ctx.globalAlpha=Math.min(1,a*1.3)*la;ctx.lineWidth=3;ctx.strokeStyle=c.halo;ctx.strokeText(label,12,y0-6);ctx.fillStyle=above?c.gold:c.text;ctx.fillText(label,12,y0-6);
-        ctx.textAlign='right';ctx.strokeText('▲',W-12,y0-6);ctx.fillText('▲',W-12,y0-6);}
+        if(!B){ctx.textAlign='right';ctx.strokeText('▲',W-12,y0-6);ctx.fillText('▲',W-12,y0-6);}}
     }
     if(playing&&lineGlow>0)lineGlow=Math.max(0,lineGlow-.03);
     drawJackpot(ctx,s,c,opt.heart||null,playing);

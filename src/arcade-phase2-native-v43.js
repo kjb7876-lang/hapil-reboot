@@ -129,6 +129,7 @@
         // 먹으로 굽는 쪽에 칸 크기를 알려 준다(칸 자리가 따로 적힌 시트는 통째로).
         image.inkCell=!d.cells&&d.columns*d.cellWidth===image.naturalWidth?[d.cellWidth,d.cellHeight]:[image.naturalWidth,image.naturalHeight];
         if(d.url.includes('/phase2-sheets/'))image.inkLane=[108/256,148/256]; // 전면 스킬 시트가 늘 비워 두는 가운데 길: 양옆의 곧은 단면을 붓 끝처럼 뜯어 굽는다
+        if(d.url.includes('/s23-controller.'))image.inkCalm=true; // 명찰: 작은 칸에 뭉개진 글씨 대신 글줄을 새로 새긴다
         void Source?.prepare(image);const ink=globalThis.HapilInk;if(ink&&ink.prepare)void ink.prepare(image);
       },{once:true});image.src=d.url; // actual HTMLImageElement is required by the native Ink wrapper. 12-22: 투명도 읽기와 먹 굽기를 워커에 차례로 맡긴다(투명도 먼저: 준비 시간은 예전과 비슷, 굽기는 보통 보스 카드 전에 끝나 첫 프레임이 멈추지 않는다).
       const spec={...d,image};
@@ -235,7 +236,7 @@
     'split-fire-corridor':454,'asymmetric-memory-gates':544,'return-coordinate-grid':420,
     'asymmetric-noiron-cables':520,'reversing-rooftop-route':495,'cause-lock-shutters':478,
     'root-tracer':406,'sequential-rootlets':538,'single-heavy-root':502,
-    'feather-erasure':498,'inscription-collapse':482,'hope-mask-peel':422
+    'feather-erasure':542,'inscription-collapse':530,'hope-mask-peel':498
   });
   function bottomProjection(e){
     const floor=native().HEIGHT-14,row=impactRows[e.plan.theme];

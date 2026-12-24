@@ -362,7 +362,7 @@
     html.ink #arcade-party-settings input[type=checkbox]:checked::after,html.ink #arcade-pause input[type=checkbox]:checked::after{content:"";width:9px;height:5px;border:2px solid #f2e9d6;border-top:0;border-right:0;transform:rotate(-45deg) translateY(-1px)}
     html.ink #arcade-bleed{background-image:url("media/arcade-v43-party/expedition-landscape.webp");background-color:#e9dfc8;filter:grayscale(1) sepia(.25) brightness(.93) blur(1.5px)}
     html.ink #arcade-bleed.washed{filter:sepia(.12) brightness(.86) blur(1.2px)}
-    @media(min-aspect-ratio:1/1){html.ink #arcade-bleed.washed{background-size:auto 100%;background-repeat:repeat-x;background-position:center}}
+    @media(min-aspect-ratio:1/1){html.ink #arcade-bleed.washed{background-size:auto 100%;background-repeat:repeat-x;background-position:center;filter:sepia(.08) contrast(.5) brightness(1.04) blur(2.4px)}} /* PC 양옆은 판보다 옅고 조용하게: 짙은 나무 띠가 판 바로 옆에서 눈을 끌었다 */
     html.ink #arcade-title>.row:not(.diff):not(.speedx):not(.pick){display:grid;grid-template-columns:1fr 1fr;width:min(100%,320px);gap:7px}html.ink #arcade-title>.row:not(.diff):not(.speedx):not(.pick)>*{min-width:0}
     /* 12-06 심사(UX: HUD 글자 9~11px·보스 체력 2px 선·초능력/폭탄 단추 60×32·폭탄 잔량 없음) */
     html.ink .mobile-boss .name{font-size:14px}html.ink .mobile-boss .name.long{font-size:12.5px}html.ink .mobile-boss .name.longer{font-size:11.5px}html.ink .mobile-boss .name.wrap2{font-size:11px}
@@ -389,6 +389,7 @@
     html.ink #arcade-title h1::after{display:none}
     @media(max-height:500px) and (orientation:landscape){html.ink #arcade-title::before{height:40px;margin-bottom:0}html.ink #arcade-title h1{height:64px}}
     html.ink #arcade-bleed:not(.washed){background-image:url("media/arcade-v43-ink/keyart-landscape.webp");background-position:50% 30%;filter:none}
+    html.ink:has(#arcade-stage[data-mode="playing"]) #arcade-bleed:not(.washed){background-image:none;background-color:#cdc5b4} /* 맵 그림이 오기 전 잠깐: 표지 얼굴 대신 빈 종이 */
     @media(min-aspect-ratio:1/1){html.ink #arcade-title{background:linear-gradient(180deg,rgba(242,233,214,.25) 0,rgba(242,233,214,.86) 22%,rgba(242,233,214,.9) 100%);box-shadow:0 0 40px 30px rgba(242,233,214,.55)}html.ink #arcade-title::before{height:26px;margin-bottom:0}}
     /* Combat-only: the world, not a scoreboard, fills the view. */
     .hudx.minimal-hud,html.ink .hudx.minimal-hud{filter:none;box-sizing:border-box;display:flex;align-items:center;gap:0;height:30px;min-height:0;padding:0 8px;margin:0;white-space:nowrap;background:rgba(24,20,20,.94);border:1px solid rgba(249,235,211,.61);border-radius:5px;box-shadow:0 1px 4px rgba(0,0,0,.25);color:#fff3dc;font:700 13px/1 system-ui,"Apple SD Gothic Neo",sans-serif;text-shadow:none;letter-spacing:0;font-variant-numeric:tabular-nums}
