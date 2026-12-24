@@ -1,0 +1,109 @@
+'use strict';
+/* 12-24 AAA 점검: 붓 도구·먹 효과·솟는 그림·전투 표시·공격 판 굽기.
+ * 자리 표(CELLS·BOXES)는 파이썬 도구가 구운 그림과 따로 놀기 쉽다 → 표와 그림을 맞춰 보고, 이름만 적고 파일이 없는 경우를 막는다. */
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+const {createCanvas,loadImage}=require('@napi-rs/canvas');
+const ROOT=path.join(__dirname,'..'),read=p=>fs.readFileSync(path.join(ROOT,p),'utf8'),INK_DIR='media/arcade-v43-ink/';
+async function pixels(file){const im=await loadImage(path.join(ROOT,file)),c=createCanvas(im.width,im.height),g=c.getContext('2d');g.drawImage(im,0,0);return {w:im.width,h:im.height,d:g.getImageData(0,0,im.width,im.height).data};}
+function table(src,re){const m=re.exec(src);assert(m,'표를 찾지 못함 '+re);return vm.runInNewContext('('+m[1]+')');}
+const plain=v=>JSON.parse(JSON.stringify(v));
+const filled=(p,x,y,w,h)=>{let n=0;for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++)if(p.d[(j*p.w+i)*4+3]>40)n++;return n/(w*h);};
+
+test('붓 도구: 자리 표가 굽는 도구와 같고, 모든 칸에 획이 있다',async()=>{
+  const js=read('src/ink-brush-v43.js'),py=read('tools/build-brush-kit-v43.py');
+  const cells=plain(table(js,/var CELLS=(\{[\s\S]*?\n {2}\});/)),layout=plain(table(py,/\nLAYOUT = (\{[\s\S]*?\n\})/));
+  assert.deepEqual(cells,layout);
+  const kit=await pixels(INK_DIR+'brush-kit.webp'),size=plain(table(js,/SIZE=(\[\d+,\d+\])/));
+  assert.deepEqual([kit.w,kit.h],size);
+  for(const [name,list] of Object.entries(cells))for(const [x,y,w,h] of list){
+    assert(x>=0&&y>=0&&x+w<=kit.w&&y+h<=kit.h,name+' 칸이 그림 밖');
+    assert(filled(kit,x,y,w,h)>.08,name+' 칸이 비었다');
+  }
+});
+
+test('붓·효과·위험물 도구는 그림이 없으면 조용히 물러난다(부르는 쪽이 예전 선 그림을 쓴다)',()=>{
+  const B=require('../src/ink-brush-v43.js'),F=require('../src/ink-fx-v43.js'),R=require('../src/ink-risers-v43.js');
+  B.load();F.load();R.keep(['rose']);
+  assert.equal(B.ready(),false);assert.equal(F.ready(),false);assert.equal(R.sprite('rose',60),null);
+  const boom=new Proxy({},{get(){throw Error('그림이 없는데 그렸다');}});
+  F.put(boom,'burst',0,0,10,{});
+});
+
+test('먹 효과: 칸이 겹치지 않고 그림 안에 있으며 모두 채워져 있다',async()=>{
+  const js=read('src/ink-fx-v43.js'),cells=plain(table(js,/CELLS=\/\* cells \*\/(\{[^}]*\})/)),kit=await pixels(INK_DIR+'fx-kit.webp');
+  const list=Object.entries(cells);assert(list.length>=12);
+  for(const [name,[x,y,w,h,ax,ay]] of list){
+    assert(x>=0&&y>=0&&x+w<=kit.w&&y+h<=kit.h,name+' 칸이 그림 밖');assert(ax>=0&&ax<=w&&ay>=0&&ay<=h,name+' 축이 칸 밖');
+    assert(filled(kit,x,y,w,h)>.04,name+' 칸이 비었다');
+    for(const [other,[X,Y,W,H]] of list)if(other!==name)assert(x+w<=X||X+W<=x||y+h<=Y||Y+H<=y,name+' 와 '+other+' 칸이 겹친다');
+  }
+  for(const name of new Set([...js.matchAll(/put\(c,'([a-z~]+)'/g)].map(m=>m[1])))assert(cells[name],name+' 칸이 없다');
+});
+
+test('솟는 그림: 소재마다 그림 한 장(왼쪽 먹, 오른쪽 테)이 있고 엔진이 부르는 소재가 빠지지 않는다',async()=>{
+  const js=read('src/ink-risers-v43.js'),boxes=plain(table(js,/BOXES=\/\* boxes \*\/(\{[^}]*\})/)),thrown=plain(table(js,/THROWN=(\[[^\]]*\])/)),cell=+/CELL=(\d+)/.exec(js)[1];
+  const files=new Set(fs.readdirSync(path.join(ROOT,INK_DIR+'risers')).map(f=>f.replace('.webp','')));
+  assert.deepEqual([...files].sort(),[...Object.keys(boxes),...thrown].sort(),'그림 파일과 표가 다르다');
+  for(const kind of files){
+    const p=await pixels(INK_DIR+'risers/'+kind+'.webp');
+    assert.deepEqual([p.w,p.h],[cell*2,cell],kind);
+    assert(filled(p,0,0,cell,cell)>.015,kind+' 먹 칸이 비었다');assert(filled(p,cell,0,cell,cell)>.01,kind+' 테 칸이 비었다');
+  }
+  const A=require('../src/arcade-v43.js');
+  // glyph 는 글자라서 코드로 쓴다. 나머지는 모두 원화가 있어야 한다
+  assert(Object.keys(A.MOTIFS).length>=40);
+  for(const kind of Object.keys(A.MOTIFS))if(kind!=='glyph')assert(boxes[kind],'엔진 소재 '+kind+' 의 그림이 없다');
+});
+
+test('보스 고유 공격이 적어 둔 소재·무기 이름이 실제로 있다',()=>{
+  const A=require('../src/arcade-v43.js'),boxes=plain(table(read('src/ink-risers-v43.js'),/BOXES=\/\* boxes \*\/(\{[^}]*\})/));
+  const props=new Set(A.PROPS.map(p=>typeof p==='string'?p:p.key||p.id));let named=0;
+  for(const f of fs.readdirSync(path.join(ROOT,'src')).filter(f=>/^arcade-boss-sigs-.*-v44\.js$/.test(f))){
+    const s=read('src/'+f);
+    for(const m of s.matchAll(/\brisers:\[([^\]]+)\]/g))for(const q of m[1].matchAll(/'([^']+)'/g)){named++;assert(boxes[q[1]],f+': 솟는 그림 '+q[1]);}
+    for(const m of s.matchAll(/\bprops:\[([^\]]+)\]/g))for(const q of m[1].matchAll(/'([^']+)'/g)){named++;assert(props.has(q[1]),f+': 무기 '+q[1]);}
+  }
+  assert(named>=12,'이름을 '+named+'개밖에 못 찾았다');
+});
+
+test('전투 표시 그림이 모두 있고 비어 있지 않다',async()=>{
+  const css=read('src/arcade-ui-hand-v43.css'),used=new Set([...css.matchAll(/arcade-v43-ink\/hud\/([a-z-]+\.webp)/g)].map(m=>m[1]));
+  assert.deepEqual([...used].sort(),fs.readdirSync(path.join(ROOT,INK_DIR+'hud')).sort());
+  for(const f of used){const p=await pixels(INK_DIR+'hud/'+f);assert(filled(p,0,0,p.w,p.h)>.1,f+' 가 비었다');}
+});
+
+/* 공격 판 굽기: ink-v43.js 의 함수 글을 그대로 꺼내 돌린다 */
+const inkSrc=read('src/ink-v43.js');
+function grab(name){const i=inkSrc.indexOf('function '+name+'(');assert(i>=0,name);let d=0;for(let k=inkSrc.indexOf('{',i);;k++){if(inkSrc[k]==='{')d++;else if(inkSrc[k]==='}'&&--d===0)return inkSrc.slice(i,k+1);}}
+const INK=table(inkSrc,/INK=(\[[^\]]*\])/),PAPER=table(inkSrc,/PAPER=(\[[^\]]*\])/);
+const bake=new Function('mono','INK','PAPER',grab('panelMap')+grab('panelInk')+grab('panelBake')+'return panelBake;')(2,INK,PAPER);
+function sheetOf(paint,cells=1){const c=createCanvas(192*cells,192),g=c.getContext('2d');for(let i=0;i<cells;i++){g.save();g.translate(192*i,0);paint(g,i);g.restore();}return c;}
+function run(src,extra){const S=2,out=bake(src,Object.assign({w:src.width*S,h:src.height*S,sw:src.width,sh:src.height,scw:192,sch:192,lane:null},extra),createCanvas);return {w:out.width,h:out.height,d:out.getContext('2d').getImageData(0,0,out.width,out.height).data};}
+const at=(p,x,y)=>{const o=(Math.round(y)*p.w+Math.round(x))*4;return {a:p.d[o+3],l:p.d[o]*.299+p.d[o+1]*.587+p.d[o+2]*.114};};
+
+test('공격 판: 몸은 종이보다 짙고, 가는 실은 남고, 옅은 얼룩에는 종이 조각이 생기지 않는다',()=>{
+  const p=run(sheetOf(g=>{
+    g.fillStyle='#d8d8d8';g.fillRect(20,60,60,70);g.fillStyle='#555';g.fillRect(100,60,60,70);   // 밝은 원화도 먹이 된다
+    g.strokeStyle='rgba(40,40,40,.9)';g.lineWidth=2;g.beginPath();g.moveTo(20,160);g.lineTo(170,160);g.stroke();
+    g.fillStyle='rgba(90,90,90,.16)';g.fillRect(20,10,150,34);}));
+  const paper=PAPER[0]*.299+PAPER[1]*.587+PAPER[2]*.114;
+  for(const x of [50,130]){const q=at(p,x*2,95*2);assert(q.a>240,'몸이 비친다');assert(q.l<paper-55,'몸이 종이만큼 밝다 '+q.l);}
+  let line=0;for(let x=40;x<330;x+=5)if(at(p,x,320).a>60)line++;assert(line>45,'가는 실이 끊겼다 '+line);
+  let haze=0;for(let x=60;x<320;x+=10)for(let y=36;y<74;y+=6)if(at(p,x,y).a>24)haze++;assert.equal(haze,0,'옅은 얼룩이 종이 조각으로 남았다');
+});
+
+test('공격 판: 비워 둔 가운데 길은 비어 있고, 길 옆의 곧은 단면은 붓 끝처럼 들쭉날쭉하다',()=>{
+  const lane=[108/256,148/256],x0=Math.floor(192*lane[0]),x1=Math.ceil(192*lane[1]);
+  const p=run(sheetOf(g=>{g.fillStyle='#444';g.fillRect(8,40,x0-8,120);g.fillRect(x1,40,184-x1,120);}),{lane});
+  let inside=0;for(let y=90;y<310;y+=4)for(let x=x0*2+4;x<x1*2-4;x+=2)if(at(p,x,y).a>200&&at(p,x,y).l<120)inside++;
+  assert.equal(inside,0,'가운데 길에 먹이 묻었다');
+  const edge=[];for(let y=100;y<300;y+=2){let x=x0*2;while(x>0&&!(at(p,x,y).a>200&&at(p,x,y).l<120))x--;edge.push(x);}
+  assert(Math.max(...edge)-Math.min(...edge)>=4,'단면이 자로 자른 듯 곧다');
+});
+
+test('명찰 판: 새긴 글줄이 판에 붙어 함께 움직인다',()=>{
+  const p=run(sheetOf((g,i)=>{g.fillStyle='#6b6b52';g.fillRect(40+i*7,30+i*23,70,44);},2),{calm:true});
+  let same=0,lines=0;
+  for(let y=6;y<82;y+=2)for(let x=10;x<130;x+=3){const a=at(p,80+x,60+y).l>90,b=at(p,384+80+14+x,60+46+y).l>90;if(a)lines++;if(a===b)same++;}
+  assert(lines>40,'글줄이 없다 '+lines);assert(same/(38*40)>.85,'글줄이 판과 따로 논다 '+same/(38*40));
+});
