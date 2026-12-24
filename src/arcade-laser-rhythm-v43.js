@@ -72,10 +72,43 @@
   function isNote(l){return l&&l.role==='note';}
   function span(l){var v=Math.abs(l.angle-Math.PI/2)<.01,mid=v?l.x:l.y;return {v:v,lo:mid-l.width/2,hi:mid+l.width/2};}
   // opt: {COLORS,W,H,fade(BEAM_FADE),lite,phase('under' 탄 아래: 켜진 음표 · 'over' 탄 위: 예고와 음표머리)}
+  /* 붓 도구가 있을 때(12-24): 줄은 인주 물이 옅게 배고 음표머리가 먹 한 획으로 내려온다. 켜지면 그 줄이 평붓 먹 획으로 꽉 찬다. */
+  function drawInk(ctx,s,opt){
+    var L=s.lasers,W=opt.W,H=opt.H,B=opt.brush,i,j,q;
+    ctx.globalCompositeOperation='source-over';
+    for(i=0;i<L.length;i++){var l=L[i];if(!isNote(l))continue;var g=span(l),lo=g.lo,hi=g.hi,wd=hi-lo,x0=g.v?lo:0,x1=g.v?hi:W,y0=g.v?0:lo,y1=g.v?H:hi,dir=g.v?'y':'x';
+      ctx.globalAlpha=1;
+      if(l.age<l.warn){if(opt.phase!=='over')continue;
+        var t=l.age/l.warn,near=Math.max(0,1-(l.warn-l.age)/30),under=false,hw=Math.max(4,Math.min(10,wd*.1));
+        for(j=0;j<L.length&&!under;j++){var m=L[j];if(m===l||!isNote(m)||m.age<m.warn||m.age>=m.warn+m.active)continue;var gm=span(m);under=gm.v===g.v&&gm.lo<=lo+.5&&gm.hi>=hi-.5;} // 켜진 음표가 덮은 자리에는 음표머리만 남긴다
+        if(!under){
+          B.area(ctx,x0,y0,x1,y1,{along:dir,tone:'red',reveal:0,base:1,alpha:.05+.08*t+.12*near});
+          var e={tone:'red',broken:true,alpha:.5+.45*t,under:.4,seed:i};
+          if(g.v){B.seg(ctx,lo,0,lo,H,2,e);B.seg(ctx,hi,0,hi,H,2,e);B.seg(ctx,lo+4,H-5,hi-4,H-5,3.4,{tone:'red',alpha:.55+.45*near,seed:1});}
+          else{B.seg(ctx,0,lo,W,lo,2,e);B.seg(ctx,0,hi,W,hi,2,e);B.seg(ctx,W/2,lo+4,W/2,hi-4,3.4,{tone:'red',alpha:.55+.45*near,seed:1});}
+        }
+        if(g.v)noteHead(ctx,B,lo+wd/2,H*t,wd-4,hw,0,.55+.45*t,i);
+        else{noteHead(ctx,B,W/2*t-hw,lo+wd/2,wd-4,hw,Math.PI/2,.55+.45*t,i);noteHead(ctx,B,W-W/2*t+hw,lo+wd/2,wd-4,hw,Math.PI/2,.55+.45*t,i+1);}
+      }else{if(opt.phase!=='under')continue;
+        var over=l.age-l.warn-l.active,born=l.age-l.warn,k=over>0?Math.max(0,1-over/opt.fade):Math.min(1,(born+1)/3);if(k<=0)continue;
+        ctx.globalAlpha=k;
+        B.area(ctx,g.v?lo-3:0,g.v?0:lo-3,g.v?hi+3:W,g.v?H:hi+3,{along:dir,tone:'paper',reveal:0,base:1,alpha:.8});
+        B.area(ctx,x0,y0,x1,y1,{along:dir,base:.72,seed:i,brush:70});
+        var ns=Math.max(2,Math.min(5,Math.round(wd/30)));
+        if(!opt.lite)for(q=0;q<ns;q++){ // 줄을 따라 흐르는 마른 붓결
+          var u=lo+wd*(q+.5)/ns,len=g.v?H:W,run=150,at=((s.tick*(7+q*2)+q*131+i*47)%(len+run))-run,a0=Math.max(0,at),a1=Math.min(len,at+run);if(a1-a0<16)continue;
+          if(g.v)B.seg(ctx,u,a0,u,a1,3,{tone:'paper',under:0,alpha:.4,seed:q});else B.seg(ctx,a0,u,a1,u,3,{tone:'paper',under:0,alpha:.4,seed:q});}
+        if(g.v){B.seg(ctx,lo,0,lo,H,3.4,{seed:i,under:0});B.seg(ctx,hi,0,hi,H,3.4,{seed:i+1,under:0});}else{B.seg(ctx,0,lo,W,lo,3.4,{seed:i,under:0});B.seg(ctx,0,hi,W,hi,3.4,{seed:i+1,under:0});}
+        if(born<6){ctx.globalAlpha=(1-born/6)*.6;B.area(ctx,x0,y0,x1,y1,{along:dir,tone:'paper',reveal:0,base:1});} // 켜지는 박의 섬광
+      }
+    }
+  }
+  function noteHead(ctx,B,cx,cy,w,h,rot,a,seed){ctx.save();ctx.translate(cx,cy);if(rot)ctx.rotate(rot);ctx.globalAlpha=a;B.plate(ctx,-w/2-3,-h-3,w/2+3,h+3,{tone:'red',seed:seed});B.plate(ctx,-w/2,-h,w/2,h,{seed:seed});ctx.restore();}
   function draw(ctx,s,opt){
     var L=s.lasers,W=opt.W,H=opt.H,i,any=false;for(i=0;i<L.length;i++)if(isNote(L[i])){any=true;break;}
     if(!any)return;
     ctx.save();ctx.setLineDash([]);
+    if(opt.brush){if(opt.raw)opt.raw(1);try{drawInk(ctx,s,opt);}finally{if(opt.raw)opt.raw(-1);ctx.restore();}return;}
     for(i=0;i<L.length;i++){var l=L[i];if(!isNote(l))continue;var g=span(l),lo=g.lo,hi=g.hi,wd=hi-lo,color=opt.COLORS[l.color]||'#ffffff';
       if(l.age<l.warn){ if(opt.phase!=='over')continue;
         var t=l.age/l.warn,near=Math.max(0,1-(l.warn-l.age)/30); // 마지막 한 박에 짙어진다

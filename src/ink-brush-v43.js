@@ -137,8 +137,18 @@
     }
     c.restore();
   }
+  // 화살촉: (ux,uy) 쪽으로 (x,y)에서 만나는 두 획.
+  function tip(c,x,y,ux,uy,r,width,o){
+    seg(c,x-r*(ux-uy*.7),y-r*(uy+ux*.7),x,y,width,o);seg(c,x-r*(ux+uy*.7),y-r*(uy-ux*.7),x,y,width,o);
+  }
+  // 가로로 한 번 그은 넓은 획(글씨 밑판). 양끝의 갈라진 붓 자국이 그대로 남는다. reveal 만큼만 왼쪽부터 짙어진다.
+  function plate(c,x0,y0,x1,y1,o){
+    var w=x1-x0,h=y1-y0,f=opt(o,'reveal',1);if(!(w>2&&h>2)||!ready()||f<=0)return;
+    c.save();if(f<1){c.beginPath();c.rect(x0-6,y0-h,(w+12)*f,h*3);c.clip();}
+    c.globalAlpha*=opt(o,'alpha',1);c.transform(0,1,1,0,x0,y0);put(c,opt(o,'tone','ink'),'flat',opt(o,'seed',0)|0,0,0,h,w);c.restore();
+  }
   // 이미 놓인 길(path)을 마른 붓결로 긋는다.
   function stroke(c,tone,width){c.strokeStyle=pattern(c,tone,'grain')||TONES[tone]||tone;c.lineWidth=width;c.stroke();}
-  return {SRC:SRC,SIZE:SIZE,CELLS:CELLS,TONES:TONES,load:load,ready:ready,sheet:sheet,pattern:pattern,put:put,area:area,bar:bar,seg:seg,box:box,ring:ring,disc:disc,band:band,stroke:stroke,
+  return {SRC:SRC,SIZE:SIZE,CELLS:CELLS,TONES:TONES,load:load,ready:ready,sheet:sheet,pattern:pattern,put:put,area:area,bar:bar,seg:seg,box:box,ring:ring,disc:disc,band:band,tip:tip,plate:plate,stroke:stroke,
     _reset:function(fake){img=fake||null;sheets={};cuts={};patterns={};}};
 });

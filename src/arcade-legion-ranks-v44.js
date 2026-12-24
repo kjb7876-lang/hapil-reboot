@@ -74,8 +74,31 @@
     for(var x=x0+10;x<x1-9;x+=18)nose(c,x,b-5);
     c.lineWidth=1.4;c.stroke();
   }
-  function paint(c,q,ink,paper,gray){
+  // 붓 도구가 있을 때: 포열이 내려오는 자리는 평붓 띠, 그 앞머리에 포탄 그림이 나란히 내리꽂힌다. 빈칸은 한지 그대로 남는다.
+  function paintInk(c,q,K){
+    var b=edges(q),warn=q.phase==='warn',t=warn?q.age/q.warn:1,B=K.brush,tone=K.mono?'paper':'red',x,i;
+    function shells(y,long,a){for(x=12;x<W;x+=24)if(x<b.left-9||x>b.right+9)if(!(K.prop&&K.prop(c,'p3_casing',x,y+(Math.round(x/24)%2?6:0),long,Math.PI/2,a)))B.disc(c,x,y,long*.2,{alpha:a,seed:x});}
+    if(warn){
+      // 포구 앞의 먹 바림이 짙어지다 끝까지 닿는 순간 쏜다. 빈칸 양 끝만 아래까지 획으로 이어 준다.
+      var L=H-72,g=c.createLinearGradient(0,60,0,60+L*(.25+.75*t));g.addColorStop(0,'rgba(29,26,32,'+(.34+.2*t).toFixed(3)+')');g.addColorStop(1,'rgba(29,26,32,0)');
+      c.fillStyle=g;c.fillRect(0,60,b.left,L);c.fillRect(b.right,60,W-b.right,L);
+      B.seg(c,b.left,62,b.left,606,2.8,{broken:true,alpha:.45+.5*t});B.seg(c,b.right,62,b.right,606,2.8,{broken:true,alpha:.45+.5*t,seed:1});
+      shells(40+14*t,54,.55+.45*t);
+      for(i=0;i<=q.rank;i++)B.tip(c,(b.left+b.right)/2,92+i*13,0,1,10,3,{tone:tone,alpha:.6+.4*t,seed:i});
+    }else{
+      if(b.bottom+12<600){B.seg(c,b.left,b.bottom+12,b.left,606,2.8,{broken:true,alpha:.7});B.seg(c,b.right,b.bottom+12,b.right,606,2.8,{broken:true,alpha:.7,seed:1});}
+      [[0,b.left],[b.right,W]].forEach(function(r,n){
+        var top=Math.max(-20,b.top-74);if(r[1]-r[0]<2)return;
+        B.area(c,r[0],top,r[1],b.top+2,{along:'y',alpha:.4,base:.25,from:-1,seed:n});
+        B.area(c,r[0],b.top,r[1],b.bottom,{tone:'paper',base:1,reveal:0,alpha:.6});B.area(c,r[0],b.top,r[1],b.bottom,{along:'x',base:.75,seed:n+1,brush:34});
+        B.box(c,r[0],b.top,r[1],b.bottom,3.4,{seed:n});
+      });
+      shells(b.bottom-25,58,1);
+    }
+  }
+  function paint(c,q,ink,paper,gray,K){
     if(!q||q.phase==='rest')return;
+    if(K&&K.brush){c.save();try{paintInk(c,q,K);}finally{c.restore();}return;}
     var b=edges(q),warn=q.phase==='warn',x=(b.left+b.right)/2,t=warn?q.age/q.warn:1;
     c.save();
     try{

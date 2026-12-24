@@ -58,7 +58,7 @@ test('a beam through the hero wins over a nearby bullet: the hero lies on top of
 });
 
 test('bullets close to the hero are drawn again above the hero, and the hit point above both',()=>{
- const app=fs.readFileSync(path.join(__dirname,'../src/arcade-app-v43.js'),'utf8'),body=/function drawPlayer\(s\)\{[\s\S]*?\n  \}/.exec(app)[0],order=/^    drawBackground\(s,elapsed\);.*$/m.exec(app)[0];
+ const app=fs.readFileSync(path.join(__dirname,'../src/arcade-app-v43.js'),'utf8'),body=/function drawPlayer\(s\)\{[\s\S]*?\n  \}/.exec(app)[0],order=/^    drawBackground\(s\);.*$/m.exec(app)[0];
  assert(body.lastIndexOf('drawBulletsOver(s)')>body.indexOf('drawHeroSheet('),'bullets come after the hero picture');
  assert(order.indexOf('drawPlayer(s)')<order.indexOf('drawHitbox(s)'),'the hit point is drawn last');
 });

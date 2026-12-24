@@ -76,11 +76,29 @@
   function line(c,x,y,X,Y){c.beginPath();c.moveTo(x,y);c.lineTo(X,Y);}
   function high(c,lo,hi,w){c.strokeStyle=lo;c.lineWidth=w+2.6;c.stroke();c.strokeStyle=hi;c.lineWidth=w;c.stroke();}
   function halo(c,x,y,r,a){c.beginPath();c.arc(x,y,r,-Math.PI/2,-Math.PI/2+TAU*a);}
-  function paint(c,q,ink,paper){
+  // 붓 도구가 있을 때: 떠난 몸의 그림이 먹 잔상으로 남고, 겨눈 획이 끝까지 자라면 쏜다.
+  function paintInk(c,q,K){
+    var B=K.brush,v;
+    if(q.phase==='shot'){
+      v=bounds(q);var back=Math.min(70,q.travel);
+      B.bar(c,v[2]-q.dx*back,v[3]-q.dy*back,v[2],v[3],2*q.r+5,{tone:'paper',reveal:0,base:.9,alpha:.6});B.bar(c,v[2]-q.dx*back,v[3]-q.dy*back,v[2],v[3],2*q.r,{base:.5,brush:90,seed:2,from:-1});
+      if(!(K.prop&&K.prop(c,'skull',v[2]-q.dx*6,v[3]-q.dy*6,42,Math.atan2(q.dy,q.dx))))B.disc(c,v[2],v[3],q.r+2,{seed:1});return;
+    }
+    var settled=q.phase!=='settle',locked=q.phase==='lock',left=locked?(q.age-q.track)/q.lock:q.age/Math.max(1,q.track),breathe=.5+.08*Math.sin(q.age*.16);
+    if(!(K.prop&&K.prop(c,'p1_comrade',q.x,q.y,92,0,locked?.5+.4*left:breathe)))B.disc(c,q.x,q.y,17,{alpha:.6,seed:1,spin:q.age*.01});
+    if(!settled)return;
+    var ex=q.dx>0?(W+8-q.x)/q.dx:q.dx<0?(-8-q.x)/q.dx:Infinity,ey=q.dy>0?(H+8-q.y)/q.dy:q.dy<0?(-8-q.y)/q.dy:Infinity,len=Math.min(ex,ey);
+    if(!Number.isFinite(len)||len<30)return;
+    var x0=q.x+q.dx*24,y0=q.y+q.dy*24,run=len-24;
+    B.seg(c,x0,y0,x0+q.dx*run,y0+q.dy*run,2.6,{broken:true,alpha:locked?.5:.55});
+    if(locked){var f=Math.min(1,left);B.bar(c,x0,y0,x0+q.dx*run*f,y0+q.dy*run*f,2*q.r,{alpha:.2+.35*f,base:.5,brush:90});B.tip(c,x0+q.dx*run*f,y0+q.dy*run*f,q.dx,q.dy,10,3);}
+  }
+  function paint(c,q,ink,paper,K){
     if(!q)return;
     c.save();
     try{
       c.lineCap='round';c.lineJoin='round';c.setLineDash([]);
+      if(K&&K.brush)return paintInk(c,q,K);
       if(q.phase==='shot'){
         var v=bounds(q);
         c.globalAlpha=1;line(c,v[0],v[1],v[2],v[3]);
