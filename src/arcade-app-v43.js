@@ -1771,12 +1771,13 @@
      번짐(가장자리에 먹이 고이고 속은 옅은 담묵, 탄이 비친다) + 마른 붓 테(굵기가 출렁이고 이가 빠짐) + 속의 갈필 흰 결. 모양마다 한 번 구워 둔다. 판정은 그대로 칸이다. */
   var pieceArt={};
   function pieceSprite(cells,C,color){
-    var key=color+':'+C+':'+scale+':'+cells.map(function(c){return c[0]+','+c[1];}).join(';'),hit=pieceArt[key];if(hit)return hit;
+    var hz=hazardBrush(),key=(hz?'붓':'')+color+':'+C+':'+scale+':'+cells.map(function(c){return c[0]+','+c[1];}).join(';'),hit=pieceArt[key];if(hit)return hit;
     var mx=0,my=0,i,j,pad=6;for(i=0;i<cells.length;i++){mx=Math.max(mx,cells[i][0]);my=Math.max(my,cells[i][1]);}
     var w=(mx+1)*C+pad*2,h=(my+1)*C+pad*2,cv=offscreen(w*scale,h*scale),q=cv.getContext('2d');q.scale(scale,scale);
     var has=function(x,y){for(var z=0;z<cells.length;z++)if(cells[z][0]===x&&cells[z][1]===y)return true;return false;};
     var sd=0;for(i=0;i<key.length;i++)sd=(sd*31+key.charCodeAt(i))>>>0;sd=sd||7;var rn=function(){sd=(Math.imul(sd,1664525)+1013904223)>>>0;return sd/4294967296;};
     var X=function(cx){return pad+cx*C;},Y=function(cy){return pad+(my-cy)*C;}; // 칸 (cx,cy)의 왼쪽 위(위쪽이 큰 cy)
+    if(hz){hz.block(q,Brush,cells.map(function(u){return [X(u[0]),Y(u[1]),has(u[0]-1,u[1]),has(u[0]+1,u[1]),has(u[0],u[1]+1),has(u[0],u[1]-1)];}),C);return pieceArt[key]={image:cv,pad:pad,w:w,h:h,my:my};}
     if(Ink&&Ink.raw)Ink.raw(1);
     try{
       // 1) 담묵 몸: 칸을 겹쳐 칠해 이음매가 없다. 아래쪽이 조금 짙다
@@ -1874,15 +1875,18 @@
   }
   // 아래에서 솟는 수묵 소재(사용자 11-15): 예고는 인주색 화살, 그림은 먹(곱하기 합성)으로. 그림은 종류마다 한 번 구워 둔다.
   var riserArt={},RISER_FUME={candle:[1.1,-.95],cauldron:[.8,-.5],vial:[.2,-1.0],hourglass:[.1,.1],skull:[.5,-.1],chalice:[.8,-.9]},RISER_THIN={syringe:.45,heel:.85,tomb:.7,sword:.3,spear:.3,bamboo:.5,chain:.35,key:.45,hexagram:.8,scythe:.75,vial:.6,tower:.55,rose:.6,candle:.75,chalice:.7}; // 솟을 자리 띠 폭(그림 폭을 따른다)
-  function riserSprite(r){var key=r.kind+':'+r.emblem+':'+r.size+':'+scale,hit=riserArt[key];if(hit)return hit;var M=global.InkMotifs;if(!M||!M[r.kind])return null;
+  var RiserArt=Ink&&global.HapilInkRisers||null,riserStage=-1; // 원화(src/ink-risers-v43.js). 없는 소재와 아직 못 받은 소재는 아래 코드 그림을 쓴다
+  function riserSprite(r){var pic=RiserArt&&RiserArt.sprite(r.kind,r.size);if(pic)return pic;if(RiserArt)RiserArt.want(r.kind);
+    var key=r.kind+':'+r.emblem+':'+r.size+':'+scale,hit=riserArt[key];if(hit)return hit;var M=global.InkMotifs;if(!M||!M[r.kind])return null;
     var half=r.size*1.5,c=offscreen(half*2*scale,half*2*scale),q=c.getContext('2d');q.scale(scale,scale);q.translate(half,half);
     if(Ink&&Ink.raw)Ink.raw(1);try{M[r.kind](q,r.size,r.kind==='glyph'?Arcade.GLYPHS[r.emblem]:null);}finally{if(Ink&&Ink.raw)Ink.raw(-1);}
     if(M.seeThrough)try{var pd=q.getImageData(0,0,c.width,c.height);M.seeThrough(pd.data);q.putImageData(pd,0,0);}catch(e){} // 흰빛·한지로 칠한 면은 바탕이 비치게(사용자 11-16)
     return riserArt[key]={image:c,half:half};}
   /* 보스 몸 위를 지나는 솟는 그림·바위 파편은 옅게(11-18 심사 "바위 파편이 보스를 가림"): 보스 중심 70px 안은 35%, 150px에서 원래대로. 판정은 그대로 */
   function bossDuck(s,x,y){var b=s.boss;if(!b||!b.present)return 1;var d=Math.hypot(x-b.x,y-b.y);return d>=150?1:d<=70?.35:.35+.65*(d-70)/80;}
-  function drawRisers(s,under){var R=s.risers;if(!R||!R.length)return;ctx.save();
-    for(var k=0;k<R.length;k++){var r=R[k],HOT=Ink?'#c2362a':FLOOR_HOT,INKC='#1e1a18',PAPERC='#f2e9d6',wide=r.size*(RISER_THIN[r.kind]||.9),hz=hazardBrush();
+  function drawRisers(s,under){if(RiserArt&&riserStage!==s.stageIndex){riserStage=s.stageIndex;riserArt={};RiserArt.keep(Arcade.motifPlan(s.stageIndex));}
+    var R=s.risers;if(!R||!R.length)return;ctx.save();
+    for(var k=0;k<R.length;k++){var r=R[k],HOT=Ink?'#c2362a':FLOOR_HOT,INKC='#1e1a18',PAPERC='#f2e9d6',thin=RiserArt&&RiserArt.width(r.kind)||RISER_THIN[r.kind]||.9,wide=r.size*thin,hz=hazardBrush();
       if(hz&&r.age<Arcade.RISER_WARN){if(!under)hz.riserWarn(ctx,Brush,r,{warn:Arcade.RISER_WARN,wide:wide,art:riserSprite(r),duck:r.dir==='spit'?1:bossDuck(s,r.x,r.y)});continue;}
       if(r.age<Arcade.RISER_WARN&&r.dir==='spit'){if(under)continue; /* 보스가 뱉을 그림: 보스 입에서 날아갈 방향으로 먹 점선과 화살촉, 그림이 작게 맺힌다 */
         var sa=Math.min(1,r.age/8),ux=r.vx/(Math.hypot(r.vx,r.vy)||1),uy=r.vy/(Math.hypot(r.vx,r.vy)||1),len=60+r.age*2.2;ctx.save();ctx.globalAlpha=.8*sa;ctx.strokeStyle=INKC;ctx.lineWidth=2.2;ctx.setLineDash([7,6]);ctx.beginPath();ctx.moveTo(r.x,r.y);ctx.lineTo(r.x+ux*len,r.y+uy*len);ctx.stroke();ctx.setLineDash([]);
@@ -1899,7 +1903,7 @@
       if(under&&rising){var tg=ctx.createLinearGradient(0,r.y,0,H);tg.addColorStop(0,'rgba(30,26,24,.42)');tg.addColorStop(1,'rgba(30,26,24,0)');ctx.fillStyle=tg; // 솟는 동안 아래로 끌리는 갈필 먹 자국(세 갈래)
         for(var st=-1;st<=1;st++)ctx.fillRect(r.x+st*r.size*.13-r.size*.04,r.y+r.size*.3,r.size*.08,(H-r.y)*(st?.7:1));}
       if(!under&&r.held===1&&!r.splashed){r.splashed=true;for(var d=0;d<11;d++)addParticle(r.x+(Math.random()-.5)*r.size*1.2,r.y+r.size*.8,(Math.random()-.5)*3.6,-.6-Math.random()*2.4,30,INKC,2.6+Math.random()*3.4);} // 다 솟은 순간 먹물이 튄다
-      var mv=r.kind,spin=mv==='whirl'?-visual*2.6:mv==='gear'?visual*1.5:0,swing=mv==='web'?Math.sin(visual*1.4+k)*.045:mv==='mirror'||mv==='key'?Math.sin(visual*1.9+k)*.04:mv==='bell'?Math.sin(visual*3.2+k)*.09:mv==='chain'?Math.sin(visual*2.1+k)*.07:mv==='scythe'?Math.sin(visual*1.7+k)*.05:0,swayX=mv==='cloud'?Math.sin(visual*1.1+k)*5:mv==='wave'?Math.sin(visual*2+k)*3:0,flick=mv==='flame'?1+.07*Math.sin(visual*11+k)+.04*Math.sin(visual*17):1; // 움직이는 소재: 회오리·톱니는 돌고, 구름·파도는 흐르고, 불길은 일렁이고, 종·사슬·낫은 위쪽을 축으로 흔들린다(판정 원 안에서만 움직인다)
+      var mv=r.kind,painted=!!art.rim,spin=mv==='whirl'?-visual*2.6:mv==='gear'?visual*(painted?.7:1.5):0,swing=mv==='web'?Math.sin(visual*1.4+k)*.045:mv==='mirror'||mv==='key'?Math.sin(visual*1.9+k)*.04:mv==='bell'?Math.sin(visual*3.2+k)*.09:mv==='chain'?Math.sin(visual*2.1+k)*.07:mv==='scythe'?Math.sin(visual*1.7+k)*.05:0,swayX=mv==='cloud'?Math.sin(visual*1.1+k)*5:mv==='wave'?Math.sin(visual*2+k)*3:0,flick=mv==='flame'?1+(painted?.45:1)*(.07*Math.sin(visual*11+k)+.04*Math.sin(visual*17)):1; // 움직이는 소재: 회오리·톱니는 돌고, 구름·파도는 흐르고, 불길은 일렁이고, 종·사슬·낫은 위쪽을 축으로 흔들린다(판정 원 안에서만 움직인다)
       ctx.save();ctx.translate(r.x+swayX,r.y+bob);ctx.rotate(r.lean*(1-f)+Math.sin(visual*1.3+k*2)*.03);ctx.scale(2-sq,sq);
       if(under){ /* 한지 여백(바탕 가림)은 없앴다: 그림 둘레로 배경이 그대로 보이게(사용자 11-16 "앵간한거 다 배경처리해") */
       // 밑동의 먹 번짐: 모든 소재에 같은 표시로 '솟은 위험물'임을 알린다
@@ -1907,10 +1911,10 @@
       var rdm=r.maxHp?1-Math.max(0,r.hp)/r.maxHp:0,rsn=s.tick-(r.hitTick===undefined?-99:r.hitTick),rbl=!f&&(rsn<10?(rsn>>1)%2===0:rdm>.55&&((s.tick>>2)%(rdm>.8?2:4)===0)); /* 탄에 맞으면 테트리스 조각처럼 깜빡인다(사용자 11-16) */
       if(r.broken&&f){ctx.restore();drawRiserShards(r,art,f,k,bossDuck(s,r.x,r.y));continue;} /* 깨진 그림은 유령 그림 대신 조각으로 흩어진다 */
       var duck=bossDuck(s,r.x,r.y);ctx.globalAlpha=(f?Math.max(0,.45-f*.9):1)*duck;if(rbl)ctx.translate((rsn&1?1.6:-1.6),0);ctx.globalCompositeOperation=Ink?'multiply':'source-over';if(!f&&RISER_FUME[mv]&&s.tick%9===k%9&&r.fumeTick!==s.tick){r.fumeTick=s.tick;var fu=RISER_FUME[mv];addParticle(r.x+(Math.random()-.5)*r.size*fu[0],r.y+r.size*fu[1],(Math.random()-.5)*.5,-.5-Math.random()*.7,34,INKC,1.4+Math.random()*1.8);} // 촛불 그을음·가마솥 김·약병 기포·모래: 먹 점이 피어오른다(그리기만)
-      var blink=mv==='eye'?Math.max(0,1-Math.abs(((visual*.55+k*.37)%1)-.5)*14):0,flap=mv==='wing'?1+.05*Math.sin(visual*4.2+k):mv==='book'?1+.03*Math.sin(visual*3+k):1;
-      ctx.save();if(spin)ctx.rotate(spin);if(blink)ctx.scale(1,1-.82*blink);if(flap!==1){ctx.translate(-r.size*.62,0);ctx.scale(flap,2-flap);ctx.translate(r.size*.62,0);}if(swing){ctx.translate(0,-r.size*.85);ctx.rotate(swing);ctx.translate(0,r.size*.85);}if(flick!==1){ctx.translate(0,r.size*.9);ctx.scale(2-flick,flick);ctx.translate(0,-r.size*.9);}ctx.drawImage(art.image,-art.half,-art.half,art.half*2,art.half*2);if(rbl){ctx.globalAlpha=.85;ctx.drawImage(art.image,-art.half,-art.half,art.half*2,art.half*2);} /* 맞으면 먹이 한 번 더 짙게 번쩍(바래지 않게, 재심사 연출·조명) */ctx.restore();ctx.globalCompositeOperation='source-over';
-      if(!f&&hz)hz.seal(ctx,Math.min(r.size*.62,(RISER_THIN[r.kind]||.9)*r.size+14),r.size*.86,{font:RUNE_FONT,scale:scale,alpha:(.86+.14*Math.sin(visual*5+k))*duck});
-      else if(!f){var sx=Math.min(r.size*.62,(RISER_THIN[r.kind]||.9)*r.size+16),sy=r.size*.86,pl=.75+.25*Math.sin(visual*6+k);ctx.globalAlpha=.75+.25*pl;ctx.fillStyle=PAPERC;ctx.fillRect(sx-14.5,sy-14.5,29,29);ctx.fillStyle=INKC;ctx.fillRect(sx-12.5,sy-12.5,25,25);ctx.fillStyle=HOT;ctx.fillRect(sx-10.5,sy-10.5,21,21);ctx.fillStyle=PAPERC;ctx.fillRect(sx-5.2,sy-5.2,10.4,3.2);ctx.fillRect(sx-5.2,sy+2,10.4,3.2);} // 판정이 켜진 동안만 찍히는 인주 낙관(경고 표시). 사라질 때는 꺼진다
+      var blink=mv==='eye'&&!painted?Math.max(0,1-Math.abs(((visual*.55+k*.37)%1)-.5)*14):0,flap=mv==='wing'?1+.05*Math.sin(visual*4.2+k):mv==='book'?1+.03*Math.sin(visual*3+k):1;
+      ctx.save();if(spin){if(painted&&mv==='whirl'){ctx.scale(1,.72);ctx.rotate(spin);ctx.scale(1,1/.72);}else ctx.rotate(spin);}if(blink)ctx.scale(1,1-.82*blink);if(flap!==1){ctx.translate(-r.size*.62,0);ctx.scale(flap,2-flap);ctx.translate(r.size*.62,0);}if(swing){ctx.translate(0,-r.size*.85);ctx.rotate(swing);ctx.translate(0,r.size*.85);}if(flick!==1){ctx.translate(0,r.size*.9);ctx.scale(2-flick,flick);ctx.translate(0,-r.size*.9);}if(painted){ctx.globalCompositeOperation='source-over';var ba=ctx.globalAlpha;ctx.globalAlpha=ba*(f?.3:.7);ctx.drawImage(art.rim,-art.half,-art.half,art.half*2,art.half*2);ctx.globalAlpha=ba;ctx.globalCompositeOperation='multiply';} /* 바깥 윤곽만 따라가는 가는 한지 테. 그림 안과 둘레로는 배경이 그대로 비친다 */ctx.drawImage(art.image,-art.half,-art.half,art.half*2,art.half*2);if(rbl){ctx.globalAlpha=.85;ctx.drawImage(art.image,-art.half,-art.half,art.half*2,art.half*2);} /* 맞으면 먹이 한 번 더 짙게 번쩍(바래지 않게, 재심사 연출·조명) */ctx.restore();ctx.globalCompositeOperation='source-over';
+      if(!f&&hz)hz.seal(ctx,Math.min(r.size*.62,thin*r.size+14),r.size*.86,{font:RUNE_FONT,scale:scale,alpha:(.86+.14*Math.sin(visual*5+k))*duck});
+      else if(!f){var sx=Math.min(r.size*.62,thin*r.size+16),sy=r.size*.86,pl=.75+.25*Math.sin(visual*6+k);ctx.globalAlpha=.75+.25*pl;ctx.fillStyle=PAPERC;ctx.fillRect(sx-14.5,sy-14.5,29,29);ctx.fillStyle=INKC;ctx.fillRect(sx-12.5,sy-12.5,25,25);ctx.fillStyle=HOT;ctx.fillRect(sx-10.5,sy-10.5,21,21);ctx.fillStyle=PAPERC;ctx.fillRect(sx-5.2,sy-5.2,10.4,3.2);ctx.fillRect(sx-5.2,sy+2,10.4,3.2);} // 판정이 켜진 동안만 찍히는 인주 낙관(경고 표시). 사라질 때는 꺼진다
       ctx.restore();if(r.fade)drawInkBurst(r,f,k);}
     ctx.restore();}
   /* 깨진 그림(사용자 11-16 "그림도 테트리스처럼 공격으로 폭파시킬수 있게"): 구운 그림을 네모 조각 4×5로 잘라 테트리스 조각처럼 바깥으로 튀고 돌며 떨어진다. 먹폭발은 그 뒤에 함께 핀다. */

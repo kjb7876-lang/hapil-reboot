@@ -130,6 +130,24 @@
       outline(c,cells,C,1.6);c.globalAlpha=1;B.stroke(c,'ink',4.2);
     });
   }
+  /* 떨어지는 조각: 바닥에 쌓일 돌과 같은 재질이되 훨씬 짙다. 칸 이음매 없이 한 덩어리로 칠하고, 위쪽에 마른 붓이 스친 빛, 모서리에 이 빠진 자국을 남긴다.
+     구워 두는 그림이라 칸 자리로만 정해지는 무늬를 쓴다. */
+  function block(c,B,cells,C){
+    inked(c,function(){
+      c.lineJoin='round';c.lineCap='round';outline(c,cells,C,0);c.strokeStyle=PAPER;c.globalAlpha=.95;c.lineWidth=5.4;c.stroke();
+      c.beginPath();cells.forEach(function(q){c.rect(q[0]-.3,q[1]-.3,C+.6,C+.6);});c.globalAlpha=1;c.fillStyle='#37302f';c.fill();
+      c.save();c.clip();
+      cells.forEach(function(q,i){
+        c.globalAlpha=.9;B.put(c,'ink','flat',i,q[0]-2,q[1]-3,C+4,C*1.2);
+        c.globalAlpha=.4;B.put(c,'paper','flat',i+1,q[0]+C*(.12+.1*(i%3)),q[1]+(q[4]?-2:3),C*.3,C*(q[4]?1.1:.86));
+        if(!q[4]){c.save();c.globalAlpha=.55;c.translate(q[0],q[1]+4.2);c.transform(0,1,1,0,0,0);B.put(c,'paper','flat',i,-2.2,0,4.4,C);c.restore();}
+      });
+      c.restore();
+      outline(c,cells,C,1.7);c.globalAlpha=1;B.stroke(c,'ink',4);
+      c.fillStyle=PAPER;c.globalAlpha=.9;cells.forEach(function(q,i){var k=(i*7+cells.length*3)%4; // 이 빠진 모서리
+        if(!q[4]&&!q[k&1?3:2]){var x=q[0]+(k&1?C:0),s=k&1?-1:1;c.beginPath();c.moveTo(x-s,q[1]-1);c.lineTo(x+s*(5+k),q[1]-1);c.lineTo(x+s*2.4,q[1]+2.6);c.lineTo(x-s,q[1]+6+k);c.closePath();c.fill();}});
+    });
+  }
   // 가장 먼저 닿을 조각의 착지 자리: 먹으로 끊어 그은 윤곽과 옅은 번짐(테트리스는 흑백, 사용자 11-15).
   function landing(c,B,cells,C){
     inked(c,function(){c.globalAlpha=.16;c.fillStyle=B.pattern(c,'ink','wash')||INK;cells.forEach(function(q){c.fillRect(q[0],q[1],C,C);});
@@ -150,5 +168,5 @@
   function swirl(c,B,x,y,g,spin){
     inked(c,function(){B.disc(c,x,y,10+26*g,{alpha:.25+.5*g,spin:-spin*.7});for(var k=0;k<3;k++){var a=spin+k*2.1;B.sweep(c,x,y,(50-12*k)*(1-g*.62),5.5+3*g,a,a+2.7,{alpha:(.75-.17*k)*g,seed:k,dry:16});}});
   }
-  return {riserWarn:riserWarn,seal:seal,cannon:cannon,weapon:weapon,hill:hill,stones:stones,landing:landing,mobWarn:mobWarn,path:path,swirl:swirl};
+  return {riserWarn:riserWarn,seal:seal,cannon:cannon,weapon:weapon,hill:hill,stones:stones,block:block,landing:landing,mobWarn:mobWarn,path:path,swirl:swirl};
 });
