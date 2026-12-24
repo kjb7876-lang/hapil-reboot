@@ -7,7 +7,7 @@
   else root.HapilHeroVisibility=api;
 })(typeof globalThis!=='undefined'?globalThis:this,function(){
   'use strict';
-  var MIN_OPACITY=.6,BULLET_OPACITY=.88,NEAR=26,FAR=74,LASER_LENGTH=1000;
+  var MIN_OPACITY=.8,BULLET_OPACITY=.88,NEAR=26,FAR=74,LASER_LENGTH=1000;
   function finite(n){return typeof n==='number'&&isFinite(n);}
   function clamp(n){return Math.max(MIN_OPACITY,Math.min(1,n));}
   function opacity(edge,low){if(edge<=NEAR)return low;if(edge>=FAR)return 1;var t=(edge-NEAR)/(FAR-NEAR);return low+(1-low)*t*t*(3-2*t);}

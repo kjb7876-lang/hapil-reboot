@@ -10,7 +10,7 @@ function bullet(s,x,y,size=1,color=0){
 
 test('visibility helper loads independently in Node and browser with immutable constants',()=>{
  const context={};vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../src/arcade-hero-visibility-v43.js'),'utf8'),context);
- assert.equal(context.HapilHeroVisibility.MIN_OPACITY,.6);assert.equal(context.HapilHeroVisibility.BULLET_OPACITY,.88);assert(Object.isFrozen(V));assert.equal(V.target(null,A),1);
+ assert.equal(context.HapilHeroVisibility.MIN_OPACITY,.8);assert.equal(context.HapilHeroVisibility.BULLET_OPACITY,.88);assert(Object.isFrozen(V));assert.equal(V.target(null,A),1);
 });
 
 /* 12-24: 탄은 영웅 위에 한 번 더 그려지므로 탄 때문에 영웅이 사라지지 않는다(전에는 .34까지 옅어져 탄막 속에서 영웅을 놓쳤다). 영웅 아래에 그려지는 광선·켜진 도형 앞에서만 더 옅어진다. */

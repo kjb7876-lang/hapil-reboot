@@ -84,8 +84,8 @@
     for(var i=0;i<n;i++){
       var e=(i+1)/n,side=(i===n-1)?0:((i&1)?-1:1)*amp*(.6+.4*Math.abs(Math.sin(i*2.3+(t||0)*9))),
           ex=x+ca*len*e-sa*side,ey=y+sa*len*e+ca*side,dx=ex-px,dy=ey-py,sl=Math.sqrt(dx*dx+dy*dy),
-          fi=u===null?2+(f-2+i)%3:(i===0?f:Math.max(f,Math.min(4,f+i%3))),a=alpha*(1-.4*(i/n))*(i===0&&root!==undefined?Math.max(.35,root):1);
-      cell(g,'bolt',fi,px,py,Math.atan2(dy,dx),size,a,(sl*(i<n-1?1.13:1)+size*.06)/(size*BOLT_SPAN),S.ox);px=ex;py=ey;
+          fi=u===null?2+(f-2+i*2+(i>>1))%3:(i===0?f:Math.max(f,Math.min(4,f+(i*2+(i>>1))%3))),a=alpha*(1-.4*(i/n))*(i===0&&root!==undefined?Math.max(.35,root):1);
+      cell(g,'bolt',fi,px,py,Math.atan2(dy,dx),size*(i&&zig!==1?.86+.3*rnd(i*3.7+(x|0)):1),a,(sl*(i<n-1?1.13:1)+size*.06)/(size*BOLT_SPAN),S.ox);px=ex;py=ey;
     }
     return true;
   }
@@ -351,8 +351,53 @@
    *  화면 곳곳에 수묵 시계가 피어나 바늘이 미친 듯 돌고(잔상 셋), 화면 가운데 축의 큰 시곗바늘이 전장 전체를 쓸고 지나간다.
    *  피해 박자(bombPulse 7번)마다 모든 시계가 한 칸 튀고 과녁마다 바늘 셋이 꽂히며 화면이 한 번 먹빛으로 숨 쉰다. 약 3초.
    *  단계: 시계 수 7+2·lv, 2단계부터 시곗바늘 비, 3단계부터 큰 시계 바깥 톱니, 4단계부터 반대로 도는 둘째 큰 바늘, 5단계부터 큰 시계 둘, 6단계는 끝에 시계마다 바늘이 튀어 흩어짐, 7단계는 전장을 두른 큰 시각 눈금과 셋째 바늘. 색은 시간 두 색(먹·놋)만, 닫힌 고리 없음 */
-  var STORM_LIFE=2.55,SWEEP_START=.3,SWEEP_TURN=1.9; // 무적(BOMB_TICKS 2.5초)이 풀리기 전에 걷힌다(심사 1차)
+  var STORM_LIFE=2.45,SWEEP_START=.3,SWEEP_TURN=1.3; // 무적(BOMB_TICKS 2.5초)이 풀리기 전에 걷힌다(심사 1차). 큰 바늘은 마지막 피해 박자(STRIKE_AT)에 열두 시에서 멈춘다
   function hash01(n){var x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x);}
+  /* 필살 마무리 한 방(12-24 1차 심사 "필살기가 옅어지기만 하고 끝난다"): 마지막 피해 박자(엔진 96틱 = 1.6초)에 전장을 가르는 한 획이 떨어지고 먹이 튄다.
+   *  서하는 세 바늘이 열두 시에 모여 멈추는 순간 비스듬한 한 획, 기억사수는 과녁을 꿰뚫는 굵은 한 획. 적 탄 아래 층이라 새로 나온 탄은 가리지 않는다 */
+  var STRIKE_AT=1.6,STRIKE_LIFE=.66;
+  function bigCut(g,x,y,ang,len,w,head,tail,tone,seed,o){ // (x,y)에서 ang 쪽으로 긋는 붓 한 획. head(0~1)까지 그어지고 tail 부터 마른다. 가닥마다 시작·끝·굵기가 달라 끝이 갈라진다
+    var n=30,steps=14,ts=o&&o.from||.34,te=o&&o.to||.62,grow=o&&o.grow||0,i,j,k,v,a,b,t,p,q,th,c,m=Math.abs;if(!(head>0)||tail>=1)return;
+    var ra=ts>.1?1:.2,rb=te>.1?1:.15;g.save();g.translate(x,y);g.rotate(ang);g.fillStyle=tone;
+    for(i=0;i<n;i++){
+      // 붓털은 서너 가닥씩 뭉쳐 움직인다: 끝자리는 뭉치(j)가 정하고 가닥은 조금만 어긋난다(고르게 벌어지면 빗살로 보인다)
+      j=Math.floor(i/3.2);v=(i+.5+(rnd(seed+i*2.3)-.5)*1.5)/n*2-1;a=Math.max((.01+.1*(.7*rnd(seed+j*1.7)+.3*rnd(seed+i*1.3))*(.3+m(v)))*ra,tail*(.7+.45*rnd(seed+j*5.3)+.15*rnd(seed+i)));
+      b=Math.min(head*(1-.05*rnd(seed+i)),1-(.03+(.42*rnd(seed+j*3.1)+.1*rnd(seed+i*3.7))*(.25+m(v)))*rb);if(b-a<.02)continue;
+      th=w/n*(.45+2.1*Math.pow(rnd(seed+i*11),1.6));g.beginPath();
+      for(k=0;k<=steps;k++){t=a+(b-a)*k/steps;p=Math.min(1,Math.pow(t/ts,.55))*Math.min(1,Math.pow((1-t)/te,.6));q=Math.min(1,(k+.15)/2,(steps-k+.1)/5)*(th*.5+grow);c=v*w*.5*p+Math.sin(t*9+i*1.9)*w*.012;farEdge[k*2]=t*len;farEdge[k*2+1]=c+q;if(k)g.lineTo(t*len,c-q);else g.moveTo(t*len,c-q);}
+      fillBoltPath(g,steps);
+    }
+    if(!grow&&inkOn()){ // 갈필: 마른 붓이 남긴 흰 결. 끝으로 갈수록 많다
+      g.fillStyle='#efe6d0';for(i=0;i<16;i++){v=rnd(seed+i*7.3)*1.7-.85;a=Math.max(tail,.16+.62*Math.pow(rnd(seed+i*2.9),.7));b=Math.min(head,a+.08+.26*rnd(seed+i*4.7));if(b-a<.03)continue;p=Math.min(1,Math.pow(a/ts,.55))*Math.min(1,Math.pow((1-Math.min(.98,b))/te,.6));c=v*w*.5*p;q=.5+1.1*rnd(seed+i*9.1);
+        g.beginPath();g.moveTo(a*len,c);g.lineTo((a+(b-a)*.4)*len,c-q);g.lineTo(b*len,c+q*.3);g.lineTo((a+(b-a)*.5)*len,c+q);g.closePath();g.fill();}}
+    g.restore();
+  }
+  function strikeFade(u){return u<.34?1:Math.max(0,1-(u-.34)/.3);}
+  function strikeCut(g,x,y,ang,len,w,u,seed){ // 흰 금이 먼저 지나가고, 먹이 따라 그어지고, 꼬리부터 마른다. 획은 인주색 예고 띠와 헷갈리지 않게 농묵으로
+    var tail=Math.max(0,(u-.2)/.44),a=strikeFade(u);
+    if(inkOn()){g.globalAlpha=.9*a;bigCut(g,x,y,ang,len,w,Math.min(1,u/.04),tail,'#fbf6e8',seed,{grow:2.4});}
+    g.globalAlpha=a;bigCut(g,x,y,ang,len,w,Math.min(1,u/.075),tail,'#1c1816',seed);
+  }
+  /* 큰 먹 번개: 먹 그림 시트(time)의 번개를 외곽선으로 딴 것(천분율, x 는 굵은 머리 0 에서 뾰족한 끝 1000, y 는 옆). 화면을 가로지르게 키워도 붓 가장자리가 뭉개지지 않는다 */
+  var BOLT_PTS=[-14,-89,-4,-79,-9,-70,-1,-66,12,-50,12,-47,4,-45,2,-38,8,-28,5,-24,12,-9,9,-4,12,10,29,24,26,31,14,33,20,37,12,42,15,52,10,60,11,88,25,94,40,107,66,108,72,118,84,115,86,121,96,125,100,123,89,118,92,116,166,132,174,124,271,136,281,127,269,119,250,113,253,106,247,102,250,100,306,111,323,119,468,139,469,135,444,124,425,104,414,84,424,84,422,79,397,50,395,40,379,19,380,14,390,15,424,26,453,29,486,40,509,58,538,92,546,126,551,131,621,174,632,213,642,229,671,248,688,253,704,266,693,248,671,237,649,214,649,192,644,182,699,188,713,186,737,174,751,174,803,192,805,191,802,185,780,171,743,162,699,177,634,158,620,143,601,135,567,111,565,86,529,43,576,52,586,46,599,57,625,58,645,65,707,75,716,72,719,64,698,29,694,3,863,21,870,18,860,10,855,-7,936,8,1001,2,833,-32,825,-29,826,-12,818,-11,682,-57,669,-51,637,-62,627,-59,639,-3,645,6,643,14,517,-24,458,-37,434,-46,455,-46,435,-57,344,-88,335,-84,293,-97,280,-104,279,-116,284,-130,302,-150,331,-154,355,-167,370,-197,382,-205,376,-214,387,-230,386,-237,360,-217,342,-180,331,-173,297,-171,276,-154,272,-154,250,-181,217,-193,208,-207,206,-220,203,-220,202,-202,197,-200,200,-190,211,-180,240,-164,259,-136,256,-111,242,-111,240,-108,262,-65,275,-50,274,-40,286,-31,301,10,195,-26,134,-40,-12,-93],BOLT_GRAIN=[[0.015,-0.004,0.415,0.071,0.075,0.052],[0.366,-0.037,0.702,0.035,0.045,0.032],[0.657,-0.031,0.853,-0.008,0.03,0.02]];
+  function strikeBolt(g,x,y,tx,ty,w,u,seed){ // 손끝에서 뻗어 과녁을 덮치고, 한 번 뒤집혀 번쩍인 뒤 가늘어지며 꺼진다
+    var L=Math.hypot(tx-x,ty-y)*1.24+60,a=strikeFade(u),head=Math.min(1,.2+u/.06),thin=u<.2?1:Math.max(.12,1-(u-.2)/.42),side=u>.055&&u<.115?-1:1,i,k,t,q,B,c,wide=w*thin*side,z=BOLT_PTS;
+    g.save();g.translate(x,y);g.rotate(Math.atan2(ty-y,tx-x));g.scale(L*head,wide);g.beginPath();
+    for(i=0;i<z.length;i+=2)if(i)g.lineTo(1-z[i]/1000,z[i+1]/1000);else g.moveTo(1-z[i]/1000,z[i+1]/1000);g.closePath();
+    g.save();g.scale(1/(L*head),1/wide);g.lineJoin='round';if(inkOn()){g.globalAlpha=.92*a;g.strokeStyle='#fbf6e8';g.lineWidth=5.5;g.stroke();}g.restore();
+    g.globalAlpha=a;g.fillStyle='#1c1816';g.fill();
+    if(inkOn()){g.fillStyle='#efe6d0';g.globalAlpha=a*.85;for(k=0;k<3;k++){B=BOLT_GRAIN[k];for(i=0;i<8-k*2;i++){t=.06+.72*rnd(seed+k*7+i*3.1);q=Math.min(.97,t+.08+.2*rnd(seed+i*5.9+k));c=rnd(seed+k*3+i*1.9)*1.5-.75; // 갈필: 먹이 마른 자리로 비치는 흰 결
+      var x0=1-(B[0]+(B[2]-B[0])*t),y0=B[1]+(B[3]-B[1])*t+c*(B[4]+(B[5]-B[4])*t),x1=1-(B[0]+(B[2]-B[0])*q),y1=B[1]+(B[3]-B[1])*q+c*(B[4]+(B[5]-B[4])*q),h=(.6+1.3*rnd(seed+i*9.1+k))/w;
+      g.beginPath();g.moveTo(x0,y0);g.lineTo(x0*.6+x1*.4,y0*.6+y1*.4-h);g.lineTo(x1,y1);g.lineTo(x0*.5+x1*.5,y0*.5+y1*.5+h);g.closePath();g.fill();}}}
+    g.restore();
+  }
+  function burstOut(g,K,x,y,u,size,lv,tone,seed,part){ // 맞은 자리: 먹 구름이 터지고 조각이 밖으로 날아간다. 방울 튐은 쓰지 않는다(적의 먹 방울 탄과 헷갈린다)
+    var out=1-Math.pow(1-Math.min(1,u/.34),3),a=u<.16?1:Math.max(0,1-(u-.16)/.48),k,n=9+lv,q,r;
+    for(k=0;k<4;k++){q=seed+k*1.62;r=size*.26*out;K.put(g,'smoke',x+Math.cos(q)*r,y+Math.sin(q)*r,size*(.34+.42*out),{mid:true,rot:q*2+u*1.4*(k%2?1:-1),flip:!!(k%2),alpha:a*.6});}
+    for(k=0;k<n;k++){q=TAU*(k+.7*rnd(seed+k))/n;r=size*(.16+(.6+.55*rnd(seed+k*3))*out);
+      if(k%2)K.put(g,'shard'+k%5,x+Math.cos(q)*r,y+Math.sin(q)*r+110*u*u,14+13*rnd(seed+k*7)+lv,{mid:true,rot:q+u*9*(k%4>1?1:-1),alpha:a,tone:tone});
+      else K.put(g,part,x+Math.cos(q)*r,y+Math.sin(q)*r,(part==='bolt'?58:40)+lv*3+16*rnd(seed+k*5),{mid:true,rot:q+Math.PI/2,flip:!!(k%4),alpha:a,tone:tone});}
+  }
   function stormClocks(o,W,H){
     var lv=o.lv,n=7+lv*2,list=[],i,k,px=o.px,py=o.py;
     for(i=0;i<n;i++){var x,y,tries=0;do{k=i*7.31+tries*3.7+lv;x=18+hash01(k)*(W-36);y=40+hash01(k+.5)*(H*.84-40);tries++;}while(tries<8&&(Math.abs(x-px)<70&&Math.abs(y-py)<90||list.some(function(c){return Math.abs(c.x-x)<44&&Math.abs(c.y-y)<44;})));
@@ -391,11 +436,11 @@
     g.restore();
   }
   function paintStorm(g,K,o,age,W,H,t,S){
-    var lv=o.lv,cx=W/2,cy=H*.4,tone=kitTone(false),deep=inkRed?RED_DARK:null,i,k,c,out=age>STORM_LIFE-.5?(age-(STORM_LIFE-.5))/.5:0;
+    var lv=o.lv,cx=W/2,cy=H*.4,tone=kitTone(false),deep=inkRed?RED_DARK:null,i,k,c,out=Math.max(0,Math.min(1,(S.hit-.14)/.6)),still=S.hit>0?Math.sin(S.hit*62)*.045*Math.exp(-S.hit*8):0; // 열두 시를 친 바늘이 부르르 떨다 멈춘다
     if(lv>=3)for(i=0;i<Math.min(4,lv-2);i++){ // 3단계부터 화면 가장자리에서 큰 톱니가 맞물려 돈다
       var side=i%2?1:-1,gr=62+lv*5-i*6;K.put(g,'gear',side<0?-6:W+6,H*(.2+.17*i),gr*2,{rot:side*age*(1.5+i*.3)*(1+S.kick*.3),alpha:.62*S.fade*S.end,tone:tone});}
     if(age>SWEEP_START){
-      var a=-Math.PI/2+S.ease*TAU,b=-Math.PI/2-S.ease*TAU*.85,d=Math.PI/2+S.ease*TAU*1.38,v=Math.min(1.25,S.speed);
+      var a=-Math.PI/2+S.ease*TAU+still,b=-Math.PI/2-S.ease*TAU-still,d=Math.PI/2+S.ease*TAU*1.5+still,v=Math.min(1.25,S.speed);
       if(lv>=7&&Brush&&Brush.ready()){g.save();g.globalAlpha*=.6*S.end;for(i=0;i<12;i++){var u=TAU*i/12-Math.PI/2-S.ease*.5,q0=i%3?190:178,q1=i%3?214:236;Brush.seg(g,cx+Math.cos(u)*q0,cy+Math.sin(u)*q0,cx+Math.cos(u)*q1,cy+Math.sin(u)*q1,i%3?5:9,{tone:'red',seed:i,under:0,one:true});}g.restore();} // 7단계: 전장을 두른 큰 시각 눈금(붓으로 찍은 열두 획)
       trailOf(g,cx,cy,430,a-v,a,.62*S.end,1);if(lv>=4)trailOf(g,cx,cy,300,b+v*.85,b,.5*S.end,5);
       K.hand(g,cx,cy,a,430,{fat:1.25+lv*.05,tone:tone,alpha:.95*S.end});
@@ -403,22 +448,24 @@
       if(lv>=7)K.hand(g,cx,cy,d,205,{fat:.95,tone:tone,alpha:.9*S.end});
     }
     for(i=0;i<o.clocks.length;i++){c=o.clocks[i];var a0=age-c.born;if(a0<0)continue;
-      var grow=Math.min(1,a0/.2),pop=1-Math.pow(1-grow,3)*(1-grow*.6),r=c.r*(.3+.7*pop)*(1+.14*S.kick),spin=c.dir*(a0*c.sp+a0*a0*1.6)+c.ph+S.kick*.55*c.dir,al=S.fade*Math.min(1,a0/.1);
+      var grow=Math.min(1,a0/.2),pop=1-Math.pow(1-grow,3)*(1-grow*.6),r=c.r*(.3+.7*pop)*(1+.14*S.kick),spin=c.dir*(a0*c.sp+a0*a0*1.6)+c.ph+S.kick*.55*c.dir,al=S.fade*Math.min(1,a0/.1),stop=S.hit>0;if(stop)spin=-Math.PI/2+still*3; // 마지막 박자에 모든 시계가 한꺼번에 열두 시를 친다
       if(a0<.22)K.put(g,'burst',c.x,c.y,c.r*(1.6+a0*6),{rot:c.ph,alpha:al*(1-a0/.22)*.9,tone:tone}); // 먹 방울이 떨어진 자리에서 시계가 피어난다
       if(out>0){ // 끝: 시계가 깨져 바늘과 파편이 흩어진다(6단계부터 더 멀리, 더 많이)
         var far=(lv>=6?78:46)*out,parts=lv>=6?6:4,left=1-out;
-        K.clock(g,c.x,c.y,r*(1+.2*out),spin,spin*.25,{alpha:al*left*left,tone:tone,plate:.4});
+        K.clock(g,c.x,c.y,r*(1+.2*out),spin,spin,{alpha:al*left*left,tone:tone,plate:.4});
         for(k=0;k<parts;k++){var ja=k*TAU/parts+c.ph,jx=c.x+Math.cos(ja)*(r*.5+far),jy=c.y+Math.sin(ja)*(r*.5+far)+26*out*out;
           K.put(g,k%2?'shard'+((k+i)%5):'hour',jx,jy,k%2?9+c.r*.16:12+c.r*.3,{mid:true,rot:ja+out*5*(k%2?1:-1),alpha:left,tone:k%2?deep:tone});}
         continue;}
       if(lv>=3&&c.r>30)K.put(g,'gear',c.x,c.y,r*2.36,{rot:-spin*.18,alpha:al*.5,tone:deep}); // 큰 시계 뒤에서 거꾸로 도는 톱니
-      K.clock(g,c.x,c.y,r,spin,spin*.25,{alpha:al,tone:tone,blur:.2*c.dir,plate:.5,turn:-spin*.03});
+      K.clock(g,c.x,c.y,r,spin,stop?spin:spin*.25,{alpha:al,tone:tone,blur:stop?0:.2*c.dir,plate:.5,turn:stop?0:-spin*.03});
     }
     if(lv>=2&&age>.3&&age<STORM_LIFE-.3)for(i=0;i<4+lv*3;i++){var rx=20+hash01(i*3.3+lv)*(W-40),rt=(age*(.55+hash01(i+.2)*.4)+hash01(i*1.7))%1,ry=-20+rt*(H*.78); // 2단계부터 시곗바늘 비
       K.put(g,i%3?'minute':'hour',rx,ry,(i%3?30:24)+lv*2,{mid:true,rot:Math.PI,alpha:Math.sin(Math.PI*rt)*.85*S.end,tone:tone});}
     for(i=0;i<o.strikes.length;i++){var st=o.strikes[i],sa=t-st.t;if(sa<0||sa>.42)continue;var su=sa/.42,hit=sa>.09; // 과녁마다 바늘 셋이 꽂히고 먹이 튄다
       for(k=0;k<3;k++){var sr=st.r+k*2.09,sd=hit?9:9+(.09-sa)*520;K.put(g,'hour',st.x+Math.cos(sr)*sd,st.y+Math.sin(sr)*sd,30+lv*2.4,{rot:sr-Math.PI/2,alpha:(1-su)*1,tone:deep});}
       if(hit)K.put(g,'burst',st.x,st.y,(42+lv*3)*(.7+.5*Math.min(1,(sa-.09)*8)),{rot:st.r*1.7,alpha:(1-su)*.8,tone:tone});}
+    if(S.hit>=0&&S.hit<STRIKE_LIFE){var su2=S.hit,sx=W+34,sy=-22,ex=-44,ey=H*.86; // 오른쪽 위에서 왼쪽 아래로 전장을 가르는 한 획
+      burstOut(g,K,cx,cy,su2,200+lv*16,lv,tone,.7,'hour');strikeCut(g,sx,sy,Math.atan2(ey-sy,ex-sx),Math.hypot(ex-sx,ey-sy),64+lv*6,su2,3);}
   }
   function drawTimeBomb(g,o,age,W,H,t){
     if(age>STORM_LIFE)return;var lv=o.lv,fade=age<.15?age/.15:1,i,kick=0,cx=W/2,cy=H*.4;
@@ -426,8 +473,8 @@
     for(i=0;i<o.kicks.length;i++){var ka=t-o.kicks[i];if(ka>=0&&ka<.25)kick=Math.max(kick,1-ka/.25);}
     raw(1);g.save();g.globalCompositeOperation='source-over';
     if(kick>0){g.globalAlpha=kick*(inkOn()?.16:.12)*(o.kicks.length>=7?1.5:1);g.fillStyle=timeColor(false);g.fillRect(0,0,W,H);} // 피해 박자마다 전장이 한 번 먹빛으로 숨 쉰다
-    var sw=Math.max(0,age-SWEEP_START),endA=age>STORM_LIFE-.45?Math.max(0,(STORM_LIFE-age)/.45):1,sweep=Math.min(1,sw/SWEEP_TURN),ease=sweep<.5?2*sweep*sweep:1-Math.pow(-2*sweep+2,2)/2;
-    g.globalAlpha=1;var K=kit();if(K){paintStorm(g,K,o,age,W,H,t,{kick:kick,fade:fade,end:endA,ease:ease,speed:Math.max(.05,1.7*Math.sin(Math.PI*sweep))});g.restore();raw(-1);return;}
+    var sw=Math.max(0,age-SWEEP_START),endA=age>STORM_LIFE-.45?Math.max(0,(STORM_LIFE-age)/.45):1,sweep=Math.min(1,sw/SWEEP_TURN),ease=Math.pow(sweep,1.8),hit=age-STRIKE_AT;
+    g.globalAlpha=1;var K=kit();if(K){paintStorm(g,K,o,age,W,H,t,{kick:kick,fade:fade,end:endA,ease:ease,hit:hit,speed:Math.max(.02,1.25*Math.pow(sweep,.8)*(hit>0?Math.max(0,1-hit/.16):1))});g.restore();raw(-1);return;}
     if(age>SWEEP_START){
       if(lv>=7){g.globalAlpha=.55*endA;g.strokeStyle=timeAttackColor(true);g.lineWidth=3;g.lineCap='round';g.beginPath();for(i=0;i<12;i++){var u=TAU*i/12-Math.PI/2;g.moveTo(cx+Math.cos(u)*196,cy+Math.sin(u)*196);g.lineTo(cx+Math.cos(u)*(i%3?222:246),cy+Math.sin(u)*(i%3?222:246));}g.stroke();} // 7단계: 전장을 두른 큰 시각 눈금(떨어진 획)
       bigHand(g,cx,cy,-Math.PI/2+ease*TAU,430,7+lv*.9,.5*endA,.55);
@@ -444,7 +491,7 @@
   /* ── 기억사수 필살 '기억 난사'(사용자 11-20 "기억사수는 레이져난사 몇초간 - 레벨업할수록 더 화려해지게"): 컷씬이 걷힐 즈음부터 약 2.3초 동안 영웅에서 레이저가 쏟아진다.
    *  1 한 줄씩 흩뿌림 · 2 양손 두 줄 · 3 줄 끝 결정 파편 · 4 피해 박자마다 과녁 전부에 일제 사격 · 5 부채꼴로 쓸어 대는 다섯 줄 · 6 화면 양옆에서 엇갈려 쏘는 잔상 사수 · 7 한가운데 큰 기둥 레이저.
    *  수묵판은 먹 심지 + 한지색 테(빛 대신 먹), 원색판은 하늘빛 더하기. 피해는 엔진 bombPulse 그대로 */
-  var LASER_START=.42,LASER_END=2.75;
+  var LASER_START=.42,LASER_END=2.3; // 1.6초의 마지막 한 방 뒤에는 남은 줄기만 잦아든다
   function beamShape(g,x,y,ang,len,w,a){ // 붓으로 그은 광선: 뿌리 짙고 끝으로 갈수록 옅어진다(막대처럼 보이지 않게)
     var ink=inkOn(),gr;g.save();g.translate(x,y);g.rotate(ang);
     gr=g.createLinearGradient(0,0,len,0);gr.addColorStop(0,ink?'rgba(255,253,246,.75)':'rgba(70,190,255,.5)');gr.addColorStop(.55,ink?'rgba(255,253,246,.45)':'rgba(70,190,255,.3)');gr.addColorStop(1,ink?'rgba(255,253,246,0)':'rgba(70,190,255,0)');
@@ -456,7 +503,7 @@
   }
   function laserVolley(o,age,s,W,H){ // 지금 화면에 살아 있는 레이저 목록(시간으로 계산: 상태를 쌓지 않는다)
     var lv=o.lv,out=[],px=s&&s.player?s.player.x+(o.offset||0):o.x,py=s&&s.player?s.player.y:o.y,gap=.15-lv*.011,life=.2+lv*.012,per=2+Math.floor(lv/2),i,k,tg=o.targets||[];
-    if(age<LASER_START||age>LASER_END+life)return out;
+    if(age<LASER_START||age>LASER_END+life||age>STRIKE_AT-.07&&age<STRIKE_AT+.24)return out; // 마지막 한 방 앞뒤는 숨을 멈춘다: 그 순간 한 획만 보인다
     var first=Math.max(0,Math.floor((age-LASER_START-life)/gap)),last=Math.floor((Math.min(age,LASER_END)-LASER_START)/gap);
     for(k=first;k<=last;k++){var ba=age-(LASER_START+k*gap);if(ba<0||ba>life)continue;
       for(i=0;i<per;i++){var seed=k*13+i*5+lv,side=lv>=2?(i%2?1:-1):0,ox=px+side*13,oy=py-22,ang,tx;
@@ -468,12 +515,16 @@
     return out;
   }
   function drawLaserStorm(g,o,age,W,H,s,t){
-    var list=laserVolley(o,age,s,W,H),lv=o.lv,i;if(!list.length&&!o.hits.length)return;
+    var list=laserVolley(o,age,s,W,H),lv=o.lv,i,fin=age-STRIKE_AT;if(!list.length&&!o.hits.length)return;
     raw(1);g.save();blend(g);
     for(i=0;i<list.length;i++){var b=list[i],once=b.born<1&&!b.side&&!b.core;if(!boltBeam(g,b.x,b.y,b.ang,b.len,b.w*1.4,b.a,once?Math.min(.99,b.born/(.2+lv*.012)):null,t+i*.07,0,Math.min(1,6/list.length)))beamShape(g,b.x,b.y,b.ang,b.len,b.w,b.a);if(b.born<.05&&!b.side){var K=kit();if(K)K.put(g,'burst',b.x,b.y,b.w*6.5,{rot:b.ang*7+i,alpha:.95,tone:kitTone(false)});else{g.globalAlpha=.7;g.fillStyle=inkRed?RED_INK:inkOn()?'rgba(30,26,24,1)':'rgba(220,255,255,1)';g.beginPath();g.ellipse(b.x,b.y,b.w*1.6,b.w*1.1,0,0,TAU);g.fill();}}
       if(lv>=3&&b.hitAt&&b.born<.08)cell(g,'shatter',Math.floor(b.born*60),b.hitAt[0],b.hitAt[1],b.ang,58+lv*6,.9);}
     for(i=0;i<o.hits.length;i++){var h=o.hits[i],ha=t-h.t;if(ha<0||ha>.32)continue;var hx=s&&s.player?s.player.x+(o.offset||0):o.x,hy=(s&&s.player?s.player.y:o.y)-16;
       for(var k=0;k+1<h.tg.length&&k<(lv>=4?16:4);k+=2){var ang=Math.atan2(h.tg[k+1]-hy,h.tg[k]-hx),len=Math.sqrt(Math.pow(h.tg[k]-hx,2)+Math.pow(h.tg[k+1]-hy,2));if(!boltBeam(g,hx,hy,ang,len,(4+lv*.7)*1.4,.9,Math.min(.99,ha/.32),t,0,Math.min(1,5/Math.max(1,h.tg.length/2))))beamShape(g,hx,hy,ang,len,4+lv*.7,(1-ha/.32));cell(g,'shatter',Math.floor(ha*18),h.tg[k],h.tg[k+1],ang,70+lv*8,.85*(1-ha/.32));}} // 피해 박자: 과녁마다 굵은 일제 사격(4단계부터 전부)
+    var fk=kit();if(fk&&fin>=0&&fin<STRIKE_LIFE&&s&&s.player){
+      var last=o.hits[o.hits.length-1],fx=s.player.x+(o.offset||0),fy=s.player.y-26,aim=last&&last.tg.length>1,lx=aim?last.tg[0]:fx,ly=aim?Math.min(last.tg[1],fy-90):130; // 과녁이 없으면 곧장 위로
+      burstOut(g,fk,lx,ly,fin,170+lv*16,lv,kitTone(false),2.3,'bolt');strikeBolt(g,fx,fy,lx,ly,330+lv*26,fin,9);
+      if(fin<.4)boltBeam(g,fx,fy,Math.atan2(ly-fy,lx-fx),Math.hypot(lx-fx,ly-fy),13+lv*1.5,1-fin/.4,null,t,1);}
     g.restore();raw(-1);
   }
   /* 큰 먹 폭발: 시트 한 칸(192px)을 두세 배로 늘이면 붉은 원반으로 뭉개졌다(12-24). 원화 먹 튐을 터지듯 키우며 그린다 */
@@ -626,7 +677,7 @@
     y=Math.min(y,450); // 영웅·탄 구역(아래쪽)에는 터지지 않게(심사 1차)
     if(pulseBursts.length<14)pulseBursts.push({x:x,y:y,t0:t,size:(EARLY_PULSE+lv*8+(i===6?30:0))*vary,rot:i*1.3+vary,hero:hero});
     if(pops.length<30)pops.push({x:x,y:y,t0:t,size:60+lv*6,rot:i,hero:hero});
-    quake=Math.max(quake,i===6?2.6:1.2+i*.12);
+    quake=Math.max(quake,i===6?7+lv*.5:1.2+i*.12);
   }
   function drawPulses(g,t){
     if(!pulseBursts.length)return;raw(1);g.save();blend(g);
