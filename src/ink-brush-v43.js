@@ -18,10 +18,12 @@
     enso:[[484,172,252,252],[740,172,252,252]],
     blot:[[484,428,188,188],[676,428,188,188],[2,642,188,188]],
     wash:[[194,640,256,256]],
-    grain:[[454,640,128,128]]
+    grain:[[454,640,128,128]],
+    beam:[[588,640,434,124]],
+    fleck:[[588,768,434,124]]
   };
   var TONES={ink:'#1d1a20',paper:'#fff3dc',red:'#b8392d'};
-  var RING=.43,BLOT=.42,START=-Math.PI/2-.12; // 고리·얼룩의 바깥 반지름(칸 너비 비율), 고리를 그리기 시작하는 각
+  var RING=.43,BLOT=.42,BEAM=.6,START=-Math.PI/2-.12; // 고리·얼룩의 바깥 반지름(칸 너비 비율), 빛줄기 몸통 두께(칸 높이 비율), 고리를 그리기 시작하는 각
   var NONE={},img=null,sheets={},cuts={},patterns={};
   function raw(n){var ink=root.HapilInk;if(ink&&ink.raw)ink.raw(n);}
   function load(){
@@ -99,6 +101,38 @@
     }
     c.restore();
   }
+  /* 빛줄기: +x 쪽으로 x0→x1, 몸통 두께가 정확히 w. 결을 길이에 맞춰 늘이지 않고 제 비율로 이어 붙인다(늘이면 쇠막대처럼 매끈했다).
+     가장자리 붓털만 몸통 밖으로 나간다. flow 만큼 결이 x1 쪽으로 흘러간다. fleck 이면 몸통 대신 종이가 비치는 마른 결만 얹는다. */
+  function beam(c,x0,x1,w,o){
+    var S=sheet(opt(o,'tone','ink')),L=x1-x0;if(!S||!(L>1)||!(w>.5))return;
+    var q=CELLS[opt(o,'fleck',false)?'fleck':'beam'][0],h=w/BEAM,pl=Math.max(88,h*q[2]/q[3]*(w<16?1.6:1)),k=q[2]/pl,at=opt(o,'flow',0)%pl;
+    if(at>0)at-=pl;
+    c.save();c.globalAlpha*=opt(o,'alpha',1);
+    for(;at<L;at+=pl){
+      var a=Math.max(0,at),b=Math.min(L,at+pl);if(b-a<.5)continue;
+      c.drawImage(S,q[0]+(a-at)*k,q[1],(b-a)*k,q[3],x0+a,-h/2,b-a+.4,h);
+    }
+    c.restore();
+  }
+  /* 위험 예고 띠: 첫 순간부터 맞을 자리 전체가 인주 물로 물들고(12-24 1차 심사: 시작할 때 거의 안 보였다), 그 위를 붓이 from 쪽에서 끝까지 내려긋는다. 붓이 끝에 닿는 순간이 판정이다.
+     넓은 띠는 면을 풀어 탄과 영웅이 붉은 판에 묻히지 않게 하고, 폭은 양 가장자리 획이 알린다. edge 면 가장자리만 긋는다(탄 위에 한 번 더 얹는 차례). */
+  function lane(c,x0,y0,x1,y1,o){
+    var w=x1-x0,h=y1-y0;if(!(w>1&&h>1)||!ready())return;
+    var vertical=opt(o,'along',h>=w?'y':'x')==='y',short=vertical?w:h,t=opt(o,'t',0),seed=opt(o,'seed',0)|0,calm=short>40?Math.max(.62,40/short):1,a=opt(o,'alpha',1),k,q;
+    c.save();c.globalAlpha*=a;
+    if(!opt(o,'edge',false)){
+      q={along:vertical?'y':'x',tone:'paper',reveal:0,base:1,alpha:.3};area(c,x0,y0,x1,y1,q);
+      var keep=c.globalAlpha;c.globalAlpha=keep*(.2+.06*t)*calm;c.fillStyle=TONES.red;c.fillRect(x0,y0,w,h);c.globalAlpha=keep;
+      q.tone='red';q.base=.3;q.alpha=(.27+.21*t)*calm;q.reveal=Math.max(.06,t);q.seed=seed;q.from=opt(o,'from',1);q.brush=opt(o,'brush',54);area(c,x0,y0,x1,y1,q);
+    }
+    // 가장자리: 옅은 획이 처음부터 끝까지 자리를 알리고, 그 위로 짙은 획이 t 만큼 내려온다(끊긴 점선은 알약을 줄지어 놓은 것처럼 보였다)
+    var back=opt(o,'from',1)<0,L=vertical?h:w,g0=back?L*(1-t):0,g1=back?L:L*t;
+    for(k=0;k<2;k++){
+      q={tone:'red',alpha:.4+.2*t,under:.5,seed:seed+k*2};if(vertical)seg(c,k?x1:x0,y0,k?x1:x0,y1,1.9+.7*t,q);else seg(c,x0,k?y1:y0,x1,k?y1:y0,1.9+.7*t,q);
+      q.alpha=.95;q.under=.3;q.seed++;if(t>.03){if(vertical)seg(c,k?x1:x0,y0+g0,k?x1:x0,y0+g1,2.7+1.5*t,q);else seg(c,x0+g0,k?y1:y0,x0+g1,k?y1:y0,2.7+1.5*t,q);}
+    }
+    c.restore();
+  }
   // 네모 테두리. 화면 밖에 놓인 변은 긋지 않는다.
   function box(c,x0,y0,x1,y1,width,o){
     var q=along(o),s=opt(o,'seed',0)|0,over=2.5;
@@ -162,8 +196,20 @@
     c.restore();
   }
   // 화살촉: (ux,uy) 쪽으로 (x,y)에서 만나는 두 획.
-  function tip(c,x,y,ux,uy,r,width,o){
-    seg(c,x-r*(ux-uy*.7),y-r*(uy+ux*.7),x,y,width,o);seg(c,x-r*(ux+uy*.7),y-r*(uy-ux*.7),x,y,width,o);
+  function tip(c,x,y,ux,uy,r,width,o){ // 끝을 눌러 찍고 뒤로 가늘게 뺀 점 둘(짧은 선으로 그리면 뭉툭한 막대 둘로 보였다)
+    dab(c,x,y,x-r*1.25*(ux-uy*.72),y-r*1.25*(uy+ux*.72),width*2.1,o);dab(c,x,y,x-r*1.25*(ux+uy*.72),y-r*1.25*(uy-ux*.72),width*2.1,o);
+  }
+  // 붓으로 콕 찍어 뺀 점: (x0,y0) 에 눌러 (x1,y1) 쪽으로 가늘게 뺀다. 끊긴 획 칸(broken)의 점들을 하나씩 쓴다.
+  var DABS=[[488,93,59,12],[619,94,52,13],[777,94,60,12],[488,121,52,14],[641,122,37,12],[913,119,54,15],[636,148,68,14],[786,149,42,13]];
+  function dab(c,x0,y0,x1,y1,width,o){
+    var dx=x1-x0,dy=y1-y0,L=Math.sqrt(dx*dx+dy*dy);if(!(L>1)||!ready())return;
+    var tone=opt(o,'tone','ink'),q=DABS[opt(o,'seed',0)&7],under=opt(o,'under',.75),a=c.globalAlpha*opt(o,'alpha',1);
+    dx/=L;dy/=L;c.save();c.transform(dx,dy,-dy,dx,x0,y0);
+    for(var pass=under>0?0:1;pass<2;pass++){
+      var g=pass?0:1.8,S=sheet(pass?tone:tone==='paper'?'ink':'paper');if(!S)break;
+      c.globalAlpha=a*(pass?1:under);c.drawImage(S,q[0],q[1],q[2],q[3],-width*.4-g,-width/2-g,L+width*.4+g*2,width+g*2);
+    }
+    c.restore();
   }
   // 가로로 한 번 그은 넓은 획(글씨 밑판). 양끝의 갈라진 붓 자국이 그대로 남는다. reveal 만큼만 왼쪽부터 짙어진다.
   function plate(c,x0,y0,x1,y1,o){
@@ -173,6 +219,6 @@
   }
   // 이미 놓인 길(path)을 마른 붓결로 긋는다.
   function stroke(c,tone,width){c.strokeStyle=pattern(c,tone,'grain')||TONES[tone]||tone;c.lineWidth=width;c.stroke();}
-  return {SRC:SRC,SIZE:SIZE,CELLS:CELLS,TONES:TONES,load:load,ready:ready,sheet:sheet,pattern:pattern,put:put,area:area,bar:bar,seg:seg,box:box,ring:ring,disc:disc,band:band,sweep:sweep,tip:tip,plate:plate,stroke:stroke,
+  return {SRC:SRC,SIZE:SIZE,CELLS:CELLS,TONES:TONES,load:load,ready:ready,sheet:sheet,pattern:pattern,put:put,area:area,bar:bar,seg:seg,beam:beam,lane:lane,box:box,ring:ring,disc:disc,band:band,sweep:sweep,tip:tip,dab:dab,plate:plate,stroke:stroke,
     _reset:function(fake){img=fake||null;sheets={};cuts={};patterns={};}};
 });

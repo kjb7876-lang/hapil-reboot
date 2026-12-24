@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""붓 도구 한 벌(brush-kit.webp)을 굽는다: 평붓 획·가는 획·끊긴 획·일원상(붓으로 그린 고리)·먹 얼룩·결 무늬.
+"""붓 도구 한 벌(brush-kit.webp)을 굽는다: 평붓 획·가는 획·끊긴 획·일원상(붓으로 그린 고리)·먹 얼룩·결 무늬·빛줄기.
 
 공격 예고와 판정 도형이 점선 상자처럼 보이던 것(12-24 AAA 점검)을 붓 자국으로 바꾸는 재료다.
 난수 씨앗이 고정되어 있어 다시 구워도 같은 그림이 나온다. 외부 그림은 쓰지 않는다.
@@ -24,7 +24,10 @@ LAYOUT = {
     'blot': [[484, 428, 188, 188], [676, 428, 188, 188], [2, 642, 188, 188]],
     'wash': [[194, 640, 256, 256]],
     'grain': [[454, 640, 128, 128]],
+    'beam': [[588, 640, 434, 124]],
+    'fleck': [[588, 768, 434, 124]],
 }
+BEAM = .6  # 빛줄기 몸통(꽉 찬 먹) 두께 ÷ 칸 높이. 나머지는 밖으로 나간 붓털 자리다
 
 
 def smooth(a, b, x):
@@ -170,6 +173,50 @@ def grain(s, seed):
     return np.clip(.5 + .62 * smooth(.02, .5, c), 0, 1)
 
 
+def bend(a, dy):
+    """세로로 dy 만큼 휜다(가로는 이어 붙는다). 자로 그은 듯 곧은 결을 손으로 그은 결로 바꾼다."""
+    h, w = a.shape
+    y = np.clip(np.arange(h, dtype=np.float32)[:, None] + dy, 0, h - 1.001)
+    i = y.astype(int)
+    f = y - i
+    x = np.broadcast_to(np.arange(w), (h, w))
+    return a[i, x] * (1 - f) + a[i + 1, x] * f
+
+
+def beam(w, h, seed):
+    """빛줄기 몸통: 가로로 끝없이 이어 붙는 먹 줄. 몸통은 꽉 차고 위아래 가장자리만 거칠며, 마른 붓털이 결 방향으로 삐져나간다."""
+    r = np.random.default_rng(seed)
+    y = np.mgrid[0:h, 0:w][0].astype(np.float32)
+    v = y - (h - 1) / 2
+    half = h * BEAM / 2
+    a = np.zeros((h, w), np.float32)
+    for sign in (-1, 1):
+        rough = 4.4 * (tile(r, w, 1, 7, 1) - .5) + 4.6 * (tile(r, w, 1, 23, 1) - .5) + 4.2 * (tile(r, w, 1, 83, 1) - .5)
+        d = half - .6 + rough - sign * v
+        side = sign * v >= 0
+        a = np.maximum(a, side * smooth(-.9, 1.4, d))
+        out = np.clip(-d / (h / 2 - half - 2), 0, 1)  # 0 = 몸통 끝, 1 = 칸 끝
+        q = spread(.6 * tile(r, w, h, 7, 46) + .4 * tile(r, w, h, 17, 60))
+        patch = spread(tile(r, w, 1, 11, 1))
+        a = np.maximum(a, side * smooth(-.07, .07, q - (.5 + .6 * out ** .8 - .26 * (patch - .5))) * (1 - out ** 2.4) * (.96 - .3 * out))
+    tone = .9 + .1 * spread(.6 * tile(r, w, h, 5, 22) + .4 * tile(r, w, h, 21, 40))
+    wave = 3.4 * (tile(r, w, h, 5, 3) - .5) * 2 + 1.6 * (tile(r, w, h, 14, 6) - .5) * 2
+    keep = smooth(half * .55, half * .95, np.abs(v)) * (1 - smooth(h / 2 - 5, h / 2 - 1, np.abs(v)))
+    return np.clip(bend(a * tone, wave * keep), 0, 1)
+
+
+def fleck(w, h, seed):
+    """비백: 빠른 붓이 지나간 자리에 종이가 비치는 결. 몸통 위에 한지색으로 얹는다(가로로 이어 붙는다)."""
+    r = np.random.default_rng(seed)
+    y = np.mgrid[0:h, 0:w][0].astype(np.float32)
+    v = np.abs(y - (h - 1) / 2) / (h * BEAM / 2)
+    q = spread(.5 * tile(r, w, h, 5, 42) + .5 * tile(r, w, h, 11, 61))
+    patch = spread(tile(r, w, h, 7, 5))
+    a = smooth(.80, .93, q - .16 * (1 - patch) + .05) * (1 - smooth(.7, .95, v))
+    wave = 4.4 * (tile(r, w, h, 4, 3) - .5) * 2 + 1.8 * (tile(r, w, h, 11, 5) - .5) * 2
+    return np.clip(bend(a * (.5 + .5 * patch), wave), 0, 1)
+
+
 def build():
     sheet = np.zeros((SIZE[1], SIZE[0]), np.float32)
 
@@ -192,6 +239,10 @@ def build():
         put(c, blot(c[2], 5101 + i * 9))
     put(LAYOUT['wash'][0], wash(256, 6101))
     put(LAYOUT['grain'][0], grain(128, 7101))
+    c = LAYOUT['beam'][0]
+    put(c, beam(c[2], c[3], 8101))
+    c = LAYOUT['fleck'][0]
+    put(c, fleck(c[2], c[3], 8203))
     alpha = (sheet * 255).round().astype(np.uint8)
     rgba = np.zeros((SIZE[1], SIZE[0], 4), np.uint8)
     rgba[..., :3] = INK

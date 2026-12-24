@@ -130,6 +130,7 @@
         image.inkCell=!d.cells&&d.columns*d.cellWidth===image.naturalWidth?[d.cellWidth,d.cellHeight]:[image.naturalWidth,image.naturalHeight];
         if(d.url.includes('/phase2-sheets/'))image.inkLane=[108/256,148/256]; // 전면 스킬 시트가 늘 비워 두는 가운데 길: 양옆의 곧은 단면을 붓 끝처럼 뜯어 굽는다
         if(d.url.includes('/s23-controller.'))image.inkCalm=true; // 명찰: 작은 칸에 뭉개진 글씨 대신 글줄을 새로 새긴다
+        if(d.url.includes('/s36-p5_keeper.'))image.inkJoin=true; // 돌조각 베기: 조각 사이 틈을 옅은 먹으로 이어 한 획으로 읽히게 한다
         void Source?.prepare(image);const ink=globalThis.HapilInk;if(ink&&ink.prepare)void ink.prepare(image);
       },{once:true});image.src=d.url; // actual HTMLImageElement is required by the native Ink wrapper. 12-22: 투명도 읽기와 먹 굽기를 워커에 차례로 맡긴다(투명도 먼저: 준비 시간은 예전과 비슷, 굽기는 보통 보스 카드 전에 끝나 첫 프레임이 멈추지 않는다).
       const spec={...d,image};
@@ -273,10 +274,11 @@
     'flame-cone':.28,'machine-tentacles':.26,'return-coordinate-grid':.67,
     'asymmetric-noiron-cables':.33
   });
+  // 12-24 심사("어디가 위험한지 끝까지 안 보인다"): 발밑 띠만 비추던 것을, 다 자란 공격 전체의 옅은 먹 그림자로. 첫 순간부터 맞는 자리가 모두 보인다.
   function floorHint(ctx,rec,s){
     const e=rec.event,beat=hintBeat[e.plan.theme],age=s.tick-e.start,[warn,activeTicks]=e.plan.timing;
     if(beat===undefined||age<0||age>=warn)return;
-    const arena=native(),height=56,top=arena.HEIGHT-height;
+    const arena=native(),height=arena.HEIGHT,top=0;
     function draw(c){
       const future=Object.create(s);future.tick=e.start+warn+Math.round((activeTicks-1)*beat);
       c.save();
@@ -290,15 +292,12 @@
       const c=strip.getContext('2d');
       if(c){
         c.save();c.translate(0,-top);draw(c);c.restore();
-        const fade=c.createLinearGradient(0,0,0,height);
-        fade.addColorStop(0,'transparent');fade.addColorStop(.55,'black');
-        c.globalCompositeOperation='destination-in';c.fillStyle=fade;c.fillRect(0,0,strip.width,height);
         rec.hintStrip=strip;
       }
     }
     ctx.save();
     try{
-      ctx.globalAlpha*=Math.min(1,(age+1)/12)*(.28+.16*age/warn);
+      ctx.globalAlpha*=Math.min(1,(age+1)/12)*(.26+.16*age/warn);
       if(rec.hintStrip)ctx.drawImage(rec.hintStrip,0,top);
       else{
         ctx.beginPath();ctx.rect(0,top,arena.WIDTH,height);ctx.clip();

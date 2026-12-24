@@ -31,11 +31,7 @@
       var side=dir==='left'||dir==='right',from=dir==='up'?H:dir==='down'?0:dir==='left'?0:W,to=dir==='up'?r.apex-r.size*.8:dir==='down'?H:dir==='left'?r.ax+r.size*.8:r.ax-r.size*.8,s=to<from?-1:1,at=from+(to-from)*t;
       var x0=side?Math.min(from,to):r.x-w,x1=side?Math.max(from,to):r.x+w,y0=side?r.y-w:Math.min(from,to),y1=side?r.y+w:Math.max(from,to);
       c.globalAlpha=a;
-      B.area(c,x0,y0,x1,y1,{tone:'red',along:side?'x':'y',base:.34,alpha:.13+.17*t,reveal:Math.max(.05,t),from:s,seed:2,brush:62});
-      for(k=-1;k<=1;k+=2){
-        if(side)B.seg(c,from,r.y+k*w,to,r.y+k*w,1.7+t,{tone:'red',broken:t<.86,alpha:.5+.4*t,under:.45,seed:k+1});
-        else B.seg(c,r.x+k*w,from,r.x+k*w,to,1.7+t,{tone:'red',broken:t<.86,alpha:.5+.4*t,under:.45,seed:k+1});
-      }
+      B.lane(c,x0,y0,x1,y1,{along:side?'x':'y',t:t,from:s,seed:2,brush:62});
       if(art){ // 무엇이 어디에 설지: 다다를 자리(내려오는 것은 들어오는 자리)에 그림이 비친다
         var gx=side?r.ax:r.x,gy=dir==='down'?r.size*.9:side?r.y:r.apex;
         c.globalAlpha=a*(.12+.26*t);c.globalCompositeOperation='multiply';c.drawImage(art.image,gx-art.half,gy-art.half,art.half*2,art.half*2);c.globalCompositeOperation='source-over';c.globalAlpha=a;
@@ -67,8 +63,7 @@
     inked(c,function(){
       if(warn){
         c.globalAlpha=Math.min(1,k.age/10);
-        B.bar(c,k.x,k.y,k.x+ux*L,k.y+uy*L,k.r*2,{tone:'red',alpha:.12+.2*t,base:.34,reveal:Math.max(.05,t),brush:62,seed:1});
-        for(s=-1;s<=1;s+=2)B.seg(c,k.x-uy*k.r*s,k.y+ux*k.r*s,k.x+ux*L-uy*k.r*s,k.y+uy*L+ux*k.r*s,1.8+1.2*t,{tone:'red',broken:t<o.lock,alpha:.5+.4*t,under:.45,seed:s+1});
+        c.save();c.translate(k.x,k.y);c.rotate(k.a);B.lane(c,0,-k.r,L,k.r,{along:'x',t:t,seed:1,brush:62,lock:o.lock});c.restore();
         var ah=k.r+20+k.age*2%24;B.tip(c,k.x+ux*(ah+12),k.y+uy*(ah+12),ux,uy,16,4,{tone:'red',alpha:.95,under:.7});
       }else B.bar(c,k.x-ux*k.r*2.7,k.y-uy*k.r*2.7,k.x,k.y,k.r*1.5,{alpha:.4,base:.2,from:-1,brush:40,seed:2}); // 뒤로 끌리는 마른 붓 자국
       c.globalAlpha=1;
@@ -108,7 +103,7 @@
     inked(c,function(){
       if(warn){
         c.globalAlpha=Math.min(1,w.age/10);var half=sc*.5;
-        for(s=-1;s<=1;s+=2)B.seg(c,w.x-uy*half*s,w.y+ux*half*s,w.x+ux*L-uy*half*s,w.y+uy*L+ux*half*s,1.7+t,{tone:'red',broken:true,alpha:.34+.3*t,under:.4,seed:s+1});
+        c.save();c.translate(w.x,w.y);c.rotate(w.a);B.lane(c,0,-half,L,half,{along:'x',t:t,seed:1,alpha:.62,lock:2});c.restore(); // 날이 도는 폭 전체가 지나갈 길이다
         B.seg(c,w.x,w.y,w.x+ux*L,w.y+uy*L,1.8,{tone:'red',broken:true,alpha:.45,under:.4});B.seg(c,w.x,w.y,w.x+ux*L*t,w.y+uy*L*t,2+2.4*t,{tone:'red',alpha:.55+.4*t,under:.5});
       }
       c.globalAlpha=warn?Math.min(1,w.age/(w.warn*.6)):1;

@@ -186,14 +186,16 @@
     if(st.kind==='rect'){var r=rectAt(st,k);B.area(c,r[0],r[1],r[2],r[3],{alpha:a,reveal:reveal,base:base,seed:seed,from:st.vy<0||st.vx<0?-1:1});}
     else if(st.kind==='bar'){var l=barAt(st,k);B.bar(c,l[0],l[1],l[2],l[3],st.w,{alpha:a,reveal:reveal,base:base,seed:seed,brush:90});}
     else if(st.kind==='ring'){var a0=st.gap+st.half,a1=st.gap-st.half+TAU;B.band(c,st.x,st.y,st.r+st.dr*k,st.w,a0,a0+(a1-a0)*reveal,{alpha:a,seed:seed});}
-    else B.disc(c,st.x+(st.vx||0)*k,st.y+(st.vy||0)*k,(st.r+(st.dr||0)*k)*(reveal<1?.3+.7*reveal:1),{alpha:a,seed:seed,spin:seed});
+    else{ // 원: 맞을 크기 전체에 먹물이 먼저 고이고, 짙은 먹이 가운데서 번져 그 끝에 닿는다. 둘레 고리는 두르지 않는다(사용자 "감싸는 원 모두 없애줘")
+      var x=st.x+(st.vx||0)*k,y=st.y+(st.vy||0)*k,R=st.r+(st.dr||0)*k;
+      if(reveal<1)B.disc(c,x,y,R,{alpha:Math.max(.24,a*.8),seed:seed+3,spin:seed});B.disc(c,x,y,R*(reveal<1?.3+.7*reveal:1),{alpha:a,seed:seed,spin:seed});}
   }
   function rim(c,st,k,B,seed,width,broken,a){
     if(st.kind==='rect'){var r=rectAt(st,k);B.box(c,r[0],r[1],r[2],r[3],width,{broken:broken,seed:seed,alpha:a});}
     else if(st.kind==='bar'){
       var l=barAt(st,k),dx=l[2]-l[0],dy=l[3]-l[1],L=Math.hypot(dx,dy)||1,nx=-dy/L*st.w/2,ny=dx/L*st.w/2;
       B.seg(c,l[0]+nx,l[1]+ny,l[2]+nx,l[3]+ny,width,{broken:broken,seed:seed,alpha:a});B.seg(c,l[0]-nx,l[1]-ny,l[2]-nx,l[3]-ny,width,{broken:broken,seed:seed+1,alpha:a});
-    }else if(st.kind!=='ring')B.ring(c,st.x+(st.vx||0)*k,st.y+(st.vy||0)*k,st.r+(st.dr||0)*k+1,{alpha:a,spin:seed,under:.7});
+    }
   }
   /* 움직이는 획이 지나갈 자리. 가는 쪽으로 자라는 마른 붓결 한 겹과 그 방향으로 흐르는 끊긴 붓 자국으로
      어디까지 어느 쪽으로 가는지 보여 준다. */
@@ -223,7 +225,7 @@
         var ux=dx/D,uy=dy/D,s0=st.r;if(st.x<0&&ux>0)s0=-st.x/ux;else if(st.x>W&&ux<0)s0=(st.x-W)/-ux;
         for(i=-1;i<=1;i++)flow(c,st.x+ux*s0-uy*i*st.r*.6,st.y+uy*s0+ux*i*st.r*.6,ux,uy,D,T,f,B,seed+i+1);
       }
-      if(st.dr>0)B.ring(c,st.x+dx,st.y+dy,st.r+st.dr*n,{alpha:.25+.3*f,thin:true,under:.4,spin:seed});
+      if(st.dr>0)B.disc(c,st.x+dx,st.y+dy,st.r+st.dr*n,{alpha:.1+.12*f,spin:seed,seed:seed+1}); // 다 번졌을 때의 크기
     }else if(st.kind==='bar'&&st.om){
       // 도는 막대: 쓸고 갈 부채꼴을 도는 쪽으로 옅어지게
       var l=barAt(st,0),sw=st.om*n,N=12;
@@ -256,6 +258,8 @@
       B.disc(c,sx,sy,st.r*1.02,{tone:'paper',alpha:live?.4:.18+.2*f,seed:seed});
       if(live){B.ring(c,sx,sy,st.r+2,{tone:help});B.ring(c,sx,sy,st.r+9,{tone:help,thin:true,alpha:.7,reveal:1-k/st.active,under:0});}
       else{B.ring(c,sx,sy,st.r+2,{tone:help,alpha:.28,under:.4});B.ring(c,sx,sy,st.r+2,{tone:help,reveal:f});}
+      var o={tone:help,seed:2,alpha:live?1:.55+.45*f},d=st.r-8; // 네 쪽에서 안을 가리키는 붓 자국: 위험 자리와 헷갈리지 않고 '여기로 들어오라'로 읽힌다
+      B.tip(c,Math.min(W-14,sx+d),sy,-1,0,7,2.6,o);B.tip(c,Math.max(14,sx-d),sy,1,0,7,2.6,o);B.tip(c,sx,Math.min(H-14,sy+d),0,-1,7,2.6,o);B.tip(c,sx,Math.max(14,sy-d),0,1,7,2.6,o);
     }else{
       if(!live&&(st.vx||st.vy||st.om||st.dr))preview(c,st,T,f,B,seed);
       ghost(c,st,k,B,seed+3,live?.5:.2+.16*f,'paper');

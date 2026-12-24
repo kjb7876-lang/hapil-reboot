@@ -284,7 +284,11 @@
       ctx.beginPath();
       const group=impactIndex(p,ph),rows=group===null?p.rows:p.landings[group];
       if(wholeArt.has(p.theme))for(const [x0,x1] of openSpans(p))ctx.rect(x0,r.y0,x1-x0,r.y1-r.y0);
-      else for(let y=0;y<rows.length;y++) {const l=rows[y];for(let i=0;i<l.length;i+=2)ctx.rect(l[i],r.y0+y,l[i+1]-l[i],1);}
+      else{
+        // 불길은 판 옆변(x 8·352)에서 칼로 자른 듯 끝났다 → 화면에서는 원화가 넘쳐 있는 그대로 화면 끝까지. 영웅이 못 가는 자리라 판정은 그대로다.
+        const spill=ctx.canvas&&a.style==='coneFan'?8:0;
+        for(let y=0;y<rows.length;y++) {const l=rows[y];for(let i=0;i<l.length;i+=2){const lx=l[i]===r.x0?l[i]-spill:l[i],rx=l[i+1]===r.x1?l[i+1]+spill:l[i+1];ctx.rect(lx,r.y0+y,rx-lx,1);}}
+      }
       ctx.clip();
       // The actual inked atlas is the only visible attack footprint; no blanket underlay.
       // 화면에서는 예고가 옅게 시작해 짙어지다가, 맞는 순간 꽉 찬 먹이 된다(예고와 발동의 진하기가 거의 같아 구분이 안 됐다). 판정을 재는 쪽은 예전 진하기 그대로다.

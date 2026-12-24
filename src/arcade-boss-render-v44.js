@@ -113,18 +113,16 @@
       if(!track){cross(c,x,y,Math.min(11,r*.62),3);edge(c,INK,1.5,PAPER);}
     }
   }
-  // 붓 도구가 있을 때의 위험 자리: 먹 얼룩이 가운데서 번져 테두리에 닿는 순간이 판정이다(시계 호·빗금 대신).
+  /* 붓 도구가 있을 때의 위험 자리: 첫 순간부터 맞을 크기 전체에 옅은 먹물이 고이고, 가운데서 번진 짙은 먹이 그 끝에 닿는 순간이 판정이다(시계 호·빗금 대신).
+     둘레를 고리로 두르지 않는다(사용자 "감싸는 원 모두 없애줘", 12-24 1차 심사: 영웅 둘레의 회색 고리). 따라오는 조준은 세 쪽에서 안을 겨눈 굵은 붓 자국이 알린다. */
   function hazardInk(c,B,x,y,r,mark,track,live,left,age){
     var seed=track?1:Math.abs(Math.round(x*3+y*7))%97;
-    B.disc(c,x,y,r*1.03,{tone:'paper',alpha:live?.5:.28,seed:seed});
-    if(track)B.ring(c,x,y,r+1,{alpha:.55,thin:true,spin:age*.045});
-    else{
-      B.disc(c,x,y,live?r:r*(.28+.72*left),{alpha:live?.55+.35*Math.min(1,left*4):.24+.34*left,seed:seed,spin:seed});
-      B.ring(c,x,y,r+1,{alpha:live?1:.32+.5*left,spin:seed});
-    }
+    B.disc(c,x,y,r+3,{tone:'paper',alpha:live?.7:.5,seed:seed,spin:seed});
+    B.disc(c,x,y,r,{alpha:live?.55+.4*Math.min(1,left*4):track?.2:.26,seed:seed,spin:seed});
+    if(!live&&!track)B.disc(c,x,y,r*(.3+.7*left),{alpha:.3+.35*left,seed:seed+1,spin:seed+2});
     if(mark)for(var i=0;i<3;i++){ // 노리는 표식: 세 쪽에서 안을 겨눈 붓 자국
       var a=UP+i*TAU/3+(track?age*.02:0),u=Math.cos(a),v=Math.sin(a),k=track?13:13-9*(live?1:left);
-      B.seg(c,x+u*(r+k+11),y+v*(r+k+11),x+u*(r+k-1),y+v*(r+k-1),3.4,{seed:i});
+      B.seg(c,x+u*(r+k+13),y+v*(r+k+13),x+u*(r+k-1),y+v*(r+k-1),4.4,{seed:i});
     }
   }
   function shelterInk(c,B,x,y,r,live,progress,bw){
@@ -176,9 +174,10 @@
     if(!ends(b)||!isFinite(b.sx)||!isFinite(b.sy))return;
     // Empty portals are distinct from filled danger circles.
     var f=ratio(b.t,48),r=9+18*f,d=24-15*f,B=brush();
-    if(B){ // 떠난 자리는 먹이 말려 들고, 나타날 자리는 고리가 한 획으로 돈다. 채우지 않아 위험 자리와 갈린다.
-      B.disc(c,b.sx,b.sy,d+8,{alpha:.42*(1-f),seed:2,spin:f*2.4});B.ring(c,b.sx,b.sy,d+8,{alpha:.6*(1-f),thin:true,spin:f*2.4});
-      B.ring(c,b.tx,b.ty,r+9,{alpha:.25,thin:true,under:.3});B.ring(c,b.tx,b.ty,r+9,{reveal:Math.min(1,f*1.6),thin:true,alpha:.85*(1-Math.max(0,f-.8)*4)});return;
+    if(B){ // 떠난 자리는 먹이 말려 들고, 나타날 자리는 먹 회오리가 풀려 나온다. 채우지도 둘러싸지도 않아 위험 자리와 갈린다.
+      var show=.9*(1-Math.max(0,f-.8)*4.5),i;B.disc(c,b.sx,b.sy,d+8,{alpha:.42*(1-f),seed:2,spin:f*2.4});
+      for(i=0;i<3;i++){B.sweep(c,b.sx,b.sy,d+6,5,i*TAU/3-f*5,i*TAU/3-f*5-1.1,{alpha:.7*(1-f),seed:i,fleck:false});if(show>0)B.sweep(c,b.tx,b.ty,r+4+3*i,6,i*TAU/3+f*5,i*TAU/3+f*5+1.25,{alpha:show*Math.min(1,f*5),seed:i+3,fleck:false});}
+      return;
     }
     c.globalAlpha=.76;c.setLineDash(SMALL);
     arc(c,b.sx,b.sy,d,1);edge(c,GRAY,1.7,PAPER);

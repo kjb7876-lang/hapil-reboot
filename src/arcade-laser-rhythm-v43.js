@@ -82,10 +82,10 @@
         var t=l.age/l.warn,near=Math.max(0,1-(l.warn-l.age)/30),under=false,hw=Math.max(4,Math.min(10,wd*.1));
         for(j=0;j<L.length&&!under;j++){var m=L[j];if(m===l||!isNote(m)||m.age<m.warn||m.age>=m.warn+m.active)continue;var gm=span(m);under=gm.v===g.v&&gm.lo<=lo+.5&&gm.hi>=hi-.5;} // 켜진 음표가 덮은 자리에는 음표머리만 남긴다
         if(!under){
-          B.area(ctx,x0,y0,x1,y1,{along:dir,tone:'red',reveal:0,base:1,alpha:.05+.08*t+.12*near});
-          var e={tone:'red',broken:true,alpha:.5+.45*t,under:.4,seed:i};
-          if(g.v){B.seg(ctx,lo,0,lo,H,2,e);B.seg(ctx,hi,0,hi,H,2,e);B.seg(ctx,lo+4,H-5,hi-4,H-5,3.4,{tone:'red',alpha:.55+.45*near,seed:1});}
-          else{B.seg(ctx,0,lo,W,lo,2,e);B.seg(ctx,0,hi,W,hi,2,e);B.seg(ctx,W/2,lo+4,W/2,hi-4,3.4,{tone:'red',alpha:.55+.45*near,seed:1});}
+          B.area(ctx,x0,y0,x1,y1,{along:dir,tone:'red',reveal:0,base:1,alpha:.16+.08*t+.12*near});
+          var e={tone:'red',broken:true,alpha:.66+.34*t,under:.5,seed:i};
+          if(g.v){B.seg(ctx,lo,0,lo,H,2.6,e);B.seg(ctx,hi,0,hi,H,2.6,e);B.seg(ctx,lo+4,H-5,hi-4,H-5,3.4,{tone:'red',alpha:.55+.45*near,seed:1});}
+          else{B.seg(ctx,0,lo,W,lo,2.6,e);B.seg(ctx,0,hi,W,hi,2.6,e);B.seg(ctx,W/2,lo+4,W/2,hi-4,3.4,{tone:'red',alpha:.55+.45*near,seed:1});}
         }
         if(g.v)noteHead(ctx,B,lo+wd/2,H*t,wd-4,hw,0,.55+.45*t,i);
         else{noteHead(ctx,B,W/2*t-hw,lo+wd/2,wd-4,hw,Math.PI/2,.55+.45*t,i);noteHead(ctx,B,W-W/2*t+hw,lo+wd/2,wd-4,hw,Math.PI/2,.55+.45*t,i+1);}
