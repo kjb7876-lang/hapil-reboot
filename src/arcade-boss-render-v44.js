@@ -117,12 +117,11 @@
      둘레를 고리로 두르지 않는다(사용자 "감싸는 원 모두 없애줘", 12-24 1차 심사: 영웅 둘레의 회색 고리). 따라오는 조준은 세 쪽에서 안을 겨눈 굵은 붓 자국이 알린다. */
   function hazardInk(c,B,x,y,r,mark,track,live,left,age){
     var seed=track?1:Math.abs(Math.round(x*3+y*7))%97;
-    B.disc(c,x,y,r+3,{tone:'paper',alpha:live?.7:.5,seed:seed,spin:seed});
-    B.disc(c,x,y,r,{alpha:live?.55+.4*Math.min(1,left*4):track?.2:.26,seed:seed,spin:seed});
-    if(!live&&!track)B.disc(c,x,y,r*(.3+.7*left),{alpha:.3+.35*left,seed:seed+1,spin:seed+2});
+    if(live){B.disc(c,x,y,r+3,{tone:'paper',alpha:.7,seed:seed,spin:seed});B.disc(c,x,y,r,{alpha:.55+.4*Math.min(1,left*4),seed:seed,spin:seed});}
+    else B.omenDisc(c,x,y,r,track?0:left,{seed:seed,spin:seed}); // 붉은 물이 고이고(따라오는 동안) 자라며(멈춘 뒤) 끝에 닿으면 먹이 터진다
     if(mark)for(var i=0;i<3;i++){ // 노리는 표식: 세 쪽에서 안을 겨눈 붓 자국
       var a=UP+i*TAU/3+(track?age*.02:0),u=Math.cos(a),v=Math.sin(a),k=track?13:13-9*(live?1:left);
-      B.seg(c,x+u*(r+k+13),y+v*(r+k+13),x+u*(r+k-1),y+v*(r+k-1),4.4,{seed:i});
+      B.seg(c,x+u*(r+k+15),y+v*(r+k+15),x+u*(r+k-1),y+v*(r+k-1),3.2,{seed:i,tone:live?'ink':B.omen(),under:live?.75:.5}); // 예고 동안은 붉게: 검고 짧으면 날아드는 탄처럼 보였다
     }
   }
   function shelterInk(c,B,x,y,r,live,progress,bw){
@@ -194,10 +193,9 @@
       // Project the engine's 17 × 25 body onto the normal of its travel axis.
       var half=Math.sqrt(289*dy*dy+625*dx*dx),nx=half*dy,ny=-half*dx,B=brush(),f=ratio(q.t,q.warn);
       if(B){ // 돌진 길: 한지로 띄운 자리에 평붓이 달려갈 방향으로 내려그어진다
-        B.bar(c,q.sx,q.sy,q.tx,q.ty,2*half,{tone:'paper',alpha:.3,reveal:0,base:1});
-        B.bar(c,q.sx,q.sy,q.tx,q.ty,2*half,{alpha:.26+.3*f,reveal:Math.max(.05,f),base:.3,seed:4});
-        B.seg(c,q.sx+nx,q.sy+ny,q.tx+nx,q.ty+ny,3,{broken:true,alpha:.55+.45*f});B.seg(c,q.sx-nx,q.sy-ny,q.tx-nx,q.ty-ny,3,{broken:true,alpha:.55+.45*f,seed:1});
-        B.tip(c,q.tx,q.ty,dx,dy,13,3.6,{alpha:.5+.5*f});return;
+        var hot=B.omen();B.omenBar(c,q.sx,q.sy,q.tx,q.ty,2*half,f,{seed:4});
+        B.seg(c,q.sx+nx,q.sy+ny,q.tx+nx,q.ty+ny,2.4,{tone:hot,under:.4,alpha:.5+.45*f});B.seg(c,q.sx-nx,q.sy-ny,q.tx-nx,q.ty-ny,2.4,{tone:hot,under:.4,alpha:.5+.45*f,seed:1});
+        B.tip(c,q.tx,q.ty,dx,dy,13,3.6,{tone:hot,alpha:.5+.5*f});return;
       }
       c.beginPath();c.moveTo(q.sx+nx,q.sy+ny);c.lineTo(q.tx+nx,q.ty+ny);
       c.lineTo(q.tx-nx,q.ty-ny);c.lineTo(q.sx-nx,q.sy-ny);c.closePath();
@@ -224,7 +222,7 @@
       var x=q.x,y=q.y,aim=q.age>=0&&q.age<q.warn&&ends(q);
       if(aim&&B){ // 겨누는 선이 표적까지 자라면 쏜다
         var f=ratio(q.age,q.warn);
-        B.seg(c,x,y,q.tx,q.ty,2.4,{broken:true,alpha:.32,seed:i});B.seg(c,x,y,x+(q.tx-x)*f,y+(q.ty-y)*f,2.8,{alpha:.45+.45*f,seed:i});
+        var hot=B.omen();B.seg(c,x,y,q.tx,q.ty,2.2,{tone:hot,under:.4,alpha:.4,seed:i});B.seg(c,x,y,x+(q.tx-x)*f,y+(q.ty-y)*f,2.8,{tone:hot,under:.4,alpha:.55+.45*f,seed:i});
       }else if(aim){
         c.globalAlpha=.40+.35*ratio(q.age,q.warn);
         c.setLineDash(SMALL);line(c,x,y,q.tx,q.ty);edge(c,INK,1.6,PAPER);

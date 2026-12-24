@@ -29,7 +29,7 @@
   function A(){return global.HapilArcade||null;}
   /* 수묵판에서 붓(HapilInkBrush)과 먹 튐(HapilInkFx) 그림이 준비됐을 때의 한 벌. 없으면 아래의 선 그림을 쓴다 */
   function kit(Ink){var b=global.HapilInkBrush,f=global.HapilInkFx;return Ink&&b&&f&&b.ready&&f.ready&&b.ready()&&f.ready()?{b:b,f:f}:null;}
-  var chair=null;
+  var chair=null,MEMORIAL_CELLS={w:362,chair:[0,0,190,316],photo:[190,0,172,132]}; // 칸 자리는 tools/build-memorial-v43.py 와 같아야 한다
   function chairArt(){if(!chair&&typeof global.Image==='function'){chair=new global.Image();chair.src='media/arcade-v43-ink/memorial-chair.webp';}return chair&&chair.complete&&chair.naturalWidth?chair:null;}
   /* 공격 단계가 오르며 실제로 늘어난 것. POWER_SHOTS[단계] = [주포 수, 주포 간격, 유도탄 수, 유도 간격, 번개, …] */
   function gainText(level){
@@ -46,7 +46,7 @@
     if(e==='card'){var b=s.boss||{};st.wash={tick:s.tick,x:finite(b.x,W/2),y:finite(b.y,140)};st.cardAt=s.tick;st.cardN=s.n;st.stroked=false;
       if(segName(s,a)==='세쌍둥이의 기록'&&play)play('hwandoThree',b.x);}
     else if(e==='bossDown'){var dn=s.boss&&s.boss.down;if(!dn)return;
-      if(dn.actor==='p2_beelzebub'){chairArt();st.memorial={x:clamp(finite(dn.x,W/2)-20,60,W-110),y:clamp(finite(dn.y,140)+46,150,330),tick:s.tick};} // 의자 그림은 쓰러지는 순간 미리 받아 둔다(늦게 받아 선 그림이 먼저 보이지 않게)
+      if(dn.actor==='p2_beelzebub'){chairArt();st.memorial={x:clamp(finite(dn.x,W/2)-20,60,W-110),y:clamp(finite(dn.y,140)+46,236,330),tick:s.tick};} // 의자 그림은 쓰러지는 순간 미리 받아 둔다(늦게 받아 선 그림이 먼저 보이지 않게). 자리는 결산 쪽지(아래 끝 약 162)보다 아래
       // 46장(장면 50 '함께 되찾은 코어'): 두 주인이 코어를 돌려받는 마지막 격파에 환도가 세 번 울린다. 56장 '세쌍둥이의 기록'에서 같은 세 박자가 돌아온다.
       var g=a&&a.STAGES&&a.STAGES[st.stage>=0?st.stage:s.stageIndex];if(g&&g.scene==='50'&&dn.actor==='chief'&&play)play('hwandoThree',dn.x);}
   }
@@ -158,11 +158,9 @@
     // 다음 맵의 몹이 들어오면 바로 걷는다(앞 맵 장면이 새 전투에 남지 않게).
     var m=st.memorial;if(!m)return;if(s.stage==='wave'&&s.mobs.length){st.memorial=null;return;}var age=s.tick-m.tick-MEMORIAL_DELAY;if(age>MEMORIAL_TICKS){st.memorial=null;return;}if(age<0)return;
     var al=Math.min(1,age/40)*Math.min(1,(MEMORIAL_TICKS-age)/60),x=m.x,y=m.y;
-    var art=Ink&&chairArt(),K=art&&kit(Ink);if(K){ // 원화 의자와 붓으로 두른 사진 한 장
-      ctx.save();ctx.globalAlpha=al*.95;ctx.drawImage(art,x-30,y-52,62*art.naturalWidth/103,62*art.naturalHeight/103);
-      ctx.translate(x+56,y+26);ctx.rotate(-.14);ctx.scale(1.3,1.3);ctx.fillStyle='#efe4ca';ctx.fillRect(-19,-15,38,28);ctx.fillStyle='#6f6353';
-      for(var n=0;n<4;n++){var fx=-12+n*8,fy=n%2?-1:1;ctx.beginPath();ctx.arc(fx,fy-.6,2.6,0,TAU);ctx.fill();ctx.beginPath();ctx.moveTo(fx-4.2,fy+10);ctx.quadraticCurveTo(fx,fy+1.6,fx+4.2,fy+10);ctx.fill();ctx.fillRect(fx-3.8,fy-4.6,7.6,1.7);}
-      for(n=0;n<4;n++){var ax=[-20,20,20,-20],ay=[-16,-16,14,14],to=(n+1)%4;K.b.seg(ctx,ax[n],ay[n],ax[to],ay[to],3.4,{one:true,under:.6,seed:n});}ctx.restore();return;}
+    var art=Ink&&chairArt(),C=MEMORIAL_CELLS;if(art&&art.naturalWidth===C.w){ // 먹으로 구운 의자와, 다리에 기대 둔 졸업사진(tools/build-memorial-v43.py)
+      ctx.save();ctx.globalAlpha=al;ctx.drawImage(art,C.chair[0],C.chair[1],C.chair[2],C.chair[3],x-33,y-58,66,66*C.chair[3]/C.chair[2]);
+      ctx.translate(x+56,y+26);ctx.rotate(-.14);var pw=62,ph=pw*C.photo[3]/C.photo[2];ctx.drawImage(art,C.photo[0],C.photo[1],C.photo[2],C.photo[3],-pw/2,-ph/2,pw,ph);ctx.restore();return;}
     ctx.save();ctx.lineCap='round';ctx.lineJoin='round';ctx.globalAlpha=al*.9;
     // 빈 의자(먹 실루엣, 살짝 비스듬한 3/4 모습): 등받이 기둥 둘·가로대·앉판·다리 넷.
     var ink=Ink?INKC:'#d9cdb8';ctx.strokeStyle=ink;ctx.fillStyle=ink;ctx.lineWidth=3.6;ctx.beginPath();

@@ -190,19 +190,27 @@
       var x=st.x+(st.vx||0)*k,y=st.y+(st.vy||0)*k,R=st.r+(st.dr||0)*k;
       if(reveal<1)B.disc(c,x,y,R,{alpha:Math.max(.24,a*.8),seed:seed+3,spin:seed});B.disc(c,x,y,R*(reveal<1?.3+.7*reveal:1),{alpha:a,seed:seed,spin:seed});}
   }
-  function rim(c,st,k,B,seed,width,broken,a){
-    if(st.kind==='rect'){var r=rectAt(st,k);B.box(c,r[0],r[1],r[2],r[3],width,{broken:broken,seed:seed,alpha:a});}
+  // 예고: 맞을 자리 전체에 붉은 물이 들고 같은 붉은 붓이 f 만큼 자란다(붓 도구의 omen). 먹은 판정이 켜질 때에만 쓴다.
+  function omen(c,st,k,B,seed,f){
+    var o={seed:seed};
+    if(st.kind==='rect'){var r=rectAt(st,k);o.from=st.vy<0||st.vx<0?-1:1;B.omenArea(c,r[0],r[1],r[2],r[3],f,o);}
+    else if(st.kind==='bar'){var l=barAt(st,k);B.omenBar(c,l[0],l[1],l[2],l[3],st.w,f,o);}
+    else if(st.kind==='ring')B.omenBand(c,st.x,st.y,st.r+st.dr*k,st.w,st.gap+st.half,st.gap-st.half+TAU,f,o);
+    else B.omenDisc(c,st.x+(st.vx||0)*k,st.y+(st.vy||0)*k,st.r+(st.dr||0)*k,f,o);
+  }
+  function rim(c,st,k,B,seed,width,broken,a,tone){
+    if(st.kind==='rect'){var r=rectAt(st,k);B.box(c,r[0],r[1],r[2],r[3],width,{broken:broken,seed:seed,alpha:a,tone:tone,under:tone==='red'?.4:.75});}
     else if(st.kind==='bar'){
       var l=barAt(st,k),dx=l[2]-l[0],dy=l[3]-l[1],L=Math.hypot(dx,dy)||1,nx=-dy/L*st.w/2,ny=dx/L*st.w/2;
-      B.seg(c,l[0]+nx,l[1]+ny,l[2]+nx,l[3]+ny,width,{broken:broken,seed:seed,alpha:a});B.seg(c,l[0]-nx,l[1]-ny,l[2]-nx,l[3]-ny,width,{broken:broken,seed:seed+1,alpha:a});
+      B.seg(c,l[0]+nx,l[1]+ny,l[2]+nx,l[3]+ny,width,{broken:broken,seed:seed,alpha:a,tone:tone,under:tone==='red'?.4:.75});B.seg(c,l[0]-nx,l[1]-ny,l[2]-nx,l[3]-ny,width,{broken:broken,seed:seed+1,alpha:a,tone:tone,under:tone==='red'?.4:.75});
     }
   }
   /* 움직이는 획이 지나갈 자리. 가는 쪽으로 자라는 마른 붓결 한 겹과 그 방향으로 흐르는 끊긴 붓 자국으로
      어디까지 어느 쪽으로 가는지 보여 준다. */
-  function inkAt(a){return 'rgba(29,26,32,'+a.toFixed(3)+')';}
+  function inkAt(a,tone){return (tone==='red'?'rgba(184,57,45,':'rgba(29,26,32,')+a.toFixed(3)+')';}
   function flow(c,x,y,dx,dy,len,T,f,B,seed){ // 머리에서 앞으로 흘러 나가는 붓 자국 하나
     var run=Math.min(len,150),u=((T*1.6+seed*37)%60)/60,from=run*u*.45;if(run<16)return;
-    B.seg(c,x+dx*(6+from),y+dy*(6+from),x+dx*(6+from+run*.5),y+dy*(6+from+run*.5),2.6,{broken:true,alpha:(.3+.5*f)*(1-u*u),seed:seed});
+    B.seg(c,x+dx*(6+from),y+dy*(6+from),x+dx*(6+from+run*.5),y+dy*(6+from+run*.5),2.6,{broken:true,tone:B.omen(),under:.5,alpha:(.4+.5*f)*(1-u*u),seed:seed});
   }
   function preview(c,st,T,f,B,seed){
     var n=st.active,a=.2+.16*f,i;
@@ -210,34 +218,34 @@
       var r=rectAt(st,0),q=rectAt(st,n),vert=Math.abs(st.vy)>=Math.abs(st.vx),fwd=vert?st.vy>0:st.vx>0;
       if(vert){
         var y0=clamp(fwd?r[3]:r[1],-10,H+10),y1=clamp(fwd?q[3]:q[1],-10,H+10),L=Math.abs(y1-y0),w=r[2]-r[0],m=clamp(Math.round(w/76),1,5);if(L<4)return;
-        B.area(c,r[0],Math.min(y0,y1),r[2],Math.max(y0,y1),{along:'y',from:fwd?1:-1,reveal:.3+.7*f,base:.36,alpha:w>150?a*.5:a*.8,seed:seed,brush:62});
+        B.area(c,r[0],Math.min(y0,y1),r[2],Math.max(y0,y1),{along:'y',from:fwd?1:-1,reveal:.3+.7*f,base:.36,alpha:w>150?a*.5:a*.8,seed:seed,brush:62,tone:B.omen()});
         for(i=0;i<m;i++)flow(c,r[0]+w*(i+.5)/m,y0,0,fwd?1:-1,L,T,f,B,seed+i);
       }else{
         var x0=clamp(fwd?r[2]:r[0],-10,W+10),x1=clamp(fwd?q[2]:q[0],-10,W+10),L2=Math.abs(x1-x0),h=r[3]-r[1],m2=clamp(Math.round(h/90),1,5);if(L2<4)return;
-        B.area(c,Math.min(x0,x1),r[1],Math.max(x0,x1),r[3],{along:'x',from:fwd?1:-1,reveal:.3+.7*f,base:.36,alpha:h>150?a*.5:a*.8,seed:seed,brush:62});
+        B.area(c,Math.min(x0,x1),r[1],Math.max(x0,x1),r[3],{along:'x',from:fwd?1:-1,reveal:.3+.7*f,base:.36,alpha:h>150?a*.5:a*.8,seed:seed,brush:62,tone:B.omen()});
         for(i=0;i<m2;i++)flow(c,x0,r[1]+h*(i+.5)/m2,fwd?1:-1,0,L2,T,f,B,seed+i);
       }
     }else if(st.kind==='disc'){
       var dx=(st.vx||0)*n,dy=(st.vy||0)*n,D=Math.hypot(dx,dy);
       if(D>4){
-        B.bar(c,st.x,st.y,st.x+dx,st.y+dy,st.r*1.9,{reveal:.3+.7*f,base:.3,alpha:a*.72,seed:seed,brush:st.r*.9});
+        B.bar(c,st.x,st.y,st.x+dx,st.y+dy,st.r*1.9,{reveal:.3+.7*f,base:.3,alpha:a*.72,seed:seed,brush:st.r*.9,tone:B.omen()});
         // 화면 밖에서 들어오는 원은 화면 안에 들어온 자리부터 흐름을 그린다.
         var ux=dx/D,uy=dy/D,s0=st.r;if(st.x<0&&ux>0)s0=-st.x/ux;else if(st.x>W&&ux<0)s0=(st.x-W)/-ux;
         for(i=-1;i<=1;i++)flow(c,st.x+ux*s0-uy*i*st.r*.6,st.y+uy*s0+ux*i*st.r*.6,ux,uy,D,T,f,B,seed+i+1);
       }
-      if(st.dr>0)B.disc(c,st.x+dx,st.y+dy,st.r+st.dr*n,{alpha:.1+.12*f,spin:seed,seed:seed+1}); // 다 번졌을 때의 크기
+      if(st.dr>0)B.disc(c,st.x+dx,st.y+dy,st.r+st.dr*n,{alpha:.12+.12*f,spin:seed,seed:seed+1,tone:B.omen()}); // 다 번졌을 때의 크기
     }else if(st.kind==='bar'&&st.om){
       // 도는 막대: 쓸고 갈 부채꼴을 도는 쪽으로 옅어지게
       var l=barAt(st,0),sw=st.om*n,N=12;
       for(var e=0;e<2;e++){
         var ex=l[e*2]-st.px,ey=l[e*2+1]-st.py,R=Math.hypot(ex,ey);if(R<40)continue;
         var a0=Math.atan2(ey,ex);
-        for(i=0;i<N;i++){c.beginPath();c.moveTo(st.px,st.py);c.arc(st.px,st.py,R,a0+sw*i/N,a0+sw*(i+1)/N,sw<0);c.closePath();c.fillStyle=inkAt(a*.62*Math.pow(1-i/N,1.6)+.02);c.fill();}
+        for(i=0;i<N;i++){c.beginPath();c.moveTo(st.px,st.py);c.arc(st.px,st.py,R,a0+sw*i/N,a0+sw*(i+1)/N,sw<0);c.closePath();c.fillStyle=inkAt(a*.62*Math.pow(1-i/N,1.6)+.02,B.omen());c.fill();}
       }
     }else if(st.kind==='ring'&&st.dr>0){
       // 번지는 고리: 열린 쐐기의 두 가장자리를 앞쪽으로 그어 빠져나갈 길을 보인다
       for(i=-1;i<=1;i+=2){var b=st.gap+i*st.half,co=Math.cos(b),si=Math.sin(b),R1=st.r+st.w/2,R2=Math.min(R1+190,st.r+st.dr*n);
-        B.seg(c,st.x+co*R1,st.y+si*R1,st.x+co*R2,st.y+si*R2,2.4,{broken:true,alpha:.3+.5*f,seed:seed+i});}
+        B.seg(c,st.x+co*R1,st.y+si*R1,st.x+co*R2,st.y+si*R2,2.4,{broken:true,tone:B.omen(),under:.5,alpha:.4+.5*f,seed:seed+i});}
     }
   }
   function paintBrush(c,st,T,K,def,B){
@@ -254,22 +262,22 @@
       if(!live&&(st.vx||st.vy)){B.seg(c,st.x,st.y,st.x+st.vx*st.active,st.y+st.vy*st.active,2.4,{broken:true,tone:help,alpha:.7});B.ring(c,st.x+st.vx*st.active,st.y+st.vy*st.active,st.r,{tone:help,alpha:.4});}
       // 바깥은 먹 번짐으로 어두워지고 안은 한지 그대로 남는다.
       c.beginPath();c.rect(0,0,W,H);c.moveTo(sx+st.r,sy);c.arc(sx,sy,st.r,0,-TAU,true);
-      c.fillStyle=B.pattern(c,'ink','wash')||K.ink;c.globalAlpha=veil*(live?.5:.05+.1*f);c.fill();c.globalAlpha=veil;
-      B.disc(c,sx,sy,st.r*1.02,{tone:'paper',alpha:live?.4:.18+.2*f,seed:seed});
+      var out=live||help==='ink'||K.mono?'ink':'red';c.fillStyle=B.pattern(c,out,'wash')||(out==='red'?K.red:K.ink);c.globalAlpha=veil*(live?.5:out==='red'?.1+.14*f:.05+.1*f);c.fill();c.globalAlpha=veil;
+      B.disc(c,sx,sy,st.r*1.02,{tone:'paper',alpha:live?.4:.3+.2*f,seed:seed});
       if(live){B.ring(c,sx,sy,st.r+2,{tone:help});B.ring(c,sx,sy,st.r+9,{tone:help,thin:true,alpha:.7,reveal:1-k/st.active,under:0});}
       else{B.ring(c,sx,sy,st.r+2,{tone:help,alpha:.28,under:.4});B.ring(c,sx,sy,st.r+2,{tone:help,reveal:f});}
       var o={tone:help,seed:2,alpha:live?1:.55+.45*f},d=st.r-8; // 네 쪽에서 안을 가리키는 붓 자국: 위험 자리와 헷갈리지 않고 '여기로 들어오라'로 읽힌다
       B.tip(c,Math.min(W-14,sx+d),sy,-1,0,7,2.6,o);B.tip(c,Math.max(14,sx-d),sy,1,0,7,2.6,o);B.tip(c,sx,Math.min(H-14,sy+d),0,-1,7,2.6,o);B.tip(c,sx,Math.max(14,sy-d),0,1,7,2.6,o);
     }else{
       if(!live&&(st.vx||st.vy||st.om||st.dr))preview(c,st,T,f,B,seed);
-      ghost(c,st,k,B,seed+3,live?.5:.2+.16*f,'paper');
+      if(live)ghost(c,st,k,B,seed+3,.5,'paper');
       if(live){
         fill(c,st,k,B,seed,.92*body,1,.6);
         if(k<5)ghost(c,st,k,B,seed,.6*(1-k/5),'paper');
         rim(c,st,k,B,seed,4.4,false,.25+.75*body);
       }else{
-        fill(c,st,k,B,seed,.2+.26*f,Math.max(.06,f),.36);
-        rim(c,st,k,B,seed,3,true,.6+.4*f);
+        omen(c,st,k,B,seed,f);
+        rim(c,st,k,B,seed,2.4,false,.45+.45*f,B.omen());
       }
     }
     c.restore();

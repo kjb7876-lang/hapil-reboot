@@ -136,6 +136,33 @@
     }
     c.restore();
   }
+  /* 보스 고유 공격·돌진·장판의 예고(12-25 두 번째 심사: 이 자리들만 옅은 먹이라 배경에 묻혔다). lane 과 같은 말을 쓴다:
+     첫 순간부터 맞을 자리 전체에 붉은 물이 들고, 같은 붉은 붓이 t 만큼 자란다. 다 자라는 순간 먹으로 바뀌며 판정이 켜진다. 흑백 화면(mono 1)에서는 먹으로 그린다. */
+  function omen(){var ink=root.HapilInk;return ink&&ink.mono===1?'ink':'red';}
+  function omenArea(c,x0,y0,x1,y1,t,o){
+    var hot=omen(),a=opt(o,'alpha',1);
+    area(c,x0,y0,x1,y1,{tone:'paper',base:1,reveal:0,alpha:.3*a});
+    area(c,x0,y0,x1,y1,{tone:hot,base:1,reveal:0,alpha:(.24+.06*t)*a});
+    area(c,x0,y0,x1,y1,{tone:hot,base:0,reveal:Math.max(.06,t),alpha:(.3+.2*t)*a,seed:opt(o,'seed',0),from:opt(o,'from',1),along:opt(o,'along',y1-y0>=x1-x0?'y':'x'),brush:opt(o,'brush',56)});
+  }
+  function omenBar(c,x0,y0,x1,y1,w,t,o){
+    var hot=omen(),a=opt(o,'alpha',1);
+    bar(c,x0,y0,x1,y1,w,{tone:'paper',base:1,reveal:0,alpha:.3*a});
+    bar(c,x0,y0,x1,y1,w,{tone:hot,base:1,reveal:0,alpha:(.24+.06*t)*a});
+    bar(c,x0,y0,x1,y1,w,{tone:hot,base:0,reveal:Math.max(.06,t),alpha:(.3+.2*t)*a,seed:opt(o,'seed',0),from:opt(o,'from',1),brush:opt(o,'brush',90)});
+  }
+  function omenDisc(c,x,y,r,t,o){
+    var hot=omen(),a=opt(o,'alpha',1),seed=opt(o,'seed',0)|0,spin=opt(o,'spin',seed);
+    disc(c,x,y,r+2,{tone:'paper',alpha:.42*a,seed:seed,spin:spin});
+    disc(c,x,y,r,{tone:hot,alpha:(.34+.06*t)*a,seed:seed,spin:spin});
+    if(t>0)disc(c,x,y,r*(.3+.7*Math.min(1,t)),{tone:hot,alpha:(.34+.24*t)*a,seed:seed+1,spin:spin+2});
+  }
+  function omenBand(c,x,y,r,w,a0,a1,t,o){
+    var hot=omen(),seed=opt(o,'seed',0)|0,a=opt(o,'alpha',1);
+    band(c,x,y,r,w+4,a0,a1,{tone:'paper',alpha:.4*a,seed:seed});
+    band(c,x,y,r,w,a0,a1,{tone:hot,alpha:.34*a,seed:seed});
+    if(t>0)band(c,x,y,r,w,a0,a0+(a1-a0)*Math.min(1,t),{tone:hot,alpha:(.4+.25*t)*a,seed:seed});
+  }
   // 네모 테두리. 화면 밖에 놓인 변은 긋지 않는다.
   function box(c,x0,y0,x1,y1,width,o){
     var q=along(o),s=opt(o,'seed',0)|0,over=2.5;
@@ -239,6 +266,6 @@
   }
   // 이미 놓인 길(path)을 마른 붓결로 긋는다.
   function stroke(c,tone,width){c.strokeStyle=pattern(c,tone,'grain')||TONES[tone]||tone;c.lineWidth=width;c.stroke();}
-  return {SRC:SRC,SIZE:SIZE,CELLS:CELLS,TONES:TONES,load:load,ready:ready,sheet:sheet,pattern:pattern,put:put,area:area,bar:bar,seg:seg,beam:beam,lane:lane,box:box,ring:ring,disc:disc,band:band,sweep:sweep,tip:tip,dab:dab,plate:plate,note:note,stroke:stroke,
+  return {SRC:SRC,SIZE:SIZE,CELLS:CELLS,TONES:TONES,load:load,ready:ready,sheet:sheet,pattern:pattern,put:put,area:area,bar:bar,seg:seg,beam:beam,lane:lane,box:box,ring:ring,disc:disc,band:band,sweep:sweep,tip:tip,dab:dab,omen:omen,omenArea:omenArea,omenBar:omenBar,omenDisc:omenDisc,omenBand:omenBand,plate:plate,note:note,stroke:stroke,
     _reset:function(fake){img=fake||null;sheets={};cuts={};patterns={};}};
 });

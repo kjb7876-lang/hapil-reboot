@@ -368,7 +368,7 @@
   var DOTS_DIR='media/arcade-v43-ink/',dots={},DOTS_FILES={bullets:'bullets-ink-sheet',beam:'beam-ink-tile',beamHead:'beam-ink-head',warnEdge:'warn-ink-edge',hit:'fx-hit-ink',mobBurst:'fx-mob-burst-ink',bossBurst:'fx-boss-burst-ink',cloud:'hero-cloud-sheet',gunner:'hero-memory-sheet','hero-seoha':'hero-seoha-sheet','hero-seoha-b':'hero-seoha-b-sheet'};
   var DOTS_ROW={leaf:0,moon:1,star:2,facet:3,scale:3,chain:4,clock:5,gear:6,feather:7,dagger:8,sword:8,needle:8,nib:8,skull:9};
   var DOTS_FX={hit:[6,96,14],mobBurst:[8,128,26],bossBurst:[12,256,54]},inkFx=[];
-  var DOT_ORB=[[10,5.0],[11,2.7],[12,1.76]],dotOrbs={},fgArt={},fgK=.94,fgNear=[1,1];
+  var DOT_ORB=[[10,5.0],[11,2.7],[12,1.76]],dotOrbs={},fgArt={},fgK=.94,fgPanel=1,fgNear=[1,1];
   /* 한지빛 후광(5차 심사: 회색·먹 탄이 어두운 적·회녹 배경에 묻힌다): 적 탄 그림 둘레에 한지색 번짐을 한 겹 깔아 어떤 바탕에서도 윤곽이 선다. 판정·크기는 그대로(그림 칸 안에서만). */
   function inkHalo(sp,deepen){if(!Ink||!sp||!sp.image||sp.halo||lite)return sp;try{var w=sp.image.width,h=sp.image.height,c=offscreen(w,h),g=c.getContext('2d');if(Ink.raw)Ink.raw(1);g.shadowColor='rgba(252,246,230,.95)';g.shadowBlur=2.6*scale;g.drawImage(sp.image,0,0);g.drawImage(sp.image,0,0);g.shadowBlur=0;g.shadowColor='transparent';g.drawImage(sp.image,0,0);if(deepen){g.globalCompositeOperation='multiply';g.drawImage(sp.image,0,0);g.globalCompositeOperation='source-over';}if(Ink.raw)Ink.raw(-1);sp.image=c;sp.halo=true;}catch(e){}return sp;}
   function dotOrb(size,color){if(!Ink||!dots.bullets||size>2)return null;var k=size+':'+(color|0)%4,o=dotOrbs[k];if(o)return o;var d=DOT_ORB[size],r=Arcade.SIZE_RADIUS[size]*(state?state.sizeScale:compact?1.25:1)*(SMALL_GROW[size]||1),half=r*d[1]*1.08,c=offscreen(half*2*scale,half*2*scale),g=c.getContext('2d');
@@ -385,9 +385,10 @@
   /* 닷츠 r2 근경(부마다 좌우 한 쌍, 160×640 세로 이음): 양옆 가장자리에서 배경보다 느리게 흐른다. 가운데 통로와 판정은 건드리지 않는다. */
   function drawForeground(s){var g=Arcade.STAGES[s.stageIndex],part=g?g.part:0;if(!Ink||lite||!part)return;loadForeground(part);var f=fgArt[part];if(!f)return;
     var w=84,h=336,off=(s.tick*.42)%h,card=s.stage==='card'||s.stage==='intro',px=s.player.x,want,y; // 보스 고유 장판이 깔리면 근경은 물러선다(브라우저 검사: 짙은 근경 위에서 장판 대비 20 미만이던 점 318,414)
-    fgK+=((card?.72:.94)-fgK)*.04;ctx.save();if(Ink.raw)Ink.raw(1);
+    fgK+=((card?.72:.94)-fgK)*.04;fgPanel+=((Phase2&&Phase2.active&&Phase2.active(s)?.42:1)-fgPanel)*.07;ctx.save(); // 큰 공격 동안에는 옅게만 물러선다(한 순간에 벽이 사라지면 화면이 끊겨 보였다)
+    if(Ink.raw)Ink.raw(1);
     for(var sd=0;sd<2;sd++){var im=sd?f.right:f.left;if(!im)continue;want=Math.max(0,Math.min(1,((sd?W-px:px)-34)/56));fgNear[sd]+=(.4+.6*want*want*(3-2*want)-fgNear[sd])*.12; // 영웅이 그 가장자리로 들어가면 근경이 비켜 준다(탄·영웅이 먼저 읽힌다)
-      ctx.globalAlpha=Phase2&&Phase2.active&&Phase2.active(s)?.08:fgK*fgNear[sd];for(y=off-h;y<H;y+=h)ctx.drawImage(im,sd?W-w+14:-14,y,w,h+.5);}
+      ctx.globalAlpha=fgK*fgPanel*fgNear[sd];for(y=off-h;y<H;y+=h)ctx.drawImage(im,sd?W-w+14:-14,y,w,h+.5);}
     if(Ink.raw)Ink.raw(-1);ctx.restore();ctx.globalAlpha=1;}
   function loadDots(){if(!Ink||typeof Image==='undefined')return;if(Brush)Brush.load();Object.keys(DOTS_FILES).forEach(function(k){try{var im=new Image();im.onload=function(){dots[k]=im;if(k==='bullets'){skinSprites={};dotOrbs={};}};im.src=DOTS_DIR+DOTS_FILES[k]+'.webp';}catch(e){}});}
   function dotsBullet(row,radius,kind,color){
@@ -1949,6 +1950,7 @@
         for(var ch=0;ch<3;ch++){var cy=H-26-ch*15-(r.age%16)*.9;ctx.globalAlpha=a;ctx.lineJoin='round';ctx.strokeStyle=PAPERC;ctx.lineWidth=10;ctx.beginPath();ctx.moveTo(wc-13,cy+8);ctx.lineTo(wc,cy-4);ctx.lineTo(wc+13,cy+8);ctx.stroke();ctx.strokeStyle=INKC;ctx.lineWidth=6.5;ctx.stroke();ctx.strokeStyle=HOT;ctx.lineWidth=3.6;ctx.stroke();}
         ctx.restore();continue;}
       var art=riserSprite(r);if(!art)continue;var f=r.fade?r.fade/Arcade.RISER_FADE:0,bob=Math.sin(visual*2.2+k)*2,rising=!r.fade&&(r.dir||'up')==='up'&&r.y>r.apex+2,sq=r.held>0&&r.held<10?1-.08*Math.sin(r.held/10*Math.PI):1;
+      if(r.fade){if(under){if(r.broken)drawRiserShards(r,art,f,k,bossDuck(s,r.x,r.y));else drawInkBurst(r,f,k);}if(r.broken)continue;} // 깨진 조각과 먹 폭발은 탄 아래 층에(12-25 심사: 탑 조각이 탄을 가리고, 같은 먹빛에 흰 테라 탄처럼 보였다)
       if(under&&rising&&hz){for(var sk=-1;sk<=1;sk++)Brush.dab(ctx,r.x+sk*wide*.4,r.y+r.size*.4,r.x+sk*wide*.5,r.y+r.size*.4+Math.min(150,H-r.y)*(sk?.72:1),wide*(sk?.42:.6),{alpha:sk?.26:.34,under:0,seed:k*3+sk+4});} // 솟는 동안 아래로 끌리다 가늘게 빠지는 붓 꼬리 세 갈래(네모난 띠는 바코드처럼 보였다)
       else if(under&&rising){var tg=ctx.createLinearGradient(0,r.y,0,H);tg.addColorStop(0,'rgba(30,26,24,.42)');tg.addColorStop(1,'rgba(30,26,24,0)');ctx.fillStyle=tg; // 솟는 동안 아래로 끌리는 갈필 먹 자국(세 갈래)
         for(var st=-1;st<=1;st++)ctx.fillRect(r.x+st*r.size*.13-r.size*.04,r.y+r.size*.3,r.size*.08,(H-r.y)*(st?.7:1));}
@@ -1959,13 +1961,12 @@
       // 밑동의 먹 번짐: 모든 소재에 같은 표시로 '솟은 위험물'임을 알린다
       var bg=ctx.createRadialGradient(0,r.size*.98,0,0,r.size*.98,r.size*.7);bg.addColorStop(0,'rgba(30,26,24,.5)');bg.addColorStop(1,'rgba(30,26,24,0)');ctx.globalAlpha=1-f;ctx.fillStyle=bg;ctx.save();ctx.scale(1,.32);ctx.beginPath();ctx.arc(0,r.size*.98/.32,r.size*.7,0,TAU);ctx.fill();ctx.restore();ctx.restore();continue;}
       var rdm=r.maxHp?1-Math.max(0,r.hp)/r.maxHp:0,rsn=s.tick-(r.hitTick===undefined?-99:r.hitTick),rbl=!f&&(rsn<10?(rsn>>1)%2===0:rdm>.55&&((s.tick>>2)%(rdm>.8?2:4)===0)); /* 탄에 맞으면 테트리스 조각처럼 깜빡인다(사용자 11-16) */
-      if(r.broken&&f){ctx.restore();drawRiserShards(r,art,f,k,bossDuck(s,r.x,r.y));continue;} /* 깨진 그림은 유령 그림 대신 조각으로 흩어진다 */
       var duck=bossDuck(s,r.x,r.y);ctx.globalAlpha=(f?Math.max(0,.45-f*.9):1)*duck;if(rbl)ctx.translate((rsn&1?1.6:-1.6),0);ctx.globalCompositeOperation=Ink?'multiply':'source-over';if(!f&&RISER_FUME[mv]&&s.tick%9===k%9&&r.fumeTick!==s.tick){r.fumeTick=s.tick;var fu=RISER_FUME[mv];addParticle(r.x+(Math.random()-.5)*r.size*fu[0],r.y+r.size*fu[1],(Math.random()-.5)*.5,-.5-Math.random()*.7,34,INKC,1.4+Math.random()*1.8);} // 촛불 그을음·가마솥 김·약병 기포·모래: 먹 점이 피어오른다(그리기만)
       var blink=mv==='eye'&&!painted?Math.max(0,1-Math.abs(((visual*.55+k*.37)%1)-.5)*14):0,flap=mv==='wing'?1+.05*Math.sin(visual*4.2+k):mv==='book'?1+.03*Math.sin(visual*3+k):1;
       ctx.save();if(spin){if(painted&&mv==='whirl'){ctx.scale(1,.72);ctx.rotate(spin);ctx.scale(1,1/.72);}else ctx.rotate(spin);}if(blink)ctx.scale(1,1-.82*blink);if(flap!==1){ctx.translate(-r.size*.62,0);ctx.scale(flap,2-flap);ctx.translate(r.size*.62,0);}if(swing){ctx.translate(0,-r.size*.85);ctx.rotate(swing);ctx.translate(0,r.size*.85);}if(flick!==1){ctx.translate(0,r.size*.9);ctx.scale(2-flick,flick);ctx.translate(0,-r.size*.9);}if(painted){ctx.globalCompositeOperation='source-over';var ba=ctx.globalAlpha;ctx.globalAlpha=ba*(f?.3:.7);ctx.drawImage(art.rim,-art.half,-art.half,art.half*2,art.half*2);ctx.globalAlpha=ba;ctx.globalCompositeOperation='multiply';} /* 바깥 윤곽만 따라가는 가는 한지 테. 그림 안과 둘레로는 배경이 그대로 비친다 */ctx.drawImage(art.image,-art.half,-art.half,art.half*2,art.half*2);if(rbl){ctx.globalAlpha=.85;ctx.drawImage(art.image,-art.half,-art.half,art.half*2,art.half*2);} /* 맞으면 먹이 한 번 더 짙게 번쩍(바래지 않게, 재심사 연출·조명) */ctx.restore();ctx.globalCompositeOperation='source-over';
       if(!f&&hz)hz.seal(ctx,Math.min(r.size*.62,thin*r.size+14),r.size*.86,{font:RUNE_FONT,scale:scale,alpha:(.86+.14*Math.sin(visual*5+k))*duck});
       else if(!f){var sx=Math.min(r.size*.62,thin*r.size+16),sy=r.size*.86,pl=.75+.25*Math.sin(visual*6+k);ctx.globalAlpha=.75+.25*pl;ctx.fillStyle=PAPERC;ctx.fillRect(sx-14.5,sy-14.5,29,29);ctx.fillStyle=INKC;ctx.fillRect(sx-12.5,sy-12.5,25,25);ctx.fillStyle=HOT;ctx.fillRect(sx-10.5,sy-10.5,21,21);ctx.fillStyle=PAPERC;ctx.fillRect(sx-5.2,sy-5.2,10.4,3.2);ctx.fillRect(sx-5.2,sy+2,10.4,3.2);} // 판정이 켜진 동안만 찍히는 인주 낙관(경고 표시). 사라질 때는 꺼진다
-      ctx.restore();if(r.fade)drawInkBurst(r,f,k);}
+      ctx.restore();}
     ctx.restore();}
   /* 깨진 그림(사용자 11-16 "그림도 테트리스처럼 공격으로 폭파시킬수 있게"): 구운 그림이 금 간 대로 뾰족한 조각으로 갈라져 바깥으로 튀고 돌며 떨어진다. 먹폭발은 그 뒤에 함께 핀다.
      네모로 자르면 회색 색종이처럼, 테만 두르면 유리 조각처럼 보였다(12-24 1차 심사, 4스테이지 탑) → 모서리를 흩뜨린 그물로 가르고, 담묵으로 채운 몸 위에 그림을 얹고, 금은 몸 위에만 긋는다.
@@ -1996,8 +1997,8 @@
       for(i=0;i<cells.length;i++){var e=cells[i],hit=0,all=0;
         g.save();g.beginPath();g.rect(e.sx,e.sy,e.w,e.h);g.clip();g.translate(e.sx+PAD,e.sy+PAD);g.scale(k,k);g.translate(-e.x0*D,-e.y0*D);
         g.beginPath();for(j=0;j<e.p.length;j++)g[j?'lineTo':'moveTo'](e.p[j][0]*D,e.p[j][1]*D);g.closePath();
-        g.save();g.clip();g.globalAlpha=.86;g.drawImage(body,0,0,D,D);g.globalAlpha=1;g.drawImage(art.image,0,0,D,D);g.restore();
-        g.globalCompositeOperation='source-atop';g.strokeStyle='#1e1a18';g.globalAlpha=.55;g.lineWidth=5;g.stroke();g.globalAlpha=.8;g.strokeStyle='#f6eeda';g.lineWidth=2;g.stroke();g.restore(); // 깨진 단면: 안쪽은 먹이 고이고 끝은 종이가 뜯겨 희다
+        g.save();g.clip();g.globalAlpha=.86;g.drawImage(body,0,0,D,D);g.globalAlpha=.78;g.drawImage(art.image,0,0,D,D);g.restore();
+        g.globalCompositeOperation='source-atop';g.strokeStyle='#1e1a18';g.globalAlpha=.55;g.lineWidth=5;g.stroke();g.globalAlpha=.34;g.strokeStyle='#f6eeda';g.lineWidth=1.4;g.stroke();g.restore(); // 깨진 단면: 안쪽은 먹이 고이고 끝은 종이가 뜯겨 희끗하다(또렷한 흰 테는 탄의 표시라 쓰지 않는다)
         if(px)for(var u=.25;u<1;u+=.25)for(var v=.25;v<1;v+=.25){var ax=Math.min(sw-1,((e.x0*D+e.dw*u)/D*sw)|0),ay=Math.min(sh-1,((e.y0*D+e.dh*v)/D*sh)|0);all++;if(px[(ay*sw+ax)*4+3]>120)hit++;}
         e.full=px?hit/all:1;}
     }finally{if(Ink&&Ink.raw)Ink.raw(-1);}
@@ -2005,7 +2006,7 @@
     return art.shards={image:c,cells:cells};
   }
   function drawRiserShards(r,art,f,k,duck){
-    duck=duck===undefined?1:duck;var seed=((r.x*31+r.size*17+k*7)|0)>>>0,sd=seed,rn=function(){sd=(Math.imul(sd,1664525)+1013904223)>>>0;return sd/4294967296;},e=1-Math.pow(1-f,2),sheet=shardSheet(art,seed%6),D=art.half*2,show=Math.min(1,(1-f)*3.2)*duck,i; // 옅어지는 대신 작아지며 사라진다(반쯤 비치면 유리처럼 보였다)
+    duck=duck===undefined?1:duck;var seed=((r.x*31+r.size*17+k*7)|0)>>>0,sd=seed,rn=function(){sd=(Math.imul(sd,1664525)+1013904223)>>>0;return sd/4294967296;},e=1-Math.pow(1-f,2),sheet=shardSheet(art,seed%6),D=art.half*2,show=Math.min(.85,(1-f)*2.2)*duck,i; // 옅어지는 대신 작아지며 사라진다(반쯤 비치면 유리처럼 보였다)
     ctx.save();
     for(i=0;i<sheet.cells.length;i++){var q=sheet.cells[i],ox=(q.mx-.5)*D,oy=(q.my-.5)*D,len=Math.hypot(ox,oy)||1,sp=r.size*(.5+rn()*.9),vx=ox/len*sp+(rn()-.5)*r.size*.3,vy=oy/len*sp-r.size*(.2+rn()*.4),rot=(rn()-.5)*5,cut=rn(),sc=1-f*(.45+.5*cut);
       if(cut<.06||q.full<.2)continue; /* 그림이 거의 없는 칸과 몇 조각은 먹폭발 속에 사라진다 */

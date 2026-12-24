@@ -83,8 +83,8 @@
         if(!cut&&!q.fired){
           var dx=q.tx-x,dy=q.ty-y,len=Math.hypot(dx,dy)||1;
           if(B){ // 겨누는 획이 표적까지 자라면 쏜다
-            c.globalAlpha=1;B.seg(c,x+dx*20/len,y+dy*20/len,q.tx+dx*52/len,q.ty+dy*52/len,2.4,{broken:true,alpha:.34,seed:i});
-            B.seg(c,x+dx*20/len,y+dy*20/len,x+dx*t,y+dy*t,3,{alpha:.45+.5*t,seed:i});
+            c.globalAlpha=1;B.seg(c,x+dx*20/len,y+dy*20/len,q.tx+dx*52/len,q.ty+dy*52/len,2.2,{tone:B.omen(),under:.4,alpha:.42,seed:i});
+            B.seg(c,x+dx*20/len,y+dy*20/len,x+dx*t,y+dy*t,3,{tone:B.omen(),under:.4,alpha:.55+.45*t,seed:i});
           }else{
             c.globalAlpha=.44+.43*t;c.setLineDash([8,6]);
             line(c,x,y,q.tx+dx*52/len,q.ty+dy*52/len);inkline(c,paper,ink,1.9);

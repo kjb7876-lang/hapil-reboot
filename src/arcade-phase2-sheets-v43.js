@@ -100,15 +100,14 @@
    if(f.phase==='telegraph'){
     // 예고(심사 11-25 "예고가 너무 옅다"): 곧 닫힐 벽(공격 첫 칸)의 그림자를 점점 짙게 미리 보이고, 피할 길 양 끝에 인주색 안내 눈금(플레이어를 돕는 표시).
     const u=ph.local/Math.max(1,ph.duration-1);
-    ctx.globalAlpha=(.12+.3*u)*Math.min(1,(ph.local+1)/8);ctx.drawImage(a.image,...cell(masks[e.plan.theme].preview));
-    ctx.globalAlpha=1;ctx.drawImage(a.image,...cell(k));
-    const [l0,l1]=e.plan.safeLane,blink=.78-.22*Math.cos(ph.local*.10);
-    ctx.globalAlpha=blink*(.5+.5*u);
-    const brush=globalThis.HapilInkBrush,ink=globalThis.HapilInk;
-    if(ctx.canvas&&ink?.on&&brush?.ready()){ // 갈 길 양옆을 인주 붓이 위에서 아래로 긋는다. 끝에 닿는 순간 벽이 닫힌다.
-     for(const x of [l0+1,l1-1]){brush.seg(ctx,x,area.y0+24,x,area.y1,2.2,{tone:'red',broken:true,alpha:.5,under:.5,seed:x|0});brush.seg(ctx,x,area.y0+24,x,area.y0+24+(area.y1-area.y0-24)*u,2.8,{tone:'red',alpha:.95,under:.55,seed:x|0});}
+    const [l0,l1]=e.plan.safeLane,brush=globalThis.HapilInkBrush,ink=globalThis.HapilInk;
+    if(ctx.canvas&&ink?.on&&brush?.ready()){ // 맞을 자리의 붉은 물은 부르는 쪽(dangerWash)이 깐다. 닥쳐오는 그림은 반쯤 비치게, 비켜설 길은 한지빛으로 환하게(12-25 심사: 길 양옆의 붉은 줄이 오히려 위험한 길로 읽혔다)
+     ink.raw(1);const lit=ctx.createLinearGradient(l0,0,l1,0),k0=.5*Math.min(1,(ph.local+1)/10);for(const [q,v] of [[0,0],[.3,1],[.7,1],[1,0]])lit.addColorStop(q,'rgba(255,248,230,'+(k0*v).toFixed(3)+')');ctx.fillStyle=lit;ctx.fillRect(l0,area.y0,l1-l0,area.y1-area.y0);ink.raw(-1);
+     ctx.globalAlpha=.34+.26*u;ctx.drawImage(a.image,...cell(k));
     }else{
-     ctx.fillStyle='#c8442f';
+     ctx.globalAlpha=(.12+.3*u)*Math.min(1,(ph.local+1)/8);ctx.drawImage(a.image,...cell(masks[e.plan.theme].preview));
+     ctx.globalAlpha=1;ctx.drawImage(a.image,...cell(k));
+     ctx.globalAlpha=(.78-.22*Math.cos(ph.local*.10))*(.5+.5*u);ctx.fillStyle='#c8442f';
      for(let y=area.y0+40;y<area.y1;y+=58){ctx.fillRect(l0-1,y,3,16);ctx.fillRect(l1-2,y,3,16);}
     }
    }else{

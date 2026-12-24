@@ -90,8 +90,9 @@
     var ex=q.dx>0?(W+8-q.x)/q.dx:q.dx<0?(-8-q.x)/q.dx:Infinity,ey=q.dy>0?(H+8-q.y)/q.dy:q.dy<0?(-8-q.y)/q.dy:Infinity,len=Math.min(ex,ey);
     if(!Number.isFinite(len)||len<30)return;
     var x0=q.x+q.dx*24,y0=q.y+q.dy*24,run=len-24;
-    B.seg(c,x0,y0,x0+q.dx*run,y0+q.dy*run,2.6,{broken:true,alpha:locked?.5:.55});
-    if(locked){var f=Math.min(1,left);B.bar(c,x0,y0,x0+q.dx*run*f,y0+q.dy*run*f,2*q.r,{alpha:.2+.35*f,base:.5,brush:90});B.tip(c,x0+q.dx*run*f,y0+q.dy*run*f,q.dx,q.dy,10,3);}
+    var hot=B.omen();
+    if(!locked)B.seg(c,x0,y0,x0+q.dx*run,y0+q.dy*run,2.6,{tone:hot,under:.4,alpha:.6});
+    else{var f=Math.min(1,left);B.omenBar(c,x0,y0,x0+q.dx*run,y0+q.dy*run,2*q.r,f);B.tip(c,x0+q.dx*run*f,y0+q.dy*run*f,q.dx,q.dy,10,3,{tone:hot});}
   }
   function paint(c,q,ink,paper,K){
     if(!q)return;

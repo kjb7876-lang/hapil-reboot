@@ -69,8 +69,8 @@
     var B=K.brush,live=z.phase==='live',warn=z.phase==='warn',f=warn?Math.min(1,z.age/z.warn):1,a=z.phase==='fade'?Math.max(0,1-z.age/FADE):1;
     var edgeX=z.left?z.x1:z.x0,dir=z.left?1:-1,tone=K.mono?'paper':'red',pop=live?Math.min(1,z.age/7):0,row,col;
     c.globalAlpha=a;
-    B.area(c,z.x0,z.y0,z.x1,z.y1,{tone:'paper',base:1,reveal:0,alpha:live?.4:.2});
-    B.area(c,z.x0,z.y0,z.x1,z.y1,{along:'y',from:-1,seed:3,alpha:live?.9:.26+.3*f,base:live?.6:.34,reveal:Math.max(.08,f)});
+    if(warn)B.omenArea(c,z.x0,z.y0,z.x1,z.y1,f,{along:'y',from:-1,seed:3});
+    else{B.area(c,z.x0,z.y0,z.x1,z.y1,{tone:'paper',base:1,reveal:0,alpha:.4});B.area(c,z.x0,z.y0,z.x1,z.y1,{along:'y',from:-1,seed:3,alpha:.9,base:.6,reveal:1});}
     c.save();c.beginPath();c.rect(z.x0,z.y0-26,z.x1-z.x0,z.y1-z.y0+26);c.clip();
     for(row=0;row<4;row++)for(col=0;col<3;col++){
       var rise=live?1:Math.max(0,Math.min(1,f*1.5-row*.12)),x=z.x0+32+col*57+(row%2?9:-4),y=z.y0+58+row*68+(1-rise)*30-pop*8,long=(col===1?74:64)*(.55+.45*rise)*(1+pop*.12);
@@ -78,7 +78,7 @@
       if(!(K.prop&&K.prop(c,'demon-hand',x,y,long,-Math.PI/2+(((col*2+row)%3)-1)*.16)))hand(c,x,y,.5+.5*rise,(col+row)%2?1:-1);
     }
     c.restore();c.globalAlpha=a;
-    B.seg(c,z.x0,z.y0,z.x1,z.y0,live?4.4:3,{broken:!live,seed:1,alpha:live?1:.6+.4*f});B.seg(c,edgeX,z.y0,edgeX,H+4,live?4.4:3,{broken:!live,seed:2,alpha:live?1:.6+.4*f});
+    B.seg(c,z.x0,z.y0,z.x1,z.y0,live?4.4:2.6,{tone:warn?B.omen():'ink',under:warn?.4:.75,seed:1,alpha:live?1:.6+.4*f});B.seg(c,edgeX,z.y0,edgeX,H+4,live?4.4:2.6,{tone:warn?B.omen():'ink',under:warn?.4:.75,seed:2,alpha:live?1:.6+.4*f});
     if(warn)for(row=0;row<3;row++){ // 비어 있는 쪽으로 넘어가라는 붓 화살
       var u=z.y0+58+row*76,slide=4*Math.sin(z.age*.14);
       B.seg(c,edgeX-dir*10+slide*dir,u,edgeX+dir*26+slide*dir,u,3,{tone:tone,seed:row,alpha:.6+.4*f});B.tip(c,edgeX+dir*30+slide*dir,u,dir,0,11,3,{tone:tone,seed:row,alpha:.6+.4*f});

@@ -129,6 +129,8 @@
         // 먹으로 굽는 쪽에 칸 크기를 알려 준다(칸 자리가 따로 적힌 시트는 통째로).
         image.inkCell=!d.cells&&d.columns*d.cellWidth===image.naturalWidth?[d.cellWidth,d.cellHeight]:[image.naturalWidth,image.naturalHeight];
         if(d.url.includes('/phase2-sheets/'))image.inkLane=[108/256,148/256]; // 전면 스킬 시트가 늘 비워 두는 가운데 길: 양옆의 곧은 단면을 붓 끝처럼 뜯어 굽는다
+        if(d.url.includes('/phase2-sheets/'))image.inkShow=[344,610]; // 한 칸이 화면에 놓이는 너비·높이: 그 비율로 굽고, 뿌연 농담을 붓결로 바꾼다
+        if(d.url.includes('/s22-p3_rampart.'))image.inkPlain=true; // 탑의 작은 둥근 창이 늘어나면 숫자처럼 뭉개진다
         if(d.url.includes('/s23-controller.'))image.inkCalm=true; // 명찰: 작은 칸에 뭉개진 글씨 대신 글줄을 새로 새긴다
         if(d.url.includes('/s36-p5_keeper.'))image.inkJoin=true; // 돌조각 베기: 조각 사이 틈을 옅은 먹으로 이어 한 획으로 읽히게 한다
         void Source?.prepare(image);const ink=globalThis.HapilInk;if(ink&&ink.prepare)void ink.prepare(image);
@@ -305,10 +307,54 @@
       }
     }finally{ctx.restore();}
   }
+  /* 위험한 자리(12-25 두 번째 심사: 예고 그림이 공격만큼 검어 언제 맞는지, 어디로 비킬지 헷갈렸다). 공격이 지나갈 자리 전체에 붉은 물이 들고,
+     같은 붉은 물이 위에서부터 한 겹 더 차 내려온다. 아래 끝에 닿는 순간 먹이 되어 맞는다. 비켜설 길에는 아무것도 들지 않는다.
+     공격마다 한 번, 처음 몇 프레임에 나눠 작은 그림으로 구워 두고 그 뒤로는 붙이기만 한다. 붓 도구가 없으면(검사·그림 못 받음) false → 예전 먹 그림자. */
+  const dangerBeats=Object.freeze([.05,.95,.5,.27,.73,.38,.62,.84]),SOFT=9;
+  function dangerWash(ctx,rec,s){
+    const e=rec.event,[warn,activeTicks]=e.plan.timing,age=s.tick-e.start,doc=ctx.canvas?.ownerDocument,ink=globalThis.HapilInk,brush=globalThis.HapilInkBrush;
+    if(age<0||age>=warn||!doc||!ink?.on||!ink.raw||!brush?.ready?.())return false;
+    const arena=native(),W=arena.WIDTH,H=arena.HEIGHT,hot=brush.omen();
+    let d=rec.danger;
+    if(!d||d.event!==e){
+      const spare=d?.image||doc.createElement('canvas');spare.width=W;spare.height=H;
+      d=rec.danger={event:e,image:spare,c:spare.getContext('2d'),beats:0,strokes:d?.strokes||null};
+    }
+    if(!d.c)return false;
+    if(d.beats<dangerBeats.length){
+      const future=Object.create(s),c=d.c;future.tick=e.start+warn+Math.round((activeTicks-1)*dangerBeats[d.beats]);
+      let drawn=false;c.save();
+      try{project(c,rec);drawn=eventPainter(e)(c,e,future)!==false;}finally{c.restore();}
+      if(!drawn&&!d.beats)return false;
+      d.beats++;ink.raw(1);
+      try{
+        c.globalAlpha=1;
+        if(d.beats===dangerBeats.length)c.drawImage(d.image,0,0); // 성긴 붓결을 메워 고르게
+        c.globalCompositeOperation='source-in';c.fillStyle=brush.TONES[hot];c.fillRect(0,0,W,H);
+        c.globalCompositeOperation='source-over';
+        if(d.beats===dangerBeats.length){ // 위에서 차 내려오는 겹은 같은 자리의 세로 붓 획(빈틈이 희끗한 갈필)
+          const m=d.strokes||doc.createElement('canvas');m.width=W;m.height=H;const g=m.getContext('2d');
+          if(g){brush.area(g,0,0,W,H,{tone:hot,base:.45,reveal:1,along:'y',brush:46,seed:e.start%7});g.globalCompositeOperation='destination-in';g.drawImage(d.image,0,0);d.strokes=m;}
+        }
+      }finally{ink.raw(-1);}
+    }
+    const u=age/Math.max(1,warn-1),edge=H*u,step=SOFT;
+    ink.raw(1);ctx.save();
+    try{
+      const a=ctx.globalAlpha*Math.min(1,(age+1)/8);
+      ctx.globalAlpha=a*.27;ctx.drawImage(d.image,0,0);
+      if(d.beats<dangerBeats.length)return true;
+      const solid=Math.max(0,Math.floor(edge-step*8)),deep=a*(.42+.2*u);
+      if(solid>0){ctx.globalAlpha=deep;ctx.drawImage(d.strokes||d.image,0,0,W,solid,0,0,W,solid);}
+      for(let i=0;i<8;i++){const y=solid+i*step;if(y>=H)break;ctx.globalAlpha=deep*(1-(i+.5)/8);ctx.drawImage(d.strokes||d.image,0,y,W,Math.min(step,H-y),0,y,W,Math.min(step,H-y));}
+    }finally{ctx.restore();ink.raw(-1);}
+    return true;
+  }
   function paint(ctx,s){
     const rec=encounters.get(s),e=rec?.event;
     if(!e)return false;
     let painted=false;
+    const marked=dangerWash(ctx,rec,s);
     const whole=c=>{
       c.save();
       try{
@@ -320,7 +366,7 @@
     whole(ctx);
     if(!painted)return false;
     if(topCut.has(e.plan.theme))frayTop(ctx,rec,whole);
-    floorHint(ctx,rec,s);
+    if(!marked)floorHint(ctx,rec,s);
     return true;
   }
   /* 판 윗변에서 그림이 칼로 자른 듯 끝나는 공격(12-24): 잘린 자리 위로 붓 끝 같은 털을 덧그린다.

@@ -82,9 +82,8 @@
       if(!warning&&!live)continue;
       for(var m=0;m<2;m++){
         var a0=s.theta+m*PI+q.half,a1=s.theta+(m+1)*PI-q.half;
-        B.band(c,s.x,s.y,R,q.width+5,a0,a1,{tone:'paper',alpha:live?.7:.4,seed:m});
-        if(live)B.band(c,s.x,s.y,R,q.width,a0,a1,{seed:m});
-        else{B.band(c,s.x,s.y,R,q.width,a0,a1,{alpha:.22,seed:m});B.band(c,s.x,s.y,R,q.width,a0,a0+(a1-a0)*t,{alpha:.55+.3*t,seed:m});}
+        if(live){B.band(c,s.x,s.y,R,q.width+5,a0,a1,{tone:'paper',alpha:.7,seed:m});B.band(c,s.x,s.y,R,q.width,a0,a1,{seed:m});}
+        else B.omenBand(c,s.x,s.y,R,q.width,a0,a1,t,{seed:m});
         var b=s.theta+m*PI,dx=Math.cos(b),dy=Math.sin(b);
         for(var n=-1;n<=1;n+=2)B.tip(c,s.x+dx*(R+n*11),s.y+dy*(R+n*11),-dx*n,-dy*n,9,3,{tone:tone,seed:n+1,alpha:live?1:.6+.4*t});
       }

@@ -76,7 +76,7 @@ test('전투 표시 그림이 모두 있고 비어 있지 않다',async()=>{
 const inkSrc=read('src/ink-v43.js');
 function grab(name){const i=inkSrc.indexOf('function '+name+'(');assert(i>=0,name);let d=0;for(let k=inkSrc.indexOf('{',i);;k++){if(inkSrc[k]==='{')d++;else if(inkSrc[k]==='}'&&--d===0)return inkSrc.slice(i,k+1);}}
 const INK=table(inkSrc,/INK=(\[[^\]]*\])/),PAPER=table(inkSrc,/PAPER=(\[[^\]]*\])/);
-const bake=new Function('mono','INK','PAPER',grab('panelMap')+grab('panelInk')+grab('panelBake')+'return panelBake;')(2,INK,PAPER);
+const bake=new Function('mono','INK','PAPER',['panelMap','panelGrain','panelFiber','panelInk','panelBake'].map(grab).join('\n')+'return panelBake;')(2,INK,PAPER);
 function sheetOf(paint,cells=1){const c=createCanvas(192*cells,192),g=c.getContext('2d');for(let i=0;i<cells;i++){g.save();g.translate(192*i,0);paint(g,i);g.restore();}return c;}
 function run(src,extra){const S=2,out=bake(src,Object.assign({w:src.width*S,h:src.height*S,sw:src.width,sh:src.height,scw:192,sch:192,lane:null},extra),createCanvas);return {w:out.width,h:out.height,d:out.getContext('2d').getImageData(0,0,out.width,out.height).data};}
 const at=(p,x,y)=>{const o=(Math.round(y)*p.w+Math.round(x))*4;return {a:p.d[o+3],l:p.d[o]*.299+p.d[o+1]*.587+p.d[o+2]*.114};};
