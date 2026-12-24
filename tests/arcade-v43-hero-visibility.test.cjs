@@ -68,7 +68,7 @@ test('opacity changes quickly near danger, recovers smoothly, and is frame-rate 
  const near60=advance(1,V.MIN_OPACITY,60,.5),near120=advance(1,V.MIN_OPACITY,120,.5);
  assert(near60<V.MIN_OPACITY+.01&&near60>=V.MIN_OPACITY);assert(Math.abs(near60-near120)<1e-12);
  const nearFrame=V.smooth(1,V.MIN_OPACITY,1/60);assert(nearFrame<1&&nearFrame>V.MIN_OPACITY,'no abrupt alpha jump');
- const recover=advance(near60,1,60,1);assert(recover>.99&&recover<1);assert(V.smooth(.7,1,0)===.7,'paused time does not advance opacity');
+ const recover=advance(near60,1,60,1);assert(recover>.99&&recover<1);assert(V.smooth(.9,1,0)===.9,'paused time does not advance opacity');
  assert.equal(V.smooth(NaN,NaN,0),1);assert(V.smooth(1,-5,1)>=V.MIN_OPACITY);
 });
 
