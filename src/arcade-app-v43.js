@@ -1949,7 +1949,7 @@
         for(var ch=0;ch<3;ch++){var cy=H-26-ch*15-(r.age%16)*.9;ctx.globalAlpha=a;ctx.lineJoin='round';ctx.strokeStyle=PAPERC;ctx.lineWidth=10;ctx.beginPath();ctx.moveTo(wc-13,cy+8);ctx.lineTo(wc,cy-4);ctx.lineTo(wc+13,cy+8);ctx.stroke();ctx.strokeStyle=INKC;ctx.lineWidth=6.5;ctx.stroke();ctx.strokeStyle=HOT;ctx.lineWidth=3.6;ctx.stroke();}
         ctx.restore();continue;}
       var art=riserSprite(r);if(!art)continue;var f=r.fade?r.fade/Arcade.RISER_FADE:0,bob=Math.sin(visual*2.2+k)*2,rising=!r.fade&&(r.dir||'up')==='up'&&r.y>r.apex+2,sq=r.held>0&&r.held<10?1-.08*Math.sin(r.held/10*Math.PI):1;
-      if(under&&rising&&hz){for(var sk=-1;sk<=1;sk++)Brush.bar(ctx,r.x+sk*wide*.42,r.y+r.size*.35,r.x+sk*wide*.46,r.y+r.size*.35+(H-r.y)*(sk?.62:1),wide*(sk?.3:.4),{alpha:.34,base:0,seed:sk+1,brush:wide*.4});} // 솟는 동안 아래로 끌리는 마른 붓 자국 세 갈래
+      if(under&&rising&&hz){for(var sk=-1;sk<=1;sk++)Brush.dab(ctx,r.x+sk*wide*.4,r.y+r.size*.4,r.x+sk*wide*.5,r.y+r.size*.4+Math.min(150,H-r.y)*(sk?.72:1),wide*(sk?.42:.6),{alpha:sk?.26:.34,under:0,seed:k*3+sk+4});} // 솟는 동안 아래로 끌리다 가늘게 빠지는 붓 꼬리 세 갈래(네모난 띠는 바코드처럼 보였다)
       else if(under&&rising){var tg=ctx.createLinearGradient(0,r.y,0,H);tg.addColorStop(0,'rgba(30,26,24,.42)');tg.addColorStop(1,'rgba(30,26,24,0)');ctx.fillStyle=tg; // 솟는 동안 아래로 끌리는 갈필 먹 자국(세 갈래)
         for(var st=-1;st<=1;st++)ctx.fillRect(r.x+st*r.size*.13-r.size*.04,r.y+r.size*.3,r.size*.08,(H-r.y)*(st?.7:1));}
       if(!under&&r.held===1&&!r.splashed){r.splashed=true;for(var d=0;d<11;d++)addParticle(r.x+(Math.random()-.5)*r.size*1.2,r.y+r.size*.8,(Math.random()-.5)*3.6,-.6-Math.random()*2.4,30,INKC,2.6+Math.random()*3.4);} // 다 솟은 순간 먹물이 튄다

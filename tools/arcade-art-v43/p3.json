@@ -106,25 +106,25 @@
    }
   },
   "p3_body": {
-   "src": "media/boss-art-v43/p3_body-down.webp",
+   "src": "media/boss-art-v43/p3_body-slit-down.webp",
    "strip": 4,
    "fps": 6,
    "size": 184,
    "motions": {
     "attack": {
-     "src": "media/boss-art-v43/p3_body-attack.webp",
+     "src": "media/boss-art-v43/p3_body-slit-attack.webp",
      "strip": 4,
      "fps": 8,
      "size": 184
     },
     "death": {
-     "src": "media/drive-v43/cx0190/p3_body-death.webp",
+     "src": "media/boss-art-v43/p3_body-slit-death.webp",
      "strip": 8,
      "fps": 8,
      "note": "닷츠 CX-0190BM_r1_p3_body-death 8칸"
     },
     "hit": {
-     "src": "media/drive-v43/cx0190/p3_body-hit.webp",
+     "src": "media/boss-art-v43/p3_body-slit-hit.webp",
      "strip": 4,
      "fps": 12,
      "note": "닷츠 CX-0190BM_r2_p3_body-hit 4칸"

@@ -16088,7 +16088,7 @@
   "table": "tools/arcade-art-v43/p2.json"
  },
  "p3_body.webp": {
-  "bytes": 36100,
+  "bytes": 35834,
   "cell": [
    184,
    125
@@ -16105,13 +16105,13 @@
    736,
    125
   ],
-  "source": "media/boss-art-v43/p3_body-down.webp",
-  "sourceSha256": "1a80d3915334af79b7acb8a11ce3a26759d21a4ee7aded43acefed58602b9dbc",
-  "stamp": "3957af0147f6f59c",
+  "source": "media/boss-art-v43/p3_body-slit-down.webp",
+  "sourceSha256": "c793aac594150d8b1b1d1344d421efc409e772ba9e7f2c7907c01deb2db4a55f",
+  "stamp": "ffb2c34e4dd6dc80",
   "table": "tools/arcade-art-v43/p3.json"
  },
  "p3_body@attack.webp": {
-  "bytes": 33286,
+  "bytes": 32746,
   "cell": [
    184,
    119
@@ -16128,13 +16128,13 @@
    736,
    119
   ],
-  "source": "media/boss-art-v43/p3_body-attack.webp",
-  "sourceSha256": "721ad9b86f8410c140e090688b44cce2ee4c701e21a05c23706afcaa276db8af",
-  "stamp": "d63ff827bc855f56",
+  "source": "media/boss-art-v43/p3_body-slit-attack.webp",
+  "sourceSha256": "77043d27a83b109764d13afb23f8f06bff838eaad7f37315b2f8203b01df67ed",
+  "stamp": "387e71221f0dc0ba",
   "table": "tools/arcade-art-v43/p3.json"
  },
  "p3_body@death.webp": {
-  "bytes": 48348,
+  "bytes": 47696,
   "cell": [
    184,
    162
@@ -16151,13 +16151,13 @@
    1472,
    162
   ],
-  "source": "media/drive-v43/cx0190/p3_body-death.webp",
-  "sourceSha256": "eefec63b7bab4bb22aab8002330572a30070e5351b2302c8c2cd085b791076a7",
-  "stamp": "8184aa5c6716dc0c",
+  "source": "media/boss-art-v43/p3_body-slit-death.webp",
+  "sourceSha256": "c3e5513c8bc16349db5bed6e51911686c16a1c7c7adf58a78e3e14e4f1c526de",
+  "stamp": "173e2572da60872e",
   "table": "tools/arcade-art-v43/p3.json"
  },
  "p3_body@hit.webp": {
-  "bytes": 49030,
+  "bytes": 47752,
   "cell": [
    181,
    184
@@ -16174,9 +16174,9 @@
    724,
    184
   ],
-  "source": "media/drive-v43/cx0190/p3_body-hit.webp",
-  "sourceSha256": "7d134f8085bdccd5af383aa1435d9f553acda72bd37f5974f557dd0a97224dd2",
-  "stamp": "94befb50118453e7",
+  "source": "media/boss-art-v43/p3_body-slit-hit.webp",
+  "sourceSha256": "c43280bf17d0cc9376117c5cdcda142bc048a9d5b04609f9d65ad13299b7eee7",
+  "stamp": "6266afabd5d5a8f3",
   "table": "tools/arcade-art-v43/p3.json"
  },
  "p3_bomber.webp": {
