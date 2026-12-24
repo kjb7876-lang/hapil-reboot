@@ -363,8 +363,13 @@ async function sevenSinsClear(page){
     // This wraps the already-installed Ink renderer, as does the hero observer.
     const draw=CanvasRenderingContext2D.prototype.drawImage;
     CanvasRenderingContext2D.prototype.drawImage=function(...args){
-      const src=args[0]&&(args[0].currentSrc||args[0].src)||'';
-      if(this.canvas.id==='arcade-canvas'&&src.includes('/arcade-v43-laser/')&&args.length===9&&args[2]===0)window.__sinLaserDraw={src,alpha:this.globalAlpha,time:performance.now()};
+      const src=args[0]&&(args[0].laserSheet||args[0].currentSrc||args[0].src)||'';
+      // The ink beam engraves the boss sheet's beam strip into a small canvas once and lays that canvas on every live beam.
+      // Follow the strip through that canvas, so a beam drawn without this boss's own sheet still fails here.
+      if(src.includes('/arcade-v43-laser/')&&args.length===9&&args[2]===0){
+        if(this.canvas.id==='arcade-canvas')window.__sinLaserDraw={src,alpha:this.globalAlpha,time:performance.now()};
+        else this.canvas.laserSheet=src;
+      }
       return draw.apply(this,args);
     };
     s.stageIndex=19;s.seg=first;s.stage='intro';s.stageTick=s.segTick=0;s.boss.present=false;s.boss.leaving=false;

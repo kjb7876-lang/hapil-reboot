@@ -2360,7 +2360,7 @@
   }
   // 켜진 광선: 한지로 띄운 먹 획. 여섯 틱 동안 붓이 뻗고, 켜진 동안 결이 쏘는 쪽으로 흐르며, 꺼질 때 가늘어지며 마른다. 몸통 두께가 판정 폭이고 거친 붓털만 그 밖으로 나간다.
   function beamInk(l,lx,ly,angle,reach,k,un,seed,sheet){
-    var over=l.age-l.warn-l.active,lit=l.age-l.warn,w=l.width*(over>0?k:1),len=Math.min(reach,1000),g=over>0?1:Math.min(1,(lit+1)/6),shown=len*g*(2-g),a=(over>0?k:1)*(.5+.5*un),run=visual*300+seed*61,tile=sheet&&!lite&&w>9?carveBeam(sheet):null;
+    var over=l.age-l.warn-l.active,lit=l.age-l.warn,w=l.width*(over>0?k:1),len=Math.min(reach,1000),g=over>0?1:Math.min(1,(lit+1)/6),shown=len*g*(2-g),a=(over>0?k:1)*(.5+.5*un),run=visual*300+seed*61,tile=sheet&&w>6?carveBeam(sheet):null; // 보스마다 다른 광선은 가벼운 그림에서도 지킨다(사용자 11-14)
     if(w<1||shown<4)return;
     ctx.save();ctx.setLineDash([]);ctx.globalCompositeOperation='source-over';if(Ink.raw)Ink.raw(1);ctx.translate(lx,ly);ctx.rotate(angle);ctx.globalAlpha=a;
     Brush.beam(ctx,-3,shown+2,w+5.5,{tone:'paper',alpha:.9,flow:run});
