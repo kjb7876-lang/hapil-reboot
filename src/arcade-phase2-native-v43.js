@@ -125,7 +125,11 @@
     function load(d){
       if(!d||!/^media\/(?:phase2-v43|phase2-extra|phase2-p1|phase2-sheets)\/[A-Za-z0-9._-]+\.webp\?v=[a-f0-9]{12}$/.test(d.url))return null;
       const image=new Image();
-      image.decoding='async';image.addEventListener('load',()=>{void Source?.prepare(image);const ink=globalThis.HapilInk;if(ink&&ink.prepare)void ink.prepare(image);},{once:true});image.src=d.url; // actual HTMLImageElement is required by the native Ink wrapper. 12-22: 투명도 읽기와 먹 굽기를 워커에 차례로 맡긴다(투명도 먼저: 준비 시간은 예전과 비슷, 굽기는 보통 보스 카드 전에 끝나 첫 프레임이 멈추지 않는다).
+      image.decoding='async';image.addEventListener('load',()=>{
+        // 먹으로 굽는 쪽에 칸 크기를 알려 준다(칸 자리가 따로 적힌 시트는 통째로).
+        image.inkCell=!d.cells&&d.columns*d.cellWidth===image.naturalWidth?[d.cellWidth,d.cellHeight]:[image.naturalWidth,image.naturalHeight];
+        void Source?.prepare(image);const ink=globalThis.HapilInk;if(ink&&ink.prepare)void ink.prepare(image);
+      },{once:true});image.src=d.url; // actual HTMLImageElement is required by the native Ink wrapper. 12-22: 투명도 읽기와 먹 굽기를 워커에 차례로 맡긴다(투명도 먼저: 준비 시간은 예전과 비슷, 굽기는 보통 보스 카드 전에 끝나 첫 프레임이 멈추지 않는다).
       const spec={...d,image};
       if(d.alternateSpec){spec.alternateSpec=load(d.alternateSpec);if(!spec.alternateSpec)return null;}
       return spec;

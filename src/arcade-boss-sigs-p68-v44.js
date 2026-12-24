@@ -36,13 +36,27 @@
   }});
 
   /* S41 성 밖의 악마들: 성문 네 변의 그림자가 한 변씩 돌아가며 덮친다 → 구석에서 ㄱ자로 돌아 나간다. */
+  // 뿔 달린 해골 떼가 그 변 바깥에서 두 겹으로 밀고 들어온다. 예고 동안에는 뿔끝만 넘실거리고 판정에서 한꺼번에 덮친다.
+  function shadeHorde(c,st,i,K){
+    if(!S.riser(c,K,'horn',-200,-200,10,{alpha:0}))return false;
+    var r=i.rect,wide=r[2]-r[0]>r[3]-r[1],back=wide?(r[1]<=TOP?-1:1):(r[0]<=0?-1:1),deep=wide?r[3]-r[1]:r[2]-r[0],long=wide?r[2]-r[0]:r[3]-r[1],step=62,n=Math.ceil(long/step)+1;
+    var rush=i.live?Math.min(1,.55+i.k/9):.1+.34*i.f,sway=i.T*.09;
+    c.save();c.beginPath();c.rect(r[0]-2,r[1]-2,r[2]-r[0]+4,r[3]-r[1]+4);c.clip();
+    for(var row=1;row>=0;row--)for(var q=0;q<n;q++){
+      var along=(q+(row?.5:0))*step+6*Math.sin(sway+q*1.7+row),out=(1-rush)*(deep*.9+30)+(row?deep*.62:deep*.24)+5*Math.sin(sway*1.6+q*2.3);
+      var x=wide?r[0]+along:(back<0?r[2]-deep+deep-out:r[0]+out),y=wide?(back<0?r[3]-out:r[1]+out):r[1]+along;
+      S.riser(c,K,'horn',x,y,row?40:44,{plate:true,rot:.16*Math.sin(sway+q*2+row),alpha:(i.live?1:.45+.4*i.f)*(row?.92:1)});
+    }
+    c.restore();return true;
+  }
   function shadeArt(c,st,i,K){
+    if(shadeHorde(c,st,i,K))return;
     var r=i.rect,wide=r[2]-r[0]>r[3]-r[1];c.globalAlpha=alpha(i);c.beginPath();
     for(var d=20;d<(wide?r[2]-r[0]:r[3]-r[1]);d+=44){var x=wide?r[0]+d:(r[0]+r[2])/2,y=wide?(r[1]+r[3])/2:r[1]+d;
       c.moveTo(x-12,y+14);c.quadraticCurveTo(x-16,y-12,x-7,y-18);c.lineTo(x-3,y-8);c.lineTo(x+3,y-8);c.lineTo(x+7,y-18);c.quadraticCurveTo(x+16,y-12,x+12,y+14);}
     ed(c,K,K.ink,i.live?2:1.3);
   }
-  S.define(40,'p6_demons',{cueWarn:'inkSwell',cueLive:'gateClang',pose:POSE,art:shadeArt,build:function(p,k,act,round){
+  S.define(40,'p6_demons',{risers:['horn'],cueWarn:'inkSwell',cueLive:'gateClang',pose:POSE,art:shadeArt,build:function(p,k,act,round){
     var out=[],w=k.w(92),a=k.pick([30,32,34]),gap=k.pick([50,46,42]),T=k.pick([104,110,116]),mid=(TOP+H)/2;
     var sides=[[0,TOP,T,H],[0,H-T-20,W,H],[W-T,TOP,W,H],[0,TOP,W,TOP+T+20]];
     // 영웅 쪽 변에서 시작해 한 방향으로 돈다.
@@ -154,14 +168,32 @@
   }});
 
   /* S47 전자칩: ㄱ자 회로가 영웅 자리에서 꺾이고, 회로 안쪽에 전류가 찬다 → 꺾인 접점을 돌아 바깥으로 나간다. */
+  // 신경줄: 굽이치는 세 가닥과 매듭. 안쪽 칸에는 거미줄이 쳐진다.
+  function nerve(c,st,i,K){
+    if(!S.riser(c,K,'web',-200,-200,10,{alpha:0}))return false;
+    var tone=i.live?K.paper:K.ink,n;
+    if(st.kind==='rect'){
+      var r=i.rect,w=r[2]-r[0],h=r[3]-r[1],nx=Math.max(1,Math.round(w/104)),ny=Math.max(1,Math.round(h/104)),z=Math.max(w/nx,h/ny)*.58;
+      c.save();c.beginPath();c.rect(r[0],r[1],w,h);c.clip();
+      for(var a=0;a<nx;a++)for(var b=0;b<ny;b++)S.riser(c,K,'web',r[0]+w*(a+.5)/nx,r[1]+h*(b+.5)/ny,z*(i.live?1:.7+.3*i.f),{tone:tone,rot:(a*2+b)*1.3+(i.live?i.k*.01:0),flip:(a+b)%2===1,alpha:i.live?.9:.25+.45*i.f});
+      c.restore();return true;
+    }
+    var l=i.bar,dx=l[2]-l[0],dy=l[3]-l[1],L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L,m=Math.max(3,Math.ceil(L/14));
+    for(n=-1;n<=1;n++){c.beginPath();
+      for(var q=0;q<=m;q++){var u=L*q/m,o=n*5+3.4*Math.sin(u*.075+n*2+i.T*(i.live?.35:.12));c[q?'lineTo':'moveTo'](l[0]+ux*u-uy*o,l[1]+uy*u+ux*o);}
+      c.globalAlpha=i.live?1:.4+.5*i.f;ed(c,K,tone,n?1.5:2.4,i.live?K.ink:K.paper);}
+    for(n=0;n<2;n++)S.riser(c,K,'web',l[n*2],l[n*2+1],22,{plate:true,rot:i.T*.03+n,alpha:i.live?1:.5+.5*i.f});
+    return true;
+  }
   function traceArt(c,st,i,K){
+    if(nerve(c,st,i,K))return;
     c.globalAlpha=alpha(i);
     if(st.kind==='rect'){var r=i.rect;c.beginPath();for(var y=r[1]+10;y<r[3];y+=20){c.moveTo(r[0],y);c.lineTo(r[2],y);}for(var x=r[0]+10;x<r[2];x+=20){c.moveTo(x,r[1]);c.lineTo(x,r[3]);}ed(c,K,K.ink,i.live?1.4:.9);return;}
     var l=i.bar;c.beginPath();c.moveTo(l[0],l[1]);c.lineTo(l[2],l[3]);ed(c,K,K.paper,i.live?3.4:1.8,K.ink);
     c.beginPath();for(var u=.12;u<1;u+=.16){var mx=l[0]+(l[2]-l[0])*u,my=l[1]+(l[3]-l[1])*u;c.moveTo(mx+5,my);c.arc(mx,my,5,0,TAU);}c.fillStyle=K.ink;c.fill();
     for(var e=0;e<2;e++){c.beginPath();c.rect(l[e*2]-6,l[e*2+1]-6,12,12);c.fillStyle=K.paper;c.fill();ed(c,K,K.ink,1.6);}
   }
-  S.define(46,'p8_chip',{cueWarn:'laserWarn',cueLive:'laserFire',pose:POSE,art:traceArt,build:function(p,k,act,round){
+  S.define(46,'p8_chip',{risers:['web'],cueWarn:'laserWarn',cueLive:'laserFire',pose:POSE,art:traceArt,build:function(p,k,act,round){
     var out=[],w=k.w(86),wd=30,x=clamp(p.x,70,W-70),y=clamp(p.y,TOP+70,H-90),left=p.x<W/2,ex=left?-20:W+20,gap=k.pick([36,32,28]);
     out.push(k.bar(0,w,20,ex,y,x,y,wd));out.push(k.bar(0,w,20,x,y,x,H+20,wd,{mute:true,quiet:true}));
     // 회로 안쪽(벽 쪽 아래 칸)에 전류가 찬다.
@@ -175,6 +207,12 @@
   /* S48 악몽 군집체: 두 자아가 위아래 두 줄에서 서로 반대로 쓸고 지나간다 → 엇갈리는 틈으로 길게 빠져나간다. */
   function selfArt(c,st,i,K){
     var x=st.x+st.vx*i.k,y=st.y;c.globalAlpha=alpha(i);
+    // 반은 희고 반은 검은 가면이 지나온 쪽으로 제 얼굴을 흘리며 쓸고 간다.
+    if(S.riser(c,K,'mask',-200,-200,10,{alpha:0})){
+      var go=st.vx>0?1:-1,tilt=go*(.1+.05*Math.sin(i.T*.12)),peek=i.live?0:clamp(1-i.f*1.4,0,1)*18;c.globalAlpha=1;
+      for(var g=3;g>0;g--)S.riser(c,K,'mask',x-go*(g*st.r*.62),y+Math.sin(i.T*.1+g)*3,st.r*(.92-.1*g),{flip:go<0,rot:tilt*1.6,alpha:(i.live?.5:.22)/g});
+      S.riser(c,K,'mask',x-go*peek,y,st.r*.98,{plate:true,flip:go<0,rot:tilt,alpha:i.live?1:.5+.5*i.f});return;
+    }
     c.beginPath();c.arc(x,y,st.r,0,TAU);ed(c,K,K.ink,i.live?3.2:1.8);
     c.beginPath();for(var t2=1;t2<=3;t2++){c.moveTo(x-(st.vx>0?1:-1)*(st.r+t2*12),y-st.r*.5+t2*8);c.lineTo(x-(st.vx>0?1:-1)*(st.r+t2*12+26),y-st.r*.5+t2*8);}ed(c,K,K.ink,1.4);
     c.beginPath();c.arc(x,y-st.r*.2,st.r*.36,0,TAU);ed(c,K,K.ink,1.8);
@@ -182,7 +220,7 @@
     c.beginPath();c.moveTo(x-st.r*.5,y+st.r*.6);c.quadraticCurveTo(x,y,x+st.r*.5,y+st.r*.6);ed(c,K,K.ink,1.6);
     if(!i.live){var d=st.vx>0?1:-1;c.beginPath();c.moveTo(x+d*(st.r+8),y);c.lineTo(x+d*(st.r+44),y);c.moveTo(x+d*(st.r+34),y-8);c.lineTo(x+d*(st.r+44),y);c.lineTo(x+d*(st.r+34),y+8);ed(c,K,K.ink,1.8);}
   }
-  S.define(47,'p8_collective',{cueWarn:'brushStroke',cueLive:'inkSwell',pose:POSE,art:selfArt,build:function(p,k,act,round){
+  S.define(47,'p8_collective',{body:.7,risers:['mask'],cueWarn:'brushStroke',cueLive:'inkSwell',pose:POSE,art:selfArt,build:function(p,k,act,round){
     var out=[],w=k.w(96),r=k.pick([44,47,50]),v=k.pick([1.9,2.1,2.3]),y=clamp(p.y,TOP+r*2+20,H-r*2-20),life=Math.ceil((W+r*2)/v),flip=round%2?-1:1;
     out.push(k.disc(0,w,life,flip>0?-r:W+r,y-r+6,r,{vx:flip*v}));out.push(k.disc(0,w,life,flip>0?W+r:-r,y+r-6,r,{vx:-flip*v,mute:true}));
     if(act>0)out.push(k.disc(k.pick([70,64,58]),w,life,flip>0?-r:W+r,clamp(y+r*3,TOP+r,H-r),r,{vx:flip*v}));

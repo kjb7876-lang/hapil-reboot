@@ -251,7 +251,7 @@
         ctx.save();try{
           if(hitBeat)clipCutRows(ctx,p.cutRows[i],r);
           ctx.globalAlpha*=opacity;
-          if(hitBeat)ctx.imageSmoothingEnabled=false; // matches the source-alpha sample exactly on the logical grid.
+          if(hitBeat&&!ctx.canvas)ctx.imageSmoothingEnabled=false; // The hit recorder samples the source alpha exactly on the logical grid; the screen shows the smoothed ink bake.
           ctx.transform(c*len,s*len,-s*w,c*w,cx,cy);ctx.transform(co,-si,si,co,0,0);ctx.translate(-sx,-sy);
           src(frame,0,0,288,384);
         }finally{ctx.restore();}

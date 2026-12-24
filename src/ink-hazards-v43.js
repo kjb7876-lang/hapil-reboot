@@ -173,6 +173,46 @@
         if(!q[4]&&!q[k&1?3:2]){var x=q[0]+(k&1?C:0),s=k&1?-1:1;c.beginPath();c.moveTo(x-s,q[1]-1);c.lineTo(x+s*(5+k),q[1]-1);c.lineTo(x+s*2.4,q[1]+2.6);c.lineTo(x-s,q[1]+6+k);c.closePath();c.fill();}});
     });
   }
+  var baked={}; // 돌담과 새긴 인장: 크기마다 한 번만 굽는다
+  function bake(key,w,h,fn){
+    var hit=baked[key],pad=6,S=2,cv,g;if(hit)return hit;if(typeof root.document==='undefined')return null;
+    cv=root.document.createElement('canvas');cv.width=Math.ceil((w+pad*2)*S);cv.height=Math.ceil((h+pad*2)*S);g=cv.getContext('2d');if(!g)return null;
+    g.scale(S,S);g.translate(pad,pad);inked(g,function(){fn(g);});
+    return baked[key]={image:cv,w:w+pad*2,h:h+pad*2,pad:pad};
+  }
+  function noise(n){var v=Math.sin(n*12.9898)*43758.5453;return v-Math.floor(v);}
+  /* 떨어지는 성벽 조각: 엇갈려 쌓은 돌. 돌마다 붓결과 짙기가 다르고 위쪽 모서리에 마른 붓이 스친 빛이 남는다. */
+  function wall(c,B,x,y,w,h){
+    var p=bake('wall'+Math.round(w)+'x'+Math.round(h),w,h,function(g){
+      var row=Math.max(3,Math.round(h/24)),rh=h/row,i,n=0;
+      g.fillStyle=PAPER;g.globalAlpha=.95;g.fillRect(-2.6,-2.6,w+5.2,h+5.2);g.globalAlpha=1;g.fillStyle='#1b1719';g.fillRect(0,0,w,h);
+      g.save();g.beginPath();g.rect(0,0,w,h);g.clip();
+      for(i=0;i<row;i++){
+        var cut=[0],at=(i%2?.3:.52)*w*.62;while(at<w-12){cut.push(at);at+=w*(.36+.16*noise(i*7+cut.length));}cut.push(w);
+        for(var k=0;k<cut.length-1;k++,n++){
+          var sx=cut[k]+1,sy=i*rh+1,sw=cut[k+1]-cut[k]-2,sh=rh-2,v=noise(n*3+1);
+          g.globalAlpha=1;g.fillStyle=v<.34?'#4b4441':v<.7?'#3d3635':'#59514b';g.fillRect(sx,sy,sw,sh);
+          g.save();g.beginPath();g.rect(sx,sy,sw,sh);g.clip();
+          g.globalAlpha=.5+.3*v;B.put(g,'ink','flat',n,sx-2,sy-4,sw*.62,sh+10);g.globalAlpha=.26;B.put(g,'paper','flat',n+1,sx+sw*(.3+.3*v),sy-3,sw*.5,sh+8);
+          g.globalAlpha=.6;g.translate(sx,sy+1.6);g.transform(0,1,1,0,0,0);B.put(g,'paper','flat',n,-1.4,0,2.8,sw);g.restore(); // 위쪽 모서리의 빛
+          if(v>.72){g.globalAlpha=1;g.fillStyle='#1b1719';g.beginPath();var ex=v>.86?sx+sw:sx,d=v>.86?-1:1;g.moveTo(ex,sy+sh+1);g.lineTo(ex+d*(5+5*v),sy+sh+1);g.lineTo(ex+d*2,sy+sh-4);g.lineTo(ex,sy+sh-7);g.closePath();g.fill();} // 이 빠진 모서리
+        }
+      }
+      g.restore();g.beginPath();g.rect(1.2,1.2,w-2.4,h-2.4);g.globalAlpha=1;B.stroke(g,'ink',3.6);
+    });
+    if(p)c.drawImage(p.image,x-p.pad,y-p.pad,p.w,p.h);return !!p;
+  }
+  /* 새긴 인장: 꽉 찬 바탕에서 글자를 파낸다(백문인). 파낸 자리로 밑이 비친다. tone 은 'ink'|'paper'. o={font,tone,rot,alpha} */
+  function carved(c,x,y,size,char,o){
+    var tone=o.tone==='paper'?PAPER:INK,p=bake('carved'+char+Math.round(size)+tone,size,size,function(g){
+      var S=size,i,u,e,v,r;g.fillStyle=tone;g.fillRect(0,0,S,S);g.globalCompositeOperation='destination-out';
+      g.lineWidth=S*.035;g.strokeStyle='#000';g.strokeRect(S*.085,S*.085,S*.83,S*.83);
+      g.font='900 '+(S*.66).toFixed(1)+'px '+(o.font||'serif');g.textAlign='center';g.textBaseline='middle';g.fillStyle='#000';g.fillText(char,S/2,S*.53);
+      for(i=0;i<34;i++){u=noise(i+3);e=i%4;v=u*S;r=S*(.012+.03*noise(i*5+1));g.beginPath();g.arc(e<2?v:e===2?0:S,e===0?0:e===1?S:v,r,0,TAU);g.fill();} // 닳은 가장자리
+      for(i=0;i<26;i++){g.globalAlpha=.35+.4*noise(i*11);g.beginPath();g.arc(noise(i*17+2)*S,noise(i*23+5)*S,S*(.006+.014*noise(i*7)),0,TAU);g.fill();} // 먹이 덜 묻은 자리
+    });
+    if(!p)return false;c.save();if(o.alpha!=null)c.globalAlpha*=o.alpha;c.translate(x,y);if(o.rot)c.rotate(o.rot);c.drawImage(p.image,-p.w/2,-p.h/2,p.w,p.h);c.restore();return true;
+  }
   // 가장 먼저 닿을 조각의 착지 자리: 먹으로 끊어 그은 윤곽과 옅은 번짐(테트리스는 흑백, 사용자 11-15).
   function landing(c,B,cells,C){
     inked(c,function(){c.globalAlpha=.16;c.fillStyle=B.pattern(c,'ink','wash')||INK;cells.forEach(function(q){c.fillRect(q[0],q[1],C,C);});
@@ -193,5 +233,5 @@
   function swirl(c,B,x,y,g,spin){
     inked(c,function(){B.disc(c,x,y,10+26*g,{alpha:.25+.5*g,spin:-spin*.7});for(var k=0;k<3;k++){var a=spin+k*2.1;B.sweep(c,x,y,(50-12*k)*(1-g*.62),5.5+3*g,a,a+2.7,{alpha:(.75-.17*k)*g,seed:k,dry:16});}});
   }
-  return {riserWarn:riserWarn,seal:seal,cannon:cannon,emblem:emblem,weapon:weapon,hill:hill,stones:stones,block:block,landing:landing,mobWarn:mobWarn,path:path,swirl:swirl};
+  return {riserWarn:riserWarn,seal:seal,wall:wall,carved:carved,cannon:cannon,emblem:emblem,weapon:weapon,hill:hill,stones:stones,block:block,landing:landing,mobWarn:mobWarn,path:path,swirl:swirl};
 });

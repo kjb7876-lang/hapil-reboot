@@ -54,13 +54,15 @@
 
   /* S26 기억파편의 문: ㄴ자 블록이 떨어진다 → 한 칸 비켜 준 뒤, 발치에 떨어지는 짧은 조각까지 피한다. */
   function blockArt(c,st,i,K){
-    var r=i.rect;c.globalAlpha=alpha(i);c.beginPath();
+    var r=i.rect;c.globalAlpha=i.live?1:.3+.5*i.f;
+    if(K.hz&&K.hz.wall(c,K.brush,r[0],r[1],r[2]-r[0],r[3]-r[1]))return; // 문에서 떨어져 나온 성벽 돌담
+    c.globalAlpha=alpha(i);c.beginPath();
     for(var y=r[1]+30;y<r[3];y+=30){c.moveTo(r[0],y);c.lineTo(r[2],y);}
     for(var x=r[0]+30;x<r[2];x+=30){c.moveTo(x,r[1]);c.lineTo(x,r[3]);}
     ed(c,K,K.paper,1,K.ink);
     if(!i.live){c.beginPath();var mx=(st.x0+st.x1)/2;c.moveTo(mx,st.y1+16);c.lineTo(mx,st.y1+70);c.moveTo(mx-8,st.y1+58);c.lineTo(mx,st.y1+70);c.lineTo(mx+8,st.y1+58);c.setLineDash([4,5]);ed(c,K,K.ink,1.8);}
   }
-  S.define(25,'p3_gate',{cueWarn:'countdown',cueLive:'gateClang',pose:POSE,art:blockArt,build:function(p,k,act,round){
+  S.define(25,'p3_gate',{body:.3,cueWarn:'countdown',cueLive:'gateClang',pose:POSE,art:blockArt,build:function(p,k,act,round){
     var out=[],w=k.w(92),col=clamp(Math.floor(p.x/90),0,3),foot=col===0?1:col===3?2:col+(round%2?-1:1),vy=k.pick([3.2,3.6,4]);
     var life=Math.ceil((H-TOP+260)/vy);
     out.push(k.rect(0,w,life,col*90+2,TOP-240,col*90+88,TOP,{vy:vy}));
@@ -198,7 +200,20 @@
   }});
 
   /* S34 화로: 배출구 넷이 끓다가 셋이 뿜는다. 안 뿜는 구멍은 한 칸씩 옮겨 간다 → 식은 구멍을 따라간다. */
+  // 굴뚝 연기: 아래는 좁고 짙게, 위로 갈수록 넓고 옅게 말려 오른다. 판정이 켜지면 칸 폭을 꽉 채운다.
+  function ventSmoke(c,st,i,K){
+    if(!K.fx)return false;
+    var r=i.rect,x=(r[0]+r[2])/2,w=r[2]-r[0],grow=i.live?1:.2+.62*i.f,top=H-(H-r[1])*grow,m=i.live?9:7,b,u,y,z,s=st.x0|0;
+    c.save();c.beginPath();c.rect(r[0]-3,r[1]-20,w+6,H-r[1]+24);c.clip();
+    K.fx.put(c,'splat',x,H+2,56,{mid:true,wide:1.5,rot:s,alpha:i.live?.95:.5+.3*i.f}); // 끓는 배출구
+    for(b=m-1;b>=0;b--){
+      u=((b+i.T*(i.live?.075:.035))%m)/m;y=H+6+(top-H-6)*u;z=(i.live?96:44+30*i.f)*(.72+.62*u);
+      K.fx.put(c,'smoke',x+Math.sin(u*6+s+i.T*.05)*(i.live?7:5)*(.4+u),y,z,{mid:true,rot:-.62+Math.sin(b*2.4+s)*.5,flip:(b+(s/90|0))%2===1,alpha:(i.live?1:.34+.36*i.f)*(1-Math.pow(u,4)*.75)*Math.min(1,u*8+.3)});
+    }
+    c.restore();return true;
+  }
   function ventArt(c,st,i,K){
+    if(ventSmoke(c,st,i,K))return;
     var r=i.rect,x=(r[0]+r[2])/2;c.globalAlpha=alpha(i);c.beginPath();
     c.ellipse(x,H-10,30,8,0,0,TAU);ed(c,K,K.ink,2);
     var top=i.live?r[1]+26:H-40-(H-r[1]-40)*(.25+.6*i.f);
@@ -216,7 +231,7 @@
     var o=q.strokes.origin;if(!o)return;
     for(var b=0;b<o.safe.length;b++){var t=T-b*o.gap;if(t>=0&&t<o.w+o.a)S.hint(c,K,o.safe[b]*90+45,o.y,30,Math.min(1,t/o.w));}
   }
-  S.define(33,'p5_furnace',{cueWarn:'inkSwell',cueLive:'charge',pose:POSE,art:ventArt,scene:ventScene,build:function(p,k,act){
+  S.define(33,'p5_furnace',{body:.5,cueWarn:'inkSwell',cueLive:'charge',pose:POSE,art:ventArt,scene:ventScene,build:function(p,k,act){
     var out=[],w=k.w(96),a=k.pick([26,30,34]),gap=w+a+k.pick([30,24,18]),col=clamp(Math.floor(p.x/90),0,3),dir=col<2?1:-1,beats=act>0?3:2,safe=[];
     for(var b=0;b<beats;b++){var s=clamp(col+dir*(b+1),0,3);if(b===2)s=clamp(col+dir,0,3);safe.push(s);
       for(var n=0;n<4;n++)if(n!==s)out.push(k.rect(b*gap,w,a,n*90+6,TOP+70,n*90+84,H,n===(s+1)%4?{}:{mute:true,quiet:true}));}

@@ -34,7 +34,40 @@
   }
   // size 로 그릴 그림: {image, rim, half(가운데에서 칸 끝까지)}. 아직이면 null.
   function sprite(kind,size){var a=art[kind];return a&&a.body?{image:a.body,rim:a.rim,half:size*SPAN}:null;}
+  /* 꽉 찬 한지 몸. 검은 먹 면 위에 그림을 올리면 비치는 흰 데까지 검어져 윤곽만 남으므로 밑에 받친다.
+     칸 바깥에서 물을 부어 닿지 않는 자리가 몸이다. 절반 크기로 한 번만 만든다(가장자리는 테가 덮는다). */
+  function plate(kind){
+    var a=art[kind];if(!a||!a.body)return null;if(a.plate!==undefined)return a.plate;a.plate=null;
+    try{
+      var N=CELL/2,c=root.document.createElement('canvas'),g,d,p,i,x,y,out=new Uint8Array(N*N),todo=[];c.width=c.height=N;g=c.getContext('2d');
+      raw(1);try{g.drawImage(a.body,0,0,N,N);if(a.rim)g.drawImage(a.rim,0,0,N,N);}finally{raw(-1);}
+      d=g.getImageData(0,0,N,N);p=d.data;
+      function pour(k){if(!out[k]&&p[k*4+3]<110){out[k]=1;todo.push(k);}}
+      for(i=0;i<N;i++){pour(i);pour((N-1)*N+i);pour(i*N);pour(i*N+N-1);}
+      while(todo.length){i=todo.pop();x=i%N;y=(i-x)/N;if(x)pour(i-1);if(x<N-1)pour(i+1);if(y)pour(i-N);if(y<N-1)pour(i+N);}
+      for(i=0;i<N*N;i++){p[i*4]=255;p[i*4+1]=243;p[i*4+2]=220;p[i*4+3]=out[i]?0:255;}
+      g.putImageData(d,0,0);a.plate=c;
+    }catch(e){}
+    return a.plate;
+  }
+  // 한 가지 색으로 물들인 몸(검은 면 위의 한지색 거미줄, 대피 자리의 인주색 입술).
+  function tinted(kind,tone){
+    var a=art[kind],key='tone'+tone,c,g;if(!a||!a.body)return null;if(a[key])return a[key];
+    c=root.document.createElement('canvas');c.width=c.height=CELL;g=c.getContext('2d');if(!g)return a.body;
+    raw(1);try{g.drawImage(a.body,0,0);g.globalCompositeOperation='source-in';g.fillStyle=tone;g.fillRect(0,0,CELL,CELL);}finally{raw(-1);}
+    return a[key]=c;
+  }
+  /* 원화 한 점을 찍는다(보스 고유 대응이 쓴다). 못 받았으면 false.
+     rot 돌림 · alpha · flip 좌우 뒤집기 · plate 한지 몸을 받친다 · tone 물들일 색(테 없이 그림만) */
+  function put(c,kind,x,y,size,o){
+    var a=art[kind],h=size*SPAN;if(!a||!a.body){want(kind);return false;}o=o||{};
+    c.save();c.translate(x,y);if(o.rot)c.rotate(o.rot);if(o.flip)c.scale(-1,1);if(o.alpha!=null)c.globalAlpha*=o.alpha;
+    var under=o.plate&&plate(kind);if(under)c.drawImage(under,-h,-h,h*2,h*2);
+    if(a.rim&&!o.tone)c.drawImage(a.rim,-h,-h,h*2,h*2);
+    c.drawImage(o.tone?tinted(kind,o.tone):a.body,-h,-h,h*2,h*2);
+    c.restore();return true;
+  }
   function width(kind){var b=BOXES[kind];return b?Math.max(-b[0],b[2]):0;}
   function box(kind){return BOXES[kind]||null;}
-  return {PATH:PATH,CELL:CELL,SPAN:SPAN,has:has,want:want,keep:keep,sprite:sprite,width:width,box:box,THROWN:THROWN,kinds:function(){return Object.keys(BOXES);}};
+  return {PATH:PATH,CELL:CELL,SPAN:SPAN,has:has,want:want,keep:keep,sprite:sprite,put:put,width:width,box:box,THROWN:THROWN,kinds:function(){return Object.keys(BOXES);}};
 });

@@ -101,8 +101,14 @@
     ctx.globalAlpha=(.12+.3*u)*Math.min(1,(ph.local+1)/8);ctx.drawImage(a.image,...cell(masks[e.plan.theme].preview));
     ctx.globalAlpha=1;ctx.drawImage(a.image,...cell(k));
     const [l0,l1]=e.plan.safeLane,blink=.78-.22*Math.cos(ph.local*.10);
-    ctx.globalAlpha=blink*(.5+.5*u);ctx.fillStyle='#c8442f';
-    for(let y=area.y0+40;y<area.y1;y+=58){ctx.fillRect(l0-1,y,3,16);ctx.fillRect(l1-2,y,3,16);}
+    ctx.globalAlpha=blink*(.5+.5*u);
+    const brush=globalThis.HapilInkBrush,ink=globalThis.HapilInk;
+    if(ctx.canvas&&ink?.on&&brush?.ready()){ // 갈 길 양옆을 인주 붓이 위에서 아래로 긋는다. 끝에 닿는 순간 벽이 닫힌다.
+     for(const x of [l0+1,l1-1]){brush.seg(ctx,x,area.y0+24,x,area.y1,2.2,{tone:'red',broken:true,alpha:.5,under:.5,seed:x|0});brush.seg(ctx,x,area.y0+24,x,area.y0+24+(area.y1-area.y0-24)*u,2.8,{tone:'red',alpha:.95,under:.55,seed:x|0});}
+    }else{
+     ctx.fillStyle='#c8442f';
+     for(let y=area.y0+40;y<area.y1;y+=58){ctx.fillRect(l0-1,y,3,16);ctx.fillRect(l1-2,y,3,16);}
+    }
    }else{
     if(f.phase==='decay'){const u=ph.local/Math.max(1,ph.duration-1);ctx.globalAlpha=1-u*u*(3-2*u);}
     ctx.drawImage(a.image,...cell(k));

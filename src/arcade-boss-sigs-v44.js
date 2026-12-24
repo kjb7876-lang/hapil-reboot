@@ -195,10 +195,9 @@
       B.seg(c,l[0]+nx,l[1]+ny,l[2]+nx,l[3]+ny,width,{broken:broken,seed:seed,alpha:a});B.seg(c,l[0]-nx,l[1]-ny,l[2]-nx,l[3]-ny,width,{broken:broken,seed:seed+1,alpha:a});
     }else if(st.kind!=='ring')B.ring(c,st.x+(st.vx||0)*k,st.y+(st.vy||0)*k,st.r+(st.dr||0)*k+1,{alpha:a,spin:seed,under:.7});
   }
-  /* 움직이는 획이 지나갈 자리. 계단처럼 겹친 네모 네 장 대신, 가는 쪽으로 갈수록 옅어지는 먹 바림 한 겹과
-     그 방향으로 흐르는 끊긴 붓 자국으로 어디까지 어느 쪽으로 가는지 보여 준다. */
+  /* 움직이는 획이 지나갈 자리. 가는 쪽으로 자라는 마른 붓결 한 겹과 그 방향으로 흐르는 끊긴 붓 자국으로
+     어디까지 어느 쪽으로 가는지 보여 준다. */
   function inkAt(a){return 'rgba(29,26,32,'+a.toFixed(3)+')';}
-  function fade(c,x0,y0,x1,y1,a){var g=c.createLinearGradient(x0,y0,x1,y1);g.addColorStop(0,inkAt(a));g.addColorStop(.55,inkAt(a*.42));g.addColorStop(1,inkAt(0));return g;}
   function flow(c,x,y,dx,dy,len,T,f,B,seed){ // 머리에서 앞으로 흘러 나가는 붓 자국 하나
     var run=Math.min(len,150),u=((T*1.6+seed*37)%60)/60,from=run*u*.45;if(run<16)return;
     B.seg(c,x+dx*(6+from),y+dy*(6+from),x+dx*(6+from+run*.5),y+dy*(6+from+run*.5),2.6,{broken:true,alpha:(.3+.5*f)*(1-u*u),seed:seed});
@@ -209,17 +208,17 @@
       var r=rectAt(st,0),q=rectAt(st,n),vert=Math.abs(st.vy)>=Math.abs(st.vx),fwd=vert?st.vy>0:st.vx>0;
       if(vert){
         var y0=clamp(fwd?r[3]:r[1],-10,H+10),y1=clamp(fwd?q[3]:q[1],-10,H+10),L=Math.abs(y1-y0),w=r[2]-r[0],m=clamp(Math.round(w/76),1,5);if(L<4)return;
-        c.fillStyle=fade(c,0,y0,0,y1,a);c.fillRect(r[0],Math.min(y0,y1),w,L);
+        B.area(c,r[0],Math.min(y0,y1),r[2],Math.max(y0,y1),{along:'y',from:fwd?1:-1,reveal:.3+.7*f,base:.36,alpha:w>150?a*.5:a*.8,seed:seed,brush:62});
         for(i=0;i<m;i++)flow(c,r[0]+w*(i+.5)/m,y0,0,fwd?1:-1,L,T,f,B,seed+i);
       }else{
         var x0=clamp(fwd?r[2]:r[0],-10,W+10),x1=clamp(fwd?q[2]:q[0],-10,W+10),L2=Math.abs(x1-x0),h=r[3]-r[1],m2=clamp(Math.round(h/90),1,5);if(L2<4)return;
-        c.fillStyle=fade(c,x0,0,x1,0,a);c.fillRect(Math.min(x0,x1),r[1],L2,h);
+        B.area(c,Math.min(x0,x1),r[1],Math.max(x0,x1),r[3],{along:'x',from:fwd?1:-1,reveal:.3+.7*f,base:.36,alpha:h>150?a*.5:a*.8,seed:seed,brush:62});
         for(i=0;i<m2;i++)flow(c,x0,r[1]+h*(i+.5)/m2,fwd?1:-1,0,L2,T,f,B,seed+i);
       }
     }else if(st.kind==='disc'){
       var dx=(st.vx||0)*n,dy=(st.vy||0)*n,D=Math.hypot(dx,dy);
       if(D>4){
-        c.save();c.lineCap='round';c.lineWidth=st.r*2;c.strokeStyle=fade(c,st.x,st.y,st.x+dx,st.y+dy,a);c.beginPath();c.moveTo(st.x,st.y);c.lineTo(st.x+dx,st.y+dy);c.stroke();c.restore();
+        B.bar(c,st.x,st.y,st.x+dx,st.y+dy,st.r*1.9,{reveal:.3+.7*f,base:.3,alpha:a*.72,seed:seed,brush:st.r*.9});
         // 화면 밖에서 들어오는 원은 화면 안에 들어온 자리부터 흐름을 그린다.
         var ux=dx/D,uy=dy/D,s0=st.r;if(st.x<0&&ux>0)s0=-st.x/ux;else if(st.x>W&&ux<0)s0=(st.x-W)/-ux;
         for(i=-1;i<=1;i++)flow(c,st.x+ux*s0-uy*i*st.r*.6,st.y+uy*s0+ux*i*st.r*.6,ux,uy,D,T,f,B,seed+i+1);
@@ -245,7 +244,7 @@
       var gone=(T-st.t0-st.warn-st.active)/14;if(gone>=1||st.kind==='safe')return;
       fill(c,st,st.active,B,seed,.5*(1-gone)*(1-gone),1,.3);return;
     }
-    var l=T-st.t0,live=state===2,k=live?l-st.warn:0,f=live?1:l/Math.max(1,st.warn),veil=1;
+    var l=T-st.t0,live=state===2,k=live?l-st.warn:0,f=live?1:l/Math.max(1,st.warn),veil=1,body=def.body==null||(st.art&&st.art!==def.art)?1:def.body; // body: 그림이 몸을 대신하는 대응은 먹 면을 그만큼만 깐다
     if(st.fake){if(live||f>.9)return;veil=f>.62?1-(f-.62)/.28:1;}
     c.save();c.globalAlpha=veil;
     if(st.kind==='safe'){
@@ -261,9 +260,9 @@
       if(!live&&(st.vx||st.vy||st.om||st.dr))preview(c,st,T,f,B,seed);
       ghost(c,st,k,B,seed+3,live?.5:.2+.16*f,'paper');
       if(live){
-        fill(c,st,k,B,seed,.92,1,.6);
+        fill(c,st,k,B,seed,.92*body,1,.6);
         if(k<5)ghost(c,st,k,B,seed,.6*(1-k/5),'paper');
-        rim(c,st,k,B,seed,4.4,false,1);
+        rim(c,st,k,B,seed,4.4,false,.25+.75*body);
       }else{
         fill(c,st,k,B,seed,.2+.26*f,Math.max(.06,f),.36);
         rim(c,st,k,B,seed,3,true,.6+.4*f);
@@ -325,13 +324,17 @@
       for(var i=0;i<q.strokes.length;i++)paintStroke(c,q.strokes[i],q.age,K,def);
     }finally{c.restore();}
   }
+  // 열린 문 자리: 붓판에서는 대피 원과 같은 한 붓 고리(예고 시간만큼 이어진다), 선 그림판에서는 네 귀퉁이 꺾쇠.
   function hint(c,K,x,y,half,f){
+    if(K.brush){var tone=K.mono?'paper':'red';K.brush.ring(c,x,y,half+3,{tone:tone,alpha:.3,under:.5});K.brush.ring(c,x,y,half+3,{tone:tone,reveal:Math.max(.08,f)});return;}
     var h=half,d=Math.min(12,h*.5),col=K.mono?K.paper:K.red;c.globalAlpha=.55+.4*f;c.beginPath();
     for(var sx=-1;sx<=1;sx+=2)for(var sy=-1;sy<=1;sy+=2){c.moveTo(x+sx*h,y+sy*(h-d));c.lineTo(x+sx*h,y+sy*h);c.lineTo(x+sx*(h-d),y+sy*h);}
     edge(c,K,col,2.2,K.mono?K.ink:K.paper);c.globalAlpha=1;
   }
   // 그 보스가 던지는 무기 그림을 대응 도형 위에 찍는다. 수묵 화면이 아니거나 그림을 아직 못 받았으면 false → 부르는 쪽이 선 그림을 쓴다.
   function stamp(c,K,key,x,y,long,rot,alpha){return !!(K.brush&&K.prop&&K.prop(c,key,x,y,long,rot||0,alpha));}
+  // 솟는 그림 원화를 빌려 찍는다. 아직 못 받았으면 false → 선 그림. 쓸 소재는 정의의 risers 에 적어 미리 받게 한다.
+  function riser(c,K,kind,x,y,size,o){return !!(K.brush&&K.riser&&K.riser(c,kind,x,y,size,o));}
   // 정지 명령 표지(화면 위 팻말은 render 쪽이 그린다).
   function command(q){
     if(!q||q.phase==='drain')return null;
@@ -342,5 +345,5 @@
     return null;
   }
   return {W:W,H:H,EXCLUSIVE:EXCLUSIVE,GRACE:GRACE,DEFS:DEFS,define:define,defOf:defOf,kit:kit,build:build,stateOf:stateOf,
-    margin:margin,danger:danger,holding:holding,admit:admit,step:step,pose:pose,paint:paint,command:command,hint:hint,stamp:stamp,rectAt:rectAt,barAt:barAt,edge:edge,clamp:clamp};
+    margin:margin,danger:danger,holding:holding,admit:admit,step:step,pose:pose,paint:paint,command:command,hint:hint,stamp:stamp,riser:riser,rectAt:rectAt,barAt:barAt,edge:edge,clamp:clamp};
 });

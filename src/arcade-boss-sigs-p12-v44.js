@@ -165,7 +165,22 @@
   }});
 
   /* S12 벨페고르: 느린 휴지 벽이 내려온다. 접힌 틈은 늦게 펴진다 → 서두르지 말고 틈을 보고 건넌다. */
+  // 구겨진 휴지가 빈틈없이 늘어선 벽. 틈 자리의 뭉치는 예고 절반을 지나면 양옆으로 벌어지며 옅어진다.
+  function tissueWall(c,st,i,K){
+    var r=i.rect,y=(r[1]+r[3])/2,left=st.slot!=null,a=alpha(i),n=0,x,roll=i.live?i.k*.012:0;
+    if(!K.brush||!S.stamp(c,K,'tissue',-90,-90,42,0,0))return false;
+    c.save();c.beginPath();c.rect(r[0]-3,r[1]-9,r[2]-r[0]+6,r[3]-r[1]+18);c.clip();
+    for(var row=0;row<2;row++)for(x=left?r[2]-15-row*13:r[0]+15+row*13;left?x>r[0]-22:x<r[2]+22;x+=left?-27:27,n++)
+      S.stamp(c,K,'tissue',x,y+(row?4:-4)+(n%3-1)*2,46,n*2.3+roll*(n%2?1:-1),a*(row?1:.92));
+    c.restore();
+    if(!i.live&&left){
+      var open=clamp((i.f-.45)/.25,0,1),e=st.slot;
+      if(open<1)for(var q=-1;q<=1;q+=2)S.stamp(c,K,'tissue',e+q*(st.slotHalf*.42+open*st.slotHalf*.8),y+q*3,46,q*1.1+open*q,a*(1-open));
+    }
+    return true;
+  }
   function tissueArt(c,st,i,K){
+    if(tissueWall(c,st,i,K))return;
     var r=i.rect;c.globalAlpha=alpha(i);c.beginPath();
     for(var x=r[0]+8;x<r[2]-4;x+=22){c.moveTo(x,r[1]+4);c.lineTo(x+7,r[3]-4);c.lineTo(x+14,r[1]+4);}
     ed(c,K,K.paper,1.2,K.ink);
@@ -176,7 +191,7 @@
         c.beginPath();c.moveTo(e-h,r[1]);c.lineTo(e,r[3]);c.lineTo(e+h,r[1]);ed(c,K,K.ink,1.4);}
     }
   }
-  S.define(11,'p2_belphegor',{cueWarn:'brushStroke',cueLive:'inkSwell',pose:[W/2,118],art:tissueArt,every:[480,430,390],build:function(p,k,act){
+  S.define(11,'p2_belphegor',{body:.3,props:['tissue'],cueWarn:'brushStroke',cueLive:'inkSwell',pose:[W/2,118],art:tissueArt,every:[480,430,390],build:function(p,k,act){
     var out=[],w=k.w(132),half=k.pick([33,30,27]),vy=k.pick([1,1.1,1.2]),bands=act>0?2:1;
     for(var n=0;n<bands;n++){
       var y=clamp(p.y-130,TOP+14,H-250)-n*150,slot=clamp(p.x+(n?-1:1)*side(p)*108,half+14,W-half-14),life=Math.ceil((H+30-y)/vy);
@@ -233,11 +248,13 @@
   /* S15 아스모데우스: 입맞춤 자리 두 곳. 첫 원에서 버틴 뒤 맞은편 원으로 건너간다. */
   function kissArt(c,st,i,K){
     var x=st.x,y=st.y,u=st.r*.34,col=K.ink;c.globalAlpha=alpha(i);
+    // 종이에 찍힌 입술 자국: 대피 자리라 인주색으로 찍고, 판정이 켜지면 한 번 꾹 눌린다.
+    if(S.riser(c,K,'lips',x,y,st.r*(i.live?.6+.12*Math.max(0,1-i.k/8):.6),{tone:K.mono?K.ink:K.red,rot:-.12,alpha:i.live?.62:.72}))return;
     c.beginPath();c.moveTo(x-u*1.5,y);c.bezierCurveTo(x-u*.8,y-u*.9,x-u*.3,y-u*.8,x,y-u*.35);c.bezierCurveTo(x+u*.3,y-u*.8,x+u*.8,y-u*.9,x+u*1.5,y);
     c.bezierCurveTo(x+u*.7,y+u*.95,x-u*.7,y+u*.95,x-u*1.5,y);c.closePath();ed(c,K,col,1.8,K.paper);
     c.beginPath();c.moveTo(x-u*1.5,y);c.quadraticCurveTo(x,y+u*.25,x+u*1.5,y);ed(c,K,col,1.2,K.paper);
   }
-  S.define(14,'asmodeus',{cueWarn:'seal',cueLive:'grooveAccent',pose:[W/2,118],art:kissArt,every:[450,410,370],build:function(p,k,act){
+  S.define(14,'asmodeus',{risers:['lips'],cueWarn:'seal',cueLive:'grooveAccent',pose:[W/2,118],art:kissArt,every:[450,410,370],build:function(p,k,act){
     var out=[],r=k.pick([66,62,58])*(k.compact?.92:1),x1=clamp(p.x+side(p)*82,r+6,W-r-6),y1=clamp(p.y,300,540);
     var w1=k.w(112),a=k.pick([36,40,44]),x2=clamp(x1+(x1<W/2?150:-150),r+6,W-r-6),y2=clamp(y1-64,280,540),w2=Math.max(k.w(104),98);
     out.push(k.safe(0,w1,a,x1,y1,r));out.push(k.safe(w1+a,w2,a,x2,y2,r));
@@ -248,9 +265,18 @@
   /* S16 탐욕: 인장이 위아래 끝 줄부터 가로로 접혀 든다. 마지막 남은 줄도 닫히니, 먼저 식은 줄로 오르내려 빠진다. */
   var RH=(H-TOP)/4;
   function rowY(n){return TOP+n*RH;}
+  var HANJA='"Noto Serif CJK KR","Noto Serif KR","Nanum Myeongjo","Batang","Songti SC","SimSun","Noto Sans CJK KR",serif';
   function sealArt(c,st,i,K){
-    var r=i.rect,y=(r[1]+r[3])/2;c.globalAlpha=alpha(i);
-    for(var x=r[0]+45;x<r[2]-20;x+=90){
+    var r=i.rect,y=(r[1]+r[3])/2,x;c.globalAlpha=alpha(i);
+    if(K.hz){ // 탐할 탐 자를 새긴 인장이 줄마다 찍힌다. 판정이 켜지는 순간 위에서 쾅 내려앉는다.
+      var slam=i.live?1+.32*Math.max(0,1-i.k/6):.94,n=0;
+      for(x=r[0]+45;x<r[2]-20;x+=90,n++){
+        c.save();c.translate(x,y);c.rotate(((n*37+Math.round(st.y0))%5-2)*.045);c.scale(slam,slam);
+        K.hz.carved(c,0,0,58,'貪',{font:HANJA,tone:i.live?'paper':'ink',alpha:i.live?1:.55+.45*i.f});c.restore();
+      }
+      return;
+    }
+    for(x=r[0]+45;x<r[2]-20;x+=90){
       c.beginPath();c.rect(x-22,y-22,44,44);ed(c,K,K.ink,i.live?2.6:1.5);
       c.beginPath();c.moveTo(x-13,y-11);c.lineTo(x+13,y-11);c.moveTo(x,y-11);c.lineTo(x,y+13);c.moveTo(x-11,y+2);c.lineTo(x+11,y+2);c.moveTo(x-14,y+13);c.lineTo(x+14,y+13);ed(c,K,K.ink,1.6);
     }

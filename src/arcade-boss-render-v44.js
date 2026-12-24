@@ -55,7 +55,11 @@
   // 붓 도구(ink-brush-v43.js). 그림을 아직 못 받았거나 수묵 화풍이 아니면 null → 예전 선 그림.
   function brush(){var B=root.HapilInkBrush,ink=root.HapilInk;return B&&ink&&ink.on&&B.ready()?B:null;}
   // 그리는 쪽에 넘기는 도구 묶음: 색, 붓, 무기 그림 도장.
-  function tools(stamp){return {ink:INK,paper:PAPER,gray:GRAY,red:RED,mono:mono(),brush:brush(),prop:stamp||null};}
+  function tools(stamp){
+    var B=brush(),R=B&&root.HapilInkRisers,F=B&&root.HapilInkFx;
+    return {ink:INK,paper:PAPER,gray:GRAY,red:RED,mono:mono(),brush:B,prop:stamp||null,
+      riser:R&&R.put||null,fx:F&&F.ready()?F:null,hz:B&&root.HapilInkHazards||null}; // 솟는 그림 원화 · 구운 먹 효과 · 돌담과 새긴 인장
+  }
   function line(c,x0,y0,x1,y1){c.beginPath();c.moveTo(x0,y0);c.lineTo(x1,y1);}
   function arc(c,x,y,r,f){c.beginPath();c.arc(x,y,r,UP,UP+TAU*f);}
   // Dark ground and bright paper both get a contrasting stroke.
