@@ -108,9 +108,46 @@
    "motions": {
     "attack": {
      "src": "media/boss-art-v43/p8_ion-attack.webp",
-     "strip": 4,
      "fps": 8,
-     "size": 184
+     "size": 184,
+     "frames": [
+      {
+       "src": "media/boss-art-v43/p8_ion-attack.webp",
+       "cell": [
+        0,
+        0,
+        4,
+        1
+       ]
+      },
+      {
+       "src": "media/boss-art-v43/p8_ion-attack.webp",
+       "cell": [
+        1,
+        0,
+        4,
+        1
+       ]
+      },
+      {
+       "src": "media/boss-art-v43/p8_ion-attack.webp",
+       "cell": [
+        1,
+        0,
+        4,
+        1
+       ]
+      },
+      {
+       "src": "media/boss-art-v43/p8_ion-attack.webp",
+       "cell": [
+        3,
+        0,
+        4,
+        1
+       ]
+      }
+     ]
     }
    }
   }

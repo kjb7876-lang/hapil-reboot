@@ -16,6 +16,8 @@
   /* S23 통제자 1차: 명령 원 두 개가 뜨지만 하나는 거짓 명령이라 예고 중간에 지워진다 → 남은 원으로 옮겨 들어가고, 풀리면 한 걸음 나온다. */
   function orderArt(c,st,i,K){
     c.globalAlpha=st.fake?Math.max(0,.85-i.f*1.4):alpha(i);
+    if(st.kind==='safe'&&K.brush){var B=K.brush,q=st.r*.36;B.box(c,st.x-q,st.y-q,st.x+q,st.y+q,3,{seed:3,one:true});B.seg(c,st.x-5.5,st.y-10,st.x-5.5,st.y+10,6.5,{seed:1,one:true});B.seg(c,st.x+5.5,st.y-10,st.x+5.5,st.y+10,6.5,{seed:2,one:true});
+      if(st.fake&&i.f>.35)B.seg(c,st.x-st.r*.6,st.y-st.r*.6,st.x+st.r*.6,st.y+st.r*.6,8,{seed:5,one:true});return;}
     if(st.kind==='safe'){poly(c,st.x,st.y,st.r*.5,4,Math.PI/4);ed(c,K,K.ink,1.6);c.beginPath();c.rect(st.x-7,st.y-9,5,18);c.rect(st.x+2,st.y-9,5,18);c.fillStyle=K.ink;c.fill();
       if(st.fake&&i.f>.35){c.beginPath();c.moveTo(st.x-st.r*.6,st.y-st.r*.6);c.lineTo(st.x+st.r*.6,st.y+st.r*.6);ed(c,K,K.ink,2.4);}return;}
     if(st.kind==='bar'){var l=i.bar;if(S.stamp(c,K,'p3_lance',i.live?l[0]+(l[2]-l[0])*Math.min(1,.15+i.k/10):36+20*i.f,l[1],170,0))return;c.beginPath();c.moveTo(l[0],l[1]);c.lineTo(l[2],l[3]);ed(c,K,K.paper,i.live?3:1.4,K.ink);return;}

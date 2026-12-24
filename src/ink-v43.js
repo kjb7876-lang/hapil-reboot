@@ -449,7 +449,8 @@
     function spikes(L,u,lean){var t=0,j;for(j=0;j<L.length;j++){var c=L[j],du=u-c[0]-(lean?c[3]*(lean):0);du-=Math.round(du);t=Math.max(t,c[2]*Math.exp(-du*du/(2*c[1]*c[1])));}return t;}
     for(x=0;x<Wd;x++){var u=x/Wd,tongue=spikes(TG,u,0),drip=spikes(DR,u,0), // tongue: 지움이 위로 치솟는 혀, drip: 몸이 아래로 늘어진 먹 가닥
         edge=.1+.42*nz(A,u)+.2*nz(B,u)-tongue+drip*.35,soft=.16+.14*nz(B,u+.37);
-      for(y=0;y<Hd;y++){var v=y/Hd,m=nz2(u,v),e2=edge+(m-.5)*.22,a=ss(e2,e2+soft,v);a=Math.min(1,a*(.75+.5*m));if(v>.9)a=Math.max(a,ss(.9,1,v));p[(y*Wd+x)*4+3]=Math.round(255*a);}}
+      for(y=0;y<Hd;y++){var v=y/Hd,m=nz2(u,v),e2=edge+(m-.5)*.22,a=ss(e2,e2+soft,v);a=Math.min(1,a*(.75+.5*m));if(v>.9)a=Math.max(a,ss(.9,1,v));a*=ss(0,.2+.16*m,v); // 맨 윗줄은 늘 0: 혀가 높이 솟은 자리에서 지움판의 윗변이 몸을 자로 자른 듯 끊었다(12-24, 7스테이지 보스의 팔)
+        p[(y*Wd+x)*4+3]=Math.round(255*a);}}
     g.putImageData(d,0,0);hold--;return c;
   }
   function melt(g,x,y,tall,time){
@@ -495,6 +496,7 @@
       eg.addColorStop(0,'rgba(52,44,38,'+ea+')');eg.addColorStop(.6,'rgba(52,44,38,'+ea*.45+')');eg.addColorStop(1,'rgba(52,44,38,0)');g.fillStyle=eg;g.fillRect(ex-er,ey-er,er*2,er*2);}
     hold--;return c;
   }
+  global.HapilInk.sheet=function(){return slow?null:sheet;}; // 판 위아래 이음매(앱 buildSeams)가 이 결만큼 미리 밝혀 두려고 본다
   var canvas=null;
   function finish(){
     if(slow||still)return;canvas=canvas||document.getElementById('arcade-canvas');if(!canvas)return;
