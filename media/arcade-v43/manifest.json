@@ -400,8 +400,9 @@
   "table": "docs/v43/vmaps.json"
  },
  "bg-loop-09-1.jpg": {
-  "bytes": 64467,
+  "bytes": 64607,
   "group": "bgs",
+  "healed": true,
   "loop": true,
   "quality": 86,
   "size": [
@@ -512,13 +513,14 @@
   "table": "docs/v43/vmaps.json"
  },
  "bg-loop-17.jpg": {
-  "bytes": 45816,
+  "bytes": 36344,
   "group": "bgs",
+  "healed": true,
   "loop": true,
   "quality": 86,
   "size": [
    480,
-   674
+   570
   ],
   "source": "drive:1jBoA0OIL4Y3W-AgnXwNm048OcgXAZ85A",
   "sourceSha256": "28fbe24480557bbb3e721396dd1d35a13ae54ed2ad041418dd1068a61560b382",

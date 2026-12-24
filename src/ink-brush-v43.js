@@ -217,8 +217,25 @@
     c.save();if(f<1){c.beginPath();c.rect(x0-6,y0-h,(w+12)*f,h*3);c.clip();}
     c.globalAlpha*=opt(o,'alpha',1);c.transform(0,1,1,0,x0,y0);put(c,opt(o,'tone','ink'),'flat',opt(o,'seed',0)|0,0,0,h,w);c.restore();
   }
+  /* 찢은 한지 쪽지(결산·보상 글의 밑판): 뜯긴 가장자리에 밝은 속살이 비치고 아래로 옅은 그늘이 진다. 들쭉날쭉함은 고정된 수열이라 떨리지 않는다. */
+  function note(c,x,y,w,h,o){
+    if(!(w>8&&h>8))return;
+    var seed=opt(o,'seed',0)|0,a=c.globalAlpha*opt(o,'alpha',1),amp=Math.min(2.1,h*.05);
+    function rip(i){var v=Math.sin((i+seed*7)*12.9898)*43758.5453;v-=Math.floor(v);return v>.86?v*1.5:v;}
+    function path(dx,dy,grow){
+      var n=0,i,k=[[x,y,1,0,w,0,-1],[x+w,y,0,1,h,1,0],[x+w,y+h,-1,0,w,0,1],[x,y+h,0,-1,h,-1,0]];c.beginPath();
+      for(i=0;i<4;i++){var q=k[i],m=Math.max(2,Math.round(q[4]/6.5));for(var j=0;j<m;j++,n++){var t=j/m*q[4],e=grow-amp*rip(n);c[n?'lineTo':'moveTo'](q[0]+q[2]*t+q[5]*e+dx,q[1]+q[3]*t+q[6]*e+dy);}}
+      c.closePath();
+    }
+    c.save();
+    c.globalAlpha=a*.2;c.fillStyle=TONES.ink;path(1.4,2.6,1);c.fill();
+    c.globalAlpha=a*.95;c.fillStyle='#fffaf0';path(0,0,1.3);c.fill();
+    c.globalAlpha=a;c.fillStyle='#f2e8d2';path(0,0,-.2);c.fill();
+    if(ready()){c.globalAlpha=a*.07;c.fillStyle=pattern(c,'ink','wash')||TONES.ink;c.fill();}
+    c.restore();
+  }
   // 이미 놓인 길(path)을 마른 붓결로 긋는다.
   function stroke(c,tone,width){c.strokeStyle=pattern(c,tone,'grain')||TONES[tone]||tone;c.lineWidth=width;c.stroke();}
-  return {SRC:SRC,SIZE:SIZE,CELLS:CELLS,TONES:TONES,load:load,ready:ready,sheet:sheet,pattern:pattern,put:put,area:area,bar:bar,seg:seg,beam:beam,lane:lane,box:box,ring:ring,disc:disc,band:band,sweep:sweep,tip:tip,dab:dab,plate:plate,stroke:stroke,
+  return {SRC:SRC,SIZE:SIZE,CELLS:CELLS,TONES:TONES,load:load,ready:ready,sheet:sheet,pattern:pattern,put:put,area:area,bar:bar,seg:seg,beam:beam,lane:lane,box:box,ring:ring,disc:disc,band:band,sweep:sweep,tip:tip,dab:dab,plate:plate,note:note,stroke:stroke,
     _reset:function(fake){img=fake||null;sheets={};cuts={};patterns={};}};
 });

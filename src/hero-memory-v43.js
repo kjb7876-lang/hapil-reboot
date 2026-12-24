@@ -126,7 +126,8 @@
       if(!s.shoming[i]&&lockOn){g.globalAlpha=.45*fxDim;g.fillStyle=boltInk();wedge(g,x-vx*3.2,y+30,x,y+4,.6,3,(i*13+fr)|0,1.2,2);} // 초능력 유도 꼬리: 휘어 든 길이 보이게(심사 6.56 '초능력 중 화력이 줄어 보임')
       if(!s.shoming[i]){sparkDart(g,x,y,Math.atan2(vx,15),lv,fr+i*7,vx!==0);continue;} // 주포: 먹 번개 다트(사용자 11-20 "롤제리 느낌")
       if(shardOk){var z=s.shoming[i]?big*.7:big;cell(g,'shard',f+i,x,y,ang,z,ink?(s.shoming[i]?.6:vx?.75:.9):(s.shoming[i]?.3:vx?.4:.5));} // 색판은 적 탄보다 한 단계 옅게(심사 1차). 수묵판 시트는 이미 회색이라 옅게 그리면 한지에 묻혀 안 보였다(11-16 실검증)
-      else{g.save();g.translate(x,y);g.rotate(Math.atan2(vx,15));stroke(g,0,0,s.shoming[i]?16:24+lv*2,s.shoming[i]?3:4+lv*.6,.5);g.restore();}
+      else{var sk=kit();if(sk){sk.put(g,'lance',x,y,s.shoming[i]?27:34+lv*2,{rot:Math.atan2(vx,15),flip:!!(i&1),wide:.8,alpha:fxDim*(s.shoming[i]?.62:.75),tone:kitTone(false),rim:.4});continue;} // 유도탄도 마른 붓 화살로(매끈한 알약 모양이었다)
+        g.save();g.translate(x,y);g.rotate(Math.atan2(vx,15));stroke(g,0,0,s.shoming[i]?16:24+lv*2,s.shoming[i]?3:4+lv*.6,.5);g.restore();}
     }
     g.restore();raw(-1);
   }

@@ -150,6 +150,7 @@ html.ink #arcade-hero-select .hs-hint{font-size:11px}
 @media (hover:none) and (pointer:coarse){#arcade-hero-select .hs-keys-hint,.pc-only{display:none}}
 /* 게임 오버: 먹 눈꺼풀이 판에만 덮이고 위아래 여백은 밝은 종이로 남던 것 */
 body:has(#arcade-result.fallen:not([hidden])) #arcade-bleed{filter:brightness(.16) saturate(.6)}
+#arcade-eyes{transition:filter .7s ease-out}body:has(#arcade-result.fallen:not([hidden])) #arcade-eyes{filter:brightness(.4)} /* 감긴 눈꺼풀이 창 전체를 덮으므로 결과 그림과 같은 어둠으로 맞춘다(PC) */
 /* 감은 눈의 이음선이 가운데 글자(최고 점수)를 가로지르지 않게 글자 뒤만 먹으로 덮는다. 선은 양 끝에 남는다 */
 #arcade-result.fallen,html.ink #arcade-result.fallen{background:radial-gradient(62% 7% at 50% 50%,#1d1815 55%,rgba(29,24,21,0)),linear-gradient(180deg,rgba(8,7,6,.08),rgba(8,7,6,.28))}
 #arcade-result.fallen .note,html.ink #arcade-result.fallen .note{color:rgba(239,229,207,.88)}

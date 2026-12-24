@@ -23,8 +23,8 @@
     if(layer)return true;
     var frame=doc.getElementById('arcade-frame');if(!frame)return false;
     layer=doc.createElement('canvas');layer.id='arcade-eyes';layer.setAttribute('aria-hidden','true');
-    layer.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;display:none;background:transparent';
-    frame.appendChild(layer); // 저속·폭탄·일시정지 단추까지 덮는다(누름은 그대로 통과)
+    layer.style.cssText='position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;display:none;background:transparent';
+    frame.appendChild(layer); // 여백과 단추까지 화면 전체를 덮는다(누름은 그대로 통과). 판만 덮던 때는 눈꺼풀이 종이 위의 검은 네모로 보였다(12-24)
     ctx=layer.getContext('2d');return !!ctx;
   }
   // 먹 농담: 넓게 번진 옅은 얼룩 몇 점 + 마른 붓이 스친 가는 결 약간. 한 번만 만든다.
@@ -79,14 +79,14 @@
     });
     ctx.globalAlpha=1;
   }
-  function stop(){if(raf)global.cancelAnimationFrame(raf);raf=0;anim=null;}
+  function stop(){if(raf)global.cancelAnimationFrame(raf);raf=0;anim=null;if(layer)layer.style.zIndex=0;}
   function show(v){shown=v;if(layer)layer.style.display=v?'block':'none';}
   function run(keys,end,after){
-    stop();if(!ensure())return;show(true);
+    stop();if(!ensure())return;show(true);layer.style.zIndex=5; // 움직이는 동안만 단추 위로. 다 감긴 뒤에는 결과 화면 아래로 물러난다
     var t0=0;anim={keys:keys,end:end};
     function frame(now){
       if(!anim)return;if(!t0)t0=now;var t=(now-t0)/1000,o=at(keys,t);draw(o);
-      if(t>=end){anim=null;raf=0;if(after)after();return;}
+      if(t>=end){anim=null;raf=0;layer.style.zIndex=0;if(after)after();return;}
       raf=global.requestAnimationFrame(frame);
     }
     raf=global.requestAnimationFrame(frame);
