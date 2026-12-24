@@ -181,9 +181,12 @@
     if(loadedStage>=0)releaseStage(loadedStage,index);
     loadedStage=index;stageKeys(index).forEach(function(key){want[key]=true;loadImage(key);});
     if(Phase2&&Arcade.STAGES[index])Phase2.preload(index+1,String(Arcade.STAGES[index].scene));
-    // 이 스테이지 보스가 던지는 무기 그림은 조금 뒤에 미리 받아 둔다(처음 던질 때 그림 없이 나오지 않게).
+    // 잡몹 구간에 나오는 무기 그림은 바로, 이 스테이지 보스가 던지는 무기 그림은 조금 뒤에 미리 받아 둔다(처음 던질 때 그림 없이 나오지 않게).
+    (WAVE_PROPS[index]||[]).forEach(requestProp);
     if(typeof setTimeout==='function')setTimeout(function(){if(loadedStage===index)bossPropsOf(index).forEach(requestProp);},1500);
   }
+  // 스테이지(0부터)마다 잡몹 구간에 나오거나, 보스가 쓰지만 보스 박자 표(describe)에는 없는 기물. 빠진 것이 없는지 tests/arcade-v43-ink-kits.test.cjs 가 엔진을 돌려 맞춰 본다.
+  var WAVE_PROPS={2:['demon-hand'],4:['skull'],7:['p1_syringe'],8:['p1_syringe'],9:['p1_syringe','feather'],11:['tissue'],15:['money'],17:['p2_flame'],23:['p3_lance'],25:['p3_lance'],27:['sword-violet'],35:['skull'],38:['gear'],49:['p8_shield']};
   var V44_PROPS={1:['sword-violet'],2:['demon-hand'],4:['skull'],10:['hexagram'],20:['p3_casing'],31:['p5_ring']}; // 기준 보스 일곱의 대응이 찍는 그림(정의 파일에 props 가 없는 스테이지)
   function bossPropsOf(index){
     var R=global.HapilArcadeBossRhythm,out=[],g=Arcade.STAGES[index];if(!R||!R.describe||!g)return out;
@@ -1762,7 +1765,7 @@
   function drawPieceScores(s){var F=s.floor;if(!F||!F.bursts||!F.bursts.length)return;var C=Arcade.FLOOR_CELL,PAPER='#f2e9d6',INKC=Ink?'#1e1a18':'#ffffff',k,bb,bf;ctx.save();
     for(k=0;k<F.bursts.length;k++){var pb=F.bursts[k],mx=0,my=0,j,v;for(j=0;j<pb.cells.length;j++){mx+=(pb.col+pb.cells[j][0]+.5)*C;my+=pb.y-(pb.cells[j][1]+.5)*C;}mx/=pb.cells.length;my/=pb.cells.length; // 깨진 조각(사용자 11-16 "깜빡이다가 그림들처럼 폭발하고 사라지도록"): 탄 위에 그려 탄막 속에서도 읽히게
       if(pb.age<12){var e5=pb.age<3?0:(pb.age-3)/9,sw=1+.16*Math.min(1,pb.age/3);ctx.globalAlpha=.82*(1-e5*e5);ctx.fillStyle=INKC;
-        for(j=0;j<pb.cells.length;j++){var ox=(pb.col+pb.cells[j][0]+.5)*C,oy=pb.y-(pb.cells[j][1]+.5)*C,sd=(pb.col*7+j*13+pb.cells.length)%11;ctx.beginPath();for(v=0;v<9;v++){var va=v/9*TAU+sd*.3,vr=C*.5*sw*(.82+.3*(((sd+v*5)%7)/6))*(1+.25*e5);if(v)ctx.lineTo(ox+Math.cos(va)*vr,oy+Math.sin(va)*vr);else ctx.moveTo(ox+Math.cos(va)*vr,oy+Math.sin(va)*vr);}ctx.closePath();ctx.fill();}} // 조각 모양 그대로 초묵 덩이로 부풀었다가(가장자리는 번진 먹처럼 고르지 않게) 마른다
+        for(j=0;j<pb.cells.length;j++){var ox=(pb.col+pb.cells[j][0]+.5)*C,oy=pb.y-(pb.cells[j][1]+.5)*C,sd=(pb.col*7+j*13+pb.cells.length)%11;if(hazardBrush()){Brush.disc(ctx,ox,oy,C*.62*sw*(1+.3*e5),{seed:sd,spin:sd*.7,alpha:1.1});continue;}ctx.beginPath();for(v=0;v<9;v++){var va=v/9*TAU+sd*.3,vr=C*.5*sw*(.82+.3*(((sd+v*5)%7)/6))*(1+.25*e5);if(v)ctx.lineTo(ox+Math.cos(va)*vr,oy+Math.sin(va)*vr);else ctx.moveTo(ox+Math.cos(va)*vr,oy+Math.sin(va)*vr);}ctx.closePath();ctx.fill();}} // 조각 모양 그대로 초묵 덩이로 부풀었다가(가장자리는 번진 먹처럼 고르지 않게) 마른다
       ctx.globalAlpha=1;drawInkBurst({x:mx,y:my,size:C*(.85+.15*pb.cells.length)},Math.min(1,pb.age/(Arcade.BURST_TICKS||40)),pb.col*5+pb.cells.length);} // 솟는 그림이 사라질 때와 같은 먹폭발(조각 크기에 맞춤)
 
     for(k=0;k<F.bursts.length;k++){bb=F.bursts[k];bf=bb.age/(Arcade.BURST_TICKS||36);
@@ -1866,7 +1869,7 @@
         if(blink){ctx.globalAlpha=since<10?.55:.32;ctx.fillRect(qx+2,qy+2,C-4,C-4);}}} // 맞은 직후 다섯 번 먹빛으로 깜빡(한지빛은 바탕에 묻혔다), 반 넘게 깎이면 스스로 깜빡이며 곧 깨질 것을 알린다. 윤곽은 늘 그대로
     ctx.globalAlpha=1;
     if(F.bursts)for(k=0;k<F.bursts.length;k++){var bb=F.bursts[k],mx0=0,my0=0;for(j=0;j<bb.cells.length;j++){mx0+=(bb.col+bb.cells[j][0]+.5)*C;my0+=bb.y-(bb.cells[j][1]+.5)*C;}
-      mx0/=bb.cells.length;my0/=bb.cells.length;if(bb.age<8){ctx.globalAlpha=.62*(1-bb.age/8);ctx.fillStyle=PAPER;ctx.beginPath();ctx.ellipse(mx0,my0,C*(1.1+.3*bb.cells.length),C*(1+.25*bb.cells.length),0,0,TAU);ctx.fill();}} /* 터지는 자리 뒤(탄 아래)를 한지 여백으로 걷어 탄막과 떼어 놓는다. 먹 덩이와 폭발은 drawPieceScores 에서 탄 위에 */
+      mx0/=bb.cells.length;my0/=bb.cells.length;if(bb.age<8){var gx=C*(1.3+.36*bb.cells.length),gy=(1.2+.3*bb.cells.length)/(1.3+.36*bb.cells.length),pg0;ctx.save();ctx.translate(mx0,my0);ctx.scale(1,gy);pg0=ctx.createRadialGradient(0,0,gx*.12,0,0,gx);pg0.addColorStop(0,'rgba(242,233,214,.85)');pg0.addColorStop(.5,'rgba(242,233,214,.5)');pg0.addColorStop(1,'rgba(242,233,214,0)');ctx.globalAlpha=1-bb.age/8;ctx.fillStyle=pg0;ctx.fillRect(-gx,-gx,gx*2,gx*2);ctx.restore();}} /* 터지는 자리 뒤(탄 아래)를 한지 여백으로 걷어 탄막과 떼어 놓는다. 먹 덩이와 폭발은 drawPieceScores 에서 탄 위에 */
     ctx.globalAlpha=1;
     for(k=0;k<F.warns.length;k++){if(hz){hz.mobWarn(ctx,Brush,F.warns[k]);continue;}var w=F.warns[k],a=Math.min(1,w.age/8)*(.8+.2*Math.sin(w.age*.5)); // 아래에서 올라올 몹: 바닥 가장자리에 빛과 위쪽 화살
       var gl=ctx.createRadialGradient(w.x,H,0,w.x,H,40);gl.addColorStop(0,HOT);gl.addColorStop(.5,'rgba(255,90,60,.35)');gl.addColorStop(1,'rgba(255,90,60,0)');ctx.globalCompositeOperation=Ink?'source-over':'lighter';ctx.globalAlpha=.95*a;ctx.fillStyle=gl;ctx.beginPath();ctx.arc(w.x,H,40,Math.PI,TAU);ctx.fill();ctx.globalCompositeOperation='source-over';
@@ -1997,7 +2000,7 @@
       // 돌지 않는 기물은 지나온 쪽에 옅은 잔상 둘을 남겨 떨어지는 방향을 읽히게 한다(심사 2차 애니메이션).
       if(prop.upright){var bx=-Math.cos(s.ba[i])*long*.3,by=-Math.sin(s.ba[i])*long*.3;ctx.globalAlpha=alpha*.22;drawCell(prop.key,img,0,true,bx*2-w/2,by*2-h/2,w,h);ctx.globalAlpha=alpha*.4;drawCell(prop.key,img,0,true,bx-w/2,by-h/2,w,h);ctx.globalAlpha=alpha;}
       drawCell(prop.key,img,0,true,-w/2,-h/2,w,h);}
-    else if(prop.drawn)drawPropArt(prop.key,ctx,long/2); // 구운 그림을 받기 전에도 같은 모양
+    else if(prop.drawn&&(!Bullets||prop.upright))drawPropArt(prop.key,ctx,long/2); // 구운 그림을 받기 전에도 같은 모양(수묵에서는 육망성만. 해골과 손은 아래 먹 방울로 기다린다)
     else if(Bullets){ // 그림을 받기 전: 회색 마름모 대신 같은 자리의 먹 방울(긴 무기는 길쭉하게)
       var drop=inkDrop(SHAPE_BUBBLE,8);if(drop){var dk=long*.2/Math.max(1,drop.half);ctx.scale(prop.upright?.7:1,prop.upright?1:.7);ctx.drawImage(drop.image,-drop.half*dk,-drop.half*dk,drop.half*2*dk,drop.half*2*dk);}
     }else{
@@ -2032,6 +2035,9 @@
   function drawPropArt(key,c,u){var keep=ctx;ctx=c;ctx.save();if(key!=='hexagram')ctx.rotate(key==='skull'?-Math.PI/2:Math.PI/2);if(key==='skull')drawSkull(u);else if(key==='hexagram')drawHexagram(u);else drawHand(u);ctx.restore();ctx=keep;} // 육망성은 똑바로 선 기물이라 돌리지 않는다
   // 금빛 육망성(사용자 11-16: 적이 쓰던 십자가 대신). 교단의 봉인진: 맞물린 두 삼각형에 변마다 새긴 눈금, 가운데 감긴 눈. 속은 비어 탄 너머가 보인다(심사 2차: 밝은 면이 탄보다 튀지 않게 한 단 어둡게).
   function drawHexagram(u){var R=u*.98,k,i;ctx.lineJoin='round';ctx.lineCap='round';
+    if(Bullets){ // 수묵: 금빛 그림을 받기 전에는 한지 테를 두른 먹 획으로 같은 모양을 그린다
+      Ink.raw(1);ctx.beginPath();for(k=0;k<6;k++){var p0=k*TAU/6-Math.PI/2,p1=p0+TAU/3;ctx.moveTo(Math.cos(p0)*R,Math.sin(p0)*R);ctx.lineTo(Math.cos(p1)*R,Math.sin(p1)*R);}
+      ctx.strokeStyle='#fff3dc';ctx.lineWidth=u*.3+3;ctx.stroke();ctx.strokeStyle='#1d1a20';ctx.lineWidth=u*.24;ctx.stroke();Ink.raw(-1);return;}
     for(k=0;k<2;k++){var base=k?Math.PI/2:-Math.PI/2,P=[];for(i=0;i<3;i++){var a=base+i*TAU/3;P.push([Math.cos(a)*R,Math.sin(a)*R]);}
       ctx.beginPath();ctx.moveTo(P[0][0],P[0][1]);ctx.lineTo(P[1][0],P[1][1]);ctx.lineTo(P[2][0],P[2][1]);ctx.closePath();
       ctx.strokeStyle='#1e1206';ctx.lineWidth=u*.3;ctx.stroke();var g=ctx.createLinearGradient(0,-R,0,R);g.addColorStop(0,'#d9a83c');g.addColorStop(.55,'#a8761e');g.addColorStop(1,'#6a440c');ctx.strokeStyle=g;ctx.lineWidth=u*.17;ctx.stroke();

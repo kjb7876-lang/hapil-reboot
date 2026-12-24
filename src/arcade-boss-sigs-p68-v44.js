@@ -251,9 +251,11 @@
     c.globalAlpha=alpha(i);
     if(st.kind==='bar'){var l=i.bar,reach=i.live?1:.2+.6*i.f;c.beginPath();c.moveTo(l[0]-8,l[1]);c.lineTo(l[0],l[1]+(l[3]-l[1])*reach);c.lineTo(l[0]+8,l[1]);c.closePath();c.fillStyle=K.paper;c.fill();ed(c,K,K.ink,1.6);return;}
     var r=i.rect,x=(r[0]+r[2])/2;
-    for(var y=r[1]+70;y<H-40;y+=130){c.beginPath();for(var n=0;n<6;n++){var a=n*TAU/6-Math.PI/2,b=a+TAU/3;c.moveTo(x+Math.cos(a)*30,y+Math.sin(a)*30);c.lineTo(x+Math.cos(b)*30,y+Math.sin(b)*30);}ed(c,K,K.ink,i.live?1.8:1.2);}
+    for(var y=r[1]+70;y<H-40;y+=130){
+      if(S.riser(c,K,'hexagram',x,y,34,{tone:i.live?K.paper:K.ink,rot:.05*(y%3-1),alpha:i.live?.8:.3+.35*i.f}))continue; // 한리안의 봉인진 도장
+      c.beginPath();for(var n=0;n<6;n++){var a=n*TAU/6-Math.PI/2,b=a+TAU/3;c.moveTo(x+Math.cos(a)*30,y+Math.sin(a)*30);c.lineTo(x+Math.cos(b)*30,y+Math.sin(b)*30);}ed(c,K,K.ink,i.live?1.8:1.2);}
   }
-  S.define(49,'rian',{cueWarn:'seal',cueLive:'gateClang',pose:POSE,art:unionArt,build:function(p,k,act){
+  S.define(49,'rian',{risers:['hexagram'],cueWarn:'seal',cueLive:'gateClang',pose:POSE,art:unionArt,build:function(p,k,act){
     var out=[],seam=k.pick([26,30,34]),w=Math.max(k.w(104),Math.ceil((W/2+seam)/1.8)+8),a=k.pick([24,26,28]),left=p.x<W/2,mid=W/2;
     out.push(k.rect(0,w,a,left?0:mid+seam,TOP,left?mid-seam:W,H));
     out.push(k.bar(w+a+4-k.w(70),k.w(70),20,mid,TOP-20,mid,H+20,seam*2,{cueWarn:'laserWarn',cueLive:'laserFire'}));

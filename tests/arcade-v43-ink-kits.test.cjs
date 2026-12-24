@@ -107,3 +107,18 @@ test('명찰 판: 새긴 글줄이 판에 붙어 함께 움직인다',()=>{
   for(let y=6;y<82;y+=2)for(let x=10;x<130;x+=3){const a=at(p,80+x,60+y).l>90,b=at(p,384+80+14+x,60+46+y).l>90;if(a)lines++;if(a===b)same++;}
   assert(lines>40,'글줄이 없다 '+lines);assert(same/(38*40)>.85,'글줄이 판과 따로 논다 '+same/(38*40));
 });
+
+test('잡몹 구간에 나오는 무기 그림은 스테이지에 들어설 때 미리 받는다(처음 던질 때 임시 그림이 보이지 않게)',()=>{
+  const A=require('../src/arcade-v43.js'),app=fs.readFileSync(path.join(ROOT,'src/arcade-app-v43.js'),'utf8');
+  const listed=new Function('return '+/var WAVE_PROPS=(\{.*?\});/.exec(app)[1])(),seen={};
+  A.SEGMENTS.forEach((g,i)=>{
+    if(g.kind!=='wave')return;
+    const s=A.createRun({segment:i,difficulty:'hell',entranceAll:true,bossV44:true,compact:true,seed:7,rhythm:true,pacing:true});
+    for(let t=0;t<60*45&&(s.seg===i||s.stage==='break');t++){
+      s.player.invulnerableUntil=1e12;s.player.x=180+Math.sin(t*.02)*120;A.step(s,{x:0,y:0,fire:t%3===0});
+      if(t%6===0)for(let k=0;k<s.n;k++)if(s.bsize[k]===A.SHAPE_PROP)(seen[g.stage]=seen[g.stage]||new Set()).add(A.PROPS[s.bcolor[k]].key);
+    }
+  });
+  for(const stage of Object.keys(seen))for(const key of seen[stage])assert((listed[stage]||[]).includes(key),`${+stage+1}스테이지 잡몹 구간의 ${key} 그림을 미리 받지 않는다`);
+  assert(Object.keys(seen).length>=10,'잡몹 구간에 무기가 거의 나오지 않았다');
+});

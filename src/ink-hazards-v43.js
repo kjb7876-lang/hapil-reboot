@@ -122,21 +122,29 @@
     });
   }
 
-  /* 솟은 지형: 능선 아래를 도끼로 찍은 듯한 짧은 세로 붓질(부벽준)로 채운다. 능선은 밟을 수 있는 경계라 한지 테와 짙은 획으로 또렷하게. */
+  /* 솟은 지형: 능선에서 비탈을 타고 흘러내리는 긴 붓결(피마준)로 바위 결을 낸다. 붓결의 자리와 길이는 칸으로만 정해져 솟는 동안에도 능선에 붙어 있다.
+     밑동은 안개에 잠기듯 옅어지고, 능선은 밟을 수 있는 경계라 한지 테와 짙은 획으로 또렷하게. */
   function hill(c,B,F,o){
     var C=o.cell,N=o.cols,p=[],top=0,i,k,h;
     for(i=0;i<N;i++){h=F.hill[i];top=Math.max(top,h);p.push([(i+.5)*C,H-h+(h>4?((i*37)%7-3)*1.6:0),h]);}
     if(top<.5)return;
     function ridge(){c.beginPath();c.moveTo(-6,p[0][1]);for(i=0;i<N;i++){var q=p[Math.min(N-1,i+1)];c.lineTo(p[i][0]-6,p[i][1]+1.5);c.quadraticCurveTo(p[i][0],p[i][1]-2,(p[i][0]+q[0])/2,(p[i][1]+q[1])/2);}c.lineTo(W+6,p[N-1][1]);}
-    inked(c,function(){
-      c.lineJoin='round';ridge();c.strokeStyle=PAPER;c.globalAlpha=.9;c.lineWidth=6;c.stroke();
-      ridge();c.lineTo(W+6,H+6);c.lineTo(-6,H+6);c.closePath();var g=c.createLinearGradient(0,H-top,0,H);g.addColorStop(0,'#2b2628');g.addColorStop(.6,'#4a4342');g.addColorStop(1,'#7b7068');c.globalAlpha=.97;c.fillStyle=g;c.fill();
-      c.save();c.clip();
-      for(i=0;i<N;i++)for(k=0;k*24<p[i][2]+10;k++){ // 바위 결: 위는 짙고 아래로 갈수록 성기다
-        var sx=p[i][0]+((i*13+k*7)%9-4)*2.2,sy=p[i][1]+4+k*24+((i*5+k*11)%7),tilt=((i*3+k*5)%5-2)*.09;
-        c.save();c.translate(sx,sy);c.rotate(tilt);c.globalAlpha=.62-.1*k;B.put(c,'ink','flat',i+k,-C*.42,-4,C*.84,34);c.globalAlpha=.3-.05*k;if((i+k)%2)B.put(c,'paper','flat',i+k+1,-C*.2,-2,C*.3,19);c.restore();
+    function fibres(tone,from,reach,every,wide,seed){ // 비탈을 따라 흘러내리는 붓결. 가파를수록 옆으로 눕고, 길이와 굵기는 가닥마다 다르다
+      for(i=0;i<N;i++){if(p[i][2]<7)continue;
+        var slope=(p[Math.min(N-1,i+1)][1]-p[Math.max(0,i-1)][1])/(2*C),lean=Math.max(-1,Math.min(1,slope*.9));
+        for(k=0;k<every;k++){var u=((i*13+k*29+seed)%11)/11,v=((i*5+k*17+seed)%7)/7,x=p[i][0]+(k+.5-every/2)*C/every+(u-.5)*4,y=p[i][1]+slope*(x-p[i][0])+from+u*9,L=Math.min(p[i][2]*1.1,reach*(.6+.7*v)),dx=lean+(v-.5)*.16,d=Math.hypot(dx,1);
+          if(L<5)continue;c.save();c.transform(dx/d,1/d,-1/d,dx/d,x,y);B.put(c,tone,'line',i+k+seed,0,-wide*(.7+.6*u)/2,L,wide*(.7+.6*u));c.restore();}
       }
-      c.restore();ridge();c.globalAlpha=1;B.stroke(c,'ink',3.6);
+    }
+    inked(c,function(){
+      c.lineJoin='round';c.lineCap='round';ridge();c.strokeStyle=PAPER;c.globalAlpha=.9;c.lineWidth=6;c.stroke();
+      ridge();c.lineTo(W+6,H+6);c.lineTo(-6,H+6);c.closePath();
+      var g=c.createLinearGradient(0,H-top,0,H);g.addColorStop(0,'#3a3334');g.addColorStop(.45,'#5d5550');g.addColorStop(1,'#a0968a');c.globalAlpha=.97;c.fillStyle=g;c.fill();
+      c.save();c.clip();
+      c.globalAlpha=.34;c.fillStyle=B.pattern(c,'ink','wash')||INK;c.fillRect(-6,H-top-4,W+12,top+10);
+      c.strokeStyle=INK;c.globalAlpha=.13;[52,40,29,19,10].forEach(function(w){ridge();c.lineWidth=w;c.stroke();}); // 능선 아래로 번져 내려가는 먹
+      c.globalAlpha=.55;fibres('ink',2,78,4,4.4,0);c.globalAlpha=.8;fibres('ink',-4,48,3,8.5,3);c.globalAlpha=.3;fibres('paper',8,40,2,2.8,5);
+      c.restore();ridge();c.globalAlpha=1;B.stroke(c,'ink',4);
     });
   }
   // 칸 묶음의 바깥 윤곽만 길로 놓는다. cells=[[왼쪽x,위y,왼쪽막힘,오른쪽막힘,위막힘,아래막힘]]
@@ -213,10 +221,15 @@
     });
     if(!p)return false;c.save();if(o.alpha!=null)c.globalAlpha*=o.alpha;c.translate(x,y);if(o.rot)c.rotate(o.rot);c.drawImage(p.image,-p.w/2,-p.h/2,p.w,p.h);c.restore();return true;
   }
-  // 가장 먼저 닿을 조각의 착지 자리: 먹으로 끊어 그은 윤곽과 옅은 번짐(테트리스는 흑백, 사용자 11-15).
+  // 가장 먼저 닿을 조각의 착지 자리: 떨어질 돌의 그림자처럼 옅은 먹 번짐과 붓으로 한 번 두른 윤곽(테트리스는 흑백, 사용자 11-15).
   function landing(c,B,cells,C){
-    inked(c,function(){c.globalAlpha=.16;c.fillStyle=B.pattern(c,'ink','wash')||INK;cells.forEach(function(q){c.fillRect(q[0],q[1],C,C);});
-      outline(c,cells,C,2);c.setLineDash([9,5]);c.lineCap='butt';c.globalAlpha=.8;c.strokeStyle=PAPER;c.lineWidth=5;c.stroke();c.globalAlpha=1;B.stroke(c,'ink',2.8);c.setLineDash([]);});
+    inked(c,function(){
+      c.lineJoin='round';c.lineCap='round';outline(c,cells,C,1.6);c.strokeStyle=PAPER;c.globalAlpha=.55;c.lineWidth=6.4;c.stroke();
+      c.save();c.beginPath();cells.forEach(function(q){c.rect(q[0],q[1],C,C);});c.clip();
+      c.globalAlpha=.2;c.fillStyle=B.pattern(c,'ink','wash')||INK;cells.forEach(function(q){c.fillRect(q[0],q[1],C,C);});
+      cells.forEach(function(q,i){c.globalAlpha=.24;B.put(c,'ink','flat',i,q[0]-1,q[1]-3,C+2,C*1.3);});
+      c.restore();outline(c,cells,C,1.6);c.globalAlpha=.78;B.stroke(c,'ink',3);
+    });
   }
   // 아래에서 올라올 몹: 바닥에 스민 인주 얼룩과 위로 밀어 올리는 두 획.
   function mobWarn(c,B,w){
