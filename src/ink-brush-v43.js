@@ -85,17 +85,20 @@
   }
   function along(o){var q={along:'y'};if(o)for(var k in o)q[k]=o[k];return q;}
   /* 가는 획. broken 이면 길이와 눌림이 제각각인 끊긴 붓 자국. one 이면 이어 붙이지 않고 한 획을 끝까지 늘인다(긴 선의 마디를 없앤다). 어두운 배경에서도 읽히게 한지색 밑획을 먼저 깐다(under:0 이면 뺀다). */
+  var LAP=7;
+  function joint(seed,i){return i+((Math.imul(seed*7+i*3+1,40503)>>>4)%100/100-.5)*.62;} // i 번째 이음매의 자리(칸 단위)
   function seg(c,x0,y0,x1,y1,width,o){
     var dx=x1-x0,dy=y1-y0,L=Math.sqrt(dx*dx+dy*dy);if(!(L>3)||!ready())return;
     var kind=opt(o,'broken',false)?'broken':'line',tone=opt(o,'tone','ink'),seed=opt(o,'seed',0)|0,under=opt(o,'under',.75);
-    var span=kind==='broken'?212:250,n=opt(o,'one',false)?1:Math.max(1,Math.round(L/span)),pl=L/n,part=Math.min(1,pl/span),h=width*(kind==='broken'?2.05:1.75),a=c.globalAlpha;
+    var span=kind==='broken'?212:250,n=opt(o,'one',false)?1:Math.max(1,Math.round(L/span)),pl=L/n,h=width*(kind==='broken'?2.05:1.75),a=c.globalAlpha;
     dx/=L;dy/=L;c.save();c.transform(dx,dy,-dy,dx,x0,y0);
     for(var pass=under>0?0:1;pass<2;pass++){
       var t=pass?tone:tone==='paper'?'ink':'paper',hh=pass?h:h+3.4,grow=pass?1.5:2.6;c.globalAlpha=a*(pass?opt(o,'alpha',1):under*opt(o,'alpha',1));
       for(var i=0;i<n;i++){
-        var flip=(seed+i)&1,m=(2*i+1)*pl;
+        // 이어 긋는 자리는 획마다 다르게, 넉넉히 겹친다: 나란한 띠들이 같은 높이에서 한꺼번에 마디지지 않는다
+        var p0=i?joint(seed,i)*pl-LAP:-grow,p1=i<n-1?joint(seed,i+1)*pl+LAP:L+grow,flip=(seed+i)&1,m=p0+p1;
         if(flip)c.transform(-1,0,0,1,m,0);
-        put(c,t,kind,seed+i,i*pl-grow,-hh/2,pl+grow*2,hh,part);
+        put(c,t,kind,seed+i,p0,-hh/2,p1-p0,hh,Math.min(1,(p1-p0)/span));
         if(flip)c.transform(-1,0,0,1,m,0);
       }
     }

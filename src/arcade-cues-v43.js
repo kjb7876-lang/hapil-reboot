@@ -115,7 +115,7 @@
   function drawBolt(ctx,x,y,shut,Ink,live){
     // 빗장: 양쪽 고리(걸쇠) 사이로 가로대가 밀려 들어간다. shut 0=열림 1=잠김
     var hw=17,bar=hw*2+8,off=(1-shut)*(hw+10),K=kit(Ink);
-    if(K){for(var e=-1;e<=1;e+=2)K.b.dab(ctx,x+e*hw,y-10,x+e*hw,y+12,10,{under:.85,seed:e+2});K.b.seg(ctx,x-bar/2+off,y,x+bar/2+off,y,live?8:6,{one:true,under:.85,alpha:live?1:.75,seed:1});K.f.put(ctx,'splat',x+bar/2+off-2,y,live?13:9,{rot:1,rim:.6});return;} // 붓으로 그은 걸쇠 둘과 빗장
+    if(K){var q={one:true,under:.4};for(var e=-1;e<=1;e+=2){var ex=x+e*hw;q.seed=e+2;K.b.seg(ctx,ex,y-9,ex,y+9,3,q);K.b.seg(ctx,ex,y-9,ex-e*7,y-9,2.4,q);K.b.seg(ctx,ex,y+9,ex-e*7,y+9,2.4,q);}q.seed=1;q.alpha=live?1:.75;K.b.seg(ctx,x-bar/2+off,y,x+bar/2+off,y,live?5.5:4,q);return;} // 붓으로 그은 걸쇠 괄호 둘과 빗장(도톰한 점으로 찍으면 흰 테 두른 탄처럼 보였다)
     ctx.lineWidth=2.4;ctx.strokeStyle=Ink?METAL:'#cfd6e0';ctx.fillStyle=Ink?PAPER:'#202530';
     for(var side=-1;side<=1;side+=2){ctx.beginPath();ctx.rect(x+side*hw-4,y-7,8,14);ctx.fill();ctx.stroke();}
     ctx.fillStyle=Ink?(live?'#2a2522':'#6b635a'):(live?'#ffffff':'#9aa3b0');ctx.beginPath();ctx.rect(x-bar/2+off,y-3.2,bar,6.4);ctx.fill();
@@ -185,9 +185,9 @@
         continue;}
       if(m.cueAt===undefined||s.tick>m.cueAt)continue;var k=1-(m.cueAt-s.tick)/(m.cueLead||L);if(k<=0)continue;
       var dx=s.player.x-m.x,dy=s.player.y-m.y,d=Math.hypot(dx,dy)||1,r=finite(m.r,12),off=Math.max(r*1.6+6,22),mx=m.x+dx/d*off,my=m.y+dy/d*off;
-      if(K){ // 가는 먹 네 줄기가 총구로 빨려 든다. 둥근 고리는 두르지 않고(사용자 "감싸는 원 모두 없애줘"), 꽉 찬 방울은 탄과 헷갈려 쓰지 않는다
+      if(K){ // 가는 먹 네 줄기가 총구로 빨려 든다. 둥근 고리는 두르지 않고(사용자 "감싸는 원 모두 없애줘"), 꽉 찬 방울이나 흰 테 두른 점은 탄과 헷갈려 쓰지 않는다
         ctx.globalAlpha=1;K.f.put(ctx,'splat~',mx,my,16+8*k,{rot:i,alpha:.55*k});
-        for(var g=0;g<4;g++){var q=g*TAU/4+i*.9+k*1.3,r0=2+17*(1-k),r1=r0+7+6*(1-k);K.b.dab(ctx,mx+Math.cos(q)*r0,my+Math.sin(q)*r0,mx+Math.cos(q+.35)*r1,my+Math.sin(q+.35)*r1,3.6+1.6*k,{alpha:.35+.6*k,seed:g+i,under:.7});}
+        for(var g=0;g<4;g++){var q=g*TAU/4+i*.9+k*1.3,r0=2+19*(1-k),r1=r0+10+8*(1-k);K.b.dab(ctx,mx+Math.cos(q)*r0,my+Math.sin(q)*r0,mx+Math.cos(q+.35)*r1,my+Math.sin(q+.35)*r1,2.2+.8*k,{alpha:.3+.55*k,seed:g+i,under:0});}
         continue;}
       // 탄(꽉 찬 먹 구슬)과 헷갈리지 않게 속이 빈 고리가 총구로 조여든다: 먹이 모이는 모습. 한지빛 테를 먼저 깔아 짙은 몸 위에서도 읽힌다.
       var rr=3+10*(1-k);ctx.lineWidth=3.6;ctx.globalAlpha=.55*(.4+.6*k);ctx.strokeStyle=Ink?PAPER:'#1a1428';ctx.beginPath();ctx.arc(mx,my,rr,0,TAU);ctx.stroke();

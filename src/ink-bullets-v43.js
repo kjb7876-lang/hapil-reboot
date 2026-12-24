@@ -6,7 +6,7 @@
  * 픽셀 계산만 하고 판정·크기 규칙은 모른다. 화면(canvas)이 없어도 돌아 검사에서 그대로 쓴다. */
 (function(root,factory){var api=factory();if(typeof module==='object'&&module.exports)module.exports=api;if(root)root.HapilInkBullets=api;})(typeof globalThis!=='undefined'?globalThis:this,function(){
   'use strict';
-  var PAPER=[252,246,231],TONES=[[1,.965,.93],[.915,.98,1.075],[1.1,.965,.84],[.955,1.0,.945]];
+  var EVEN=.2,PAPER=[252,246,231],TONES=[[1,.965,.93],[.915,.98,1.075],[1.1,.965,.84],[.955,1.0,.945]];
   var LIGHT=[-.36,-.4]; // 빛은 늘 왼쪽 위에서
   function clamp(v){return v<0?0:v>1?1:v;}
   function step(a,b,x){var t=clamp((x-a)/(b-a));return t*t*(3-2*t);}
@@ -38,7 +38,10 @@
 
   /* 문양 탄: 시트의 밝기를 먹 농담으로 옮긴다. 크림색 속(시계판·해골)도 회색 먹까지만 밝다. 결은 남기고 왼쪽 위를 조금 밝혀 덩이로 보이게 한다. */
   function tone(p,w,h,shade,lift){
-    var t=TONES[shade&3],top=lift===undefined?.5:lift,x,y,k,L,q;
+    var t=TONES[shade&3],top=lift===undefined?.5:lift,x,y,k,L,q,sum=0,n=0;
+    // 같은 무늬도 시트 색에 따라 밝기가 다르다(푸른 것이 옅었다). 몸의 평균이 EVEN 을 넘으면 넘은 만큼 눌러, 색이 달라도 위험의 짙기는 같게 한다.
+    for(k=0;k<w*h*4;k+=4)if(p[k+3]>127){sum+=Math.pow((p[k]*.3+p[k+1]*.59+p[k+2]*.11)/255,1.25);n++;}
+    if(n&&sum/n>EVEN)top*=EVEN*n/sum;
     for(y=0;y<h;y++)for(x=0;x<w;x++){k=(y*w+x)*4;if(!p[k+3])continue;
       L=(p[k]*.3+p[k+1]*.59+p[k+2]*.11)/255;q=1-(x/w+y/h)/2; // 왼쪽 위 1 → 오른쪽 아래 0
       L=.05+top*Math.pow(L,1.25)*(.62+.62*q);

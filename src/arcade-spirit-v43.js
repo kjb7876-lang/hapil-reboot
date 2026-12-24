@@ -151,7 +151,8 @@
     if(playing){lineSeen+=((want?1:0)-lineSeen)*.12;if(want&&!lineAge)lineShows++;lineAge=want?lineAge+1:lineSeen<.05?0:lineAge;}
     if(lineSeen>.02&&s.stage!=='lost'&&s.stage!=='won'&&!stamp){ // 낙관이 떠 있는 동안에는 선을 감춘다(낙관 쪽지 뒤로 점선이 지나가지 않게)
       var above=p.y<y0,on=above||lineGlow>0,a=lineSeen*(on?.95:.7)*(opt.dim?.25:1); // dim: 보스가 모습을 바꾸는 동안은 선을 물린다(보스 몸 위로 안내선이 지나가지 않게)
-      var la=opt.quiet||opt.dim||stamp?0:above?1:intro?1:lineShows>2?0:Math.max(0,Math.min(1,(LABEL_TICKS-lineAge)/30)); // 안내 글은 한 판에 두 번까지만 잠깐. 알림 띠·낙관이 떠 있는 동안에는 숨긴다
+      var bo=s.boss,under=!above&&bo&&bo.present&&s.stage==='card'&&Math.abs(bo.y-y0)<120&&bo.x<300; // 보스 몸이 글을 덮는 자리면 글은 다음 기회로 미룬다
+      var la=opt.quiet||opt.dim||stamp||under?0:above?1:intro?1:lineShows>2?0:Math.max(0,Math.min(1,(LABEL_TICKS-lineAge)/30)); // 안내 글은 한 판에 두 번까지만 잠깐. 알림 띠·낙관이 떠 있는 동안에는 숨긴다
       /* 12-24 AAA 점검: 하트가 있는 내내 화면을 가로지르던 검은 점선을 걷었다. 쉬는 동안에는 양 끝에 짧은 붓 자국만 남고,
          영웅이 선 가까이 올라오면 두 획이 가운데로 자라 이어진다. 안내 글이 떠 있을 때와 선이 켜졌을 때는 끝까지 긋는다. */
       var near=on||la>0?1:Math.max(0,Math.min(1,(y0+150-p.y)/90)),B=Ink&&ctx.canvas&&global.HapilInkBrush;
