@@ -10,7 +10,8 @@
   'use strict';
   var PATH='media/arcade-v43-ink/risers/',CELL=384,SPAN=1.15;
   // 그림 크기(size)를 1로 본 몸의 테두리 [왼쪽, 위, 오른쪽, 아래]. 원화가 있는 소재의 목록이기도 하다. 굽는 도구가 고친다.
-  var BOXES=/* boxes */{whirl:[-1,-.73,1,.73],web:[-1,-.76,1,.76],orchid:[-.98,-.85,1,.85],chain:[-1,-.75,1.01,.74],flame:[-1,-.61,1,.67],vial:[-.52,-1,.52,1],heel:[-1.01,-.88,1,.88],coin:[-.99,-.98,.99,.99],castle:[-.99,-.8,.99,.79],candle:[-.59,-1,.59,1],book:[-1,-.84,1,.83],rose:[-1,-.97,.99,.98],eye:[-.96,-1,.96,1],hourglass:[-.91,-1,.91,.99],tower:[-1,-.82,1.01,.81],gear:[-.99,-1,.99,1],mirror:[-.82,-1,.81,.99],sword:[-.55,-1,.55,.99],hexagram:[-.83,-.99,.83,.99]}/* end */;
+  var BOXES=/* boxes */{orchid:[-1,-.74,1,.74],plum:[-1,-.83,1,.83],bamboo:[-1,-.89,1,.89],lotus:[-1,-.89,1,.88],wave:[-1,-.77,1,.77],cloud:[-1,-.73,.99,.74],mountain:[-.99,-.74,.99,.73],sun:[-.97,-1,.98,1],moon:[-1,-.63,.99,.63],flame:[-.81,-1,.82,1],tree:[-1,-.92,1,.92],rose:[-.86,-1,.86,1],skull:[-.71,-.99,.71,1],crown:[-1,-.89,1,.89],key:[-.43,-1.01,.43,1.01],bell:[-.74,-1,.74,1],mask:[-.81,-1,.81,.99],chalice:[-.71,-1,.71,1],cauldron:[-.87,-1,.87,1],tomb:[-1,-.79,1,.8],glasses:[-1,-.47,1,.47],syringe:[-.4,-1.01,.41,1.01],horn:[-1,-.83,1,.83],wing:[-1,-.87,1,.87],scythe:[-.74,-1,.75,1],sword:[-.2,-1,.2,1],spear:[-.24,-1,.23,1],candle:[-.72,-1.01,.73,1.01],tower:[-1,-.86,.99,.87],castle:[-1,-.83,1,.82],lips:[-1,-.79,1,.8],whirl:[-1,-.73,1,.73],web:[-1,-.76,1,.76],chain:[-1,-.75,1.01,.74],vial:[-.52,-1,.52,1],heel:[-1.01,-.88,1,.88],coin:[-.99,-.98,.99,.99],book:[-1,-.84,1,.83],eye:[-1,-.95,1,.95],hourglass:[-.91,-1,.91,.99],gear:[-.99,-1,.99,1],mirror:[-.81,-1,.82,.99],hexagram:[-.83,-.99,.83,.99]}/* end */;
+  var THROWN=['throw-scythe','throw-axe','throw-chakram']; // 던지는 큰 무기: 오른쪽 칸이 테가 아니라 꽉 찬 한지 몸이다
   var art={};
   function raw(n){var ink=root.HapilInk;if(ink&&ink.raw)ink.raw(n);}
   function part(im,k){
@@ -18,7 +19,7 @@
     raw(1);try{g.drawImage(im,k*CELL,0,CELL,CELL,0,0,CELL,CELL);}finally{raw(-1);}
     return c;
   }
-  function has(kind){return !!BOXES[kind];}
+  function has(kind){return !!BOXES[kind]||THROWN.indexOf(kind)>=0;}
   function want(kind){
     if(!has(kind)||art[kind]||typeof root.Image!=='function'||typeof root.document==='undefined')return;
     var im=new root.Image(),a=art[kind]={body:null,rim:null};im.decoding='async';
@@ -35,5 +36,5 @@
   function sprite(kind,size){var a=art[kind];return a&&a.body?{image:a.body,rim:a.rim,half:size*SPAN}:null;}
   function width(kind){var b=BOXES[kind];return b?Math.max(-b[0],b[2]):0;}
   function box(kind){return BOXES[kind]||null;}
-  return {PATH:PATH,CELL:CELL,SPAN:SPAN,has:has,want:want,keep:keep,sprite:sprite,width:width,box:box,kinds:function(){return Object.keys(BOXES);}};
+  return {PATH:PATH,CELL:CELL,SPAN:SPAN,has:has,want:want,keep:keep,sprite:sprite,width:width,box:box,THROWN:THROWN,kinds:function(){return Object.keys(BOXES);}};
 });

@@ -76,24 +76,49 @@
       if(o.face)o.face(R);
     });
   }
-  /* 도는 큰 무기: 자루는 한 획, 날은 먹으로 채운 면. 뼈대(paths)는 엔진 판정점을 만든 바로 그 선이다. */
+  /* 보스 상징: 먹 덩이에 문양을 칼로 파낸 목판 인장. 파낸 자리로 바탕이 비친다. polys=엔진 GLYPHS 의 꺾은선(-1~1), S=크기, scale=화면 배율.
+     한 번 굽고 부르는 쪽이 들고 있는다. 돌려주는 모양은 솟는 그림 원화와 같다: {image, rim, half} */
+  function emblem(B,polys,S,scale){
+    if(typeof root.document==='undefined')return null;
+    var half=S*1.15,n=Math.ceil(half*2*scale),out=[0,1].map(function(){var cv=root.document.createElement('canvas');cv.width=cv.height=n;return cv;}),g=out[0].getContext('2d'),q=out[1].getContext('2d'),i,a;
+    if(!g||!q)return null;
+    raw(1);
+    try{
+      [g,q].forEach(function(c){c.scale(scale,scale);c.translate(half,half);});
+      B.disc(g,0,0,S,{seed:1});B.disc(g,0,0,S*.93,{spin:2.1});B.disc(g,0,0,S*.9,{spin:4.4,seed:2});
+      B.disc(q,0,0,S+2.4,{tone:'paper',seed:1});B.disc(q,0,0,S*.93+2.4,{tone:'paper',spin:2.1});q.globalCompositeOperation='destination-out';q.setTransform(1,0,0,1,0,0);q.drawImage(out[0],0,0); // 바깥 윤곽만 남긴 한지 테
+      g.globalCompositeOperation='destination-out';g.lineCap='butt';g.lineJoin='miter';g.miterLimit=3;
+      for(i=0;i<5;i++){a=i*TAU/5+.3;g.lineWidth=S*(.028+.012*(i%3));g.beginPath();g.arc(0,0,S*.79,a,a+TAU/5-.1-.07*(i%2));g.stroke();} // 문양을 두르는 끊긴 칼자국
+      (polys||[]).forEach(function(p,k){var m=p.length/2;if(m<2)return;
+        function trace(dx,dy){g.beginPath();for(i=0;i<m;i++)g[i?'lineTo':'moveTo'](p[i*2]*S*.64+dx,p[i*2+1]*S*.64+dy);}
+        trace(0,0);g.globalAlpha=1;g.lineWidth=S*(k?.045:.06);g.stroke();
+        trace(0,0);B.stroke(g,'paper',S*(k?.095:.115)); // 거친 칼밥: 결이 남아 가장자리가 들쭉날쭉하다
+        trace(S*.05,S*.035);g.globalAlpha=.6;B.stroke(g,'paper',S*.035);}); // 칼이 두 번 지나간 결
+      g.strokeStyle='#000';g.globalAlpha=.6;g.lineWidth=S*.014;for(i=0;i<16;i++){a=i*2.39996;var r=S*(.2+.7*((i*.618034)%1)),d=S*(.05+.09*((i*7)%5)/5);g.beginPath();g.moveTo(Math.cos(a)*r,Math.sin(a)*r);g.lineTo(Math.cos(a)*r+d,Math.sin(a)*r-d*.35);g.stroke();} // 나뭇결을 스친 잔자국
+    }finally{raw(-1);}
+    return {image:out[0],rim:out[1],half:half};
+  }
+
+  // 휘두른 자국을 끄는 끝점 [x,y,굵기] (무기 길이 비율, 도는 축 기준)
+  var SWING={scythe:[[.47,.05,.16],[-.12,.47,.07]],axe:[[.23,-.38,.2],[-.07,.47,.08]],chakram:[[.1,-.49,.13],[.374,.332,.13],[-.474,.158,.13]]};
+  /* 도는 큰 무기: 원화(art)를 도는 축에 맞춰 돌린다. 아직 못 받았으면 엔진 판정점을 만든 뼈대(paths)를 붓으로 긋는다.
+     w=엔진의 무기, o={paths, len:무기 길이, art:{image, rim, half}} */
   function weapon(c,B,w,o){
-    var sc=(w.sc||1)*o.len,warn=w.age<=w.warn,t=clamp(w.age/w.warn),ux=Math.cos(w.a),uy=Math.sin(w.a),L=Math.hypot(W,H),lines=o.paths,ring=lines.length===1,i,s;
+    var sc=(w.sc||1)*o.len,warn=w.age<=w.warn,t=clamp(w.age/w.warn),ux=Math.cos(w.a),uy=Math.sin(w.a),L=Math.hypot(W,H),lines=o.paths,art=o.art,i,s;
     inked(c,function(){
       if(warn){
         c.globalAlpha=Math.min(1,w.age/10);var half=sc*.5;
         for(s=-1;s<=1;s+=2)B.seg(c,w.x-uy*half*s,w.y+ux*half*s,w.x+ux*L-uy*half*s,w.y+uy*L+ux*half*s,1.7+t,{tone:'red',broken:true,alpha:.34+.3*t,under:.4,seed:s+1});
         B.seg(c,w.x,w.y,w.x+ux*L,w.y+uy*L,1.8,{tone:'red',broken:true,alpha:.45,under:.4});B.seg(c,w.x,w.y,w.x+ux*L*t,w.y+uy*L*t,2+2.4*t,{tone:'red',alpha:.55+.4*t,under:.5});
       }
-      c.globalAlpha=warn?Math.min(1,w.age/(w.warn*.6)):1;c.translate(w.x,w.y);c.rotate(w.t);c.lineJoin='round';c.lineCap='round';
-      function trace(p){c.beginPath();for(i=0;i<p.length;i++)c[i?'lineTo':'moveTo'](p[i][0]*sc,p[i][1]*sc);}
-      var thick=Math.max(5,12*(w.sc||1)),blade=lines[ring?0:1],h=lines[0];
-      if(!ring){trace(h);c.strokeStyle=PAPER;c.lineWidth=thick*.8+5;c.stroke();}
-      trace(blade);if(!ring)c.closePath();c.strokeStyle=PAPER;c.lineWidth=thick+5;c.stroke();
-      if(!ring)B.seg(c,h[0][0]*sc,h[0][1]*sc,h[1][0]*sc,h[1][1]*sc,thick*.8,{under:0,one:true});
-      trace(blade);if(!ring){c.closePath();c.fillStyle=INK;c.fill();}
-      B.stroke(c,'ink',thick);c.strokeStyle=INK;c.lineWidth=thick*.7;c.stroke();
-      c.globalAlpha*=.5;c.strokeStyle=PAPER;c.lineWidth=1.1;c.save();c.scale(.93,.93);trace(blade);c.stroke();c.restore(); // 날을 따라 비치는 한 줄
+      c.globalAlpha=warn?Math.min(1,w.age/(w.warn*.6)):1;
+      (SWING[w.shape]||[]).forEach(function(q,n){var a0=w.t+Math.atan2(q[1],q[0]),r0=Math.hypot(q[0],q[1])*sc;
+        B.sweep(c,w.x,w.y,r0-sc*q[2]*.5,Math.max(4,sc*q[2]),a0-.05,a0-(warn?.5:1),{alpha:.42,seed:n,dry:sc*.35,fleck:false});}); // 날 끝이 지나간 자리: 도는 쪽 뒤로 끌리는 마른 붓 자국
+      c.translate(w.x,w.y);c.rotate(w.t);
+      if(art){c.drawImage(art.rim,-art.half,-art.half,art.half*2,art.half*2);c.drawImage(art.image,-art.half,-art.half,art.half*2,art.half*2);return;}
+      c.lineJoin='round';c.lineCap='round';var thick=Math.max(5,11*(w.sc||1));
+      function trace(){c.beginPath();lines.forEach(function(p){for(i=0;i<p.length;i++)c[i?'lineTo':'moveTo'](p[i][0]*sc,p[i][1]*sc);});}
+      trace();c.strokeStyle=PAPER;c.lineWidth=thick+5;c.stroke();trace();B.stroke(c,'ink',thick);c.strokeStyle=INK;c.lineWidth=thick*.7;c.stroke();
     });
   }
 
@@ -168,5 +193,5 @@
   function swirl(c,B,x,y,g,spin){
     inked(c,function(){B.disc(c,x,y,10+26*g,{alpha:.25+.5*g,spin:-spin*.7});for(var k=0;k<3;k++){var a=spin+k*2.1;B.sweep(c,x,y,(50-12*k)*(1-g*.62),5.5+3*g,a,a+2.7,{alpha:(.75-.17*k)*g,seed:k,dry:16});}});
   }
-  return {riserWarn:riserWarn,seal:seal,cannon:cannon,weapon:weapon,hill:hill,stones:stones,block:block,landing:landing,mobWarn:mobWarn,path:path,swirl:swirl};
+  return {riserWarn:riserWarn,seal:seal,cannon:cannon,emblem:emblem,weapon:weapon,hill:hill,stones:stones,block:block,landing:landing,mobWarn:mobWarn,path:path,swirl:swirl};
 });

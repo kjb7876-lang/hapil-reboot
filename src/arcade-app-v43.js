@@ -1874,17 +1874,17 @@
     ctx.restore();
   }
   // 아래에서 솟는 수묵 소재(사용자 11-15): 예고는 인주색 화살, 그림은 먹(곱하기 합성)으로. 그림은 종류마다 한 번 구워 둔다.
-  var riserArt={},RISER_FUME={candle:[1.1,-.95],cauldron:[.8,-.5],vial:[.2,-1.0],hourglass:[.1,.1],skull:[.5,-.1],chalice:[.8,-.9]},RISER_THIN={syringe:.45,heel:.85,tomb:.7,sword:.3,spear:.3,bamboo:.5,chain:.35,key:.45,hexagram:.8,scythe:.75,vial:.6,tower:.55,rose:.6,candle:.75,chalice:.7}; // 솟을 자리 띠 폭(그림 폭을 따른다)
+  var riserArt={},RISER_FUME={candle:[1,-.95],cauldron:[.8,-.7],vial:[.3,-1],hourglass:[.3,.45],skull:[.4,.35],chalice:[.8,-.9]},RISER_THIN={syringe:.45,heel:.85,tomb:.7,sword:.3,spear:.3,bamboo:.5,chain:.35,key:.45,hexagram:.8,scythe:.75,vial:.6,tower:.55,rose:.6,candle:.75,chalice:.7}; // 솟을 자리 띠 폭(그림 폭을 따른다)
   var RiserArt=Ink&&global.HapilInkRisers||null,riserStage=-1; // 원화(src/ink-risers-v43.js). 없는 소재와 아직 못 받은 소재는 아래 코드 그림을 쓴다
   function riserSprite(r){var pic=RiserArt&&RiserArt.sprite(r.kind,r.size);if(pic)return pic;if(RiserArt)RiserArt.want(r.kind);
-    var key=r.kind+':'+r.emblem+':'+r.size+':'+scale,hit=riserArt[key];if(hit)return hit;var M=global.InkMotifs;if(!M||!M[r.kind])return null;
+    var hz=r.kind==='glyph'&&hazardBrush(),key=(hz?'인장':r.kind)+':'+r.emblem+':'+r.size+':'+scale,hit=riserArt[key];if(hit)return hit;if(hz&&(hit=hz.emblem(Brush,Arcade.GLYPHS[r.emblem],r.size,scale)))return riserArt[key]=hit;var M=global.InkMotifs;if(!M||!M[r.kind])return null;
     var half=r.size*1.5,c=offscreen(half*2*scale,half*2*scale),q=c.getContext('2d');q.scale(scale,scale);q.translate(half,half);
     if(Ink&&Ink.raw)Ink.raw(1);try{M[r.kind](q,r.size,r.kind==='glyph'?Arcade.GLYPHS[r.emblem]:null);}finally{if(Ink&&Ink.raw)Ink.raw(-1);}
     if(M.seeThrough)try{var pd=q.getImageData(0,0,c.width,c.height);M.seeThrough(pd.data);q.putImageData(pd,0,0);}catch(e){} // 흰빛·한지로 칠한 면은 바탕이 비치게(사용자 11-16)
     return riserArt[key]={image:c,half:half};}
   /* 보스 몸 위를 지나는 솟는 그림·바위 파편은 옅게(11-18 심사 "바위 파편이 보스를 가림"): 보스 중심 70px 안은 35%, 150px에서 원래대로. 판정은 그대로 */
   function bossDuck(s,x,y){var b=s.boss;if(!b||!b.present)return 1;var d=Math.hypot(x-b.x,y-b.y);return d>=150?1:d<=70?.35:.35+.65*(d-70)/80;}
-  function drawRisers(s,under){if(RiserArt&&riserStage!==s.stageIndex){riserStage=s.stageIndex;riserArt={};RiserArt.keep(Arcade.motifPlan(s.stageIndex));}
+  function drawRisers(s,under){if(RiserArt&&riserStage!==s.stageIndex){riserStage=s.stageIndex;riserArt={};RiserArt.keep(Arcade.motifPlan(s.stageIndex).concat('throw-'+Arcade.stageWeapon(s.stageIndex)));}
     var R=s.risers;if(!R||!R.length)return;ctx.save();
     for(var k=0;k<R.length;k++){var r=R[k],HOT=Ink?'#c2362a':FLOOR_HOT,INKC='#1e1a18',PAPERC='#f2e9d6',thin=RiserArt&&RiserArt.width(r.kind)||RISER_THIN[r.kind]||.9,wide=r.size*thin,hz=hazardBrush();
       if(hz&&r.age<Arcade.RISER_WARN){if(!under)hz.riserWarn(ctx,Brush,r,{warn:Arcade.RISER_WARN,wide:wide,art:riserSprite(r),duck:r.dir==='spit'?1:bossDuck(s,r.x,r.y)});continue;}
@@ -1900,7 +1900,8 @@
         for(var ch=0;ch<3;ch++){var cy=H-26-ch*15-(r.age%16)*.9;ctx.globalAlpha=a;ctx.lineJoin='round';ctx.strokeStyle=PAPERC;ctx.lineWidth=10;ctx.beginPath();ctx.moveTo(wc-13,cy+8);ctx.lineTo(wc,cy-4);ctx.lineTo(wc+13,cy+8);ctx.stroke();ctx.strokeStyle=INKC;ctx.lineWidth=6.5;ctx.stroke();ctx.strokeStyle=HOT;ctx.lineWidth=3.6;ctx.stroke();}
         ctx.restore();continue;}
       var art=riserSprite(r);if(!art)continue;var f=r.fade?r.fade/Arcade.RISER_FADE:0,bob=Math.sin(visual*2.2+k)*2,rising=!r.fade&&(r.dir||'up')==='up'&&r.y>r.apex+2,sq=r.held>0&&r.held<10?1-.08*Math.sin(r.held/10*Math.PI):1;
-      if(under&&rising){var tg=ctx.createLinearGradient(0,r.y,0,H);tg.addColorStop(0,'rgba(30,26,24,.42)');tg.addColorStop(1,'rgba(30,26,24,0)');ctx.fillStyle=tg; // 솟는 동안 아래로 끌리는 갈필 먹 자국(세 갈래)
+      if(under&&rising&&hz){for(var sk=-1;sk<=1;sk++)Brush.bar(ctx,r.x+sk*wide*.42,r.y+r.size*.35,r.x+sk*wide*.46,r.y+r.size*.35+(H-r.y)*(sk?.62:1),wide*(sk?.3:.4),{alpha:.34,base:0,seed:sk+1,brush:wide*.4});} // 솟는 동안 아래로 끌리는 마른 붓 자국 세 갈래
+      else if(under&&rising){var tg=ctx.createLinearGradient(0,r.y,0,H);tg.addColorStop(0,'rgba(30,26,24,.42)');tg.addColorStop(1,'rgba(30,26,24,0)');ctx.fillStyle=tg; // 솟는 동안 아래로 끌리는 갈필 먹 자국(세 갈래)
         for(var st=-1;st<=1;st++)ctx.fillRect(r.x+st*r.size*.13-r.size*.04,r.y+r.size*.3,r.size*.08,(H-r.y)*(st?.7:1));}
       if(!under&&r.held===1&&!r.splashed){r.splashed=true;for(var d=0;d<11;d++)addParticle(r.x+(Math.random()-.5)*r.size*1.2,r.y+r.size*.8,(Math.random()-.5)*3.6,-.6-Math.random()*2.4,30,INKC,2.6+Math.random()*3.4);} // 다 솟은 순간 먹물이 튄다
       var mv=r.kind,painted=!!art.rim,spin=mv==='whirl'?-visual*2.6:mv==='gear'?visual*(painted?.7:1.5):0,swing=mv==='web'?Math.sin(visual*1.4+k)*.045:mv==='mirror'||mv==='key'?Math.sin(visual*1.9+k)*.04:mv==='bell'?Math.sin(visual*3.2+k)*.09:mv==='chain'?Math.sin(visual*2.1+k)*.07:mv==='scythe'?Math.sin(visual*1.7+k)*.05:0,swayX=mv==='cloud'?Math.sin(visual*1.1+k)*5:mv==='wave'?Math.sin(visual*2+k)*3:0,flick=mv==='flame'?1+(painted?.45:1)*(.07*Math.sin(visual*11+k)+.04*Math.sin(visual*17)):1; // 움직이는 소재: 회오리·톱니는 돌고, 구름·파도는 흐르고, 불길은 일렁이고, 종·사슬·낫은 위쪽을 축으로 흔들린다(판정 원 안에서만 움직인다)
@@ -1927,7 +1928,7 @@
     ctx.restore();drawInkBurst(r,f,k);}
   /* 먹 폭발(사용자 11-16 "사라지그전에 먹폭발한변하고 사라지도록 불꽃놀이 수묵화버전마냥 화려하게"): 솟은 그림이 사라질 때 먹물이 불꽃처럼 터진다.
      옅은 먹(담묵)으로만 그려 가장 짙은 먹인 적 탄과 헷갈리지 않는다. 가운데 먹 덩이가 번지고 → 첫 꽃(붓 획 빛살 열여덟, 끝에 먹방울, 뒤로 떨어지는 먹점) → 늦게 피는 둘째 꽃(작은 먹꽃 여럿). 그리기만 하고 판정은 없다. 감싸는 원은 그리지 않는다. */
-  function drawInkBurst(r,f,k){var sd=((r.x*73+r.size*11+k*37)|0)>>>0,rn=function(){sd=(Math.imul(sd,1664525)+1013904223)>>>0;return sd/4294967296;},S=r.size,cx=r.x,cy=r.y-S*.1,C=Ink?'#1e1a18':'#ffe2a0',P=Ink?'#fbf6ea':'#ffffff',e=1-Math.pow(1-Math.min(1,f*1.7),3),fall=f*f*S*.8,al=Math.pow(1-f,1.15),punch=f<.2?1-f/.2:0,i,j,t,q,n;
+  function drawInkBurst(r,f,k){if(burstSheets(r,f,k))return;var sd=((r.x*73+r.size*11+k*37)|0)>>>0,rn=function(){sd=(Math.imul(sd,1664525)+1013904223)>>>0;return sd/4294967296;},S=r.size,cx=r.x,cy=r.y-S*.1,C=Ink?'#1e1a18':'#ffe2a0',P=Ink?'#fbf6ea':'#ffffff',e=1-Math.pow(1-Math.min(1,f*1.7),3),fall=f*f*S*.8,al=Math.pow(1-f,1.15),punch=f<.2?1-f/.2:0,i,j,t,q,n;
     ctx.save();ctx.lineCap='round';
     if(f<.3){var pa=1-f/.3;ctx.globalAlpha=.7*pa;var pg=ctx.createRadialGradient(cx,cy,0,cx,cy,S*(.5+.9*e));pg.addColorStop(0,P);pg.addColorStop(1,Ink?'rgba(251,246,234,0)':'rgba(255,255,255,0)');ctx.fillStyle=pg;ctx.fillRect(cx-S*1.5,cy-S*1.5,S*3,S*3);} // 터지는 순간 가운데가 한지빛으로 번쩍(밝은 쪽 대비라 짙은 탄과 겹치지 않는다)
     ctx.globalCompositeOperation=Ink?'multiply':'lighter';ctx.fillStyle=C;ctx.strokeStyle=C;
@@ -1941,6 +1942,13 @@
       ctx.globalAlpha=a2*.8;ctx.fillRect(bx-S*.04,by-S*.04,S*.08,S*.08);
       for(j=0;j<m;j++){var sa=j/m*TAU+rn()*.4,sl=S*(.32+.2*rn())*e2;ctx.globalAlpha=a2*(.45+.4*rn());ctx.lineWidth=S*(.03+.02*rn());ctx.beginPath();ctx.moveTo(bx+Math.cos(sa)*sl*.25,by+Math.sin(sa)*sl*.25);ctx.quadraticCurveTo(bx+Math.cos(sa)*sl*.7,by+Math.sin(sa)*sl*.7,bx+Math.cos(sa)*sl,by+Math.sin(sa)*sl+sl*.35*g2);ctx.stroke();}}
     ctx.restore();}
+  // 구운 먹 불꽃 시트로 터뜨린다: 먹 덩이가 번지고, 큰 꽃 하나가 피고, 늦게 작은 꽃 둘이 엇갈려 핀다. 시트를 아직 못 받았으면 false(위의 획 그림).
+  function burstSheets(r,f,k){var big=dots.bossBurst,mob=dots.mobBurst;if(!Ink||!big||!mob)return false;var S=r.size,a=((((r.x*73+r.size*11+k*37)|0)>>>0)%628)/100,bx=Math.cos(a)*S,by=Math.sin(a)*S*.7,fall=f*f*S*.5;
+    function put(sheet,D,u,x,y,w,rot,al){if(u<0||u>=1)return;ctx.save();ctx.translate(x,y);ctx.rotate(rot);ctx.globalAlpha=al;ctx.drawImage(sheet,Math.min(D[0]-1,u*D[0]|0)*D[1],0,D[1],D[1],-w/2,-w/2,w,w);ctx.restore();}
+    ctx.save();Ink.raw(1);if(f<.3){var pa=1-f/.3,pg=ctx.createRadialGradient(r.x,r.y,0,r.x,r.y,S*1.2);pg.addColorStop(0,'rgba(251,246,234,'+(.7*pa).toFixed(3)+')');pg.addColorStop(1,'rgba(251,246,234,0)');ctx.fillStyle=pg;ctx.fillRect(r.x-S*1.2,r.y-S*1.2,S*2.4,S*2.4);} // 터지는 순간 한지빛 번쩍
+    ctx.globalCompositeOperation='multiply';put(mob,DOTS_FX.mobBurst,f*1.8,r.x,r.y,S*2.4,a,.7);put(big,DOTS_FX.bossBurst,f*1.2,r.x,r.y+fall,S*4.2,0,.85);
+    put(big,DOTS_FX.bossBurst,(f-.22)/.78,r.x+bx,r.y+by+fall,S*2.3,.5,.7);put(big,DOTS_FX.bossBurst,(f-.38)/.62,r.x-bx*.9,r.y-by*.9+fall,S*1.9,-.6,.6);
+    Ink.raw(-1);ctx.restore();return true;}
   // 영웅이 바닥 줄·떨어지는 조각과 겹칠 때 영웅 뒤에 어두운 후광을 깔아 묻히지 않게 한다(심사 4차)
   // 영웅 둘레 한지빛(배포 뒤 실플레이 심사 11-19: 흰 영웅과 판정점이 먹빛 탄 더미에 묻힌다): 탄이 가까이 몰리면 영웅 뒤 바탕을 한지빛으로 밝혀 탄·영웅 윤곽이 또렷하게. 탄보다 아래 층이라 탄은 가리지 않는다
   var HERO_LIGHT_R=60,HERO_LIGHT_NEAR=90,HERO_LIGHT_MIN=4,heroLightK=0;
@@ -2094,11 +2102,12 @@
   // 뭉친 졸개 얼굴이 먹 포탄 속에서 돈다
   function cannonFace(s,c,R){var art=skinOf(s.stageIndex,c.kind),im=art&&images[art];if(!im||!im.width)return;var fw=im.height,sz=R*.66;ctx.save();ctx.beginPath();ctx.arc(c.x,c.y,R*.86,0,TAU);ctx.clip();ctx.globalAlpha=.6;ctx.globalCompositeOperation='screen';
     for(var k=0;k<c.n;k++){var ang=c.spin+TAU*k/c.n,rr=c.n>1?R*.42:0;ctx.drawImage(im,0,0,fw,fw,c.x+Math.cos(ang)*rr-sz/2,c.y+Math.sin(ang)*rr-sz/2,sz,sz);}ctx.restore();}
+  function thrownArt(w){var k='throw-'+w.shape;if(!RiserArt)return null;RiserArt.want(k);return RiserArt.sprite(k,Arcade.WEAPON_LEN*.5*(w.sc||1));}
   function drawThrown(s){
     var C=s.cannons||[],L=s.weapons||[],br=s.brood,HOT=Ink?'#c2362a':'#ff5a4e',INKC='#1e1a18',k,i;
     if(!C.length&&!L.length&&!(br&&br.state==='gather'))return;
     var hz=hazardBrush();if(hz){if(br&&br.state==='gather')hz.swirl(ctx,Brush,br.gx,br.gy,Math.min(1,br.g/Arcade.BROOD_GATHER),visual*3);
-      C.forEach(function(c){hz.cannon(ctx,Brush,c,{lock:Arcade.CANNON_LOCK_SHOW,face:function(R){cannonFace(s,c,R);}});});L.forEach(function(w){hz.weapon(ctx,Brush,w,{paths:Arcade.WEAPON_PATHS[w.shape],len:Arcade.WEAPON_LEN});});return;}
+      C.forEach(function(c){hz.cannon(ctx,Brush,c,{lock:Arcade.CANNON_LOCK_SHOW,face:function(R){cannonFace(s,c,R);}});});L.forEach(function(w){hz.weapon(ctx,Brush,w,{paths:Arcade.WEAPON_PATHS[w.shape],len:Arcade.WEAPON_LEN,art:thrownArt(w)});});return;}
     ctx.save();if(Ink&&Ink.raw)Ink.raw(1); // 먹 포탄은 먹 그대로(탄 색 바꿈 없이) 그린다
     if(br&&br.state==='gather'){var g=Math.min(1,br.g/Arcade.BROOD_GATHER);ctx.globalAlpha=.25+.5*g;var gr=ctx.createRadialGradient(br.gx,br.gy,0,br.gx,br.gy,10+30*g);gr.addColorStop(0,'rgba(20,16,14,.9)');gr.addColorStop(1,'rgba(20,16,14,0)');ctx.fillStyle=gr;ctx.beginPath();ctx.arc(br.gx,br.gy,10+30*g,0,TAU);ctx.fill();
       ctx.strokeStyle=INKC;ctx.lineWidth=2;for(k=0;k<3;k++){ctx.globalAlpha=(.6-.15*k)*g;ctx.beginPath();ctx.arc(br.gx,br.gy,(46-12*k)*(1-g*.7),visual*3+k*2,visual*3+k*2+3.6);ctx.stroke();}} // 먹 소용돌이가 졸개를 빨아들인다
