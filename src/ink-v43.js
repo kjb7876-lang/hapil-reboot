@@ -181,10 +181,13 @@
     for(i=0;i<n;i++){k=p[i*4+3];if(!k)continue;A[i]=k/255;L[i]=p[i*4]*.299+p[i*4+1]*.587+p[i*4+2]*.114;if(k>127){hist[L[i]]++;cnt++;}}
     // 원화가 칼로 자른 듯 끝나는 곳(비워 둔 길 양옆, 칸 맨 위)을 붓 끝처럼 뜯는다. 결은 자리에만 달려 있어 프레임이 넘어가도 떨리지 않는다
     function hair(i,seed){var a=i*.37+seed,b=Math.sin(Math.floor(i/2)*12.9898+seed*78.233)*43758.5453;b-=Math.floor(b);return .34+.33*Math.sin(a)*Math.sin(a*.31+seed)+.5*b*b;}
-    function fray(at,dx,len,x0,y0,down){for(var j=0,m=down?cw:ch;j<m;j++){var q0=down?y0*w+x0+j:(y0+j)*w+at;if(A[q0]<.35)continue;var n0=Math.min(len,Math.round(len*hair(j,down?3:dx>0?1:2)));for(k=0;k<n0;k++)A[q0+k*(down?w:dx)]*=k<n0-1?0:.45;}}
+    function fray(at,dx,len,x0,y0,down){if(!len)return;for(var j=0,m=down?cw:ch;j<m;j++){var q0=down?y0*w+x0+j:(y0+j)*w+at;if(A[q0]<.35)continue;var n0=Math.min(len,Math.round(len*hair(j,down?3:dx>0?1:2)));for(k=0;k<n0;k++)A[q0+k*(down?w:dx)]*=k<n0-1?0:.45;}}
     function cutRow(x0,y0){ // 빈 줄 바로 아래에서 칸 너비의 1/4 넘게 한꺼번에 시작하는 줄 = 원화가 잘린 자리
       for(var r=0,run,m,j,was=0;r<ch*.4;r++){for(j=0,run=0,m=0;j<cw;j++){run=A[(y0+r)*w+x0+j]>.35?run+1:0;if(run>m)m=run;}if(m)return (r===0||!was)&&m>=cw*.25?r:-1;was=m;}return -1;}
-    for(y=0;y+ch<=h;y+=ch)for(x=0;x+cw<=w;x+=cw){var top=cutRow(x,y);if(top>=0)fray(0,0,Math.round(ch*.075),x,y+top,true);if(lane){var len=Math.max(3,Math.round(cw*.03));fray(x+Math.floor(cw*lane[0])-1,-1,len,x,y);fray(x+Math.ceil(cw*lane[1]),1,len,x,y);}}
+    function rise(x0,y0,top){ // 잘린 윗변에서 위로 붓 털이 올라간다. 위에 자리가 없으면(칸 맨 위 = 체력 줄 밑) 영웅이 못 가는 높이까지만 깎는다
+      if(top<0)return;if(top<3){fray(0,0,Math.max(0,Math.round(ch*.04)-top),x0,y0+top,true);return;}
+      for(var j=0,len=Math.min(top,Math.round(ch*.05));j<cw;j++){var q0=(y0+top)*w+x0+j;if(A[q0]<.35)continue;for(var n0=Math.min(len,Math.round(len*hair(j,3))),k=1;k<=n0;k++){A[q0-k*w]=A[q0]*(k<n0?1:.45);L[q0-k*w]=L[q0];}}}
+    for(y=0;y+ch<=h;y+=ch)for(x=0;x+cw<=w;x+=cw){if(cw<w||ch<h)rise(x,y,cutRow(x,y));if(lane){var len=Math.max(3,Math.round(cw*.03));fray(x+Math.floor(cw*lane[0])-1,-1,len,x,y);fray(x+Math.ceil(cw*lane[1]),1,len,x,y);}}
     // 원화의 밝기 폭을 편다. 가장 밝은 결도 한지까지 가지 않아 맞는 그림은 바탕보다 늘 짙다
     for(;lo<185&&acc<cnt*.04;lo++)acc+=hist[lo];for(acc=0;hi>lo+70&&acc<cnt*.03;hi--)acc+=hist[hi];
     function ramp(a,b,v){v=(v-a)/(b-a);v=v<0?0:v>1?1:v;return v*v*(3-2*v);}
@@ -210,13 +213,14 @@
       for(k=1;k<qb-1;k++){q1=Q[k];x=q1%w-bx;y=(q1/w|0)-by;if(C[q1]>.9)V[q1]=(.5+.5*Math.sin((y-2+.7*Math.sin(x*.5)+.35*Math.sin(x*1.3))*1.05))*(Math.sin(x*.37+Math.floor(y/6)*2.4)+.5*Math.sin(x*.83+Math.floor(y/6))>-.7?1:.2);}}
     for(i=0;i<n;i++){
       var c=C[i],thin=Math.max(0,Math.min(1,(A[i]-F[i]*1.15)*1.7))*ramp(.5,.2,F[i])*.95,v=V?V[i]:(L[i]-lo)/(hi-lo);v=v<0?0:v>1?1:v; // 가는 실은 다듬다 사라지지 않게 원래 진하기로 남긴다
-      p[i*4]=255*Math.max(B[i],thin>.02?.36+.24*(.5-Math.sin(Math.asin(1-2*thin)/3)):0);p[i*4+1]=255*c;p[i*4+2]=255*(V?v:Math.pow(v,1.35));p[i*4+3]=255;
+      thin=Math.max(thin,ramp(.2,.5,A[i])*.75*(1-.5*C[i])); // 몸통에서 떨어진 작은 조각도 맞는 자리면 반드시 보이게 남긴다(안 보이는 판정 1.3%→0.4%)
+      p[i*4]=255*Math.max(B[i],thin>.02?.28+.24*(.5-Math.sin(Math.asin(1-2*thin)/3)):0);p[i*4+1]=255*c;p[i*4+2]=255*(V?v:Math.pow(v,1.35));p[i*4+3]=255;
     }
   }
   function panelInk(p,w,h,S,calm){
     var N=256,D=new Float32Array(N*N),x,y,i,o,k,u,q,g,R=new Float32Array(256),E=new Float32Array(256),K=new Float32Array(256);
     function step(a,b,v){v=(v-a)/(b-a);v=v<0?0:v>1?1:v;return v*v*(3-2*v);}
-    for(i=0;i<256;i++){R[i]=step(.36,.6,i/255);E[i]=step(.1,.34,i/255);K[i]=.45+.55*step(.62,.98,i/255);}
+    for(i=0;i<256;i++){R[i]=step(.28,.52,i/255);E[i]=step(.1,.34,i/255);K[i]=.45+.55*step(.62,.98,i/255);}
     for(y=0;y<N;y++)for(x=0;x<N;x++){u=(x*.5-y*.86)/S;q=(x*.86+y*.5)/S;g=Math.sin(u*1.7+Math.sin(q*.06+u*.05)*2.6);k=Math.sin(q*.045+u*.021)+Math.sin(u*.037-q*.017+2);D[y*N+x]=g>.55&&k>.35?(g-.55)*.045*(k-.35):0;} // 갈필: 군데군데 마른 붓이 스친 결
     for(y=0,o=0;y<h;y++)for(x=0;x<w;x++,o+=4){
       var a=R[p[o]],rim=E[p[o+1]]*(1-a),sum=a+rim;
@@ -233,7 +237,8 @@
   }
   // 굽는 크기: 칸 크기가 정수로 떨어지게 두 배까지(큰 원화와 가벼운 화면은 메모리에 맞춰 덜) 늘린다. 칸 크기는 불러오는 쪽이 img.inkCell=[너비,높이] 로, 늘 비워 두는 가운데 길은 img.inkLane=[왼쪽,오른쪽](칸 너비 비율)으로 알려 준다.
   function panelSize(img){
-    var W=img.naturalWidth,H=img.naturalHeight,q=img.inkCell||[W,H],S=slow?1:Math.max(1,Math.min(2,Math.sqrt(3.6e6/(W*H)))),cw=Math.round(q[0]*S),ch=Math.round(q[1]*S);
+    var W=img.naturalWidth,H=img.naturalHeight,q=img.inkCell||[W,H],S=slow?1:Math.min(2,Math.sqrt(3.6e6/(W*H)));if(S<1.35)S=1; // 조금만 늘리면 또렷해지지 않고 가는 끝만 흐려진다
+    var cw=Math.round(q[0]*S),ch=Math.round(q[1]*S);
     return {w:Math.round(W/q[0])*cw,h:Math.round(H/q[1])*ch,sw:W,sh:H,scw:q[0],sch:q[1],lane:img.inkLane||null,calm:!!img.inkCalm};
   }
   function washPanel(img){try{return panelBake(img,panelSize(img),canvasOf);}catch(e){return img;}}
