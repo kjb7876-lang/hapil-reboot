@@ -241,5 +241,15 @@
   function swirl(c,B,x,y,g,spin){
     inked(c,function(){B.disc(c,x,y,10+26*g,{alpha:.25+.5*g,spin:-spin*.7});for(var k=0;k<3;k++){var a=spin+k*2.1;B.sweep(c,x,y,(50-12*k)*(1-g*.62),5.5+3*g,a,a+2.7,{alpha:(.75-.17*k)*g,seed:k,dry:16});}});
   }
-  return {riserWarn:riserWarn,seal:seal,wall:wall,carved:carved,cannon:cannon,emblem:emblem,weapon:weapon,hill:hill,stones:stones,block:block,landing:landing,mobWarn:mobWarn,path:path,swirl:swirl};
+  /* 늪에서 솟는 손(3스테이지 뿔악마). 사용자의 스토리월드 원화를 먹으로 구운 그림: tools/build-story-ink-v43.py
+     (x,y)=손목이 잠긴 자리, high=다 솟았을 때의 키, o={rise 솟은 만큼 0..1, alpha, flip, lean} */
+  var HANDS=[[0,0,232,248],[232,0,243,386],[475,0,204,222]],grasp=null;
+  function hands(){if(grasp||!root.Image)return;grasp=new root.Image();grasp.decoding='async';grasp.src='media/arcade-v43-ink/swamp-hands.webp?v=20261224';}
+  function hand(c,n,x,y,high,o){
+    hands();if(!grasp||!grasp.naturalWidth)return false;
+    var b=HANDS[n%3],up=clamp(o.rise===undefined?1:o.rise),k=high/b[3];if(up<.04)return true;
+    c.save();c.translate(x,y);c.rotate(o.lean||0);c.scale(o.flip?-k:k,k);c.globalAlpha*=o.alpha===undefined?1:o.alpha;
+    c.drawImage(grasp,b[0],b[1],b[2],b[3]*up,-b[2]/2,-b[3]*up,b[2],b[3]*up);c.restore();return true;
+  }
+  return {hands:hands,hand:hand,riserWarn:riserWarn,seal:seal,wall:wall,carved:carved,cannon:cannon,emblem:emblem,weapon:weapon,hill:hill,stones:stones,block:block,landing:landing,mobWarn:mobWarn,path:path,swirl:swirl};
 });

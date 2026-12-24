@@ -130,6 +130,8 @@
         image.inkCell=!d.cells&&d.columns*d.cellWidth===image.naturalWidth?[d.cellWidth,d.cellHeight]:[image.naturalWidth,image.naturalHeight];
         if(d.url.includes('/phase2-sheets/'))image.inkLane=[108/256,148/256]; // 전면 스킬 시트가 늘 비워 두는 가운데 길: 양옆의 곧은 단면을 붓 끝처럼 뜯어 굽는다
         if(d.url.includes('/phase2-sheets/'))image.inkShow=[344,610]; // 한 칸이 화면에 놓이는 너비·높이: 그 비율로 굽고, 뿌연 농담을 붓결로 바꾼다
+        if(/-expanded-seg10[35]\./.test(d.url))image.inkShow=[360,640]; // 9스테이지의 큰 돌 판도 화면 전체로 늘어난다: 뭉개진 면을 바위결로
+        if(/-24f\.|\/siren-/.test(d.url))image.inkShow=[344,586]; // 입맞춤·깃털·고리 시트도 세로로 1.7배 늘어난다
         if(d.url.includes('/s22-p3_rampart.'))image.inkPlain=true; // 탑의 작은 둥근 창이 늘어나면 숫자처럼 뭉개진다
         if(d.url.includes('/s23-controller.'))image.inkCalm=true; // 명찰: 작은 칸에 뭉개진 글씨 대신 글줄을 새로 새긴다
         if(d.url.includes('/s36-p5_keeper.'))image.inkJoin=true; // 돌조각 베기: 조각 사이 틈을 옅은 먹으로 이어 한 획으로 읽히게 한다

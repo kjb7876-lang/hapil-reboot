@@ -64,24 +64,31 @@
     c.strokeStyle='#b4a898';c.lineWidth=1.6;c.stroke();
     c.restore();
   }
-  // 붓 도구가 있을 때: 늪바닥이 아래에서 먹으로 차오르고 악마 손 그림이 그 위로 솟는다. 끝까지 차는 순간 닫힌다.
+  // 손의 자리: [종류, 가로(칸 너비 비율), 물 높이(위에서), 키, 뒤집기, 기울기]. 먼 손부터 가까운 손 차례.
+  var CROWD=[[1,.24,104,96,0,-.06],[2,.72,92,60,0,.08],[0,.52,186,86,1,.05],[1,.86,204,122,1,.07],[2,.14,196,70,1,-.1],[0,.3,282,104,0,-.04],[2,.7,288,92,0,.05]];
+  // 붓 도구가 있을 때: 늪바닥이 아래에서 먹으로 차오르고, 다 차는 순간 물 위로 손들이 솟는다.
   function drawInk(c,z,K){
     var B=K.brush,live=z.phase==='live',warn=z.phase==='warn',f=warn?Math.min(1,z.age/z.warn):1,a=z.phase==='fade'?Math.max(0,1-z.age/FADE):1;
-    var edgeX=z.left?z.x1:z.x0,dir=z.left?1:-1,tone=K.mono?'paper':'red',pop=live?Math.min(1,z.age/7):0,row,col;
+    var edgeX=z.left?z.x1:z.x0,dir=z.left?1:-1,tone=K.mono?'paper':'red',pop=live?Math.min(1,z.age/7):warn?0:1,wide=z.x1-z.x0,i;
     c.globalAlpha=a;
     if(warn)B.omenArea(c,z.x0,z.y0,z.x1,z.y1,f,{along:'y',from:-1,seed:3});
-    else{B.area(c,z.x0,z.y0,z.x1,z.y1,{tone:'paper',base:1,reveal:0,alpha:.4});B.area(c,z.x0,z.y0,z.x1,z.y1,{along:'y',from:-1,seed:3,alpha:.9,base:.6,reveal:1});}
-    c.save();c.beginPath();c.rect(z.x0,z.y0-26,z.x1-z.x0,z.y1-z.y0+26);c.clip();
-    for(row=0;row<4;row++)for(col=0;col<3;col++){
-      var rise=live?1:Math.max(0,Math.min(1,f*1.5-row*.12)),x=z.x0+32+col*57+(row%2?9:-4),y=z.y0+58+row*68+(1-rise)*30-pop*8,long=(col===1?74:64)*(.55+.45*rise)*(1+pop*.12);
-      c.globalAlpha=a*(live?1:.2+.5*rise);
-      if(!(K.prop&&K.prop(c,'demon-hand',x,y,long,-Math.PI/2+(((col*2+row)%3)-1)*.16)))hand(c,x,y,.5+.5*rise,(col+row)%2?1:-1);
+    else{B.area(c,z.x0,z.y0,z.x1,z.y1,{tone:'paper',base:1,reveal:0,alpha:.4});B.area(c,z.x0,z.y0,z.x1,z.y1,{along:'x',seed:3,alpha:.92,base:.7,reveal:1,brush:58});}
+    c.save();c.beginPath();c.rect(z.x0,z.y0-26,wide,z.y1-z.y0+26);c.clip();
+    for(i=0;i<CROWD.length;i++){
+      var q=CROWD[i],x=z.x0+wide*(z.left?1-q[1]:q[1]),y=z.y0+q[2],rise=live||!warn?.86+.14*pop:Math.max(0,Math.min(.72,.1+f*.95-i*.035)),sway=Math.sin(z.age*.09+i*1.7)*(live?1.6:.8);
+      c.globalAlpha=a;
+      if(!(K.hz&&K.hz.hand(c,q[0],x+sway,y,q[3]*(1+.1*pop),{rise:rise,flip:z.left?!q[4]:!!q[4],lean:(z.left?-1:1)*q[5]+sway*.012,alpha:warn?.45+.4*f:1}))){
+        if(!(K.prop&&K.prop(c,'demon-hand',x,y-q[3]*.4,q[3]*.7*(.55+.45*rise),-Math.PI/2+q[5]*2)))hand(c,x,y-q[3]*.4,.5+.5*rise,q[4]?1:-1);
+      }
+      // 손목을 감는 물결: 가까운 손일수록 굵다
+      B.seg(c,x-q[3]*.42,y-1,x+q[3]*.42,y+1,warn?1.6:2.4,{tone:warn?B.omen():'paper',under:0,seed:i,alpha:warn?.35+.3*f:.8});
+      B.seg(c,x-q[3]*.26,y+7,x+q[3]*.3,y+8,1.5,{tone:warn?B.omen():'paper',under:0,seed:i+4,alpha:warn?.2:.5});
     }
     c.restore();c.globalAlpha=a;
     B.seg(c,z.x0,z.y0,z.x1,z.y0,live?4.4:2.6,{tone:warn?B.omen():'ink',under:warn?.4:.75,seed:1,alpha:live?1:.6+.4*f});B.seg(c,edgeX,z.y0,edgeX,H+4,live?4.4:2.6,{tone:warn?B.omen():'ink',under:warn?.4:.75,seed:2,alpha:live?1:.6+.4*f});
-    if(warn)for(row=0;row<3;row++){ // 비어 있는 쪽으로 넘어가라는 붓 화살
-      var u=z.y0+58+row*76,slide=4*Math.sin(z.age*.14);
-      B.seg(c,edgeX-dir*10+slide*dir,u,edgeX+dir*26+slide*dir,u,3,{tone:tone,seed:row,alpha:.6+.4*f});B.tip(c,edgeX+dir*30+slide*dir,u,dir,0,11,3,{tone:tone,seed:row,alpha:.6+.4*f});
+    if(warn)for(i=0;i<3;i++){ // 비어 있는 쪽으로 넘어가라는 붓 화살
+      var u=z.y0+58+i*76,slide=4*Math.sin(z.age*.14);
+      B.seg(c,edgeX-dir*10+slide*dir,u,edgeX+dir*26+slide*dir,u,3,{tone:tone,seed:i,alpha:.6+.4*f});B.tip(c,edgeX+dir*30+slide*dir,u,dir,0,11,3,{tone:tone,seed:i,alpha:.6+.4*f});
     }
     return true;
   }

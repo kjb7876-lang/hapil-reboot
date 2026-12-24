@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""14스테이지를 깬 뒤 남는 빈 의자와 졸업사진을 먹 그림 한 장으로 굽는다 → media/arcade-v43-ink/memorial-chair.webp
+"""사용자의 스토리월드(m0 저장소) 원화를 농묵·담묵으로 바꾸고 붓결을 얹어 이야기 장면의 먹 그림으로 굽는다.
 
-의자: 사용자의 스토리월드(m0 저장소) r96/runtime-text/assets/r523/chair-w.webp 를 농묵·담묵으로 바꾸고 붓결을 얹는다.
-사진: 여기서 직접 그린다(학사모를 쓴 넷). 두 칸을 가로로 붙인다. 칸 크기는 src/arcade-cues-v43.js 의 MEMORIAL_CELLS 와 같아야 한다.
-쓰기: python3 tools/build-memorial-v43.py <m0 저장소 경로>
+memorial-chair.webp  14스테이지를 깬 뒤 남는 빈 의자(r523/chair-w)와 졸업사진(여기서 직접 그린다, 학사모를 쓴 넷).
+                     칸 크기는 src/arcade-cues-v43.js 의 MEMORIAL_CELLS 와 같아야 한다.
+swamp-hands.webp     3스테이지 뿔악마의 늪에서 솟는 손 셋(r1674/water-hands). 칸은 src/ink-hazards-v43.js 의 HANDS 와 같아야 한다.
+쓰기: python3 tools/build-story-ink-v43.py <m0 저장소 경로> [chair|hands]
 """
 import sys
 from pathlib import Path
@@ -11,9 +12,10 @@ import numpy as np
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / 'media/arcade-v43-ink/memorial-chair.webp'
+OUT = ROOT / 'media/arcade-v43-ink'
 INK, PAPER = np.array([29, 26, 32], float), np.array([255, 246, 226], float)
 CHAIR, PHOTO = (190, 316), (172, 132)          # 두 칸의 크기(px)
+PAD = 7                                        # 손 둘레의 한지 테가 들어갈 여백
 rng = np.random.default_rng(1224)
 
 
@@ -120,13 +122,66 @@ def photo():
     return rim(small.clip(0, 255), 3, 1.3)
 
 
+# 손마다 (오려 낼 다각형, 원화 좌표). 물결 타원은 반투명이라 짙기로 걸러 낸다.
+THUMB = [(150, 286), (190, 292), (203, 300), (214, 316), (223, 331), (219, 341), (204, 341), (186, 332)]
+GRASP = [
+    [(0, 180), (110, 180), (130, 258), (168, 270), (182, 290), *THUMB[1:], (180, 330), (184, 380), (206, 418), (0, 418)],
+    [(148, 0), (400, 0), (400, 130), (332, 170), (332, 214), (318, 226), (322, 376), (196, 380), (190, 342), *THUMB[:1:-1], (188, 288), (184, 268), (150, 200)],
+    [(322, 206), (512, 206), (512, 420), (314, 420), (320, 388), (330, 372), (326, 330)],
+]
+
+
+def hands(src):
+    im = Image.open(src).convert('RGBA')
+    cells = []
+    for poly in GRASP:
+        K = 4                                           # 오린 선이 계단지지 않게 네 배로 그려 줄인다
+        mask = Image.new('L', (im.width * K, im.height * K), 0)
+        ImageDraw.Draw(mask).polygon([(x * K, y * K) for x, y in poly], fill=255)
+        a = np.asarray(im, float)
+        body = np.clip((a[..., 3] - 150) / 70, 0, 1) * np.asarray(mask.resize(im.size, Image.LANCZOS), float) / 255
+        ys, xs = np.nonzero(body > .3)
+        x0, y0, x1, y1 = xs.min(), ys.min(), xs.max() + 1, ys.max() + 1
+        lum, alpha = (a[..., :3] @ [.299, .587, .114])[y0:y1, x0:x1], body[y0:y1, x0:x1]
+        h, w = lum.shape
+        flat = np.where(alpha > .3, lum, 128)
+        near = np.asarray(Image.fromarray(flat.clip(0, 255).astype('uint8')).filter(ImageFilter.GaussianBlur(9)), float)
+        fine = np.asarray(Image.fromarray(flat.clip(0, 255).astype('uint8')).filter(ImageFilter.GaussianBlur(.7)), float)
+        t = ((fine - 24) / 172).clip(0, 1) + (fine - near) / 255 * 1.1        # 살은 밝은 한지, 물풀과 그늘은 먹
+        t = (t + (grain(w, h, 'y', 31) - .5) * .26).clip(0, 1)
+        t = np.interp(t, [0, .2, .42, .6, 1], [0, .04, .34, .78, 1])            # 농묵·중묵·담묵·종이로 갈라 붓으로 그린 듯
+        out = np.zeros((h + PAD * 2, w + PAD * 2, 4))
+        out[PAD:PAD + h, PAD:PAD + w, :3] = INK + (np.array([240, 228, 203]) - INK) * t[..., None]
+        out[PAD:PAD + h, PAD:PAD + w, 3] = alpha * 255
+        out = rim(out, 3, 1.4)
+        out[..., 3] *= np.clip((out.shape[0] - 4 - np.arange(out.shape[0])) / 34, 0, 1)[:, None]   # 손목 밑동은 늪에 잠긴다
+        cells.append(out)
+    sheet = np.zeros((max(c.shape[0] for c in cells), sum(c.shape[1] for c in cells), 4))
+    x, table = 0, []
+    for c in cells:
+        sheet[:c.shape[0], x:x + c.shape[1]] = c
+        table.append([x, 0, c.shape[1], c.shape[0]])
+        x += c.shape[1]
+    print('HANDS =', table)
+    return sheet
+
+
+def save(name, sheet):
+    path = OUT / name
+    Image.fromarray(sheet.clip(0, 255).astype('uint8'), 'RGBA').save(path, quality=88, alpha_quality=92, method=6)
+    print(path.relative_to(ROOT), sheet.shape[1], sheet.shape[0], path.stat().st_size)
+
+
 def main():
-    src = Path(sys.argv[1] if len(sys.argv) > 1 else '/home/user/m0') / 'r96/runtime-text/assets/r523/chair-w.webp'
-    sheet = np.zeros((CHAIR[1], CHAIR[0] + PHOTO[0], 4))
-    sheet[:, :CHAIR[0]] = chair(src)
-    sheet[:PHOTO[1], CHAIR[0]:] = photo()
-    Image.fromarray(sheet.clip(0, 255).astype('uint8'), 'RGBA').save(OUT, quality=88, alpha_quality=92, method=6)
-    print(OUT.relative_to(ROOT), sheet.shape[1], sheet.shape[0], OUT.stat().st_size)
+    assets = Path(sys.argv[1] if len(sys.argv) > 1 else '/home/user/m0') / 'r96/runtime-text/assets'
+    only = sys.argv[2] if len(sys.argv) > 2 else ''
+    if only in ('', 'chair'):
+        sheet = np.zeros((CHAIR[1], CHAIR[0] + PHOTO[0], 4))
+        sheet[:, :CHAIR[0]] = chair(assets / 'r523/chair-w.webp')
+        sheet[:PHOTO[1], CHAIR[0]:] = photo()
+        save('memorial-chair.webp', sheet)
+    if only in ('', 'hands'):
+        save('swamp-hands.webp', hands(assets / 'r1674/water-hands.webp'))
 
 
 if __name__ == '__main__':

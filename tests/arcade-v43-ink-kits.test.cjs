@@ -122,3 +122,51 @@ test('잡몹 구간에 나오는 무기 그림은 스테이지에 들어설 때 
   for(const stage of Object.keys(seen))for(const key of seen[stage])assert((listed[stage]||[]).includes(key),`${+stage+1}스테이지 잡몹 구간의 ${key} 그림을 미리 받지 않는다`);
   assert(Object.keys(seen).length>=10,'잡몹 구간에 무기가 거의 나오지 않았다');
 });
+
+// 붓 그림을 받은 뒤에만 타는 길이라 다른 검사(그림 없는 Node)는 지나가지 않는다. 선언하지 않은 변수 하나로 21스테이지 포격 예고가 멈출 뻔했다.
+test('붓 길: 모든 보스의 대응이 붓 도구로도 오류나 잘못된 좌표 없이 그려진다',()=>{
+  const A=require('../src/arcade-v43.js'),B=require('../src/ink-brush-v43.js'),V44=require('../src/arcade-boss-profiles-v44.js');
+  let bad='',saved=0;const calls={};
+  const finite=(name,a)=>{for(const v of a)if(typeof v==='number'&&!Number.isFinite(v))bad=bad||name+' 좌표가 숫자가 아니다';};
+  const kit=Object.fromEntries(Object.entries(B).map(([k,v])=>[k,typeof v==='function'?(...a)=>{calls[k]=(calls[k]||0)+1;finite(k,a.slice(1));}:v]));
+  Object.assign(kit,{ready:()=>true,omen:()=>'red'});
+  const c=new Proxy({},{get:(o,k)=>k in o?o[k]:(...a)=>{finite(String(k),a);if(k==='save')saved++;if(k==='restore')saved--;return /^create/.test(String(k))?{addColorStop(){}}:{width:40};},set:(o,k,v)=>{finite(String(k),[v]);o[k]=v;return true;}});
+  const before=[globalThis.HapilInk,globalThis.HapilInkBrush];
+  globalThis.HapilInk={on:true,mono:2,raw(){}};globalThis.HapilInkBrush=kit;
+  try{
+    const R=require('../src/arcade-boss-render-v44.js'),S=require('../src/arcade-boss-sigs-v44.js'),K=R.tools(()=>false);
+    for(const part of ['p12','p35','p68'])require(`../src/arcade-boss-sigs-${part}-v44.js`);
+    const trails=['violet-dash','swamp-hands','chaser-pursuit'].map(n=>require(`../src/arcade-${n}-v44.js`));
+    assert.equal(K.brush,kit,'붓 길을 타지 않았다');
+    for(const st of Object.keys(S.DEFS).map(Number))for(let act=0;act<V44.PROFILES[st].move.length;act++){
+      const q=S.build(S.DEFS[st],{x:150,y:500},1,true,act,0);q.stage=st;
+      for(q.age=0;q.age<q.total;q.age+=3){
+        try{S.paint(c,q,K);}catch(e){bad=bad||e.message;}
+        if(bad||saved)assert.fail(`S${st+1} act${act} ${q.age}틱: ${bad||'save/restore 짝이 안 맞는다'}`);
+      }
+    }
+    // 고유 대응과 따로 도는 것들(잔상·이중창·톱니·포격·늪의 손·추격)은 엔진을 돌려 실제 순간을 그린다
+    const seen=new Set(),own={2:1,3:1,4:1,10:1,20:1,31:1},first={};
+    A.SEGMENTS.forEach((g,i)=>{
+      if(g.kind!=='card'||g.mid||!own[g.stage]&&(first[g.stage]=(first[g.stage]||0)+1)>1)return;
+      const s=A.createRun({segment:i,difficulty:'normal',entranceAll:true,bossV44:true,compact:true,seed:7,rhythm:true,pacing:true,growth:true,hero:'memory'});
+      for(let t=0;t<900&&s.seg===i;t++){
+        s.player.invulnerableUntil=1e12;s.boss.hp=s.boss.maxHp;A.step(s,{x:0,y:0,fire:false});
+        const v=s.v44;if(!v)continue;
+        for(const k of ['echo','duet','gear32','legion21','dash','blink','signal'])if(v[k])seen.add(k);
+        if(t%3)continue;
+        try{R.field(c,s,()=>false);R.overlay(c,s);R.dark(c,s);for(const o of trails)if(o.draw(c,s,globalThis.HapilInk,K))seen.add(o===trails[1]?'swamp':o===trails[2]?'chaser':'violet');}catch(e){bad=bad||e.message;}
+        if(bad||saved)assert.fail(`S${g.stage+1} ${g.actor} 구간${i} ${t}틱: ${bad||'save/restore 짝이 안 맞는다'}`);
+      }
+    });
+    for(const k of ['echo','duet','gear32','legion21','dash','blink','signal','swamp','chaser'])assert(seen.has(k),k+' 순간이 한 번도 나오지 않았다');
+    for(const k of ['omenArea','omenBar','omenDisc','seg','area','tip'])assert(calls[k]>50,k+' 붓질이 거의 없다');
+  }finally{[globalThis.HapilInk,globalThis.HapilInkBrush]=before;}
+});
+
+test('늪의 손: 자리 표가 구운 그림과 맞고, 셋 모두 칸을 채운다',async()=>{
+  const cells=plain(table(read('src/ink-hazards-v43.js'),/var HANDS=(\[\[.*?\]\])/)),p=await pixels(INK_DIR+'swamp-hands.webp');
+  assert.equal(cells.length,3);assert.equal(cells.reduce((n,b)=>n+b[2],0),p.w,'칸을 이은 너비가 그림과 다르다');
+  for(const [x,y,w,h] of cells){assert(x+w<=p.w&&y+h<=p.h,'칸이 그림 밖');assert(filled(p,x,y,w,h)>.35,'칸이 비었다');}
+  assert.equal(Math.max(...cells.map(b=>b[3])),p.h);
+});

@@ -29,7 +29,7 @@
   function A(){return global.HapilArcade||null;}
   /* 수묵판에서 붓(HapilInkBrush)과 먹 튐(HapilInkFx) 그림이 준비됐을 때의 한 벌. 없으면 아래의 선 그림을 쓴다 */
   function kit(Ink){var b=global.HapilInkBrush,f=global.HapilInkFx;return Ink&&b&&f&&b.ready&&f.ready&&b.ready()&&f.ready()?{b:b,f:f}:null;}
-  var chair=null,MEMORIAL_CELLS={w:362,chair:[0,0,190,316],photo:[190,0,172,132]}; // 칸 자리는 tools/build-memorial-v43.py 와 같아야 한다
+  var chair=null,MEMORIAL_CELLS={w:362,chair:[0,0,190,316],photo:[190,0,172,132]}; // 칸 자리는 tools/build-story-ink-v43.py 와 같아야 한다
   function chairArt(){if(!chair&&typeof global.Image==='function'){chair=new global.Image();chair.src='media/arcade-v43-ink/memorial-chair.webp';}return chair&&chair.complete&&chair.naturalWidth?chair:null;}
   /* 공격 단계가 오르며 실제로 늘어난 것. POWER_SHOTS[단계] = [주포 수, 주포 간격, 유도탄 수, 유도 간격, 번개, …] */
   function gainText(level){
@@ -158,7 +158,7 @@
     // 다음 맵의 몹이 들어오면 바로 걷는다(앞 맵 장면이 새 전투에 남지 않게).
     var m=st.memorial;if(!m)return;if(s.stage==='wave'&&s.mobs.length){st.memorial=null;return;}var age=s.tick-m.tick-MEMORIAL_DELAY;if(age>MEMORIAL_TICKS){st.memorial=null;return;}if(age<0)return;
     var al=Math.min(1,age/40)*Math.min(1,(MEMORIAL_TICKS-age)/60),x=m.x,y=m.y;
-    var art=Ink&&chairArt(),C=MEMORIAL_CELLS;if(art&&art.naturalWidth===C.w){ // 먹으로 구운 의자와, 다리에 기대 둔 졸업사진(tools/build-memorial-v43.py)
+    var art=Ink&&chairArt(),C=MEMORIAL_CELLS;if(art&&art.naturalWidth===C.w){ // 먹으로 구운 의자와, 다리에 기대 둔 졸업사진(tools/build-story-ink-v43.py)
       ctx.save();ctx.globalAlpha=al;ctx.drawImage(art,C.chair[0],C.chair[1],C.chair[2],C.chair[3],x-33,y-58,66,66*C.chair[3]/C.chair[2]);
       ctx.translate(x+56,y+26);ctx.rotate(-.14);var pw=62,ph=pw*C.photo[3]/C.photo[2];ctx.drawImage(art,C.photo[0],C.photo[1],C.photo[2],C.photo[3],-pw/2,-ph/2,pw,ph);ctx.restore();return;}
     ctx.save();ctx.lineCap='round';ctx.lineJoin='round';ctx.globalAlpha=al*.9;

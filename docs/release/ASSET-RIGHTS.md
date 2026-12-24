@@ -10,7 +10,10 @@
 | media/phase2-*, arcade-v43-ink·hero·heroes·cutin·party | 약 160 | 같은 출처(사용자·닷츠 그림) | 위와 같음 | 필요 없음 |
 | 기념물 reward-* 52장, media/arcade-v43-ink/grove·chapters·over-ink | 52 + 18 | 12-22 ElevenLabs 이미지 생성(gpt-image 계열)으로 새로 만듦. 자르기 tools/import-ink-art-v43.py | 생성 도구 약관 확인 필요(아래 3) | 필요 없음 |
 | media/arcade-v43-ink/risers 46장, fx-kit.webp | 47 | 12-24 새 먹 그림. 사용자의 HAPIL 원화와 12-24 ElevenLabs 이미지 생성(gpt-image 계열) 4장에서 오려 다시 구움. 도구 tools/build-riser-art-v43.py·build-fx-kit-v43.py | 생성 도구 약관 확인 필요(아래 3) | 필요 없음 |
-| media/arcade-v43-ink/memorial-chair.webp | 1 | 12-24 14스테이지 격파 뒤의 빈 의자. 사용자의 스토리월드(m0 저장소) 의자 그림 r523/chair-w 를 먹색과 한지 테로 다시 구움 | 생성 도구 약관 확인 필요(아래 3) | 필요 없음 |
+| media/arcade-v43-ink/memorial-chair.webp | 1 | 12-25 14스테이지 격파 뒤의 빈 의자와 졸업사진. 의자는 사용자의 스토리월드(m0 저장소) 그림 r523/chair-w 를 먹으로 다시 구움, 사진은 코드로 그림(tools/build-story-ink-v43.py) | 생성 도구 약관 확인 필요(아래 3) | 필요 없음 |
+| media/arcade-v43-ink/swamp-hands.webp | 1 | 12-25 3스테이지 뿔악마의 늪에서 솟는 손 셋. 사용자의 스토리월드(m0 저장소) 그림 r1674/water-hands 를 오려 먹으로 다시 구움(tools/build-story-ink-v43.py) | 생성 도구 약관 확인 필요(아래 3) | 필요 없음 |
+| 잘려 있던 몹 그림 20종(media/arcade-v43 의 m0_kair_elite_*·m0_kair_guardian_*) | 20 | 12-24 사용자의 스토리월드(m0 저장소) 온전한 그림으로 바꿈(원천 media/m0-v43) | 사용자 소유로 봄 | 필요 없음 |
+| 25스테이지 보스 p3_body 4장 | 4 | 12-25 같은 그림에서 가슴의 고리 넷을 한 줄 눈으로 고쳐 그림(자동차 상표처럼 보여서, tools/retouch-p3-body-v43.py) | 사용자 소유로 봄 | 필요 없음 |
 | media/arcade-v43-ink/brush-kit.webp, hud | 7 | 12-24 코드로 만든 붓 자국·도장(tools/build-brush-kit-v43.py·build-hud-ink-v43.py) | 가능 | 필요 없음 |
 | 무기 탄 7종 교체(media/arcade-v43 의 p1_syringe·p2_electrode·p3_casing·p5_ring·p7_sedan·p7_signal·skull·demon-hand) | 8 | 12-24 사용자의 HAPIL 가로판·StoryWorld 그림과 이 저장소의 media/phase2-v43 그림에서 오림(tools/cut-weapon-props-v43.py, 원천 media/weapon-v13) | 사용자 소유로 봄 | 필요 없음 |
 | media/arcade-v43-fx | 17 | 닷츠 이펙트 시트. 14장 QA_HOLD·2장 REVIEW 표기 | 사용자 11-15 "닷츠가 만든거야" → 기본 포함 | 필요 없음 |
