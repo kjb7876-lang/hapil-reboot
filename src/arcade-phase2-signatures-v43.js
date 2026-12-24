@@ -109,9 +109,14 @@
       landings:vehicleRows&&Object.freeze(vehicleRows.map(Object.freeze)),
       timing:vehicleRows?Object.freeze([dt[difficulty][0],35,dt[difficulty][2]]):dt[difficulty]});
   }
+  /* 그림 전체가 판정인 공격(12-24 AAA 점검): 계산한 마스크로 오리면 문짝·화살·밧줄 그림이 톱니 조각으로 잘려 보였다.
+     칠과 판정 모두 그림 모양 전체를 쓰고 늘 비워 두는 통로(safeLane)만 뺀다. 판정은 그림의 투명도에서 읽는다(hit). */
+  const wholeArt=new Set(['machine-tentacles','asymmetric-memory-gates','return-coordinate-grid','asymmetric-noiron-cables','reversing-rooftop-route','cause-lock-shutters']);
+  function openSpans(p){const [a,b]=p.safeLane,r=p.area;return [[r.x0,a],[b,r.x1]].filter(([x0,x1])=>x1>x0);}
   // Same integer cell union is exported for both paint clipping and center point collisions.
   function contains(p,x,y,landing=null) {
     if (!p?.ok||!Number.isFinite(x)||!Number.isFinite(y)) return false;
+    if (wholeArt.has(p.theme)) return y>=p.area.y0&&y<p.area.y1&&openSpans(p).some(([x0,x1])=>x>=x0&&x<x1);
     const rows=landing===null?p.rows:p.landings?.[landing];const line=rows?.[Math.floor(y)-p.area.y0]; if(!line)return false;
     for(let i=0;i<line.length;i+=2)if(x>=line[i]&&x<line[i+1])return true;return false;
   }
@@ -275,7 +280,8 @@
     ctx.save();try{
       ctx.beginPath();
       const group=impactIndex(p,ph),rows=group===null?p.rows:p.landings[group];
-      for(let y=0;y<rows.length;y++) {const l=rows[y];for(let i=0;i<l.length;i+=2)ctx.rect(l[i],r.y0+y,l[i+1]-l[i],1);}
+      if(wholeArt.has(p.theme))for(const [x0,x1] of openSpans(p))ctx.rect(x0,r.y0,x1-x0,r.y1-r.y0);
+      else for(let y=0;y<rows.length;y++) {const l=rows[y];for(let i=0;i<l.length;i+=2)ctx.rect(l[i],r.y0+y,l[i+1]-l[i],1);}
       ctx.clip();
       // The actual inked atlas is the only visible attack footprint; no blanket underlay.
       ctx.globalAlpha*=tint;
@@ -310,9 +316,10 @@
           }finally{ctx.restore();}
         }
       }else if(a.style==='cableFan') {
-        [.16,.35,.56,.80].forEach((u,i)=>{
-          const x=r.x0+W*u,y=r.y0+(i%2)*H*.15,tx=r.x0+W*(u+p.side*.11),ty=r.y1;
-          tile(x,y,Math.atan2(ty-y,tx-x),Math.hypot(tx-x,ty-y)*1.18,W*.43,frame);
+        // 밧줄 다발 둘. 넷을 겹치면 어디를 비켜야 할지 읽히지 않는다.
+        [.30,.76].forEach((u,i)=>{
+          const x=r.x0+W*u,y=r.y0+(i%2)*H*.10,tx=r.x0+W*(u+p.side*.09),ty=r.y1;
+          tile(x,y,Math.atan2(ty-y,tx-x),Math.hypot(tx-x,ty-y)*1.18,W*.52,frame);
         });
       }else if(a.style==='impactTile') {
         const lobes=[[.27,.50],[.65,.70],[.62,.21]];

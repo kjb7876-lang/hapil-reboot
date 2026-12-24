@@ -128,6 +128,7 @@
       image.decoding='async';image.addEventListener('load',()=>{
         // 먹으로 굽는 쪽에 칸 크기를 알려 준다(칸 자리가 따로 적힌 시트는 통째로).
         image.inkCell=!d.cells&&d.columns*d.cellWidth===image.naturalWidth?[d.cellWidth,d.cellHeight]:[image.naturalWidth,image.naturalHeight];
+        if(d.url.includes('/phase2-sheets/'))image.inkLane=[108/256,148/256]; // 전면 스킬 시트가 늘 비워 두는 가운데 길: 양옆의 곧은 단면을 붓 끝처럼 뜯어 굽는다
         void Source?.prepare(image);const ink=globalThis.HapilInk;if(ink&&ink.prepare)void ink.prepare(image);
       },{once:true});image.src=d.url; // actual HTMLImageElement is required by the native Ink wrapper. 12-22: 투명도 읽기와 먹 굽기를 워커에 차례로 맡긴다(투명도 먼저: 준비 시간은 예전과 비슷, 굽기는 보통 보스 카드 전에 끝나 첫 프레임이 멈추지 않는다).
       const spec={...d,image};
@@ -231,8 +232,8 @@
   const impactRows=Object.freeze({
     'flame-cone':606,'machine-tentacles':546,'giant-kiss':470,'broken-heart':466,
     'meteor':446,'spatial-slash':446,'time-acceleration':406,'gravity':406,'falling-vehicles':507,
-    'split-fire-corridor':454,'asymmetric-memory-gates':494,'return-coordinate-grid':394,
-    'asymmetric-noiron-cables':422,'reversing-rooftop-route':474,'cause-lock-shutters':454,
+    'split-fire-corridor':454,'asymmetric-memory-gates':544,'return-coordinate-grid':420,
+    'asymmetric-noiron-cables':520,'reversing-rooftop-route':495,'cause-lock-shutters':478,
     'root-tracer':406,'sequential-rootlets':538,'single-heavy-root':502,
     'feather-erasure':498,'inscription-collapse':482,'hope-mask-peel':422
   });
@@ -307,13 +308,48 @@
   function paint(ctx,s){
     const rec=encounters.get(s),e=rec?.event;
     if(!e)return false;
-    ctx.save();
-    try{
-      project(ctx,rec);
-      if(!eventPainter(e)(ctx,e,s))return false;
-      if(P.paintApproach&&!e.sheetSource)P.paintApproach(ctx,e,s);
-    }finally{ctx.restore();}
+    let painted=false;
+    function draw(c){
+      c.save();
+      try{
+        project(c,rec);
+        painted=eventPainter(e)(c,e,s)!==false;
+        if(painted&&P.paintApproach&&!e.sheetSource)P.paintApproach(c,e,s);
+      }finally{c.restore();}
+    }
+    if(!(topCut.has(e.plan.theme)&&frayTop(ctx,rec,draw)))draw(ctx);
+    if(!painted)return false;
     floorHint(ctx,rec,s);
+    return true;
+  }
+  /* 판 윗변에서 그림이 칼로 자른 듯 끝나는 공격(12-24): 맨 위 띠만 작은 판에 따로 그려 붓 끝처럼 뜯는다.
+     화면에만 쓰고 판정은 그대로다. 띠 높이만 더 그리므로 전체를 한 번 더 그리는 값은 들지 않는다. */
+  const topCut=new Set(['machine-tentacles','single-heavy-root','injection-still-glass','injection-warm-delusion']);
+  const FRAY=38;let strip=null,stripMask=null;
+  function frayMask(doc,width){
+    const c=doc.createElement('canvas');c.width=width;c.height=FRAY;
+    const g=c.getContext('2d');if(!g||!g.createImageData)return null;
+    const im=g.createImageData(width,FRAY),hash=n=>{const v=Math.sin(n*127.1+11.7)*43758.5453;return v-Math.floor(v);};
+    const soft=(x,p)=>{const i=Math.floor(x/p),t=x/p-i,u=t*t*(3-2*t);return hash(i+p*31)*(1-u)+hash(i+1+p*31)*u;};
+    for(let x=0;x<width;x++){
+      const start=3+20*soft(x,17)+9*soft(x,3); // 넓은 붓 자락 위에 가는 털 자국
+      for(let y=0;y<FRAY;y++)im.data[(y*width+x)*4+3]=255*Math.max(0,Math.min(1,(y-start)/4));
+    }
+    g.putImageData(im,0,0);return c;
+  }
+  function frayTop(ctx,rec,draw){
+    const doc=ctx.canvas?.ownerDocument;if(!doc||!ctx.getTransform)return false;
+    const W=native().WIDTH,y=rec.event.plan.area.y0,top=rec.reach?y*rec.reach.scale+rec.reach.dy:y,k=Math.max(1,Math.min(2,ctx.getTransform().a||1));
+    if(!stripMask&&!(stripMask=frayMask(doc,W)))return false;
+    if(!strip)strip=doc.createElement('canvas');
+    const w=Math.round(W*k),h=Math.round(FRAY*k);
+    if(strip.width!==w||strip.height!==h){strip.width=w;strip.height=h;}
+    const c=strip.getContext('2d');if(!c)return false;
+    c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='source-over';c.globalAlpha=1;c.clearRect(0,0,w,h);
+    c.save();c.setTransform(k,0,0,k,0,-top*k);c.globalAlpha=ctx.globalAlpha;draw(c);c.restore();
+    c.globalCompositeOperation='destination-in';c.drawImage(stripMask,0,0,w,h);c.globalCompositeOperation='source-over';
+    ctx.save();ctx.beginPath();ctx.rect(0,top+FRAY,W,native().HEIGHT);ctx.clip();draw(ctx);ctx.restore();
+    ctx.save();ctx.globalAlpha=1;ctx.drawImage(strip,0,top,W,FRAY);ctx.restore();
     return true;
   }
   // Read-only projection of the first actual contact beat.

@@ -338,3 +338,40 @@ html.fit #arcade-title:has(>#arcade-party-settings:not([hidden]))>.title-grid{ma
 @media (min-aspect-ratio:1/1) and (max-height:780px){.fit #party-mode-note,.fit #handicap-speed-note{display:none!important}}
 
 /* 아랍어(12-22): 쪽 넘김 ‹ › 는 브라우저가 RTL 에서 스스로 좌우를 바꿔 그린다(따로 뒤집지 않는다) */
+
+/* ── 전투 화면 표시(12-24 AAA 점검) ──
+   전투 장면은 수묵인데 표시만 둥근 웹 단추와 막대라 붙여 온 것처럼 보였다. 자리·크기·누르는 칸은 그대로 두고 칠만 먹 자국으로 바꾼다.
+   그림(media/arcade-v43-ink/hud)은 알파만 쓰고 색은 여기서 정한다. 그림을 못 받아도 글자와 숫자는 먹색 그대로 읽힌다.
+   인주색은 규칙대로 플레이어를 돕는 것(목숨)에만 쓴다. 폭탄은 옥빛 먹. */
+html.ink .hudx.minimal-hud{height:30px;padding:0;background:none;border:0;border-radius:0;box-shadow:none;color:#1d1a20;font:700 19px/1 "Noto Serif KR","Nanum Myeongjo","AppleMyungjo","Batang",serif;
+  filter:drop-shadow(0 0 1.5px rgba(246,238,220,.95)) drop-shadow(0 0 3px rgba(246,238,220,.75))}
+html.ink .minimal-hud .hud-boss-meter{height:15px;border-radius:0;background:rgba(29,26,32,.27);
+  -webkit-mask:url("../media/arcade-v43-ink/hud/bar.webp") 0 0/100% 100% no-repeat;mask:url("../media/arcade-v43-ink/hud/bar.webp") 0 0/100% 100% no-repeat}
+html.ink .minimal-hud .hud-boss-meter i{background:#1d1a20}
+html.ink .minimal-hud .hud-last{background:none;border-radius:0;color:#1d1a20;font-size:clamp(11px,3.2vw,14px);letter-spacing:.08em}
+html.ink .minimal-hud .hud-life{display:inline-flex;align-items:center}
+html.ink .minimal-hud .hud-life>span{display:inline-flex;align-items:center;gap:4px}
+html.ink .minimal-hud .hud-life b{display:inline-block;width:23px;height:23px;overflow:hidden;text-indent:-99px;background:#b8392d;
+  -webkit-mask:url("../media/arcade-v43-ink/hud/heart.webp") 50%/100% 100% no-repeat;mask:url("../media/arcade-v43-ink/hud/heart.webp") 50%/100% 100% no-repeat}
+html.ink .minimal-hud .hud-bomb{margin-left:10px;padding-left:10px;border-left:1.5px solid rgba(29,26,32,.4);color:#1d4d3b}
+/* 멈춤: 돌에 새긴 네모 도장. 뒤에 찢은 종이 한 조각을 깔아 어두운 맵에서도 읽힌다 */
+html.ink #arcade-stage[data-mode="playing"] #arcade-pause-button{background:none;border:0;box-shadow:none;color:transparent;isolation:isolate}
+html.ink #arcade-stage[data-mode="playing"] #arcade-pause-button::before,html.ink #arcade-stage[data-mode="playing"] #arcade-pause-button::after{content:"";position:absolute;inset:3px;pointer-events:none;
+  -webkit-mask:url("../media/arcade-v43-ink/hud/paper.webp") 50%/100% 100% no-repeat;mask:url("../media/arcade-v43-ink/hud/paper.webp") 50%/100% 100% no-repeat;background:rgba(246,238,220,.72);z-index:-1}
+html.ink #arcade-stage[data-mode="playing"] #arcade-pause-button::after{inset:4px;-webkit-mask-image:url("../media/arcade-v43-ink/hud/seal.webp");mask-image:url("../media/arcade-v43-ink/hud/seal.webp");background:#1d1a20;z-index:0}
+html.ink #arcade-stage[data-mode="playing"] #arcade-pause-button:active::before{background:#e2cfa4}
+/* 초능력·폭탄: 넓은 붓 한 획 위에 종이색 글자. 누르면 획이 진해지고 글자가 밝아진다 */
+html.ink #arcade-stage.compact-combat .pad{color:#f6eedc}
+html.ink #arcade-stage.compact-combat .pad-label{position:relative;isolation:isolate;height:33px;min-width:78px;padding:0 12px 0 9px;border:0;border-radius:0;background:none;box-shadow:none;color:#f6eedc;font:700 15px/1 "Noto Serif KR","Nanum Myeongjo","AppleMyungjo","Batang",serif;letter-spacing:.02em;text-shadow:0 0 2px rgba(20,17,22,.9)}
+html.ink #arcade-stage.compact-combat .pad-label::before{content:"";position:absolute;inset:-4px -9px -4px -7px;z-index:-1;background:rgba(29,26,32,.84);
+  -webkit-mask:url("../media/arcade-v43-ink/hud/swash-a.webp") 50%/100% 100% no-repeat;mask:url("../media/arcade-v43-ink/hud/swash-a.webp") 50%/100% 100% no-repeat}
+html.ink #arcade-stage.compact-combat #arcade-bomb .pad-label{color:#f6eedc}
+html.ink #arcade-stage.compact-combat #arcade-bomb .pad-label::before{background:rgba(24,62,49,.92);-webkit-mask-image:url("../media/arcade-v43-ink/hud/swash-b.webp");mask-image:url("../media/arcade-v43-ink/hud/swash-b.webp")}
+html.ink #arcade-stage.compact-combat .pad:is(:active,[aria-pressed="true"]){background:none;box-shadow:none;border:0}
+html.ink #arcade-stage.compact-combat .pad:is(:active,[aria-pressed="true"]) .pad-label{background:none;color:#ffe9b8}
+html.ink #arcade-stage.compact-combat .pad:is(:active,[aria-pressed="true"]) .pad-label::before{background:#141116}
+html.ink #arcade-stage.compact-combat #arcade-bomb.empty .pad-label::before{background:rgba(70,66,64,.55)}
+/* 폭탄 개수: 획 끝에 붙인 작은 종이 도장 */
+html.ink #arcade-stage.compact-combat .bcnt{bottom:19px;right:-7px;min-width:25px;width:25px;height:25px;padding:0;border:0;border-radius:0;color:#1d4d3b;isolation:isolate;background:#f6eedc;font:800 16px/25px "Noto Serif KR","Nanum Myeongjo",serif;
+  -webkit-mask:url("../media/arcade-v43-ink/hud/paper.webp") 50%/100% 100% no-repeat;mask:url("../media/arcade-v43-ink/hud/paper.webp") 50%/100% 100% no-repeat}
+html.ink #arcade-stage.compact-combat #arcade-bomb.empty .bcnt{color:#6d655c;background:#cfc6b4}

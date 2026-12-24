@@ -84,8 +84,10 @@
   if(gx<0||gy<0||gx>=m.w||gy>=m.h)return false;
   const i=gy*m.w+gx;return !!(bits[i>>3]&(1<<(i&7)));
  }
+ const LANE_FRAY=6; // 굽기(ink-v43 fray)가 뜯는 깊이의 절반쯤(판 좌표 px)
  function hit(e,s){
   const f=frameOf(e,s),p=s.player;if(f?.phase!=='active'||!p||!Number.isFinite(p.x)||!Number.isFinite(p.y))return false;
+  if(p.x>e.plan.safeLane[0]-LANE_FRAY&&p.x<e.plan.safeLane[1]+LANE_FRAY)return false; // 길 양옆은 뜯긴 붓 끝이라 먹이 성기다: 거기까지는 길로 친다
   return at(masks[e.plan.theme],f.frame,p.x,p.y)&&
    (!source||source.test({event:e,state:s,painter:paint,x:p.x,y:p.y,threshold:120}));
  }

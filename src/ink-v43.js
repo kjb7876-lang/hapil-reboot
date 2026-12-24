@@ -176,9 +176,15 @@
      윤곽을 둥글게 다듬고, 원화의 밝기 결은 농묵 안쪽의 농담으로만 남기고, 가장자리에 먹을 고이게 하고, 바깥에 한지 테를 두른다. */
   /* 두 걸음으로 굽는다(바깥 이름은 INK·PAPER 만 쓴다. 워커에서도 같은 글로 돈다).
      1) 원본 크기에서 R=다듬은 윤곽, G=넓은 번짐(가장자리·테), B=밝기 결을 만들고 2) 매끄럽게 늘린 뒤 먹으로 옮긴다. */
-  function panelMap(p,w,h,cw,ch){
+  function panelMap(p,w,h,cw,ch,lane){
     var n=w*h,i,x,y,k,A=new Float32Array(n),B=new Float32Array(n),C=new Float32Array(n),L=new Uint8Array(n),T=new Float32Array(Math.max(cw,ch)),hist=new Uint32Array(256),cnt=0,lo=0,hi=255,acc=0;
     for(i=0;i<n;i++){k=p[i*4+3];if(!k)continue;A[i]=k/255;L[i]=p[i*4]*.299+p[i*4+1]*.587+p[i*4+2]*.114;if(k>127){hist[L[i]]++;cnt++;}}
+    // 원화가 칼로 자른 듯 끝나는 곳(비워 둔 길 양옆, 칸 맨 위)을 붓 끝처럼 뜯는다. 결은 자리에만 달려 있어 프레임이 넘어가도 떨리지 않는다
+    function hair(i,seed){var a=i*.37+seed,b=Math.sin(Math.floor(i/2)*12.9898+seed*78.233)*43758.5453;b-=Math.floor(b);return .34+.33*Math.sin(a)*Math.sin(a*.31+seed)+.5*b*b;}
+    function fray(at,dx,len,x0,y0,down){for(var j=0,m=down?cw:ch;j<m;j++){var q0=down?y0*w+x0+j:(y0+j)*w+at;if(A[q0]<.35)continue;var n0=Math.min(len,Math.round(len*hair(j,down?3:dx>0?1:2)));for(k=0;k<n0;k++)A[q0+k*(down?w:dx)]*=k<n0-1?0:.45;}}
+    function cutRow(x0,y0){ // 빈 줄 바로 아래에서 칸 너비의 1/4 넘게 한꺼번에 시작하는 줄 = 원화가 잘린 자리
+      for(var r=0,run,m,j,was=0;r<ch*.4;r++){for(j=0,run=0,m=0;j<cw;j++){run=A[(y0+r)*w+x0+j]>.35?run+1:0;if(run>m)m=run;}if(m)return (r===0||!was)&&m>=cw*.25?r:-1;was=m;}return -1;}
+    for(y=0;y+ch<=h;y+=ch)for(x=0;x+cw<=w;x+=cw){var top=cutRow(x,y);if(top>=0)fray(0,0,Math.round(ch*.075),x,y+top,true);if(lane){var len=Math.max(3,Math.round(cw*.03));fray(x+Math.floor(cw*lane[0])-1,-1,len,x,y);fray(x+Math.ceil(cw*lane[1]),1,len,x,y);}}
     // 원화의 밝기 폭을 편다. 가장 밝은 결도 한지까지 가지 않아 맞는 그림은 바탕보다 늘 짙다
     for(;lo<185&&acc<cnt*.04;lo++)acc+=hist[lo];for(acc=0;hi>lo+70&&acc<cnt*.03;hi--)acc+=hist[hi];
     function step(a,b,v){v=(v-a)/(b-a);v=v<0?0:v>1?1:v;return v*v*(3-2*v);}
@@ -204,7 +210,7 @@
     var N=256,D=new Float32Array(N*N),x,y,i,o,k,u,q,g,R=new Float32Array(256),E=new Float32Array(256),K=new Float32Array(256);
     function step(a,b,v){v=(v-a)/(b-a);v=v<0?0:v>1?1:v;return v*v*(3-2*v);}
     for(i=0;i<256;i++){R[i]=step(.36,.6,i/255);E[i]=step(.1,.34,i/255);K[i]=.45+.55*step(.62,.98,i/255);}
-    for(y=0;y<N;y++)for(x=0;x<N;x++){u=(x*.5-y*.86)/S;q=(x*.86+y*.5)/S;g=Math.sin(u*1.7+Math.sin(q*.06+u*.05)*2.6);k=Math.sin(q*.045+u*.021)+Math.sin(u*.037-q*.017+2);D[y*N+x]=g>.55&&k>.35?(g-.55)*.09*(k-.35):0;} // 갈필: 군데군데 마른 붓이 스친 결
+    for(y=0;y<N;y++)for(x=0;x<N;x++){u=(x*.5-y*.86)/S;q=(x*.86+y*.5)/S;g=Math.sin(u*1.7+Math.sin(q*.06+u*.05)*2.6);k=Math.sin(q*.045+u*.021)+Math.sin(u*.037-q*.017+2);D[y*N+x]=g>.55&&k>.35?(g-.55)*.045*(k-.35):0;} // 갈필: 군데군데 마른 붓이 스친 결
     for(y=0,o=0;y<h;y++)for(x=0;x<w;x++,o+=4){
       var a=R[p[o]],rim=E[p[o+1]]*(1-a),sum=a+rim;
       if(sum<.004){p[o+3]=0;continue;}
@@ -215,13 +221,13 @@
   }
   function panelBake(bmp,z,make){
     var a=make(z.sw,z.sh),g=a.getContext('2d',{willReadFrequently:true}),b=make(z.w,z.h),q=b.getContext('2d',{willReadFrequently:true}),im;
-    g.drawImage(bmp,0,0,z.sw,z.sh);im=g.getImageData(0,0,z.sw,z.sh);panelMap(im.data,z.sw,z.sh,z.scw,z.sch);g.putImageData(im,0,0);
+    g.drawImage(bmp,0,0,z.sw,z.sh);im=g.getImageData(0,0,z.sw,z.sh);panelMap(im.data,z.sw,z.sh,z.scw,z.sch,z.lane);g.putImageData(im,0,0);
     q.imageSmoothingQuality='high';q.drawImage(a,0,0,z.w,z.h);im=q.getImageData(0,0,z.w,z.h);panelInk(im.data,z.w,z.h,z.w/z.sw);q.putImageData(im,0,0);return b;
   }
-  // 굽는 크기: 칸 크기가 정수로 떨어지게 두 배까지(큰 원화와 가벼운 화면은 메모리에 맞춰 덜) 늘린다. 칸 크기는 불러오는 쪽이 img.inkCell=[너비,높이] 로 알려 준다.
+  // 굽는 크기: 칸 크기가 정수로 떨어지게 두 배까지(큰 원화와 가벼운 화면은 메모리에 맞춰 덜) 늘린다. 칸 크기는 불러오는 쪽이 img.inkCell=[너비,높이] 로, 늘 비워 두는 가운데 길은 img.inkLane=[왼쪽,오른쪽](칸 너비 비율)으로 알려 준다.
   function panelSize(img){
     var W=img.naturalWidth,H=img.naturalHeight,q=img.inkCell||[W,H],S=slow?1:Math.max(1,Math.min(2,Math.sqrt(3.6e6/(W*H)))),cw=Math.round(q[0]*S),ch=Math.round(q[1]*S);
-    return {w:Math.round(W/q[0])*cw,h:Math.round(H/q[1])*ch,sw:W,sh:H,scw:q[0],sch:q[1]};
+    return {w:Math.round(W/q[0])*cw,h:Math.round(H/q[1])*ch,sw:W,sh:H,scw:q[0],sch:q[1],lane:img.inkLane||null};
   }
   function washPanel(img){try{return panelBake(img,panelSize(img),canvasOf);}catch(e){return img;}}
   function isPanel(img){return !!img.inkCell&&/\/phase2-/.test(img.src);}
