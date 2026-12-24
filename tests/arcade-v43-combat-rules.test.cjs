@@ -4,6 +4,7 @@ const h=require('./helpers/arcade-v43.cjs'),A=h.need();
 
 function shot(s,x,y,patch={}){const i=s.sn++;s.sx[i]=x;s.sy[i]=y;s.svx[i]=patch.vx||0;s.shoming[i]=patch.homing||0;}
 function orb(s,x,y,type,hp,breakable){const size=typeof type==='string'?A.SHAPE_PROP:type,color=typeof type==='string'?A.PROPS.findIndex(p=>p.key===type):0;const i=h.put(s,x,y,{bsize:size,bcolor:color,bage:100});s.bbreakable[i]=A.bulletRenderSpan(size,color)>=A.BULLET_BREAK_MIN_SPAN&&breakable!==false?1:0;s.bhp[i]=s.bbreakable[i]?(hp===undefined?A.ORB_HP[size]:hp):0;s.bfragment[i]=0;s.bgrace[i]=A.BLOOM_TICKS;return i;}
+const bodyOf=key=>A.propBody(A.PROPS.findIndex(p=>p.key===key)); // 영웅 탄이 맞히는 몸 판정 원
 function step(s,input){A.step(s,input||{});}
 
 test('hell contact never spends an automatic bomb, while the manual bomb works',()=>{
@@ -108,21 +109,27 @@ test('shots hit a marked sword along its rotated blade and pass beside the same 
 });
 
 test('a shot traverses the opening in a crescent and can hit a weapon behind it',()=>{
- const s=h.idle();s.player.x=320;
- const moon=orb(s,180,300,'crescent',3),sword=orb(s,210,300,'sword-violet',3);
- shot(s,185,325);step(s);
- assert.equal(s.bhp[moon],3,'clear segment through the curved interior');
- assert.equal(s.bhp[sword],2,'the sword tip behind the opening intercepts the shot');
+ // 그림 왼쪽의 벌어진 자리(두 뿔 사이, 물방울이 흩어지는 곳)는 비어 있다. 판정점은 그림에서 뽑는다(tools/build-prop-rims-v43.cjs).
+ const s=h.idle();s.player.x=320;const x=158;
+ const moon=orb(s,180,300,'crescent',3),sword=orb(s,188,300,'sword-violet',3);
+ const body=bodyOf('crescent').pts;assert(Math.min(...body.map(q=>Math.abs(q[0]-(x-180))-q[2]))>3,'the path keeps clear of the body');
+ assert(x-180>-bodyOf('crescent').extent,'yet it runs inside the picture');
+ shot(s,x,315);step(s);
+ assert.equal(s.bhp[moon],3,'clear segment through the opening');
+ assert.equal(s.bhp[sword],2,'the sword behind the opening intercepts the shot');
  assert.equal(s.sn,0);
 });
 
 test('large-body swept collision includes initial overlaps, tangent contact and the last endpoint',()=>{
  const overlap=h.idle();overlap.player.x=320;orb(overlap,80,320,'spire');orb(overlap,80,290,'sword-violet');shot(overlap,80,315);step(overlap);
  assert.equal(overlap.bhp[0],2);assert.equal(overlap.n,2);
- // This scale gives the core's right rim an exactly representable offset of 15.5 and shot contact radius of 11.5.
- const tangent=h.idle();tangent.player.x=320;tangent.sizeScale=25/24;orb(tangent,80,307.5,'p3_core',1);shot(tangent,107,315);step(tangent);
+ // The core's rightmost body circle, and how far right of the orb a shot (radius 3) still touches it.
+ const scale=25/24,q=bodyOf('p3_core').pts.reduce((a,b)=>b[0]+b[2]>a[0]+a[2]?b:a),reach=(q[0]+q[2])*scale+3;
+ const at=(orbY,x)=>{const s=h.idle();s.player.x=320;s.sizeScale=scale;orb(s,80,orbY,'p3_core',1);shot(s,x,315);step(s);return s;};
+ const tangent=at(307.5-q[1]*scale,80+reach-1e-6);
  assert.equal(tangent.orbsBroken,1,'the shot grazes the right rim midway along the segment');assert.equal(tangent.orbFragments,3);
- const endpoint=h.idle();endpoint.player.x=320;endpoint.sizeScale=25/24;orb(endpoint,80,300,'p3_core',1);shot(endpoint,107,315);step(endpoint);
+ assert.equal(at(307.5-q[1]*scale,80+reach+.01).orbsBroken,0,'a hair further out it passes by');
+ const endpoint=at(300-q[1]*scale,80+reach-1e-6);
  assert.equal(endpoint.orbsBroken,1,'the endpoint touches the right rim exactly at y300');assert.equal(endpoint.orbFragments,3);
 });
 

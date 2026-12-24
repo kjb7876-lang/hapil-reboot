@@ -187,8 +187,8 @@
     for(y=0;y+ch<=h;y+=ch)for(x=0;x+cw<=w;x+=cw){var top=cutRow(x,y);if(top>=0)fray(0,0,Math.round(ch*.075),x,y+top,true);if(lane){var len=Math.max(3,Math.round(cw*.03));fray(x+Math.floor(cw*lane[0])-1,-1,len,x,y);fray(x+Math.ceil(cw*lane[1]),1,len,x,y);}}
     // 원화의 밝기 폭을 편다. 가장 밝은 결도 한지까지 가지 않아 맞는 그림은 바탕보다 늘 짙다
     for(;lo<185&&acc<cnt*.04;lo++)acc+=hist[lo];for(acc=0;hi>lo+70&&acc<cnt*.03;hi--)acc+=hist[hi];
-    function step(a,b,v){v=(v-a)/(b-a);v=v<0?0:v>1?1:v;return v*v*(3-2*v);}
-    function blur(src,dst,r,x0,y0,soft){ // 칸 하나 안에서만 번진다(옆 프레임이 묻지 않는다). soft 면 1:2:1 로 한 번
+    function ramp(a,b,v){v=(v-a)/(b-a);v=v<0?0:v>1?1:v;return v*v*(3-2*v);}
+    function spread(src,dst,r,x0,y0,soft){ // 칸 하나 안에서만 번진다(옆 프레임이 묻지 않는다). soft 면 1:2:1 로 한 번
       var X=x0+cw-1,Y=y0+ch-1,a,d=r*2+1,q,u,v;
       for(y=y0;y<=Y;y++){q=y*w;if(soft){for(x=x0;x<=X;x++){u=src[q+(x>x0?x-1:x)];v=src[q+(x<X?x+1:x)];T[x-x0]=(u+v)*.25+src[q+x]*.5;}}
         else{a=0;for(k=-r;k<=r;k++)a+=src[q+Math.min(X,Math.max(x0,x0+k))];for(x=x0;x<=X;x++){T[x-x0]=a/d;a+=src[q+Math.min(X,x+r+1)]-src[q+Math.max(x0,x-r)];}}
@@ -198,10 +198,10 @@
         for(y=y0;y<=Y;y++)dst[y*w+x]=T[y-y0];}
     }
     for(var cy=0;cy+ch<=h;cy+=ch)for(var cx=0;cx+cw<=w;cx+=cw){
-      blur(A,B,1,cx,cy,true);if(cw<=200)blur(B,B,1,cx,cy,true); // 크게 늘려 쓰는 작은 칸은 두 번 다듬는다
-      blur(B,F,2,cx,cy);
-      for(y=cy;y<cy+ch;y++)for(x=cx,i=y*w+cx;x<cx+cw;x++,i++)C[i]=step(.26,.54,B[i]); // 한지 테는 획의 몸통에만 두른다. 둘레의 옅은 얼룩까지 두르면 네 배로 늘렸을 때 각진 종이 조각이 떠 보였다
-      blur(C,C,2,cx,cy);blur(C,C,2,cx,cy);
+      spread(A,B,1,cx,cy,true);if(cw<=200)spread(B,B,1,cx,cy,true); // 크게 늘려 쓰는 작은 칸은 두 번 다듬는다
+      spread(B,F,2,cx,cy);
+      for(y=cy;y<cy+ch;y++)for(x=cx,i=y*w+cx;x<cx+cw;x++,i++)C[i]=ramp(.26,.54,B[i]); // 한지 테는 획의 몸통에만 두른다. 둘레의 옅은 얼룩까지 두르면 네 배로 늘렸을 때 각진 종이 조각이 떠 보였다
+      spread(C,C,2,cx,cy);spread(C,C,2,cx,cy);
     }
     // 글씨가 뭉개져 물결로 보이던 납작한 판(23스테이지 명찰): 판마다 제 왼쪽 위를 기준으로 글줄을 새로 새긴다. 판이 떨어져도 글줄이 함께 움직인다
     if(V)for(var seen=new Uint8Array(n),Q=new Int32Array(n),s0=0;s0<n;s0++)if(!seen[s0]&&C[s0]>.7){
@@ -209,7 +209,7 @@
       while(qa<qb){q1=Q[qa++];x=q1%w;y=q1/w|0;if(x<bx)bx=x;for(k=0;k<4;k++){nb=k===0?(x%cw?q1-1:-1):k===1?((x+1)%cw?q1+1:-1):k===2?(y%ch?q1-w:-1):((y+1)%ch?q1+w:-1);if(nb>=0&&nb<n&&!seen[nb]&&C[nb]>.7){seen[nb]=1;Q[qb++]=nb;}}}
       for(k=1;k<qb-1;k++){q1=Q[k];x=q1%w-bx;y=(q1/w|0)-by;if(C[q1]>.9)V[q1]=(.5+.5*Math.sin((y-2+.7*Math.sin(x*.5)+.35*Math.sin(x*1.3))*1.05))*(Math.sin(x*.37+Math.floor(y/6)*2.4)+.5*Math.sin(x*.83+Math.floor(y/6))>-.7?1:.2);}}
     for(i=0;i<n;i++){
-      var c=C[i],thin=Math.max(0,Math.min(1,(A[i]-F[i]*1.15)*1.7))*step(.5,.2,F[i])*.95,v=V?V[i]:(L[i]-lo)/(hi-lo);v=v<0?0:v>1?1:v; // 가는 실은 다듬다 사라지지 않게 원래 진하기로 남긴다
+      var c=C[i],thin=Math.max(0,Math.min(1,(A[i]-F[i]*1.15)*1.7))*ramp(.5,.2,F[i])*.95,v=V?V[i]:(L[i]-lo)/(hi-lo);v=v<0?0:v>1?1:v; // 가는 실은 다듬다 사라지지 않게 원래 진하기로 남긴다
       p[i*4]=255*Math.max(B[i],thin>.02?.36+.24*(.5-Math.sin(Math.asin(1-2*thin)/3)):0);p[i*4+1]=255*c;p[i*4+2]=255*(V?v:Math.pow(v,1.35));p[i*4+3]=255;
     }
   }

@@ -310,15 +310,15 @@
     const rec=encounters.get(s),e=rec?.event;
     if(!e)return false;
     let painted=false;
-    function draw(c){
+    const whole=c=>{
       c.save();
       try{
         project(c,rec);
         painted=eventPainter(e)(c,e,s)!==false;
         if(painted&&P.paintApproach&&!e.sheetSource)P.paintApproach(c,e,s);
       }finally{c.restore();}
-    }
-    if(!(topCut.has(e.plan.theme)&&frayTop(ctx,rec,draw)))draw(ctx);
+    };
+    if(!(topCut.has(e.plan.theme)&&frayTop(ctx,rec,whole)))whole(ctx);
     if(!painted)return false;
     floorHint(ctx,rec,s);
     return true;

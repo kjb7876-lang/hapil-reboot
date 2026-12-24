@@ -67,7 +67,7 @@ KINDS = {
     'heel': ('keep2', 1, 1, dict(size=68, hollow=True)),
     'coin': ('keep2', 1, 2, dict(size=46)),
     'book': ('keep3', 1, 0, dict(size=62)),
-    'eye': ('keep3', 1, 3, dict(size=46, below=.95)),
+    'eye': ('keep3', 1, 3, dict(size=50, reach=.92, below=.95)),
     'hourglass': ('keep3', 2, 2, dict(size=60)),
     'gear': ('keep4', 2, 3, dict(size=54)),
     'mirror': ('keep5', 0, 0, dict(size=72)),
