@@ -64,7 +64,7 @@
     ed(c,K,K.paper,1,K.ink);
     if(!i.live){c.beginPath();var mx=(st.x0+st.x1)/2;c.moveTo(mx,st.y1+16);c.lineTo(mx,st.y1+70);c.moveTo(mx-8,st.y1+58);c.lineTo(mx,st.y1+70);c.lineTo(mx+8,st.y1+58);c.setLineDash([4,5]);ed(c,K,K.ink,1.8);}
   }
-  S.define(25,'p3_gate',{body:.3,cueWarn:'countdown',cueLive:'gateClang',pose:POSE,art:blockArt,build:function(p,k,act,round){
+  S.define(25,'p3_gate',{body:0,front:true,cueWarn:'countdown',cueLive:'gateClang',pose:POSE,art:blockArt,build:function(p,k,act,round){
     var out=[],w=k.w(92),col=clamp(Math.floor(p.x/90),0,3),foot=col===0?1:col===3?2:col+(round%2?-1:1),vy=k.pick([3.2,3.6,4]);
     var life=Math.ceil((H-TOP+260)/vy);
     out.push(k.rect(0,w,life,col*90+2,TOP-240,col*90+88,TOP,{vy:vy}));

@@ -313,6 +313,17 @@
      같은 붉은 물이 위에서부터 한 겹 더 차 내려온다. 아래 끝에 닿는 순간 먹이 되어 맞는다. 비켜설 길에는 아무것도 들지 않는다.
      공격마다 한 번, 처음 몇 프레임에 나눠 작은 그림으로 구워 두고 그 뒤로는 붙이기만 한다. 붓 도구가 없으면(검사·그림 못 받음) false → 예전 먹 그림자. */
   const dangerBeats=Object.freeze([.05,.95,.5,.27,.73,.38,.62,.84]),SOFT=9;
+  // 고른 색판이 아니라 번진 물: 속은 얼룩지고 가장자리에는 마르며 고인 자국이 남는다(띠 예고 HapilInkBrush.lane 과 같은 결). g·work 는 빌려 쓰는 작은 화판.
+  function puddle(g,work,mask,out,brush,tone){
+    const W=mask.width,H=mask.height,c=out.getContext('2d');out.width=W;out.height=H;
+    c.drawImage(mask,0,0);c.globalCompositeOperation='destination-in';
+    for(let i=0;i<8;i++)c.drawImage(mask,Math.cos(i*Math.PI/4)*2.4,Math.sin(i*Math.PI/4)*2.4);
+    c.globalCompositeOperation='source-out';c.drawImage(mask,0,0);
+    g.fillStyle=brush.pattern(g,tone,'wash')||brush.TONES[tone];g.fillRect(0,0,W,H);g.globalAlpha=.16;g.fillStyle=brush.TONES[tone];g.fillRect(0,0,W,H);
+    g.globalAlpha=1;g.globalCompositeOperation='destination-in';g.drawImage(mask,0,0);g.globalCompositeOperation='source-over';
+    c.globalCompositeOperation='source-over';c.globalAlpha=.62;c.drawImage(work,0,0);c.globalAlpha=1;
+    return out;
+  }
   function dangerWash(ctx,rec,s){
     const e=rec.event,[warn,activeTicks]=e.plan.timing,age=s.tick-e.start,doc=ctx.canvas?.ownerDocument,ink=globalThis.HapilInk,brush=globalThis.HapilInkBrush;
     if(age<0||age>=warn||!doc||!ink?.on||!ink.raw||!brush?.ready?.())return false;
@@ -336,7 +347,8 @@
         c.globalCompositeOperation='source-over';
         if(d.beats===dangerBeats.length){ // 위에서 차 내려오는 겹은 같은 자리의 세로 붓 획(빈틈이 희끗한 갈필)
           const m=d.strokes||doc.createElement('canvas');m.width=W;m.height=H;const g=m.getContext('2d');
-          if(g){brush.area(g,0,0,W,H,{tone:hot,base:.45,reveal:1,along:'y',brush:46,seed:e.start%7});g.globalCompositeOperation='destination-in';g.drawImage(d.image,0,0);d.strokes=m;}
+          if(g)d.pool=puddle(g,m,d.image,d.pool||doc.createElement('canvas'),brush,hot);
+          if(g){g.clearRect(0,0,W,H);brush.area(g,0,0,W,H,{tone:hot,base:.45,reveal:1,along:'y',brush:46,seed:e.start%7});g.globalCompositeOperation='destination-in';g.drawImage(d.image,0,0);d.strokes=m;}
         }
       }finally{ink.raw(-1);}
     }
@@ -344,9 +356,10 @@
     ink.raw(1);ctx.save();
     try{
       const a=ctx.globalAlpha*Math.min(1,(age+1)/8);
-      ctx.globalAlpha=a*.27;ctx.drawImage(d.image,0,0);
+      if(d.pool&&d.beats===dangerBeats.length){ctx.globalAlpha=a*.74;ctx.drawImage(d.pool,0,0);}
+      else{ctx.globalAlpha=a*.27;ctx.drawImage(d.image,0,0);}
       if(d.beats<dangerBeats.length)return true;
-      const solid=Math.max(0,Math.floor(edge-step*8)),deep=a*(.42+.2*u);
+      const solid=Math.max(0,Math.floor(edge-step*8)),deep=a*(.34+.2*u);
       if(solid>0){ctx.globalAlpha=deep;ctx.drawImage(d.strokes||d.image,0,0,W,solid,0,0,W,solid);}
       for(let i=0;i<8;i++){const y=solid+i*step;if(y>=H)break;ctx.globalAlpha=deep*(1-(i+.5)/8);ctx.drawImage(d.strokes||d.image,0,y,W,Math.min(step,H-y),0,y,W,Math.min(step,H-y));}
     }finally{ctx.restore();ink.raw(-1);}

@@ -11,9 +11,12 @@ function playWave(scene,waveIndex,input={}){
   const run=game.createRun({segment:index,pacing:true,entranceAll:true,difficulty:'normal',seed:33});
   run.player.x=8;
   const duration=game.waveDuration(run,seg),limit=duration+3000,records=new Map();
+  let lateBullets=0;const lateShooters=new Set();
   run.player.invulnerableUntil=limit;
   while(run.seg===index&&run.tick<limit){
+    const born=run.enemyShotsBorn,shots=new Map(run.mobs.map(m=>[m,m.shots]));
     game.step(run,input);
+    if(run.tick>duration&&run.seg===index){lateBullets+=run.enemyShotsBorn-born;for(const [m,n] of shots)if(m.shots>n)lateShooters.add(m);}
     for(const mob of run.mobs){
       let record=records.get(mob);
       if(!record){
@@ -34,14 +37,16 @@ function playWave(scene,waveIndex,input={}){
   for(const {mob} of mobs){
     if(mob.hp>0)assert.ok(mob.y>game.HEIGHT+40||(mob.rise&&mob.y< -40)||mob.x< -40||mob.x>game.WIDTH+40,'survivor removed in view: '+mob.kind);
   }
-  return {run,mobs,duration};
+  return {run,mobs,duration,lateBullets,lateShooters:lateShooters.size};
 }
 
 test('late garden enemies have time to fight after the spawn script ends',()=>{
-  const {mobs,duration}=playWave('01',0);
+  const {mobs,duration,lateBullets,lateShooters}=playWave('01',0);
   const late=mobs.filter(({born,mob})=>born>duration-60&&mob.hp>0);
   assert.ok(late.length>0,'a late survivor reaches its exit');
-  assert.ok(late.some(({engaged,mob})=>engaged>=420&&mob.shots>=2),'at least seven seconds in firing range');
+  assert.ok(late.some(({engaged})=>engaged>=420),'at least seven seconds in firing range');
+  // 예전에는 한 마리의 발사 횟수(솎여서 빈손인 것도)를 세었다. 이제 한 번이 무늬 하나라, 대본이 끝난 뒤 실제로 나온 탄과 쏜 몹의 수로 본다.
+  assert.ok(lateBullets>=12&&lateShooters>=5,'the remaining formation keeps attacking after the script: '+lateBullets+' bullets from '+lateShooters+' mobs');
 });
 
 test('the trailing wolves of both side formations enter the field',()=>{

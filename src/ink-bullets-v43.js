@@ -92,5 +92,9 @@
       for(var c=0;c<3;c++)p[k+c]=Math.min(255,l*255*t[c])*(1-spec)+PAPER[c]*spec;p[k+3]=cover*255;}
     return p;
   }
-  return {PAPER:PAPER,TONES:TONES,distance:distance,rim:rim,tone:tone,pearl:pearl,bubble:bubble,rice:rice};
+  /* 문양 탄의 그림판(12-25, media/arcade-v43-ink/shot-art.webp). 이미 먹 농담으로 구운 그림이라 먹색 기운만 입힌다.
+     칸은 192, 그림 단위 u 는 60(앱의 buildShot 과 같은 단위), 한 줄에 여덟 칸, 진행 방향은 +x, 칸 한가운데가 판정점. 굽기: tools/build-shot-art-v43.py(차례가 같아야 한다) */
+  var ART={cell:192,unit:60,cols:8,order:['drop','needle','missile','bolt','flame','horn','fist','eye','bell','coin','crown','hourglass','key','lips','mask','rose','sword','pennon','scythe','talisman','fang','thorn','hook','fly','split','web','leaf','feather','moon','chain','clock','facet','scale','star','dagger','gear','skull','blaze','nib']};
+  function wash(p,shade){var t=TONES[shade&3],k,c;for(k=0;k<p.length;k+=4)if(p[k+3])for(c=0;c<3;c++)p[k+c]=Math.min(255,p[k+c]*t[c]);return p;}
+  return {PAPER:PAPER,TONES:TONES,ART:ART,distance:distance,rim:rim,tone:tone,wash:wash,pearl:pearl,bubble:bubble,rice:rice};
 });

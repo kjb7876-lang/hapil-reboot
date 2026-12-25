@@ -37,7 +37,7 @@
         // 38 수확: 쏜 쌀알이 멈췄다가 수문장 쪽으로 되돌아간다
         p5return:function(s,m){K.fan(s,m.x,m.y,K.pick(s,3,4,5),K.aim(s,m.x,m.y),.7,104,{color:m.color,size:RICE,accel:-120,min:0,at:66,mode:K.MODE_TURN,arg:PI,speed2:76});},
         // 39 빼앗긴 시간: 멈춰 섰다가 다시 겨눠 간다
-        p5halt:function(s,m){K.fan(s,m.x,m.y,K.pick(s,3,4,5),K.aim(s,m.x,m.y),.8,120,{color:m.color,size:0,accel:-210,min:0,at:46,mode:K.MODE_REAIM,arg:0,speed2:86});},
+        p5halt:function(s,m){var n=K.pick(s,3,4,5),a=K.aim(s,m.x,m.y);for(var i=0;i<n;i++)K.spawn(s,m.x,m.y,a+(i-(n-1)/2)*.24*s.sizeScale,150,{color:m.color,size:0,accel:-210,min:0,at:46+Math.round(i*10*s.sizeScale),mode:K.MODE_REAIM,arg:0,speed2:86});}, // 부채로 멎었다가 왼쪽부터 하나씩 날아든다. 한꺼번에 되겨누면 같은 곳으로 모여 한 덩어리가 됐다(12-25)
         // 40 명령 범위: 느린 고리
         p5range:function(s,m){K.ring(s,m.x,m.y,K.count(s,8),54,m.shots*.4,{color:m.color,size:1});},
         // 41 불타는 모래알: 떨어지다 불꽃 고리로 터진다

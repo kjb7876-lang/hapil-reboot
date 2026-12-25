@@ -15,12 +15,20 @@
   // 그리는 동안만 먹 변환을 끈다(색을 이미 먹·한지·인주로 골라 쓴다).
   function inked(c,fn){c.save();raw(1);try{c.setLineDash([]);c.globalCompositeOperation='source-over';c.globalAlpha=1;fn();}finally{raw(-1);c.restore();}}
 
+  // 솟는 그림이 지나갈 길. 끝은 그림이 다다를 자리의 바깥 테두리(o.box, 크기 비율)까지다: 불꽃 끝·병목이 붉은 자리 밖으로 비어져 나왔다(12-25).
+  function riserPath(r,o){
+    var dir=r.dir||'up',side=dir==='left'||dir==='right',w=o.wide,b=o.box||[-.9,-.9,.9,.9],g=12,
+      from=dir==='up'?H:dir==='right'?W:0,to=dir==='up'?r.apex+b[1]*r.size-g:dir==='down'?H:dir==='left'?r.ax+b[2]*r.size+g:r.ax+b[0]*r.size-g;
+    return {side:side,from:from,to:to,s:to<from?-1:1,seed:Math.round(side?r.y:r.x)&3,x0:side?Math.min(from,to):r.x-w,x1:side?Math.max(from,to):r.x+w,y0:side?r.y-w:Math.min(from,to),y1:side?r.y+w:Math.max(from,to)};
+  }
   /* 솟을 자리: 지나갈 길의 폭을 인주 붓이 오는 쪽부터 물들이고, 다다를 자리에 그 그림이 옅게 비친다.
-     r=엔진의 솟는 그림, o={warn:예고 틱, wide:반폭, art:구운 그림, duck:보스 앞 옅기} */
+     r=엔진의 솟는 그림, o={warn:예고 틱, wide:반폭, art:구운 그림, duck:보스 앞 옅기, over:탄 위에 얹는 차례}.
+     붉은 물은 탄 아래에 깐다: 탄 위에 덮으면 까만 탄이 붉게 물들어 묻혔다(12-25). 탄 위에는 방향을 알리는 붓 끝만 얹는다. */
   function riserWarn(c,B,r,o){
     var t=clamp(r.age/o.warn),dir=r.dir||'up',w=o.wide,a=Math.min(1,r.age/8)*(o.duck===undefined?1:o.duck),art=o.art,go=r.age*1.1%26,k;
     inked(c,function(){
       if(dir==='spit'){
+        if(!o.over)return; // 보스 입에서 맺히는 그림이라 보스 앞에 그린다
         var v=Math.hypot(r.vx,r.vy)||1,ux=r.vx/v,uy=r.vy/v,L=760;
         c.globalAlpha=a;B.seg(c,r.x+ux*18,r.y+uy*18,r.x+ux*L,r.y+uy*L,1.8,{tone:'red',broken:true,alpha:.5,under:.45,seed:3});
         B.seg(c,r.x+ux*18,r.y+uy*18,r.x+ux*(18+L*t),r.y+uy*(18+L*t),2.6,{tone:'red',alpha:.5+.4*t,under:.45});
@@ -28,16 +36,26 @@
         if(art){var q=.25+.55*t;c.globalAlpha=a*(.45+.5*t);c.globalCompositeOperation='multiply';c.drawImage(art.image,r.x-art.half*q,r.y-art.half*q,art.half*2*q,art.half*2*q);}
         return;
       }
-      var side=dir==='left'||dir==='right',from=dir==='up'?H:dir==='down'?0:dir==='left'?0:W,to=dir==='up'?r.apex-r.size*.8:dir==='down'?H:dir==='left'?r.ax+r.size*.8:r.ax-r.size*.8,s=to<from?-1:1,at=from+(to-from)*t;
-      var x0=side?Math.min(from,to):r.x-w,x1=side?Math.max(from,to):r.x+w,y0=side?r.y-w:Math.min(from,to),y1=side?r.y+w:Math.max(from,to);
+      if(o.over)return;
+      var p0=riserPath(r,o),side=p0.side,from=p0.from,s=p0.s;
       c.globalAlpha=a;
-      B.lane(c,x0,y0,x1,y1,{along:side?'x':'y',t:t,from:s,seed:2,brush:62});
+      B.lane(c,p0.x0,p0.y0,p0.x1,p0.y1,{along:side?'x':'y',t:t,from:s,seed:p0.seed,brush:62});
       if(art){ // 무엇이 어디에 설지: 다다를 자리(내려오는 것은 들어오는 자리)에 그림이 비친다
         var gx=side?r.ax:r.x,gy=dir==='down'?r.size*.9:side?r.y:r.apex;
         c.globalAlpha=a*(.12+.26*t);c.globalCompositeOperation='multiply';c.drawImage(art.image,gx-art.half,gy-art.half,art.half*2,art.half*2);c.globalCompositeOperation='source-over';c.globalAlpha=a;
       }
-      for(k=0;k<2;k++){var p=from+s*(34+go+k*18);if(side)B.tip(c,p,r.y,s,0,14,4,{tone:'red',alpha:.95-.3*k,under:.7,seed:k});else B.tip(c,r.x,p,0,s,14,4,{tone:'red',alpha:.95-.3*k,under:.7,seed:k});}
-      if(Math.abs(at-from)>8){if(side)B.seg(c,at,r.y-w,at,r.y+w,3,{tone:'red',alpha:.75,under:0});else B.seg(c,r.x-w,at,r.x+w,at,3,{tone:'red',alpha:.75,under:0});}
+      for(k=0;k<2;k++){var p=from+s*(34+go+k*18);if(side)B.tip(c,p,r.y,s,0,12,3.4,{tone:'red',alpha:.95-.35*k,under:.22,seed:k});else B.tip(c,r.x,p,0,s,12,3.4,{tone:'red',alpha:.95-.35*k,under:.22,seed:k});} // 가는 쪽. 물과 같은 층이라 탄을 덮지 않는다
+    });
+  }
+  /* 들어온 뒤: 앞으로 지나갈 길에는 붉은 물이 남고 지나간 자리는 걷힌다(보스 고유 공격의 길과 같은 말).
+     켜지는 순간 붉은색이 통째로 사라져 어디까지 오는지 알 수 없었다(12-25 심사). */
+  function riserRoad(c,B,r,o){
+    if(r.dir==='spit')return;
+    var p=riserPath(r,o),at=p.side?r.x:r.y,left=(p.to-at)*p.s;if(left<16)return;
+    inked(c,function(){
+      c.beginPath();if(p.side)c.rect(p.s>0?at:p.to-24,p.y0-24,left+24,p.y1-p.y0+48);else c.rect(p.x0-24,p.s>0?at:p.to-24,p.x1-p.x0+48,left+24);c.clip();
+      c.globalAlpha=.9*clamp(left/90)*(o.duck===undefined?1:o.duck);
+      B.lane(c,p.x0,p.y0,p.x1,p.y1,{along:p.side?'x':'y',t:1,from:p.s,seed:p.seed,wash:true});
     });
   }
   // 닿으면 다치는 그림에 찍는 낙관: 인주 바탕에 '危' 한 글자를 파낸다. 한 번만 만든다.
@@ -148,46 +166,100 @@
       if(!q[2]){c.moveTo(x,q[4]?q[1]:y);c.lineTo(x,q[5]?q[1]+C:y+z);}if(!q[3]){c.moveTo(x+z,q[4]?q[1]:y);c.lineTo(x+z,q[5]?q[1]+C:y+z);}
       if(!q[4]){c.moveTo(q[2]?q[0]:x,y);c.lineTo(q[3]?q[0]+C:x+z,y);}if(!q[5]){c.moveTo(q[2]?q[0]:x,y+z);c.lineTo(q[3]?q[0]+C:x+z,y+z);}});
   }
-  // 쌓인 돌: 이음매 없는 한 덩어리를 세로 평붓으로 칠하고 바깥 윤곽에만 먹이 고인다.
-  function stones(c,B,cells,C){
+  /* 먹돌: 떨어지는 블록과 쌓인 더미의 겉(tools/build-stone-v43.py 가 비석 원화에서 구운 돌 겉면).
+     칸 묶음을 한 바퀴 도는 윤곽을 정으로 쪼은 듯 깎는다. 깎는 쪽은 늘 안쪽이라 그림이 판정 밖으로 나가지 않는다. */
+  var STONE_W=172,STONE_EDGE='#14110f',face=null; // 돌 겉면 한 장이 덮는 넓이(화면 단위)
+  function stoneReady(){if(!face&&root.Image){face=new root.Image();face.decoding='async';face.src='media/arcade-v43-ink/stone.webp?v=20261225';}return !!(face&&face.naturalWidth);}
+  function rough(cells,C,out){ // out: 판 가장자리에 붙은 변을 화면 밖으로 밀어 테가 보이지 않게 한다
+    var from={},loops=[],list=[],key=function(x,y){return Math.round(x)+','+Math.round(y);};
+    function edge(x0,y0,x1,y1){var e=[x0,y0,x1,y1],k=key(x0,y0);list.push(e);(from[k]=from[k]||[]).push(e);}
+    cells.forEach(function(q){var x=q[0],y=q[1];if(!q[4])edge(x,y,x+C,y);if(!q[3])edge(x+C,y,x+C,y+C);if(!q[5])edge(x+C,y+C,x,y+C);if(!q[2])edge(x,y+C,x,y);});
+    list.forEach(function(first){
+      if(first.used)return;var ring=[],p=[],e=first,i,k;
+      while(e&&!e.used){e.used=true;ring.push(e);var next=(from[key(e[2],e[3])]||[]).filter(function(z){return !z.used;});e=next[0];}
+      for(i=0;i<ring.length;i++){
+        var a=ring[i],b=ring[(i+1)%ring.length],ux=(a[2]-a[0])/C,uy=(a[3]-a[1])/C,vx=(b[2]-b[0])/C,vy=(b[3]-b[1])/C,seed=a[0]*.37+a[1]*.73+ux*5+uy*3,turn=ux*vy-uy*vx;
+        for(k=1;k<4;k++){var n=noise(seed+k*2.7),deep=n>.8?2.6*n:1.1*n,t=k*C/4+(noise(seed+k)-.5)*4;p.push([a[0]+ux*t-uy*deep,a[1]+uy*t+ux*deep]);} // 이 빠진 변
+        if(turn>.5){var cut=1.6+4.6*noise(seed+9),c2=1.6+4.6*noise(seed+13);p.push([a[2]-ux*cut,a[3]-uy*cut],[a[2]+vx*c2,a[3]+vy*c2]);} // 떨어져 나간 모서리
+        else p.push([a[2],a[3]]);
+      }
+      if(out)p.forEach(function(v){if(v[0]<out[0]+3)v[0]=out[0]-9;if(v[0]>out[1]-3)v[0]=out[1]+9;if(v[1]>out[2]-3)v[1]=out[2]+9;});
+      loops.push(p);
+    });
+    return loops;
+  }
+  function ring(c,loops,dx,dy){c.beginPath();loops.forEach(function(p){p.forEach(function(v,i){c[i?'lineTo':'moveTo'](v[0]+dx,v[1]+dy);});c.closePath();});}
+  /* 돌 한 덩이의 겉: 윤곽 안을 돌 겉면으로 채우고 빛과 그늘을 준다. 같은 윤곽을 비껴 그으면 왼쪽 위에는 빛이, 오른쪽 아래에는 그늘이 모서리를 따라 남는다.
+     o={seed 겉면의 어디를 쓸지, pale 옅게, bevel 모서리 폭 배율} */
+  function slab(c,loops,o){
+    var x0=1e9,y0=1e9,x1=-1e9,y1=-1e9,x,y,seed=o.seed||1,ox=noise(seed)*STONE_W*.5,oy=noise(seed*3+2)*STONE_W*.5,z=o.bevel||1;
+    loops.forEach(function(p){p.forEach(function(v){x0=Math.min(x0,v[0]);y0=Math.min(y0,v[1]);x1=Math.max(x1,v[0]);y1=Math.max(y1,v[1]);});});
+    c.save();ring(c,loops,0,0);c.clip();c.globalAlpha=1;
+    for(y=0;y*STONE_W-oy<y1-y0;y++)for(x=0;x*STONE_W-ox<x1-x0;x++){c.save();c.translate(x0-ox+(x+(x&1))*STONE_W,y0-oy+(y+(y&1))*STONE_W);c.scale(x&1?-1:1,y&1?-1:1);c.drawImage(face,0,0,STONE_W,STONE_W);c.restore();} // 뒤집어 이어 붙인다
+    if(o.pale){c.globalAlpha=o.pale;c.fillStyle='#8f857a';c.fillRect(x0,y0,x1-x0,y1-y0);}
+    [10,8.4,7,5.6,4.4,3.2].forEach(function(w,i){w*=z;ring(c,loops,w*.46,w*.54);c.strokeStyle=PAPER;c.globalAlpha=.055+.012*i;c.lineWidth=w;c.stroke();ring(c,loops,-w*.6,-w*.72);c.strokeStyle='#120f0d';c.globalAlpha=.11+.02*i;c.lineWidth=w*1.4;c.stroke();});
+    ring(c,loops,1.7*z,1.9*z);c.strokeStyle=PAPER;c.globalAlpha=.5;c.lineWidth=1.3*z;c.stroke();c.restore();
+  }
+  function rock(c,cells,C,o){
+    var loops=rough(cells,C,o.out);c.lineJoin='round';c.lineCap='round';
+    ring(c,loops,0,0);c.strokeStyle=PAPER;c.globalAlpha=.95;c.lineWidth=5.2;c.stroke();slab(c,loops,o);
+    ring(c,loops,0,0);c.globalAlpha=1;c.strokeStyle=STONE_EDGE;c.lineWidth=2.2;c.stroke();
+  }
+  // 쌓인 돌: 더미의 모양이 바뀔 때만 다시 굽는다. o={scale 화면 배율, width, bottom}
+  var pile={key:'',cv:null};
+  function stones(c,B,cells,C,o){
     if(!cells.length)return;
-    inked(c,function(){
+    if(o&&stoneReady()&&root.document){
+      var S=o.scale||2,top=1e9,key=S+'|';cells.forEach(function(q){top=Math.min(top,q[1]);key+=q[0]+','+q[1]+';';});top-=8;
+      if(pile.key!==key){
+        var cv=pile.cv=pile.cv||root.document.createElement('canvas'),g;cv.width=Math.ceil(o.width*S);cv.height=Math.ceil((o.bottom-top)*S);g=cv.getContext('2d');
+        if(g){g.setTransform(S,0,0,S,0,-top*S);inked(g,function(){rock(g,cells.map(function(q){var x=q[0],y=q[1],has=function(dx,dy){return cells.some(function(z){return Math.abs(z[0]-x-dx)<1&&Math.abs(z[1]-y-dy)<1;});};return [x,y,has(-C,0),has(C,0),has(0,-C),has(0,C)];}),C,{seed:4,out:[0,o.width,o.bottom]});});pile.key=key;pile.top=top;}
+      }
+      if(pile.key===key){inked(c,function(){c.globalAlpha=1;c.drawImage(pile.cv,0,pile.top,o.width,pile.cv.height/S);});return;}
+    }
+    inked(c,function(){ // 돌 겉면을 아직 못 받았을 때: 세로 평붓으로 칠한 한 덩어리
       c.lineJoin='round';c.lineCap='round';outline(c,cells,C,0);c.strokeStyle=PAPER;c.globalAlpha=.9;c.lineWidth=6;c.stroke();
       c.beginPath();cells.forEach(function(q){c.rect(q[0]-.3,q[1]-.3,C+.6,C+.6);});c.globalAlpha=.97;c.fillStyle='#57504b';c.fill();
       c.save();c.clip();cells.forEach(function(q,i){c.globalAlpha=.74;B.put(c,'ink','flat',i,q[0]-2,q[1]-3,C+4,C*1.25);if(i%3===0){c.globalAlpha=.24;B.put(c,'paper','flat',i+1,q[0]+C*.2,q[1]+2,C*.34,C*.7);}});c.restore();
       outline(c,cells,C,1.6);c.globalAlpha=1;B.stroke(c,'ink',4.2);
     });
   }
-  /* 떨어지는 조각: 바닥에 쌓일 돌과 같은 재질이되 훨씬 짙다. 칸 이음매 없이 한 덩어리로 칠하고, 위쪽에 마른 붓이 스친 빛, 모서리에 이 빠진 자국을 남긴다.
-     구워 두는 그림이라 칸 자리로만 정해지는 무늬를 쓴다. */
+  // 떨어지는 조각: 쌓일 돌과 같은 재질이되 더 짙다. 구워 두는 그림이라 칸 자리로만 정해지는 무늬를 쓴다. 돌 겉면이 왔으면 true(이제 구운 그림을 남겨도 된다).
   function block(c,B,cells,C){
+    if(stoneReady()){inked(c,function(){rock(c,cells,C,{seed:cells.length+cells.reduce(function(n,q){return n+q[0]*.13+q[1]*.07;},0)});});return true;}
     inked(c,function(){
       c.lineJoin='round';c.lineCap='round';outline(c,cells,C,0);c.strokeStyle=PAPER;c.globalAlpha=.95;c.lineWidth=5.4;c.stroke();
       c.beginPath();cells.forEach(function(q){c.rect(q[0]-.3,q[1]-.3,C+.6,C+.6);});c.globalAlpha=1;c.fillStyle='#37302f';c.fill();
-      c.save();c.clip();
-      cells.forEach(function(q,i){
-        c.globalAlpha=.9;B.put(c,'ink','flat',i,q[0]-2,q[1]-3,C+4,C*1.2);
-        c.globalAlpha=.4;B.put(c,'paper','flat',i+1,q[0]+C*(.12+.1*(i%3)),q[1]+(q[4]?-2:3),C*.3,C*(q[4]?1.1:.86));
-        if(!q[4]){c.save();c.globalAlpha=.55;c.translate(q[0],q[1]+4.2);c.transform(0,1,1,0,0,0);B.put(c,'paper','flat',i,-2.2,0,4.4,C);c.restore();}
-      });
-      c.restore();
+      c.save();c.clip();cells.forEach(function(q,i){c.globalAlpha=.9;B.put(c,'ink','flat',i,q[0]-2,q[1]-3,C+4,C*1.2);c.globalAlpha=.4;B.put(c,'paper','flat',i+1,q[0]+C*(.12+.1*(i%3)),q[1]+(q[4]?-2:3),C*.3,C*(q[4]?1.1:.86));});c.restore();
       outline(c,cells,C,1.7);c.globalAlpha=1;B.stroke(c,'ink',4);
-      c.fillStyle=PAPER;c.globalAlpha=.9;cells.forEach(function(q,i){var k=(i*7+cells.length*3)%4; // 이 빠진 모서리
-        if(!q[4]&&!q[k&1?3:2]){var x=q[0]+(k&1?C:0),s=k&1?-1:1;c.beginPath();c.moveTo(x-s,q[1]-1);c.lineTo(x+s*(5+k),q[1]-1);c.lineTo(x+s*2.4,q[1]+2.6);c.lineTo(x-s,q[1]+6+k);c.closePath();c.fill();}});
     });
+    return false;
   }
   var baked={}; // 돌담과 새긴 인장: 크기마다 한 번만 굽는다
-  function bake(key,w,h,fn){
-    var hit=baked[key],pad=6,S=2,cv,g;if(hit)return hit;if(typeof root.document==='undefined')return null;
+  function bake(key,w,h,fn,room){
+    var hit=baked[key],pad=room||6,S=2,cv,g;if(hit)return hit;if(typeof root.document==='undefined')return null;
     cv=root.document.createElement('canvas');cv.width=Math.ceil((w+pad*2)*S);cv.height=Math.ceil((h+pad*2)*S);g=cv.getContext('2d');if(!g)return null;
     g.scale(S,S);g.translate(pad,pad);inked(g,function(){fn(g);});
     return baked[key]={image:cv,w:w+pad*2,h:h+pad*2,pad:pad};
   }
   function noise(n){var v=Math.sin(n*12.9898)*43758.5453;return v-Math.floor(v);}
+  // 엇갈려 쌓은 돌담 한 조각: 돌마다 모서리가 닳았고, 뜯겨 나온 가장자리는 돌 모양대로 들쭉날쭉하다.
+  function masonry(g,w,h,row,rh){
+    var bricks=[],i,k,n=0;
+    for(i=0;i<row;i++){
+      var cut=[0],at=(i%2?.3:.52)*w*.62;while(at<w-12){cut.push(at);at+=w*(.36+.16*noise(i*7+cut.length));}cut.push(w);
+      for(k=0;k<cut.length-1;k++,n++){
+        var x0=k?cut[k]+1:3*noise(n+1),x1=k<cut.length-2?cut[k+1]-1:w-3*noise(n+2),y0=i?i*rh+1:3.4*noise(n+4),y1=i<row-1?(i+1)*rh-1:h-3.4*noise(n+6),u=1.5+3*noise(n*3+1),m=1.5+3.5*noise(n*5+2),q=1+2.5*noise(n*7+4),X=x0+(x1-x0)*.5,Y=y0+(y1-y0)*.55;
+        bricks.push([[x0+u,y0],[X,y0+noise(n)*1.2],[x1-m,y0],[x1,y0+m],[x1-noise(n+3),Y],[x1,y1-q],[x1-q,y1],[X,y1-noise(n+5)*1.2],[x0+m*.8,y1],[x0,y1-u]]);
+      }
+    }
+    g.lineJoin='round';ring(g,bricks,0,0);g.globalAlpha=.95;g.strokeStyle=PAPER;g.lineWidth=7.6;g.stroke();g.globalAlpha=1;g.strokeStyle=g.fillStyle=STONE_EDGE;g.lineWidth=3.4;g.stroke();g.fill();g.fillRect(5,5,w-10,h-10); // 한지 테, 돌 사이 어두운 틈
+    bricks.forEach(function(b,j){slab(g,[b],{seed:j*1.7+3,bevel:.62,pale:.16*noise(j*11)});});
+  }
   /* 떨어지는 성벽 조각: 엇갈려 쌓은 돌. 돌마다 붓결과 짙기가 다르고 위쪽 모서리에 마른 붓이 스친 빛이 남는다. */
   function wall(c,B,x,y,w,h){
-    var p=bake('wall'+Math.round(w)+'x'+Math.round(h),w,h,function(g){
-      var row=Math.max(3,Math.round(h/24)),rh=h/row,i,n=0;
+    var real=stoneReady(),p=bake((real?'돌담':'wall')+Math.round(w)+'x'+Math.round(h),w,h,function(g){
+      var row=Math.max(3,Math.round(h/24)),rh=h/row,i,n=0;if(real){masonry(g,w,h,row,rh);return;}
       g.fillStyle=PAPER;g.globalAlpha=.95;g.fillRect(-2.6,-2.6,w+5.2,h+5.2);g.globalAlpha=1;g.fillStyle='#1b1719';g.fillRect(0,0,w,h);
       g.save();g.beginPath();g.rect(0,0,w,h);g.clip();
       for(i=0;i<row;i++){
@@ -216,15 +288,36 @@
     });
     if(!p)return false;c.save();if(o.alpha!=null)c.globalAlpha*=o.alpha;c.translate(x,y);if(o.rot)c.rotate(o.rot);c.drawImage(p.image,-p.w/2,-p.h/2,p.w,p.h);c.restore();return true;
   }
-  // 가장 먼저 닿을 조각의 착지 자리: 떨어질 돌의 그림자처럼 옅은 먹 번짐과 붓으로 한 번 두른 윤곽(테트리스는 흑백, 사용자 11-15).
-  function landing(c,B,cells,C){
-    inked(c,function(){
-      c.lineJoin='round';c.lineCap='round';outline(c,cells,C,1.6);c.strokeStyle=PAPER;c.globalAlpha=.55;c.lineWidth=6.4;c.stroke();
-      c.save();c.beginPath();cells.forEach(function(q){c.rect(q[0],q[1],C,C);});c.clip();
-      c.globalAlpha=.2;c.fillStyle=B.pattern(c,'ink','wash')||INK;cells.forEach(function(q){c.fillRect(q[0],q[1],C,C);});
-      cells.forEach(function(q,i){c.globalAlpha=.24;B.put(c,'ink','flat',i,q[0]-1,q[1]-3,C+2,C*1.3);});
-      c.restore();outline(c,cells,C,1.6);c.globalAlpha=.78;B.stroke(c,'ink',3);
-    });
+  /* 가장 먼저 닿을 조각의 착지 자리(테트리스는 흑백, 사용자 11-15). 속을 비운 붓 테두리다: 속까지 채우면 이미 쌓인 돌로 읽혔다(12-25 심사).
+     바깥에서 한 겹이 더 조여 들어 제자리에 포개지는 순간이 착지다. near 는 0(멀다)..1(닿기 직전). */
+  function landing(c,B,cells,C,near){
+    var x=1e9,y=1e9,w=0,h=0,rel;cells.forEach(function(q){x=Math.min(x,q[0]);y=Math.min(y,q[1]);});
+    rel=cells.map(function(q){w=Math.max(w,q[0]-x+C);h=Math.max(h,q[1]-y+C);return [q[0]-x,q[1]-y,q[2],q[3],q[4],q[5]];});
+    near=near===undefined?1:clamp(near);
+    function frame(g,fill){
+      var loops=rough(rel,C);g.lineJoin='round';function trace(){ring(g,loops,0,0);}
+      if(fill){trace();g.save();g.clip();rel.forEach(function(q,i){g.globalAlpha=.5;B.put(g,'ink','flat',i,q[0]-1,q[1]-3,C+2,C*1.3);});g.restore();return;}
+      [[9,.16],[5.4,.62]].forEach(function(v){trace();g.strokeStyle=PAPER;g.globalAlpha=v[1];g.lineWidth=v[0];g.stroke();}); // 어두운 바닥에서도 테가 읽히게
+      trace();g.globalAlpha=1;B.stroke(g,'ink',2.4);
+    }
+    var id=rel.map(function(q){return q[0]+','+q[1];}).join(';')+(B.ready&&B.ready()?'':'?');
+    function lay(fill,alpha,grow){
+      var p=bake('자리'+fill+id,w,h,function(g){frame(g,fill);},16);c.save();c.translate(x+w/2,y+h/2);c.scale(1+grow/w,1+grow/h);c.globalAlpha=alpha;
+      if(p)c.drawImage(p.image,-w/2-p.pad,-h/2-p.pad,p.w,p.h);else{c.translate(-w/2,-h/2);frame(c,fill);}
+      c.restore();
+    }
+    inked(c,function(){if(near>.45)lay(true,.55*(near-.45)/.55,0);lay(false,.95,0);if(near<.94)lay(false,.2+.6*near,34*(1-near));});
+  }
+  /* 터지는 자리(둥근 판정): 붓을 힘껏 내리찍은 먹. 판정 원 안은 새까맣고 끝은 마른 붓털로 갈라진다. 한 겹만 찍으면 고른 잿빛 원판이라 뚫린 구멍처럼 보였다(12-25 심사).
+     o={seed, alpha, left 판정이 남은 몫 1..0(붓털이 말라 간다), after 판정이 끝난 뒤의 자국} */
+  function blast(c,B,x,y,r,o){
+    var F=root.HapilInkFx,seed=o.seed|0,a=o.alpha===undefined?1:o.alpha,left=clamp(o.left===undefined?1:o.left),fx=!!(F&&F.finishReady&&F.finishReady());
+    if(o.after){if(fx)F.bloom(c,x,y,r*2.7,{rot:seed,dry:1,alpha:a});B.disc(c,x,y,r*.9,{alpha:a*.5,seed:seed,spin:seed});return;}
+    if(fx)F.bloom(c,x,y,r*3.3,{rot:seed,tone:PAPER,alpha:.7*a}); // 붓털에도 한지 테
+    B.disc(c,x,y,r+3.2,{tone:'paper',alpha:.85*a,seed:seed,spin:seed});
+    if(fx)F.bloom(c,x,y,r*3.15,{rot:seed,dry:.75*(1-left),alpha:a});
+    B.disc(c,x,y,r,{alpha:a,seed:seed,spin:seed});B.disc(c,x,y,r*.88,{alpha:a,seed:seed+1,spin:seed+2});B.disc(c,x,y,r*.6,{alpha:.8*a,seed:seed+2,spin:seed+4});
+    if(fx)F.bloom(c,x,y,r*2.3,{rot:seed+2.4,dry:1,tone:PAPER,alpha:.13*a}); // 한가운데서 밖으로 뻗은 마른 결
   }
   // 아래에서 올라올 몹: 바닥에 스민 인주 얼룩과 위로 밀어 올리는 두 획.
   function mobWarn(c,B,w){
@@ -251,5 +344,5 @@
     c.save();c.translate(x,y);c.rotate(o.lean||0);c.scale(o.flip?-k:k,k);c.globalAlpha*=o.alpha===undefined?1:o.alpha;
     c.drawImage(grasp,b[0],b[1],b[2],b[3]*up,-b[2]/2,-b[3]*up,b[2],b[3]*up);c.restore();return true;
   }
-  return {hands:hands,hand:hand,riserWarn:riserWarn,seal:seal,wall:wall,carved:carved,cannon:cannon,emblem:emblem,weapon:weapon,hill:hill,stones:stones,block:block,landing:landing,mobWarn:mobWarn,path:path,swirl:swirl};
+  return {hands:hands,hand:hand,stoneReady:stoneReady,riserWarn:riserWarn,riserRoad:riserRoad,seal:seal,wall:wall,carved:carved,cannon:cannon,emblem:emblem,weapon:weapon,hill:hill,stones:stones,block:block,landing:landing,blast:blast,mobWarn:mobWarn,path:path,swirl:swirl};
 });

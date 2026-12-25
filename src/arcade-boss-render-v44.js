@@ -117,7 +117,7 @@
      둘레를 고리로 두르지 않는다(사용자 "감싸는 원 모두 없애줘", 12-24 1차 심사: 영웅 둘레의 회색 고리). 따라오는 조준은 세 쪽에서 안을 겨눈 굵은 붓 자국이 알린다. */
   function hazardInk(c,B,x,y,r,mark,track,live,left,age){
     var seed=track?1:Math.abs(Math.round(x*3+y*7))%97;
-    if(live){B.disc(c,x,y,r+3,{tone:'paper',alpha:.7,seed:seed,spin:seed});B.disc(c,x,y,r,{alpha:.55+.4*Math.min(1,left*4),seed:seed,spin:seed});}
+    if(live){var hz=root.HapilInkHazards;if(hz&&hz.blast)hz.blast(c,B,x,y,r,{seed:seed,left:left,alpha:Math.min(1,.35+left*4)});else{B.disc(c,x,y,r+3,{tone:'paper',alpha:.7,seed:seed,spin:seed});B.disc(c,x,y,r,{alpha:.55+.4*Math.min(1,left*4),seed:seed,spin:seed});}}
     else B.omenDisc(c,x,y,r,track?0:left,{seed:seed,spin:seed}); // 붉은 물이 고이고(따라오는 동안) 자라며(멈춘 뒤) 끝에 닿으면 먹이 터진다
     if(mark)for(var i=0;i<3;i++){ // 노리는 표식: 세 쪽에서 안을 겨눈 붓 자국
       var a=UP+i*TAU/3+(track?age*.02:0),u=Math.cos(a),v=Math.sin(a),k=track?13:13-9*(live?1:left);
@@ -168,6 +168,16 @@
   function bossAlpha(s){
     var g=state(s),b=g&&g.blink;
     return b ? .2+.8*ratio(Math.abs(b.t-24),24):1;
+  }
+  // 그림이 보스 앞을 지나는 대응(S26 성벽)이 몸에 걸친 동안은 탄 위에 한 번 더 비추는 보스를 거둔다: 팔이 돌담을 뚫고 비쳐 보였다.
+  function inFront(s){
+    var g=state(s),q=g&&g.sig,b=s.boss,def=Sigs&&q&&q.phase==='run'?Sigs.DEFS[q.stage]:null,i,st,k,r;
+    if(!def||!def.front||!b)return false;
+    for(i=0;i<q.strokes.length;i++){
+      st=q.strokes[i];k=Sigs.stateOf(st,q.age);if(st.kind!=='rect'||(k!==1&&k!==2))continue;
+      r=Sigs.rectAt(st,k===2?q.age-st.t0-st.warn:0);if(r[0]<b.x+80&&r[2]>b.x-80&&r[1]<b.y+90&&r[3]>b.y-90)return true;
+    }
+    return false;
   }
   function warp(c,b){
     if(!ends(b)||!isFinite(b.sx)||!isFinite(b.sy))return;
@@ -321,5 +331,5 @@
       c.fillStyle=PAPER;c.fillText(words[idx],9,0,2*half-36);
     }finally{finish(c);}
   }
-  return {field:field,dark:dark,overlay:overlay,bossAlpha:bossAlpha,sound:sound,tools:tools};
+  return {field:field,dark:dark,overlay:overlay,bossAlpha:bossAlpha,inFront:inFront,sound:sound,tools:tools};
 });
