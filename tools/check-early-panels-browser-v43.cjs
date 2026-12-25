@@ -10,7 +10,7 @@ module.exports=async function earlyPanels(browser,uri,out,only){
  async function open(errors,gate){
   const page=await browser.newPage(PHONE);page.on('pageerror',e=>errors.push(e.message));
   await page.addInitScript(()=>{const made=window.__made=[];window.Image=new Proxy(window.Image,{construct(T,a){const im=Reflect.construct(T,a);made.push(im);return im;}});});
-  if(gate)await page.route(/\/media\/phase2-(early|late)\//,gate);
+  if(gate)await page.route(/\/media\/phase2-(early|late|far)\//,gate);
   await page.goto(uri+'/arcade.html?mono=2&eyes=0',{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>window.HapilArcade?.createRun&&window.HapilPhase2Native?.preload&&window.HapilInk?.mono===2&&window.HapilInkBrush?.ready()&&document.getElementById('arcade-start')&&!document.getElementById('arcade-start').disabled);
   return page;
