@@ -47,7 +47,7 @@
   // Keep the themed card, then bookend it with a second spell of this exact visible form.
   const other=mine.filter(i=>i!==seg&&art2(A.SEGMENTS[i])===art2(n))
     .sort((a,b)=>Math.abs(b-seg)-Math.abs(a-seg)||b-a)[0];
-  // 그 보스에게 큰 조각 공격(arcade-phase2-late-v43.js)이 있으면 시트는 한 번만: 둘 가운데 그 카드에서 먼 쪽
+  // 그 보스에게 큰 조각 공격(arcade-phase2-late-v43.js·arcade-phase2-far-v43.js)이 있으면 시트는 한 번만: 둘 가운데 그 카드에서 먼 쪽
   const own=mine.find(i=>booked.has(i)),pair=[seg,other].filter(i=>i!==undefined),far=own===undefined?null:pair.filter(i=>i!==own).sort((a,b)=>Math.abs(b-own)-Math.abs(a-own)||a-b)[0];
   for(const i of own===undefined?pair:far===undefined?[]:[far]){
    taken.add(i);
