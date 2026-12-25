@@ -282,12 +282,12 @@
     try{
       for(i=0;i<rings.length;i++)shelter(c,rings[i],mono());
       if(g.blink)warp(c,g.blink);
-      if(Echo&&g.echo&&(g.echo.age>0||g.echo.settle>0)&&!s.cardDown&&!s.cardEnding)Echo.paint(c,g.echo,INK,PAPER,K);
+      if(Echo&&g.echo&&(g.echo.age>0||g.echo.settle>0)&&!s.cardEnding)Echo.paint(c,g.echo,INK,PAPER,K);
       if(g.dash&&!g.dash.pursuit)charge(c,g.dash,s.boss);
       if(Duet&&g.duet)Duet.paint(c,g.duet,INK,PAPER,K);
-      if(Gear&&g.gear32&&!s.cardDown&&!s.cardEnding)Gear.paint(c,g.gear32,INK,PAPER,GRAY,RED,mono(),K);
-      if(Legion&&g.legion21&&!s.cardDown&&!s.cardEnding)Legion.paint(c,g.legion21,INK,PAPER,GRAY,K);
-      if(Sigs&&g.sig&&!s.cardDown&&!s.cardEnding)Sigs.paint(c,g.sig,K);
+      if(Gear&&g.gear32&&!s.cardEnding)Gear.paint(c,g.gear32,INK,PAPER,GRAY,RED,mono(),K);
+      if(Legion&&g.legion21&&!s.cardEnding)Legion.paint(c,g.legion21,INK,PAPER,GRAY,K);
+      if(Sigs&&g.sig&&!s.cardEnding)Sigs.paint(c,g.sig,K);
       guards(c,escort);
       for(i=0;i<zones.length;i++)hazard(c,zones[i],'zone');
       for(i=0;i<marks.length;i++)hazard(c,marks[i],'mark');

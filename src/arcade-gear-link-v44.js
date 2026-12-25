@@ -59,7 +59,7 @@
   function step(s,g,c){
     var q=g.gear32;
     if(!q||s.efire===false||!c.live)return false;
-    if(c.special||s.cardDown||s.cardEnding){stop(g);return false;}
+    if(s.cardEnding){stop(g);return false;}
     q.age++;
     if(q.age===q.warn){q.phase='active';c.note(s,'v44GearLive');}
     if(q.age===q.warn+q.active){

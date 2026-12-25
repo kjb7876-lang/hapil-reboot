@@ -9,7 +9,7 @@
   var ACTIVE=[29,24,20],WARN=[60,54,48],BRIDGE=[52,48,44],HOLD=42,REST=126;
   function match(s){
     return !!(s&&s.stage==='card'&&s.stageIndex===3&&s.boss.actor==='p1_chaser'&&
-      s.boss.present&&!s.boss.leaving&&!s.boss.mid&&!s.cardDown&&!s.cardEnding&&s.bossV44&&!s.spellOnly);
+      s.boss.present&&!s.boss.leaving&&!s.boss.mid&&(!s.cardDown||!!(s.v44&&s.v44.dash))&&!s.cardEnding&&s.bossV44&&!s.spellOnly);
   }
   function current(s){
     var g=match(s)&&s.v44;
@@ -30,7 +30,7 @@
     if(s.efire===false)return true;
     var b=s.boss,p=s.player,d=g.dash;
     if(!d){
-      if(b.y<=82||g.clock<g.nextDash)return false;
+      if(c.closing||b.y<=82||g.clock<g.nextDash)return false;
       d=g.dash={pursuit:true};lock(s,d,1,c);return true;
     }
     d.hit=false;d.strike=null;d.t++;

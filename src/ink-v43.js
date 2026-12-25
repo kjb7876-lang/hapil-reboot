@@ -176,7 +176,7 @@
      윤곽을 둥글게 다듬고, 원화의 밝기 결은 농묵 안쪽의 농담으로만 남기고, 가장자리에 먹을 고이게 하고, 바깥에 한지 테를 두른다. */
   /* 두 걸음으로 굽는다(바깥 이름은 INK·PAPER 만 쓴다. 워커에서도 같은 글로 돈다).
      1) 원본 크기에서 R=다듬은 윤곽, G=넓은 번짐(가장자리·테), B=밝기 결을 만들고 2) 매끄럽게 늘린 뒤 먹으로 옮긴다. */
-  function panelMap(p,w,h,cw,ch,lane,calm,join,plain){
+  function panelMap(p,w,h,cw,ch,lane,calm,join,plain,hold){
     var n=w*h,i,x,y,k,A=new Float32Array(n),B=new Float32Array(n),C=new Float32Array(n),F=new Float32Array(n),V=calm?new Float32Array(n):null,J=join?new Float32Array(n):null,J11=plain?new Float32Array(n):null,L=new Uint8Array(n),T=new Float32Array(Math.max(cw,ch)),hist=new Uint32Array(256),cnt=0,lo=0,hi=255,acc=0;
     for(i=0;i<n;i++){k=p[i*4+3];if(!k)continue;A[i]=k/255;L[i]=p[i*4]*.299+p[i*4+1]*.587+p[i*4+2]*.114;if(k>127){hist[L[i]]++;cnt++;}}
     // 원화가 칼로 자른 듯 끝나는 곳(비워 둔 길 양옆, 칸 맨 위)을 붓 끝처럼 뜯는다. 결은 자리에만 달려 있어 프레임이 넘어가도 떨리지 않는다
@@ -217,7 +217,7 @@
       for(i=0;i<n;i++)L[i]=Math.min(L[i],J11[i]+3);}
     for(i=0;i<n;i++){
       var c=C[i],thin=Math.max(0,Math.min(1,(A[i]-F[i]*1.15)*1.7))*ramp(.5,.2,F[i])*.95,v=V?V[i]:(L[i]-lo)/(hi-lo);v=v<0?0:v>1?1:v; // 가는 실은 다듬다 사라지지 않게 원래 진하기로 남긴다
-      thin=Math.max(thin,ramp(.2,.5,A[i])*.75*(1-.5*C[i])); // 몸통에서 떨어진 작은 조각도 맞는 자리면 반드시 보이게 남긴다(안 보이는 판정 1.3%→0.4%)
+      thin=Math.max(thin,ramp(.2,hold?.42:.5,A[i])*(hold?.9:.75)*(1-(hold?.1:.5)*C[i])); // 몸통에서 떨어진 작은 조각도 맞는 자리면 반드시 보이게 남긴다(안 보이는 판정 1.3%→0.4%)
       p[i*4]=255*Math.max(B[i],thin>.02?.28+.24*(.5-Math.sin(Math.asin(1-2*thin)/3)):0);p[i*4+1]=255*c;p[i*4+2]=255*(V?v:Math.pow(v,1.35));p[i*4+3]=255;
       if(J)p[i*4]=Math.max(p[i*4],255*.27*ramp(.06,.5,J[i])); // 조각 사이에 번진 옅은 먹(몸으로 치는 .28 아래 값에 싣는다. panelInk 의 join)
     }
@@ -243,7 +243,7 @@
       for(i=0;i<N*N;i++)r[t[i]=Math.min(1023,(t[i]-lo)/(hi-lo)*1024|0)]++;for(i=0,s=0;i<1024;i++){s+=r[i];m[i]=s/(N*N);}for(i=0;i<N*N;i++)t[i]=m[t[i]];out.push(t);}
     return panelFiber.tiles=out;
   }
-  function panelInk(p,w,h,S,calm,join,grain){
+  function panelInk(p,w,h,S,calm,join,grain,hold){
     var N=256,D=new Float32Array(N*N),Z=new Int8Array(N*N),x,y,i,o,k,u,q,g,R=new Float32Array(256),E=new Float32Array(256),K=new Float32Array(256),v,m;
     function step(a,b,v){v=(v-a)/(b-a);v=v<0?0:v>1?1:v;return v*v*(3-2*v);}
     for(i=0;i<256;i++){R[i]=step(.28,.52,i/255);E[i]=step(.1,.34,i/255);K[i]=.45+.55*step(.62,.98,i/255);}
@@ -252,7 +252,7 @@
     var hair=grain?panelFiber():null,f=.5,gx=grain?grain.w/w:0,gy=grain?grain.h/h:0;
     for(y=0,o=0;y<h;y++)for(x=0;x<w;x++,o+=4){
       if(hair){if(!p[o]&&!p[o+1])f=.5;else{q=5*Math.sin(x*.19+Math.sin(y*.11)*2)*Math.sin(y*.17+Math.sin(x*.07)*2);f=hair[grain.d[Math.min(grain.h-1,Math.max(0,(y+q)*gy|0))*grain.w+Math.min(grain.w-1,Math.max(0,(x-q)*gx|0))]][(y&127)*128+(x&127)];}}
-      k=p[o];if(k>40){u=Math.abs((x+1<w?p[o+4]:k)-k)+Math.abs((y+1<h?p[o+w*4]:k)-k);k+=(hair?(f-.5)*92:Z[(y&255)*N+(x&255)])*(u>14?1:u/14)|0;} /* 짙기가 바뀌는 가장자리에서만 거칠게(옅은 예고 칸이 점박이가 되지 않게) */var a=p[o]?R[k<0?0:k>255?255:k]:0,rim=E[hair&&p[o+1]?Math.max(0,Math.min(255,p[o+1]+(f-.5)*30|0)):p[o+1]]*(1-a),sum=a+rim,wet=join?Math.min(1,p[o]/68):0;
+      k=p[o];if(k>40){u=Math.abs((x+1<w?p[o+4]:k)-k)+Math.abs((y+1<h?p[o+w*4]:k)-k);k+=(hair?(f-.5)*92:Z[(y&255)*N+(x&255)])*(u>14?1:u/14)|0;if(hold&&k<107&&p[o]>=107)k=107;} /* hold: 맞는 자리는 거친 가장자리에도 깎이지 않는다(12-25) *//* 짙기가 바뀌는 가장자리에서만 거칠게(옅은 예고 칸이 점박이가 되지 않게) */var a=p[o]?R[k<0?0:k>255?255:k]:0,rim=E[hair&&p[o+1]?Math.max(0,Math.min(255,p[o+1]+(f-.5)*30|0)):p[o+1]]*(1-a),sum=a+rim,wet=join?Math.min(1,p[o]/68):0;
       if(hair){v=p[o+2]/255;u=step(f-.27,f+.27,v*1.12-.07);p[o+2]=255*Math.min(1,v*.3+u*.7+.16*step(.88,1,f));} // 뿌연 농담 → 붓털 굵기의 또렷한 흑백. 짙은 자리에도 마른 털 몇 가닥
       if(wet>0&&a<.98){ // 번진 먹 위에 한지 테, 그 위에 몸
         wet*=.5*wet;rim*=.7;u=wet*(1-rim)+rim;m=u*(1-a)+a;v=(.05+p[o+2]*.00235294)*K[p[o+1]];
@@ -266,14 +266,14 @@
   }
   function panelBake(bmp,z,make){
     var a=make(z.sw,z.sh),g=a.getContext('2d',{willReadFrequently:true}),b=make(z.w,z.h),q=b.getContext('2d',{willReadFrequently:true}),im;
-    g.drawImage(bmp,0,0,z.sw,z.sh);im=g.getImageData(0,0,z.sw,z.sh);var grain=z.fiber?panelGrain(im.data,z.sw,z.sh,z.scw,z.sch):null;panelMap(im.data,z.sw,z.sh,z.scw,z.sch,z.lane,z.calm,z.join,z.plain);g.putImageData(im,0,0);
-    q.imageSmoothingQuality='high';q.drawImage(a,0,0,z.w,z.h);im=q.getImageData(0,0,z.w,z.h);panelInk(im.data,z.w,z.h,z.w/z.sw,z.calm,z.join,grain);q.putImageData(im,0,0);return b;
+    g.drawImage(bmp,0,0,z.sw,z.sh);im=g.getImageData(0,0,z.sw,z.sh);var grain=z.fiber?panelGrain(im.data,z.sw,z.sh,z.scw,z.sch):null;panelMap(im.data,z.sw,z.sh,z.scw,z.sch,z.lane,z.calm,z.join,z.plain,z.hold);g.putImageData(im,0,0);
+    q.imageSmoothingQuality='high';q.drawImage(a,0,0,z.w,z.h);im=q.getImageData(0,0,z.w,z.h);panelInk(im.data,z.w,z.h,z.w/z.sw,z.calm,z.join,grain,z.hold);q.putImageData(im,0,0);return b;
   }
   // 굽는 크기: 칸 크기가 정수로 떨어지게 두 배까지(큰 원화와 가벼운 화면은 메모리에 맞춰 덜) 늘린다. 칸 크기는 불러오는 쪽이 img.inkCell=[너비,높이] 로, 늘 비워 두는 가운데 길은 img.inkLane=[왼쪽,오른쪽](칸 너비 비율)으로 알려 준다.
   function panelSize(img){
     var W=img.naturalWidth,H=img.naturalHeight,q=img.inkCell||[W,H],show=!slow&&img.inkShow,S=slow?1:show?Math.min(2.2,Math.sqrt(4.4e6/(W*H))):Math.min(2,Math.sqrt(3.6e6/(W*H)));if(S<1.35)S=1; // 조금만 늘리면 또렷해지지 않고 가는 끝만 흐려진다
     var tall=show?Math.sqrt(show[1]/show[0]*q[0]/q[1]):1,cw=Math.round(q[0]*S/tall),ch=Math.round(q[1]*S*tall); // 화면에서 세로로 더 늘어나는 판(inkShow=[너비,높이])은 세로를 더 촘촘히 구워 가로세로가 똑같이 또렷하다
-    return {w:Math.round(W/q[0])*cw,h:Math.round(H/q[1])*ch,sw:W,sh:H,scw:q[0],sch:q[1],lane:img.inkLane||null,calm:!!img.inkCalm,join:!!img.inkJoin,plain:!!img.inkPlain,fiber:!!show};
+    return {w:Math.round(W/q[0])*cw,h:Math.round(H/q[1])*ch,sw:W,sh:H,scw:q[0],sch:q[1],lane:img.inkLane||null,calm:!!img.inkCalm,join:!!img.inkJoin,plain:!!img.inkPlain,hold:!!img.inkHold,fiber:!!show};
   }
   function washPanel(img){try{var z=panelSize(img);z.fiber=false;return panelBake(img,z,canvasOf);}catch(e){return img;}} // 워커가 없는 기기: 그 자리에서 굽느라 화면이 멈추니 붓결 계산은 뺀다
   function isPanel(img){return !!img.inkCell&&/\/phase2-/.test(img.src);}

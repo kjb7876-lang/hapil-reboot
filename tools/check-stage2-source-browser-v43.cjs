@@ -56,6 +56,8 @@ module.exports=async function stage2Browser(browser,uri,out){
     notes.push({seg,mode,started,late,actuallyDecoded:mode==='delayed'});
   }else{
     await ready();assert.equal(started.phase,'telegraph');assert.equal(started.n,0);
+    // 먹으로 굽는 일이 끝난 마지막 그림을 잰다: 빠르고 느린 기기에 따라 굽기 전 그림을 재면 결과가 갈렸다(12-25)
+    await page.evaluate(file=>Promise.all(window.__stage2CreatedImages.filter(im=>im.src.includes(file)).map(im=>HapilInk.prepare(im))),file);
     const measured=await page.evaluate(()=>{
       const A=window.HapilArcade,N=window.HapilPhase2Native,s=window.__stage2BrowserFixture;
       function until(name){for(let i=0;i<120&&N.inspect(s)?.phase!==name;i++)A.step(s,{});if(N.inspect(s)?.phase!==name)throw Error('phase '+name);}

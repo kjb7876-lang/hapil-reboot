@@ -12,7 +12,7 @@
   function norm(x,y){var z=Math.sqrt(x*x+y*y);return z?[x/z,y/z]:[0,1];}
   function safePoint(p){return p&&Number.isFinite(p.x)&&Number.isFinite(p.y);}
   function start(s,g,f,r,c){
-    if(g.echo||c.special||!safePoint(s.player))return;
+    if(g.echo||c.special||c.closing||!safePoint(s.player))return;
     var track=r.act?24:0,pre=[66,62,58][c.lvl],lock=s.compact?Math.ceil(pre*1.18):pre;
     var p=s.player,xy=norm(p.x-f.sx,p.y-f.sy),settle=!!(track&&oldThreatAt(s,p));
     g.echo={age:0,track:track,lock:lock,phase:settle?'settle':track?'track':'lock',settle:0,
@@ -44,7 +44,6 @@
   function done(g){g.echo=null;if(g.exclusive==='echo')g.exclusive='';}
   function step(s,g,c){
     var q=g.echo,p=s.player;if(!q)return false;
-    if(c.special){done(g);return false;}
     if(q.phase==='settle'){
       // Preserve in-flight patterns. Yield briefly when their projected path crosses
       // the player’s escape area; distant bullets need not clear the whole display.

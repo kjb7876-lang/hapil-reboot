@@ -106,7 +106,7 @@
     var q=g.sig;
     if(!q||q.phase==='drain'||s.efire===false||!c.live)return false;
     var def=DEFS[q.stage];
-    if(c.special||s.cardDown||s.cardEnding||!def){stop(g,120);return false;}
+    if(s.cardEnding||!def){stop(g,120);return false;} // 보스 체력이 다해도 시작한 공격은 끝까지 간다(사용자 12-25)
     var T=q.age++,i,st,l;
     for(i=0;i<q.strokes.length;i++){
       st=q.strokes[i];l=T-st.t0;

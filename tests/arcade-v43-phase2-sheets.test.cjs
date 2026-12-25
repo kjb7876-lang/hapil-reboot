@@ -4,15 +4,21 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 const A=require('../src/arcade-v43.js'),N=require('../src/arcade-phase2-native-v43.js');
 const bind=require('../src/arcade-phase2-sheets-v43.js'),art=require('../src/arcade-phase2-sheets-art-v43.js');
 
-const slots=[];for(let i=0;i<A.SEGMENTS.length;i++){const s=N.slotFor(i);if(s&&s.sheet)slots.push(s);}
+const slots=[],own=[];for(let i=0;i<A.SEGMENTS.length;i++){const s=N.slotFor(i);if(s&&s.sheet)slots.push(s);else if(s&&s.late)own.push(s);} // own: 그 보스만의 큰 조각 공격(arcade-phase2-late-v43.js)
+const ownOf=d=>own.find(s=>s.stage===d.stage&&(s.actor===d.actor||A.segArt(A.SEGMENTS[s.seg])===d.actor));
 
-test('37 boss skill sheets each play on two accessible spell cards of the same boss and form',()=>{
+test('37 boss skill sheets each play on two spell cards of the same boss, or on one beside that boss own big attack',()=>{
   assert.equal(Object.keys(art).length,37);
-  assert.equal(slots.length,74);
+  assert.equal(own.length,13);assert.equal(slots.length,74-own.length);
   const stages=new Set(slots.map(s=>s.stage));assert.equal(stages.size,37);
   const routes=['gentle','normal','hell','handicap'].map(level=>new Set(A.plannedSegments(level)));
   for(const d of Object.values(art)){
-    const pair=slots.filter(s=>s.theme===d.theme);
+    const pair=slots.filter(s=>s.theme===d.theme),big=ownOf(d);
+    if(big){ // 새 큰 공격이 한 카드를 맡으면 시트는 다른 한 카드에서만
+      assert.equal(pair.length,1,d.theme);assert.equal(pair[0].encore,false);assert.notEqual(pair[0].seg,big.seg);
+      for(const route of routes)assert.ok(route.has(pair[0].seg)&&route.has(big.seg),d.theme+' is reachable');
+      continue;
+    }
     assert.equal(pair.length,2,d.theme);
     const primary=pair.find(s=>!s.encore),repeat=pair.find(s=>s.encore);
     assert.ok(primary&&repeat,d.theme+' retains its original spell');
@@ -33,7 +39,7 @@ test('37 boss skill sheets each play on two accessible spell cards of the same b
   assert.ok(slots.some(s=>s.actor==='p2_core'));
 });
 
-test('the centre escape lane is clear in every attack frame and the walls are real',()=>{
+test('the escape lane is clear in every attack frame and the walls are real',()=>{
   const b=bind(A,art);
   for(const t of Object.keys(art)){
     const a=b.audit(t);
@@ -42,36 +48,50 @@ test('the centre escape lane is clear in every attack frame and the walls are re
   }
 });
 
-test('contact only in active frames, from the alpha grid; telegraph and centre are safe',()=>{
+test('contact only in active frames, from the alpha grid; the telegraph and the lane are safe wherever the lane is',()=>{
   const b=bind(A,art);
-  for(const s of slots){
-    const d=art[s.theme],st={seg:s.seg,stage:'card',difficulty:'normal',tick:1000,boss:{hp:1,actor:s.actor},player:{x:180,y:560}};
-    const e=b.make({...st,tick:1000},{art:{...d,image:{}}});assert.ok(e,s.theme);
-    const [w,a]=e.plan.timing;
+  for(const s of slots)for(const [segTick,side] of [[40,1],[40,-1],[900,1],[900,-1]]){
+    const d=art[s.theme],st={seg:s.seg,segTick,stage:'card',difficulty:'normal',tick:1000,boss:{hp:1,actor:s.actor},player:{x:180,y:560}};
+    const e=b.make({...st,tick:1000},{art:{...d,image:{}},side});assert.ok(e,s.theme);
+    const [w,a]=e.plan.timing,[l0,l1]=e.plan.safeLane;assert.ok(l1-l0>50);
     // 예고: 어디에 있어도 맞지 않는다.
     let hitTele=false;for(let x=10;x<350;x+=6){st.tick=1000+w-1;st.player={x,y:400};if(b.hit(e,st))hitTele=true;}
     assert.equal(hitTele,false,s.theme+' telegraph');
-    // 공격: 가운데 길은 늘 안전, 양옆 어딘가는 맞는다.
-    let side=false;
+    // 공격: 길은 어디로 옮겨도 늘 안전하고, 벽은 길 양쪽에서 다 맞는다.
+    let left=false,right=false;
     for(let k=0;k<a;k+=4){st.tick=1000+w+k;
-      for(let y=60;y<620;y+=20){st.player={x:180,y};assert.equal(b.hit(e,st),false,s.theme+' lane '+y);}
-      for(let y=60;y<620&&!side;y+=10)for(let x=12;x<150&&!side;x+=4){st.player={x,y};if(b.hit(e,st))side=true;}
+      for(let y=60;y<620;y+=20)for(const x of [l0+1,(l0+l1)/2,l1-1]){st.player={x,y};assert.equal(b.hit(e,st),false,s.theme+' lane '+y);}
+      for(let y=60;y<620&&!left;y+=10)for(let x=12;x<l0-10&&!left;x+=4){st.player={x,y};if(b.hit(e,st))left=true;}
+      for(let y=60;y<620&&!right;y+=10)for(let x=l1+10;x<350&&!right;x+=4){st.player={x,y};if(b.hit(e,st))right=true;}
     }
-    assert.ok(side,s.theme+' has contact');
+    assert.ok(left&&right,s.theme+' has contact on both sides');
   }
 });
 
+test('the lane is never in the middle at first and moves with the cast, mirrored with the player',()=>{
+  const b=bind(A,art),middle=(s,segTick,side)=>{const e=b.make({seg:s.seg,segTick,difficulty:'normal',tick:0,boss:{hp:1,actor:s.actor}},{art:{...art[s.theme],image:{}},side}),[l0,l1]=e.plan.safeLane;return Math.round((l0+l1)/2);};
+  const first={},all=new Set();
+  for(const s of slots){
+    const [a,again,mirror]=[middle(s,40,1),middle(s,900,1),middle(s,40,-1)];
+    assert.notEqual(a,again,s.theme+': the second cast asks for a different place');
+    assert.equal(a+mirror,360);first[a]=(first[a]||0)+1;all.add(a).add(again);
+  }
+  assert.deepEqual(Object.keys(first).map(Number).sort((p,q)=>p-q),[141,219],'standing still in the middle is not enough');
+  assert.deepEqual([...all].sort((p,q)=>p-q),[141,180,219]);
+  for(const n of Object.values(first))assert.ok(n>=slots.length*.2,'every place is used: '+JSON.stringify(first));
+});
+
 test('telegraph is long enough to walk from either edge to the lane',()=>{
-  const b=bind(A,art),s=slots[0],d=art[s.theme];
-  for(const difficulty of ['gentle','normal','hell']){
-    const e=b.make({seg:s.seg,difficulty,tick:0,boss:{hp:1,actor:s.actor}},{art:{...d,image:{}}});
+  const b=bind(A,art);
+  for(const difficulty of ['gentle','normal','hell'])for(const s of slots.slice(0,3))for(const side of [1,-1]){
+    const e=b.make({seg:s.seg,difficulty,tick:0,boss:{hp:1,actor:s.actor}},{art:{...art[s.theme],image:{}},side});
     const lane=e.plan.safeLane,far=Math.max(lane[0]-8,352-lane[1]);
     assert.ok(e.plan.timing[0]>=80,'telegraph ticks');
     assert.ok(far/e.plan.timing[0]<2.2,'walk '+far+'px in '+e.plan.timing[0]+' ticks');
   }
 });
 
-test('the stage 49 seal waits for a flying round, uses the elder atlas, and leaves a safe centre',async()=>{
+test('the stage 49 seal waits for a flying round, uses the elder atlas, and leaves its lit lane safe',async()=>{
   const d=art['sheet-49-p8_brainwashed_elder'],slot=slots.find(s=>s.stage===49&&!s.encore);
   assert.equal(slot.theme,d.theme);
   assert.equal(A.SEGMENTS[slot.seg].name,'복종의 각인');
@@ -95,5 +115,7 @@ test('the stage 49 seal waits for a flying round, uses the elder atlas, and leav
   assert.ok(contact((x,y)=>N.firstContactAt(s,x,y)), 'the warning previews a real hit area');
   for(let i=0;i<150&&N.inspect(s).phase!=='active';i++)A.step(s,{});
   assert.equal(N.inspect(s).phase,'active');assert.equal(s.hits,0);
-  assert.equal(N.hit(s),false,'the starting centre lane remains safe');
+  const [l0,l1]=N.inspect(s).safeLane;s.player.x=(l0+l1)/2;
+  for(let i=0;i<48&&N.inspect(s).phase==='active';i++){assert.equal(N.hit(s),false,'the lit lane stays safe');A.step(s,{});}
+  assert.equal(s.hits,0);
 });

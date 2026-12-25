@@ -1,5 +1,5 @@
 'use strict';
-// S05 동료 잔상(v44 Echo): 잔상이 생긴 틱에 보스 막이 끝나면(cardDown) fields·Echo.step 이 돌지 않는다.
+// S05 동료 잔상(v44 Echo): 잔상이 생긴 틱에 보스 막이 끝나면(cardEnding) fields·Echo.step 이 돌지 않는다.
 // 예전에는 start 가 바로 예고 소리를 내고 렌더가 age 0 잔상을 그려 '번쩍이고 사라지는' 예고만 남았다(12-20, 닷츠 후보 B).
 const test=require('node:test'),assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path');
@@ -31,13 +31,13 @@ test('예고·잠금·발사 시점은 그대로다(노멀 추적형: 24번째 s
   for(let t=1;t<=120&&r.g.echo;t++){const before=r.ev.length;Echo.step(r.s,r.g,r.c);for(const e of r.ev.slice(before))if(!(e in at))at[e]=t;}
   assert.equal(at.v44Echo,1);assert.equal(at.v44EchoLock,24);assert.equal(at.v44EchoFire,24+62);
 });
-test('렌더: age 0 잔상·막 종료(cardDown/cardEnding) 중 잔상은 그리지 않고, 진행 중 잔상은 그린다',()=>{
+test('렌더: age 0 잔상·막 종료(cardEnding) 중 잔상은 그리지 않고, 진행 중 잔상은 보스 체력이 다해도(cardDown) 끝까지 그린다',()=>{
   let r=begin(true);assert.equal(painted(r.s),0,'age 0');
   Echo.step(r.s,r.g,r.c);assert.equal(painted(r.s),1,'정상 진행');
-  r.s.cardDown=1;assert.equal(painted(r.s),0,'cardDown');r.s.cardDown=0;
+  r.s.cardDown=1;assert.equal(painted(r.s),1,'cardDown: 시작한 공격은 끝까지(사용자 12-25)');r.s.cardDown=0;
   r.s.cardEnding={};assert.equal(painted(r.s),0,'cardEnding');
 });
 test('앱 소리 관문: 잔상 예고음은 살아 있는 잔상(age>0)·막 진행 중일 때만 울린다',()=>{
   const src=fs.readFileSync(path.join(__dirname,'../src/arcade-app-v43.js'),'utf8');
-  assert.ok(src.includes("(e!=='v44Echo'&&e!=='v44EchoLock')||(!s.cardDown&&!s.cardEnding&&s.v44&&s.v44.seg===s.seg&&s.v44.echo&&s.v44.echo.age>0)"),'v44Echo 소리 관문');
+  assert.ok(src.includes("(e!=='v44Echo'&&e!=='v44EchoLock')||(!s.cardEnding&&s.v44&&s.v44.seg===s.seg&&s.v44.echo&&s.v44.echo.age>0)"),'v44Echo 소리 관문');
 });

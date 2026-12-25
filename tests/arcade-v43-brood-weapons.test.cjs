@@ -43,9 +43,13 @@ test('the cannonball warns, locks its aim, then flies straight: standing still i
    (t)=>({dx:dodge&&t.cannons.length&&t.cannons[0].age>a.CANNON_WARN*a.CANNON_LOCK_SHOW?4.2:0,dy:0}));
   assert.equal(hit,!dodge,`${d} dodge=${dodge}`);}
 });
-test('a summoned brood withdraws upward when the card ends and never turns into a cannonball',()=>{
- const s=untilSummon(drawingRun('hell'));go(s,30);s.cardDown=1;s.boss.hp=0;go(s,1);
- assert.equal(s.brood,null);assert(s.mobs.every(m=>!m.brood&&m.retreat&&m.vy<0));assert.equal(s.cannons.length,0);
+test('a boss whose health runs out still finishes the brood it called, and only the card ending sends the brood home',()=>{ // 사용자 12-25 "패턴이 다 연출되기전에 사라지는 버그"
+ const keep=t=>{for(const m of t.mobs)if(m.brood)m.hp=99;};
+ const s=untilSummon(drawingRun('hell'));go(s,30,keep);s.cardDown=s.tick;go(s,2,keep);
+ assert(s.brood&&s.mobs.some(m=>m.brood),'the called mobs stay');assert.equal(s.sp.cur,'drawing');
+ go(s,a.BROOD_HOLD+a.BROOD_GATHER+4,keep);assert.equal(s.cannonsThrown,1,'and still become the cannonball');
+ const e=untilSummon(drawingRun('hell'));go(e,30,keep);e.cardEnding={defeated:true,tick:e.tick,stays:true};go(e,1,keep);
+ assert.equal(e.brood,null);assert(e.mobs.every(m=>!m.brood&&m.retreat&&m.vy<0));assert.equal(e.cannons.length,0);
 });
 test('save mid-brood: a JSON round trip plays on exactly the same',()=>{
  const s=untilSummon(drawingRun('normal'));go(s,200,t=>{for(const m of t.mobs)if(m.brood)m.hp=99;});

@@ -42,7 +42,7 @@
   function step(s,g,c){
     var q=g.legion21;
     if(!q||s.efire===false||!c.live)return false;
-    if(c.special||s.cardDown||s.cardEnding){stop(g);return false;}
+    if(s.cardEnding){stop(g);return false;}
     if(q.phase==='warn'&&++q.age>=q.warn){
       q.age=0;q.phase='active';c.note(s,'v44LegionFire');
     }else if(q.phase==='active'){

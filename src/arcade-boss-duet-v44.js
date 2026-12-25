@@ -25,11 +25,11 @@
              slot(274,y,1,2+r.act,lead+(r.act&&!rightFirst?18:0),clamp(p.x,215,320),aimY)];
     c.note(s,'v44Duet');
   }
-  function step(s,g,c,r){
+  function step(s,g,c,r,rest){ // rest: 이미 겨눈 두 팔은 끝까지 쏘고, 새로 겨누지 않는다
     if(!g.duet)g.duet={round:0,age:0,until:0,active:false,lanes:[]};
     var d=g.duet;
-    if(c.special){d.active=false;d.lanes=[];g.nextEscort=Math.max(g.nextEscort,g.clock+55);return;}
     if(!d.active){
+      if(rest||c.special||c.closing){g.nextEscort=Math.max(g.nextEscort,g.clock+55);return;}
       if(g.clock>=g.nextEscort){g.nextEscort=g.clock+[295,277,258][c.lvl];start(s,g,c,r);}
       return;
     }
@@ -56,7 +56,7 @@
   }
   function contact(s,g,x,y,X,Y,note){
     var d=g.duet;
-    if(!d||!d.active||s.efire===false||s.stage!=='card'||s.cardEnding||s.cardDown)return null;
+    if(!d||!d.active||s.efire===false||s.stage!=='card'||s.cardEnding)return null;
     var vx=X-x,vy=Y-y,a=vx*vx+vy*vy,t=Infinity,q=null;
     for(var i=0;i<d.lanes.length;i++){
       var f=d.lanes[i];if(f.left<=0||f.fired||d.age>=f.fireAt-1)continue;

@@ -97,6 +97,19 @@
     ["소리·화면", "Sound & display", "音と画面", "声音与画面", "聲音與畫面", "Sonido y pantalla", "Som e tela"],
     ["능력·조작", "Powers & controls", "能力と操作", "能力与操作", "能力與操作", "Poderes y controles", "Poderes e controles"],
     ["이전 쪽", "Previous page", "前のページ", "上一页", "上一頁", "Página anterior", "Página anterior"],
-    ["다음 쪽", "Next page", "次のページ", "下一页", "下一頁", "Página siguiente", "Próxima página"]
+    ["다음 쪽", "Next page", "次のページ", "下一页", "下一頁", "Página siguiente", "Próxima página"],
+    ["끌어서 이동, 공격은 자동", "Drag to move. Firing is automatic.", "ドラッグで移動、ショットは自動", "拖动即可移动，射击自动进行", "拖曳即可移動，射擊自動進行", "Arrastra para moverte. El disparo es automático.", "Arraste para se mover. O tiro é automático."],
+    ["방향키로 이동, 공격은 자동", "Arrow keys to move. Firing is automatic.", "矢印キーで移動、ショットは自動", "方向键移动，射击自动进行", "方向鍵移動，射擊自動進行", "Muévete con las flechas. El disparo es automático.", "Mova-se com as setas. O tiro é automático."],
+    ["맞는 곳은 가슴의 붉은 점 하나뿐", "Only the red dot on your chest can be hit.", "当たるのは胸の赤い点だけ", "只有胸口的红点会被击中", "只有胸口的紅點會被擊中", "Solo te hieren en el punto rojo del pecho.", "Só o ponto vermelho no peito pode ser atingido."],
+    ["붉은 물은 곧 맞을 자리, 먹이 차면 맞습니다", "Red wash marks the next strike. Black ink hurts.", "赤い滲みは次に当たる場所。墨が満ちたら危険", "红色水迹是即将命中的位置，墨色填满就会受伤", "紅色水跡是即將命中的位置，墨色填滿就會受傷", "El rojo avisa dónde caerá el golpe. La tinta negra hiere.", "O vermelho avisa onde virá o golpe. A tinta preta fere."],
+    ["탄을 스칠수록 폭탄이 찹니다", "Graze bullets to earn bombs.", "敵弾をかするほどボムがたまる", "擦过敌弹可以积攒炸弹", "擦過敵彈可以累積炸彈", "Roza las balas para ganar bombas.", "Passe de raspão pelas balas para ganhar bombas."],
+    ["위쪽 수집선에 오르면 하트를 모두 거둡니다", "Rise above the top line to gather every heart.", "上の回収ラインを越えるとハートを全部回収", "升到上方收集线，就能收取所有爱心", "升到上方收集線，就能收取所有愛心", "Sube por encima de la línea y recoges todos los corazones.", "Suba acima da linha para recolher todos os corações."],
+    ["보스 단계를 피격과 폭탄 없이 넘기면 봉인, 셋이면 목숨 하나", "Clear a boss phase with no hit and no bomb to seal it. 3 seals = 1 life.", "ボスの一段階をノーミス・ノーボムでしのげば封印。3つで残機+1", "不受击、不用炸弹撑过首领的一个阶段即为封印，三个得一条命", "不受傷、不用炸彈撐過頭目的一個階段即為封印，三個得一條命", "Fase del jefe sin daño ni bombas = 1 sello. 3 sellos = 1 vida.", "Supere uma fase do chefe sem dano nem bomba para selar. 3 selos = 1 vida."],
+    ["초능력을 누르는 동안 느리고 정밀하게", "Hold Psi to move slowly and precisely.", "超能力を押している間はゆっくり精密に動く", "按住超能力，缓慢而精准地移动", "按住超能力，緩慢而精準地移動", "Mantén Psi para moverte despacio y con precisión.", "Segure Psi para se mover devagar e com precisão."],
+    ["폭탄은 탄을 지웁니다. 헬에서는 직접 누릅니다", "Bombs erase bullets. On Hell you fire them yourself.", "ボムは敵弾を消す。地獄では自分で押す", "炸弹能清除敌弹，地狱难度需自己按", "炸彈能清除敵彈，地獄難度需自己按", "Las bombas borran balas. En Infierno las lanzas tú.", "Bombas apagam balas. No Inferno, é você quem as solta."],
+    ["금이 간 큰 탄은 쏘아서 깨뜨립니다", "Shoot cracked bullets to break them.", "ひび割れた大型弾は撃って壊す", "带裂纹的大型弹可以射碎", "帶裂紋的大型彈可以射碎", "Dispara a las balas agrietadas para romperlas.", "Atire nas balas rachadas para quebrá-las."],
+    ["솟는 먹 그림은 장애물, 비키거나 쏘아 부숩니다", "Rising ink is an obstacle. Dodge it or shoot it.", "せり上がる墨絵は障害物。避けるか撃ち壊す", "升起的墨画是障碍，躲开或射碎它", "升起的墨畫是障礙，躲開或射碎它", "La tinta que emerge es un obstáculo: esquívala o rómpela.", "A tinta que se ergue é obstáculo: desvie ou destrua."],
+    ["옅은 그림자는 맞지 않고, 더 붉은 자리가 먼저 맞습니다", "Pale shapes never hit. The deepest red strikes first.", "薄い影には当たらない。赤が濃い場所から先に来る", "淡影不会命中，红色越深的位置越先命中", "淡影不會命中，紅色越深的位置越先命中", "Las sombras pálidas no hieren. El rojo más intenso golpea primero.", "Sombras claras não ferem. O vermelho mais forte golpeia primeiro."],
+    ["한 부를 마치면 목숨이 가득 찹니다", "Finish a chapter to refill every life.", "一つの部を終えると残機が満タンに", "通过一部后，生命全部恢复", "通過一部後，生命全部恢復", "Al terminar un capítulo recuperas todas las vidas.", "Ao concluir um capítulo, todas as vidas voltam."]
   ];
 })(typeof window!=='undefined'?window:globalThis);
