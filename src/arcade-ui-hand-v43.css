@@ -282,6 +282,35 @@ html.fit:not(:lang(ko)) #arcade-title .title-grid button{font-size:13px!importan
 html.fit:not(:lang(ko)) #arcade-party-settings{flex-wrap:nowrap;font-size:13px}html.fit:not(:lang(ko)) #arcade-party-settings button{min-width:0;padding-inline:12px}
 html.ink.fit .grove .row:has(#grove-all) button{background:transparent!important;border:1px solid rgba(58,49,42,.6)!important;color:#1e1a18!important;flex:0 1 auto}
 @media (min-aspect-ratio:1/1){html.ink.fit #arcade-title::before{flex-grow:.35}html.ink.fit #arcade-title::after{content:"";order:9;flex:.65 1 0}}
+/* 12-25 PC 첫 화면: 가운데 종이 기둥이 표지의 주인공을 가렸다. 판과 테를 걷어 그림 한 장을 다 보이고, 그림이 비워 둔 가운데 아래에 제목과 차림을 앉힌다 */
+@media (min-aspect-ratio:1/1) and (min-height:501px){
+html.ink.fit:has(#arcade-title:not([hidden])) #arcade-frame{box-shadow:none!important}
+html.ink.fit:has(#arcade-title:not([hidden])) #arcade-canvas{opacity:0}
+html.ink.fit:has(#arcade-title:not([hidden])) #arcade-bleed{inset:0;background:#f2e9d6 url("../media/arcade-v43-ink/keyart-landscape.webp") 50% 0/cover no-repeat!important;filter:none!important}
+html.ink.fit #arcade-title{overflow:visible;background:radial-gradient(58% 34% at 50% 70%,rgba(247,239,223,.9) 0,rgba(247,239,223,.7) 55%,rgba(247,239,223,0) 100%);box-shadow:none;padding-bottom:0}
+html.ink.fit #arcade-title::before{flex:0 1 34dvh}html.ink.fit #arcade-title::after{flex:1 1 0}
+html.ink.fit #arcade-title h1{height:clamp(66px,12.5dvh,132px);width:min(72%,360px)}
+html.ink.fit #arcade-title :is(#difficulty-note,#continue-note,.title-grid,#handicap-speed-note,#party-mode-note,#arcade-party-settings){background:none!important;box-shadow:none!important}
+}
+/* 큰 창에서는 차림 글씨도 그만큼 키운다(심사: 첫 화면 글씨가 작다) */
+@media (min-aspect-ratio:1/1) and (min-height:800px){
+html.ink.fit #arcade-title #difficulty-note{font-size:15px;max-width:460px}
+html.ink.fit #arcade-title :is(#arcade-start,#arcade-continue){font-size:20px;min-width:300px;min-height:64px}
+html.ink.fit #arcade-title [data-difficulty]{font-size:16px;padding:10px 18px}
+html.ink.fit #arcade-title .title-grid{width:400px;max-width:none}html.ink.fit #arcade-title .title-grid button{font-size:16px!important;min-height:50px}
+}
+/* 살아 있는 표지: 안개 두 겹이 다른 빠르기로 흐르고, 제목은 붓이 지나가듯 나타난다. 움직임을 줄인 기기에서는 멈춰 있다 */
+html.ink #arcade-title{isolation:isolate}
+.title-mist{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+.title-mist i{position:absolute;left:0;width:200%;height:62%;top:16%;background:url("../media/arcade-v43-ink/title-mist.webp") 0 50%/50% 100% repeat-x;opacity:.34;animation:title-mist 74s linear infinite}
+.title-mist i+i{top:50%;height:58%;opacity:.44;animation-duration:47s;animation-direction:reverse}
+@keyframes title-mist{to{transform:translate3d(-50%,0,0)}}
+html.ink.fit #arcade-title h1{-webkit-mask:linear-gradient(98deg,#000 44%,transparent 58%) 0 0/240% 100%;mask:linear-gradient(98deg,#000 44%,transparent 58%) 0 0/240% 100%;animation:title-brush .95s cubic-bezier(.3,.6,.3,1) both}
+@keyframes title-brush{from{-webkit-mask-position:100% 0;mask-position:100% 0}to{-webkit-mask-position:0 0;mask-position:0 0}}
+@media (prefers-reduced-motion:reduce){.title-mist i,html.ink.fit #arcade-title h1{animation:none}}
+@media (max-width:600px) and (orientation:portrait){.title-mist i{opacity:.28}.title-mist i+i{opacity:.28;top:52%}}
+/* 세로 폰: 난이도 설명과 아래 차림 사이의 빈자리에서는 종이빛을 걷어 두 영웅이 또렷이 보인다 */
+@media (max-width:600px) and (min-height:760px) and (orientation:portrait){html.ink #arcade-title{background:linear-gradient(180deg,rgba(242,233,214,0) 0,rgba(242,233,214,0) 23%,rgba(242,233,214,.66) 35%,rgba(242,233,214,.7) 55%,rgba(242,233,214,.1) 66%,rgba(242,233,214,.06) 100%),url("../media/arcade-v43-ink/keyart-portrait.webp") 50% 0/cover no-repeat #f2e9d6}}
 @media (max-width:380px){.fit .grove .row button{font-size:13px;padding:6px 5px}}
 @media (max-height:780px){.fit #chapter-save-state{display:none}html.fit #arcade-chapter-screen .ch-row:not(.expanded){min-height:42px!important}}
 @media (max-height:700px){.fit #chapter-summary{display:none}html.fit #arcade-chapter-screen .ch-row:not(.expanded){min-height:40px!important;padding-block:1px!important}.fit .ch-row.expanded{padding-block:7px}

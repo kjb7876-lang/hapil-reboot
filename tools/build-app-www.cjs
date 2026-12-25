@@ -8,7 +8,7 @@
  * 사용: node tools/build-app-www.cjs [출력 폴더, 기본 app/www] [--exclude-held] [--store=none|onestore|play] */
 const fs=require('fs'),path=require('path');
 const root=path.join(__dirname,'..'),outArg=process.argv.slice(2).find(a=>!a.startsWith('--')),out=outArg?path.resolve(process.cwd(),outArg):path.join(root,'app/www'); // 인자는 지금 폴더 기준
-const MEDIA=['media/arcade-v43','media/arcade-v43-party','media/arcade-v43-fx','media/arcade-v43-laser','media/arcade-v43-hero','media/arcade-v43-heroes','media/arcade-v43-cutin','media/arcade-v43-ink','media/sfx-v43','media/phase2-v43','media/phase2-extra','media/phase2-p1','media/phase2-sheets','media/fonts','media/gunner.webp'];
+const MEDIA=['media/arcade-v43','media/arcade-v43-party','media/arcade-v43-fx','media/arcade-v43-laser','media/arcade-v43-hero','media/arcade-v43-heroes','media/arcade-v43-cutin','media/arcade-v43-ink','media/sfx-v43','media/phase2-v43','media/phase2-extra','media/phase2-p1','media/phase2-early','media/phase2-sheets','media/fonts','media/gunner.webp'];
 function copy(rel){const from=path.join(root,rel),to=path.join(out,rel);const st=fs.statSync(from);
   if(st.isDirectory()){for(const f of fs.readdirSync(from))copy(path.join(rel,f));return;}
   fs.mkdirSync(path.dirname(to),{recursive:true});fs.copyFileSync(from,to);bytes+=st.size;files++;}
@@ -31,6 +31,9 @@ copy('privacy.html'); // 앱 안 개인정보처리방침 링크(스토어 제�
 copy('docs/v43/canonical-story.txt'); // 규칙 메뉴의 정본 원문: 오프라인 앱에서도 읽을 수 있게 포함한다.
 copy('media/combat/boss01-purple-sword-spider-angel-cutin.webp'); // 보라검 천사 본보스 전용 컷인.
 for(const m of MEDIA)copy(m);
+// 2~9스테이지의 큰 공격 열여섯 개는 새 그림(media/phase2-early)으로 바꿨다(12-25). 예전 장면은 저장소에 남기고, 어느 스크립트도 부르지 않는 그림은 묶음에서 뺀다(약 2.3MB).
+{const dir=path.join(out,'media/phase2-p1'),code=scripts.map(s=>fs.readFileSync(path.join(root,s),'utf8')).join('\n');
+  for(const f of fs.readdirSync(dir))if(f.endsWith('.webp')&&!code.includes(f)){const p=path.join(dir,f);bytes-=fs.statSync(p).size;files--;fs.unlinkSync(p);}}
 if(fs.existsSync(path.join(root,'media/bgm')))copy('media/bgm'); // 구간별 배경음악(arcade-music-v43.js)
 // --exclude-held: 닷츠가 보류(QA_HOLD)라고 적은 그림을 묶음에서 뺀다. 게임은 그림이 없으면 그 효과만 건너뛴다.
 const held=[],keepHeld=!process.argv.includes('--exclude-held'); // 11-15 사용자: QA_HOLD 시트는 닷츠(사용자 작업자)가 만든 것 → 기본 포함, 닷츠 최종 판정(CX-0103AV)에서 NO가 나오면 --exclude-held

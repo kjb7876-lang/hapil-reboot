@@ -8,6 +8,7 @@ const {createCanvas} = require('@napi-rs/canvas');
 const Arcade = require('../src/arcade-v43.js');
 const Native = require('../src/arcade-phase2-native-v43.js');
 const {prepareAtlas, atlas} = require('./helpers/phase2-source-image.cjs');
+const Early = require('./helpers/early-panels.cjs');
 
 const priority = {};
 vm.runInNewContext(fs.readFileSync('src/arcade-phase2-art-v43.js', 'utf8'), priority);
@@ -41,16 +42,16 @@ function scanFloor(state, floor, safeLane) {
 
 test('each scheduled mobile boss signature visibly threatens the lowest playable row and leaves room to dodge', async () => {
   const ctx = createCanvas(Arcade.WIDTH, Arcade.HEIGHT).getContext('2d');
-  const stages = new Set();
+  const stages = new Set(), early = await Early.prepare();
   for (let segment = 0; segment < Arcade.SEGMENTS.length; segment++) {
     const slot = Native.slotFor(segment);
     if (!slot || slot.encore) continue;
     stages.add(slot.stage);
-    for (const theme of slot.themes) await prepareAtlas(art[theme]);
+    if (!slot.early) for (const theme of slot.themes) await prepareAtlas(art[theme]);
     const state = Arcade.createRun({
       segment, seed:12, difficulty:'gentle', compact:true, entranceAll:true, pacing:true, growth:true, rhythm:true, distort:false
     });
-    Native.fixtureAtlas(state, theme => atlas(art[theme]));
+    Native.fixtureAtlas(state, theme => slot.early ? early.get(theme) : atlas(art[theme]));
     state.player.y = Arcade.HEIGHT;
     Arcade.movePlayer(state, {});
     const floor = state.player.y;

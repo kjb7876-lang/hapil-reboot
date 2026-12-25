@@ -1161,6 +1161,9 @@
     for(i=0;i<s.cancelled.length;i+=3){dx=p.x-s.cancelled[i];dy=p.y-s.cancelled[i+1];d=dx*dx+dy*dy;if(d<near&&d>9){near=d;x=dx;y=dy;}}
     if(!x&&!y&&b&&b.present){x=p.x-b.x;y=p.y-b.y;}d=Math.sqrt(x*x+y*y);return d>.5?[x/d,y/d]:[0,1];
   }
+  /* 2~9스테이지의 큰 공격이 꽂히는 틱: 무게만큼 판이 울리고 그 물건의 소리가 난다. 내가 때리거나 맞은 것이 아니라서 시간은 붙잡지 않는다 */
+  var SLAM_SOUND={tower:'crush',keep:'crush',grave:'crush',pillar:'crush',vial:'crush',hill:'bossBurst',smoke:'bossBurst',fire:'cannon',ring:'gateClang',line:'brushStroke',drip0:'inkSwell',drip1:'inkSwell',pulse:'inkSwell',pulse2:'inkSwell'};
+  function slams(list){for(var i=0;i<list.length;i++){var h=list[i];if(h.thud)shake=Math.max(shake,h.thud>1?6:3.5);play(SLAM_SOUND[h.piece]||'weaponThrow',h.x);}}
   function consume(){
     var s=state,i,k,hurtNow=s.events.indexOf('hurt')>=0,hurtFrom=hurtNow?blowFrom(s):null;
     // 피격으로 지워진 탄은 영웅에서 바깥으로 튀며 인주색으로 사라진다(탄 지우기의 먹 흩어짐과 다르게, 사용자 11-15 "비슷해서 헷갈림").
@@ -1170,6 +1173,7 @@
     for(i=0;i<s.drifted.length;i+=5)drifts.push({x:s.drifted[i],y:s.drifted[i+1],c:COLORS[s.drifted[i+2]]||'#ffffff',vx:Math.cos(s.drifted[i+3])*s.drifted[i+4],vy:Math.sin(s.drifted[i+3])*s.drifted[i+4],age:0});
     s.drifted.length=0;if(drifts.length>DRIFT_DRAW)drifts.splice(0,drifts.length-DRIFT_DRAW);
     var popX=s.pops.length?s.pops[s.pops.length-3]:s.player.x,popBig=false;
+    var landed=Phase2&&Phase2.landed?Phase2.landed(s):null;if(landed)slams(landed);
     for(i=0;i<s.pops.length;i+=3){var big=s.pops[i+2];if(big)popBig=true;var inked=popMob(s,s.pops[i],s.pops[i+1],!!big);if(!inked)addInkFx('mobBurst',s.pops[i],s.pops[i+1],big?112:72,(s.pops[i]*.37)%6.28);for(k=0;!inked&&k<(big?14:6);k++){var a=TAU*k/(big?14:6);addParticle(s.pops[i],s.pops[i+1],Math.cos(a)*(big?3.4:2.2),Math.sin(a)*(big?3.4:2.2),big?26:16,k%2?'#ffffff':themeColor(s),big?7:4);}if(big){shake=Math.max(shake,6);bump('bigMob',s.pops[i],s.pops[i+1]);}}
     if(s.fwBursts&&s.fwBursts.length){for(i=0;i<s.fwBursts.length;i+=4){var fx0=s.fwBursts[i],fy0=s.fwBursts[i+1],fc=COLORS[s.fwBursts[i+2]]||'#e9e9ff',second=s.fwBursts[i+3]<2,nn=second?8:20; /* 불꽃놀이 터짐(사용자 11-20): 꽃씨 자리에서 불티가 둥글게 번지고 가운데가 잠깐 밝다 */
       for(k=0;k<nn;k++){var fa=TAU*k/nn,fv=second?1.6:2.8;addParticle(fx0,fy0,Math.cos(fa)*fv,Math.sin(fa)*fv,second?14:24,k%3?fc:'#fff6e0',second?1.6:2.4);}addParticle(fx0,fy0,0,0,10,'#fff6e0',second?5:9);}s.fwBursts.length=0;}
@@ -3614,7 +3618,7 @@
     fillStages();
   }
   function setDifficulty(next){
-    if(!Arcade.DIFFICULTY[next])next='normal';difficulty=next;var rule=Object.assign({},Arcade.DIFFICULTY[difficulty]);if(Arcade.livesFor)rule.hp=Arcade.livesFor(difficulty,compact,true);$('difficulty-note').textContent=T(NOTES[difficulty],{hp:rule.hp,bombs:rule.bombs,minutes:Arcade.PACING&&Arcade.PACING[difficulty]?Arcade.PACING[difficulty].nominalMinutes:({gentle:60,normal:90,hell:120})[difficulty]}).replace(/ · /g,'\u00a0· ');
+    if(!Arcade.DIFFICULTY[next])next='normal';difficulty=next;var rule=Object.assign({},Arcade.DIFFICULTY[difficulty]);if(Arcade.livesFor)rule.hp=Arcade.livesFor(difficulty,compact,true);$('difficulty-note').textContent=T(NOTES[difficulty],{hp:rule.hp,bombs:rule.bombs,minutes:Arcade.PACING&&Arcade.PACING[difficulty]?Arcade.PACING[difficulty].nominalMinutes:({gentle:60,normal:90,hell:120})[difficulty]}).split(' · ').map(function(v){return v.length>20?v:v.replace(/ /g,'\u00a0').replace(/·/g,'\u2060·\u2060');}).join('\u00a0· '); // 짧은 마디는 줄 가운데에서 끊지 않는다
     document.querySelectorAll('[data-difficulty]').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.difficulty===difficulty));});
     if(global.HapilPartySetDifficulty)global.HapilPartySetDifficulty(difficulty);
     syncHandicapSpeed();
