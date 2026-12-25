@@ -50,7 +50,10 @@ test('the light screen skips per-frame canvas filters on bosses and the story ba
   const app=read('src/arcade-app-v43.js');
   assert.match(app,/deep=!lite&&!b\.mid&&fno>=2&&'filter' in ctx/);
   assert.match(app,/else if\(bright&&s\.stage==='card'\)\{if\(lite\)ctx\.globalAlpha\*=LITE_ART_DIM;else if\('filter' in ctx\)ctx\.filter=BRIGHT_ART_DIM;\}/);
-  assert.match(app,/if\(!lite&&'filter' in ctx\)ctx\.filter='grayscale\(1\) contrast\(1\.3\) brightness\(\.92\)'/);
+  assert.match(app,/Cut\.draw\(ctx,\{[^\n]*?\blite:lite,/); // 등장 띠는 12-25 부터 src/arcade-bosscut-v43.js 가 그린다
+  const cut=read('src/arcade-bosscut-v43.js');
+  assert.match(cut,/if\(!o\.lite&&'filter' in c\)c\.filter='grayscale\(1\) contrast\(1\.25\) brightness\(\.95\)'/);
+  assert.equal(cut.match(/\.filter\s*=/g).length,1,'the entrance band sets a canvas filter in one guarded place');
 });
 
 test('the app no longer ships the second copy of the field music',()=>{

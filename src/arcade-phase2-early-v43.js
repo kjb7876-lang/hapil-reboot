@@ -380,7 +380,7 @@
    c.globalCompositeOperation='source-in';if(image)c.drawImage(image,0,0);else{c.fillStyle=brush.TONES[brush.omen()];c.fillRect(0,0,W,H);}
    g.globalAlpha=share;g.drawImage(d.cup,0,0);
   };
-  dye(null,1-mix,u=>.16+.36*u*u);
+  dye(null,1-mix,u=>.3+.3*u*u); // 물이 다 구워지기 전에도 첫 순간부터 또렷하게: 옅으면 두 겹이 자리를 바꾸는 동안 붉은빛이 꺼진다
   if(mix){dye(d.wet.pool,mix,u=>.4+.34*u);dye(d.wet.deep,mix,u=>.06+.7*Math.pow(u,2.2));dye(null,mix,u=>.5*Math.pow(u,3));} // 붓결(strokes)은 넓은 물에 겹치면 세로줄 커튼이 된다: 번진 물 두 겹과, 닥칠수록 짙어지는 한 겹
   ctx.globalAlpha=1;ctx.drawImage(d.sheet,0,0);
  }
