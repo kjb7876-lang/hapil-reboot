@@ -3297,7 +3297,7 @@
     ctx.save();ctx.textBaseline='middle';
     if(info.phase==='cutin'){
       var Cut=global.HapilBossCut,key=segKey(seg),stageOf=Arcade.STAGES[s.stageIndex],opens=!mid&&!s.formShifts;images[key]||(images[key]=images[seg.actor]);
-      if(Cut)Cut.draw(ctx,{t:t,W:W,H:H,mid:mid,stage:opens?s.stageIndex:null,name:localText(segName(seg)),role:role,place:stageOf?localText(stageOf.name):'',rtl:I18n.rtl,font:function(px){return '700 '+px+'px '+INK_SERIF;},
+      if(Cut)Cut.draw(ctx,{t:t,W:W,H:H,mid:mid,lite:lite,stage:opens?s.stageIndex:null,name:localText(segName(seg)),role:role,place:stageOf?localText(stageOf.name):'',rtl:I18n.rtl,font:function(px){return '700 '+px+'px '+INK_SERIF;},
         art:images[key]?function(c,tall){drawArt(key,0,0,false,'#222',0,'',1,undefined,tall);}:null});
     }else{
       var n=lines.length;if(!n){ctx.restore();return;}var per=1/n,idx=Math.min(n-1,Math.floor(t/per)),lt=(t-idx*per)/per,line=lines[idx],speech=localText(line.text);

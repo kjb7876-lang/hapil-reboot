@@ -56,7 +56,7 @@
       if(t>.05){
         c.save();if(leave>0)wipe();c.beginPath();c.moveTo(-20,-20);c.lineTo(W+20,-20);c.lineTo(W+20,cy+band/2+(W/2+20)*rise-5);c.lineTo(-20,cy+band/2-(W/2+20)*rise-5);c.closePath();c.clip();c.globalAlpha=clamp((t-.05)/.05);
         if(im){var fitH=tall,fitW=fitH*im.naturalWidth/im.naturalHeight,cap=W*.92;if(fitW>cap){fitH*=cap/fitW;fitW=cap;}var grow=1+.035*t;fitW*=grow;fitH*=grow;c.drawImage(im,px-fitW/2,foot+fitH*.1-fitH,fitW,fitH);}
-        else if(o.art){c.translate(px,foot-tall*.4);if('filter' in c)c.filter='grayscale(1) contrast(1.25) brightness(.95)';if(Ink&&Ink.raw)Ink.raw(-1);try{o.art(c,tall);}finally{if(Ink&&Ink.raw)Ink.raw(1);}}
+        else if(o.art){c.translate(px,foot-tall*.4);if(!o.lite&&'filter' in c)c.filter='grayscale(1) contrast(1.25) brightness(.95)';if(Ink&&Ink.raw)Ink.raw(-1);try{o.art(c,tall);}finally{if(Ink&&Ink.raw)Ink.raw(1);}}
         c.restore();
       }
       // 이름: 먹이 튀며 한 번에 찍힌다
