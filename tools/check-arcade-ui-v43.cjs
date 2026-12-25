@@ -690,13 +690,16 @@ async function checkLanguageSwitch(browser, baseURL){
 (async()=>{
   fs.mkdirSync(out,{recursive:true});await new Promise(r=>server.listen(0,'127.0.0.1',r));let browser;
   try{browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{})});
+    // UI_PART=panels 는 큰 공격 판만, UI_PART=screens 는 나머지만 본다. 비우면 모두 본다(CI 는 두 갈래를 동시에 돌린다).
+    const part=process.env.UI_PART||'all',baseURL='http://127.0.0.1:'+server.address().port;assert(['all','screens','panels'].includes(part),'UI_PART '+part);
+    if(part!=='panels'){
     await checkDrawRecovery(browser,'http://127.0.0.1:'+server.address().port);
     await checkOneScreen(browser,'http://127.0.0.1:'+server.address().port);
     await checkLanguageSwitch(browser,'http://127.0.0.1:'+server.address().port);
     reports.push({seohaAwakenedAbility:await seohaAwakenedAbility(browser,'http://127.0.0.1:'+server.address().port)});
     await desktop(browser);for(const size of [[390,844],[360,640],[844,390]])await mobile(browser,...size);
     const wrath=await require('./check-wrath-browser-v43.cjs')(browser,'http://127.0.0.1:'+server.address().port,out);reports.push({wrath});
-    const phase2=require('./check-phase2-native-browser-v43.cjs'),baseURL='http://127.0.0.1:'+server.address().port;
+    const phase2=require('./check-phase2-native-browser-v43.cjs');
     reports.push({phase2:await phase2(browser,baseURL,out)});
     reports.push({phase2Mobile:await phase2(browser,baseURL,out,{mobile:true,only:['p2_wrath','siren']})});
     reports.push({phase2ExtraMobile:await require("./check-phase2-extra-browser-v43.cjs")(browser,baseURL,out)});
@@ -704,9 +707,10 @@ async function checkLanguageSwitch(browser, baseURL){
     reports.push({phase2P1Mobile:await require("./check-phase2-extra-browser-v43.cjs")(browser,baseURL,out,{p1:true})});
     reports.push({stage2:await require('./check-stage2-source-browser-v43.cjs')(browser,baseURL,out)});
     reports.push({stage3:await require('./check-stage3-source-browser-v43.cjs')(browser,baseURL,out)});
-    reports.push({earlyPanels:await require('./check-early-panels-browser-v43.cjs')(browser,baseURL,out)});
     reports.push({stage9:await require('./check-stage9-source-browser-v43.cjs')(browser,baseURL,out)});
     reports.push({stage9Expansion:await require('./check-stage9-expansion-browser-v43.cjs')(browser,baseURL,out)});
+    }
+    if(part!=='screens')reports.push({earlyPanels:await require('./check-early-panels-browser-v43.cjs')(browser,baseURL,out)});
     fs.writeFileSync(path.join(out,'report.json'),JSON.stringify({passed:true,reports},null,2));console.log(JSON.stringify(reports,null,2));
   }catch(e){fs.writeFileSync(path.join(out,'report.json'),JSON.stringify({passed:false,reports,error:e.stack},null,2));throw e;}
   finally{if(browser)await browser.close();await new Promise(r=>server.close(r));}

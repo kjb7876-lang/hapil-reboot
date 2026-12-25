@@ -14,7 +14,7 @@ test('the light screen draws the boss backlight from a picture made once',()=>{
 });
 test('the light screen lays the melted body again for the echo instead of drawing and melting it twice',()=>{
   const o=body('drawBossOver');
-  assert.match(o,/if\(lite&&bossDraw\.layerOk&&meltBox\)\{[^]*?drawImage\(meltLayer,[^]*?return;\}/);
+  assert.match(o,/if\(\(lite\|\|live\)&&bossDraw\.layerOk&&meltBox\)\{[^]*?drawImage\(live\|\|meltLayer,[^]*?return;\}/);
   assert.match(body('meltBegin'),/bossDraw\.layerOk=false/,'any other use of the layer stops the reuse');
   assert.match(body('drawBoss'),/meltEnd\(main,bx,fy,tall,(?:1|V44R\?V44R\.bossAlpha\(s\):1)\);bossDraw\.layerOk=true;/); // v44 블링크 보스는 몸 알파가 바뀐다
 });

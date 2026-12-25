@@ -1,10 +1,10 @@
 'use strict';
-/* 큰 조각 공격(2~9스테이지 src/arcade-phase2-early-v43.js, 11~25스테이지 src/arcade-phase2-late-v43.js, 27스테이지부터 src/arcade-phase2-far-v43.js)을 노드에서 진짜 그림으로 돌려 보는 도구와, 스테이지마다 되풀이하는 검사.
+/* 큰 조각 공격(2~9스테이지 src/arcade-phase2-early-v43.js, 11~25스테이지 src/arcade-phase2-late-v43.js, 27~38스테이지 src/arcade-phase2-far-v43.js, 40스테이지부터 src/arcade-phase2-last-v43.js)을 노드에서 진짜 그림으로 돌려 보는 도구와, 스테이지마다 되풀이하는 검사.
    판정은 화면에 그린 먹 그대로다 → 먹만 그린 판(ink)과 화면에 보이는 판(show)을 따로 떠서 견준다. */
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),hash=require('node:crypto');
 const {createCanvas,loadImage}=require('@napi-rs/canvas');
 const A=require('../../src/arcade-v43.js'),N=require('../../src/arcade-phase2-native-v43.js'),Source=require('../../src/arcade-phase2-source-ink-v43.js');
-const ART={...require('../../src/arcade-phase2-early-art-v43.js'),...require('../../src/arcade-phase2-late-art-v43.js'),...require('../../src/arcade-phase2-far-art-v43.js')},E=require('../../src/arcade-phase2-early-v43.js')(A,{source:Source,more:[require('../../src/arcade-phase2-late-v43.js'),require('../../src/arcade-phase2-far-v43.js')]});
+const ART={...require('../../src/arcade-phase2-early-art-v43.js'),...require('../../src/arcade-phase2-late-art-v43.js'),...require('../../src/arcade-phase2-far-art-v43.js'),...require('../../src/arcade-phase2-last-art-v43.js')},E=require('../../src/arcade-phase2-early-v43.js')(A,{source:Source,more:[require('../../src/arcade-phase2-late-v43.js'),require('../../src/arcade-phase2-far-v43.js'),require('../../src/arcade-phase2-last-v43.js')]});
 const ROOT=path.join(__dirname,'../..'),W=A.WIDTH,H=A.HEIGHT,TIERS=['gentle','normal','hell'];
 const atlases=new Map();
 

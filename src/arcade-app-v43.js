@@ -12,6 +12,7 @@
   var canvas=$('arcade-canvas'),ctx=canvas.getContext('2d',{alpha:false}); // 불투명 판: 휴대폰 합성기가 캔버스 층을 뒤 배경과 섞지 않아도 된다(모바일 최적화 11-21). 매 프레임 배경이 판 전체를 칠한다
   var HeroVisibility=global.HapilHeroVisibility||null,heroOpacity=1;
   var Cues=global.HapilCues||null; // 보스 행동과 회피를 잇는 연출: 뿌리 축·접시·빗장·몹 쏘기 예고·한지 비움(src/arcade-cues-v43.js)
+  var Living=global.HapilLivingInk||null; // 몸을 휘고 먹을 흘리는 GPU 층(src/arcade-living-ink-v43.js)
   var Finale=global.HapilFinale||null; // 보스의 마지막 순간(src/ink-finale-v43.js)
   var Pop=global.HapilPop||null; // 잡몹이 터지는 순간(src/ink-pop-v43.js)
   var Impact=global.HapilImpact||null,kickAt={x:0,y:0}; // 손맛(src/arcade-impact-v43.js): 순간 멈춤·느린 화면·밀림·다가가기·진동
@@ -42,7 +43,7 @@
   // 난이도 설명은 실제 규칙(목숨·폭탄)에서 만든다. 예전 고정 문구(목숨 7·3·1)가 11-14 규칙(9·5·3, 스테이지마다 회복)과 달랐다.
   var NOTES={gentle:'noteGentle',normal:'noteNormal',hell:'noteHell',handicap:'noteHandicap'};
 
-  var images={},loading={},failed={},want={},manifest=null,orbs=[],shotSprite=null,redShotSprite=null,homingSprite=null,circleSprite=null,wrathCircleSprite=null,itemSprites=[],background=null,backgroundStage=-1,loadedStage=-1;
+  var images={},loading={},failed={},tries={},raws={},want={},manifest=null,orbs=[],shotSprite=null,redShotSprite=null,homingSprite=null,circleSprite=null,wrathCircleSprite=null,itemSprites=[],background=null,backgroundStage=-1,loadedStage=-1;
   var scale=1,lite=false,frameMs=16,framesSeen=0,seenMs=0,offsetX=0,offsetY=0,scaleCap=2,qualityMemo='',pendingElapsed=0,idleDirty=true,idleAt=-1;
   var state=null,mode='title',difficulty='normal',accumulator=0,lastStamp=0,visual=0,lastRun=null;
   var particles=[],spellDim=0,flash=0,hurtFlash=0,hurtBeat=0,hurtDark=0,hurtRing=null,blow=null,VERMILION='#a8382a',shake=0,shock=null,banner=0,bannerTick=0,BANNER_TICKS=80,SPELL_BANNER_TICKS=42,bannerSpell=false,bannerTitle='',bannerSub='',toast=null;
@@ -128,12 +129,20 @@
     if(!listed(key)){failed[key]=true;return;}
     loading[key]=true;want[key]=true;
     var early=warm[key],img=early||new Image();delete warm[key]; // 미리 받아 둔 그림(warmStage)이 있으면 그것을 쓴다
-    img.onload=function(){inked(img,function(){delete loading[key];if(loadedStage>=0&&!Object.keys(loading).length)warmStage(loadedStage+1);if(!want[key])return;images[key]=img;if(key.indexOf('bg-')===0)backgroundStage=-1;});};
-    img.onerror=function(){delete loading[key];failed[key]=true;};
+    img.onload=function(){raws[key]=img;inked(img,function(){delete loading[key];delete raws[key];if(loadedStage>=0&&!Object.keys(loading).length)warmStage(loadedStage+1);if(!want[key])return;images[key]=img;if(key.indexOf('bg-')===0)backgroundStage=-1;},rankOf(key));};
+    img.onerror=function(){tries[key]=(tries[key]||0)+1; // 통신이 잠깐 끊긴 것이면 1.2·2.4·4.8초 뒤에 다시 받는다(12-26). 그래도 안 되면 다음 스테이지에 들어갈 때 한 번 더
+      if(tries[key]<4&&typeof setTimeout==='function'){setTimeout(function(){img.src=fileOf(key);},600*Math.pow(2,tries[key]));return;}
+      delete loading[key];failed[key]=true;};
     if(!early)img.src=fileOf(key);else if(img.complete)(img.naturalWidth?img.onload:img.onerror)(); // 아직 받는 중이면 위 onload 가 받은 뒤 불린다
   }
   /* 모바일 최적화(12-22): 받은 그림은 먹 화풍 굽기(HapilInk.prepare, 워커)까지 끝난 뒤에 쓴다. 처음 그리는 프레임이 멈추지 않는다. */
-  function inked(img,fn){if(Ink&&Ink.prepare)Ink.prepare(img).then(fn,fn);else fn();}
+  function inked(img,fn,rank){if(Ink&&Ink.prepare)Ink.prepare(img,rank).then(fn,fn);else fn();}
+  // 굽는 차례: 배경과 보스가 먼저, 그다음 몹, 동작 그림. 무기 그림은 뒤
+  function rankOf(key){if(key.indexOf('@')>0)return 3;if(key.indexOf('bg-')===0)return 1;var g=Arcade.STAGES[loadedStage];
+    for(var i=g?g.first:0;g&&i<Arcade.SEGMENTS.length&&Arcade.SEGMENTS[i].stage===loadedStage;i++)if(Arcade.SEGMENTS[i].kind==='card'&&segKey(Arcade.SEGMENTS[i])===key)return 1;
+    return want[key]&&g&&(skinsOf(loadedStage)||g.cast||[]).indexOf(key)>=0?2:5;}
+  // 보스가 이미 나왔는데 굽는 차례가 아직이면 받은 그림을 바로 쓴다(처음 한 번 그 자리에서 굽는다). 얼룩으로 서 있는 것보다 낫다
+  function useRaw(key){var img=raws[key];if(img&&!images[key]&&want[key])images[key]=img;}
   /* 미리 받기: 다음에 쓸 스테이지 그림을 먼저 받아 둔다(가벼운 화면에서는 브라우저 캐시에만, 그 밖에는 그림 객체와 먹 굽기까지).
    * 시작 화면에서는 첫 스테이지를, 플레이 중에는 지금 스테이지 그림을 다 받은 뒤 다음 스테이지를 받는다. */
   var warmed={},warm={};
@@ -141,7 +150,7 @@
     if(!manifest||warmed[index]||!Arcade.STAGES[index])return;warmed[index]=true;
     // 가벼운 화면이 아니면 받은 그림을 들고 있다가 먹 굽기까지 미리 해 둔다(다음 스테이지 들어갈 때 멈춤 없음). 가벼운 화면은 예전처럼 캐시에만 받는다.
     for(var k in warm)if(stageKeys(index).indexOf(k)<0)delete warm[k];
-    stageKeys(index).forEach(function(key){if(images[key]||loading[key]||failed[key]||warm[key]||!listed(key))return;var im=new Image();im.decoding='async';if(!lite&&Ink&&Ink.prepare){warm[key]=im;im.onload=function(){if(warm[key]===im)Ink.prepare(im);};}im.src=fileOf(key);});
+    stageKeys(index).forEach(function(key){if(images[key]||loading[key]||failed[key]||warm[key]||!listed(key))return;var im=new Image();im.decoding='async';if(!lite&&Ink&&Ink.prepare){warm[key]=im;im.onload=function(){if(warm[key]===im)Ink.prepare(im,8);};}im.src=fileOf(key);});
   }
   /* 스테이지에 필요한 그림: 배경 · 그 스테이지 SEGMENTS의 인물 · cast의 몹 · 기념물. 기물은 처음 화면에 나올 때 받는다. */
   /* 장면마다 m0 지역표의 몹 그림을 입힌다(src/arcade-skins-v43.js). 시뮬의 몹 종류는 그대로고 그림만 바뀐다. */
@@ -182,7 +191,7 @@
   function loadStage(index){
     if(index===loadedStage||!Arcade.STAGES[index])return;
     if(loadedStage>=0)releaseStage(loadedStage,index);
-    loadedStage=index;stageKeys(index).forEach(function(key){want[key]=true;loadImage(key);});
+    loadedStage=index;Object.keys(tries).forEach(function(key){delete tries[key];if(!images[key]&&!loading[key])delete failed[key];});if(Ink&&Ink.settle)Ink.settle();stageKeys(index).forEach(function(key){want[key]=true;if(loading[key]&&raws[key]&&Ink&&Ink.prepare)Ink.prepare(raws[key],rankOf(key));loadImage(key);});
     if(Phase2&&Arcade.STAGES[index])Phase2.preload(index+1,String(Arcade.STAGES[index].scene));
     // 잡몹 구간에 나오는 무기 그림은 바로, 이 스테이지 보스가 던지는 무기 그림은 조금 뒤에 미리 받아 둔다(처음 던질 때 그림 없이 나오지 않게).
     (WAVE_PROPS[index]||[]).forEach(requestProp);
@@ -202,7 +211,7 @@
   /* 지난 스테이지의 그림과 배경 캔버스를 버린다. 다음 스테이지에서도 쓰는 그림은 남긴다. */
   function releaseStage(index,next){
     var keep=next>=0?stageKeys(next):[];
-    stageKeys(index).forEach(function(key){if(keep.indexOf(key)<0){delete images[key];delete sheets[key];delete want[key];}});
+    stageKeys(index).forEach(function(key){if(keep.indexOf(key)<0){delete images[key];delete raws[key];delete sheets[key];delete want[key];}});
     retireBackground();backgroundStage=-1;
     if(next<0)loadedStage=-1;
   }
@@ -395,7 +404,7 @@
     for(var sd=0;sd<2;sd++){var im=sd?f.right:f.left;if(!im)continue;want=Math.max(0,Math.min(1,((sd?W-px:px)-34)/56));fgNear[sd]+=(.4+.6*want*want*(3-2*want)-fgNear[sd])*.12; // 영웅이 그 가장자리로 들어가면 근경이 비켜 준다(탄·영웅이 먼저 읽힌다)
       ctx.globalAlpha=fgK*fgPanel*fgNear[sd];for(y=off-h-(off-h>-SHAKE_PAD?h:0);y<H+SHAKE_PAD;y+=h)ctx.drawImage(im,sd?W-w+14:-14,y,w,h+.5);}
     if(Ink.raw)Ink.raw(-1);ctx.restore();ctx.globalAlpha=1;}
-  function loadDots(){if(!Ink||typeof Image==='undefined')return;if(Brush)Brush.load();Object.keys(DOTS_FILES).forEach(function(k){try{var im=new Image();im.onload=function(){dots[k]=im;if(k==='bullets'||k==='shots'){skinSprites={};dotOrbs={};}};im.src=DOTS_DIR+DOTS_FILES[k]+'.webp';}catch(e){}});}
+  function loadDots(){if(!Ink||typeof Image==='undefined')return;if(Brush)Brush.load();Object.keys(DOTS_FILES).forEach(function(k){try{var im=new Image(),left=3;im.onerror=function(){if(left-->0)setTimeout(function(){im.src=DOTS_DIR+DOTS_FILES[k]+'.webp';},2000);};im.onload=function(){dots[k]=im;if(k==='bullets'||k==='shots'){skinSprites={};dotOrbs={};}};im.src=DOTS_DIR+DOTS_FILES[k]+'.webp';}catch(e){}});}
   function dotsBullet(row,radius,kind,color){
     var compactShape=kind==='nib'||kind==='hook'||kind==='split'||kind==='facet',u=radius*(compactShape?1.35:kind==='star'?STAR_U:1.9),half=u*1.75,c=offscreen(half*2*scale,half*2*scale),g=c.getContext('2d',BAKE);
     g.translate(half*scale,half*scale);if(!(SHOT_UPRIGHT[kind]||SHOT_SPIN[kind]||kind==='star'))g.rotate(Math.PI/2); // 시트는 위쪽(−Y)이 앞, 게임 그림은 +X 가 앞
@@ -906,10 +915,12 @@
   function spellFit(name){return Math.max(12,Math.min(20,Math.floor(150/Math.max(1,String(name).length+1))));} // 패널 폭(124px)에 한 줄로
   function esc(v){return String(v).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
   // 느린 기기에서는 먼저 해상도를, 그래도 느리면 빛무리와 날씨 입자 수를 내린다.
+  var LIVING_KEY='hapil-arcade-v43-living';if(Living)try{if(global.localStorage.getItem(LIVING_KEY)==='off')Living.off();}catch(e){}
   function adaptQuality(elapsedMs){
     if(elapsedMs>STALL_FRAME_MS)return; // 멈춤(가려진 창·탭 전환·그림 굽기)은 느린 기기가 아니다: 평균에 넣지 않는다
     frameMs+=(Math.min(80,elapsedMs)-frameMs)*.05;framesSeen++;seenMs+=elapsedMs;
     if((framesSeen<150&&(framesSeen<45||seenMs<2500))||mode!=='playing'||turbo)return; // 느린 폰은 150칸 채우는 데 10초 넘게 걸려 그동안 끊겼다(11-25 측정): 45칸·2.5초면 판단
+    if(frameMs>SLOW_FRAME_MS&&Living&&Living.alive()){Living.off();if(compact&&qualityMemo!=='user')try{global.localStorage.setItem(LIVING_KEY,'off');}catch(e){}framesSeen=0;seenMs=0;frameMs=16;return;} // 느리면 흐르는 먹부터 끈다: 예전 화면으로 돌아갈 뿐 해상도와 붓결은 그대로다
     if(frameMs>VERY_SLOW_FRAME_MS&&!lite){lite=true;if(Ink&&Ink.setLite)Ink.setLite(true);framesSeen=0;seenMs=0;frameMs=16;rememberQuality('auto-lite');fit();buildSprites();if(state)initFx(themeOf(state.stageIndex).fx,state.stageIndex);}
     else if(frameMs>SLOW_FRAME_MS&&scale>1){scale=1;canvas.width=W;canvas.height=H;buildSprites();framesSeen=0;seenMs=0;frameMs=16;rememberQuality('auto-scale');}
   }
@@ -1165,7 +1176,7 @@
   /* 2~9스테이지의 큰 공격이 꽂히는 틱: 무게만큼 판이 울리고 그 물건의 소리가 난다. 내가 때리거나 맞은 것이 아니라서 시간은 붙잡지 않는다 */
   var SLAM_SOUND={tower:'crush',keep:'crush',grave:'crush',pillar:'crush',vial:'crush',hill:'bossBurst',smoke:'bossBurst',fire:'cannon',ring:'gateClang',line:'brushStroke',drip0:'inkSwell',drip1:'inkSwell',pulse:'inkSwell',pulse2:'inkSwell',storm:'cannon',
     wave:'bossBurst',heap:'crush',serpent:'inkSwell',pan:'gateClang',coin:'gateClang',ice:'crush',chip:'seal',blast:'cannon',wall:'gateClang',seal:'seal',lamp:'crush',orb:'bossBurst',wolf:'weaponThrow',bell:'clockChime',strand:'brushStroke'}; // 11스테이지부터의 큰 공격
-  function slams(list){for(var i=0,heard={};i<list.length;i++){var h=list[i],name=SLAM_SOUND[h.piece]||'weaponThrow';if(h.thud)shake=Math.max(shake,h.thud>1?6:3.5);if(!heard[name]){heard[name]=1;play(name,h.x);}}} // 여럿이 한꺼번에 박혀도 소리는 한 번
+  function slams(list){for(var i=0,heard={};i<list.length;i++){var h=list[i],name=SLAM_SOUND[h.piece]||'weaponThrow';if(h.thud){shake=Math.max(shake,h.thud>1?6:3.5);if(inkFlows()&&h.y>0)Living.splash(h.x,Math.min(H-8,h.y),24,.7,320,h.x*.1);}if(!heard[name]){heard[name]=1;play(name,h.x);}}} // 여럿이 한꺼번에 박혀도 소리는 한 번
   /* 등장 컷인의 박자: 획이 그어질 때 붓 소리, 이름이 찍히는 틱에 울림과 흔들림 */
   function introBeats(s){
     if(!s.entranceAll||s.stageTick!==2&&s.stageTick!==11)return;var info=Arcade.entrancePhase?Arcade.entrancePhase(s):null;if(!info||info.phase!=='cutin')return;
@@ -1204,8 +1215,8 @@
       else if(e==='riserBreak'){play('crush',s.player.x);shake=Math.max(shake,5);bump('piece',s.player.x,s.player.y);}
       else if(e==='item'){if(visual-lastItemSound>.06){lastItemSound=visual;play('item',s.player.x);}}
       else if(e==='hurt'){noteSpell(s);lifeBeat();play(s.player.hp<=0?'fallen':'hurt',s.player.x);hurtFlash=1;hurtBeat=1;hurtTop=visual+HURT_BEAT+.3;hurtRing={x:s.player.x,y:s.player.y,r:8,turn:(s.player.x*.37+s.player.y*.11)%TAU,dx:hurtFrom[0],dy:hurtFrom[1]};shake=16;bump(s.player.hp<=0?'fallen':'hurt',s.player.x,s.player.y,hurtFrom[0],hurtFrom[1]);}
-      else if(e==='bomb'){play(isSeoha(s.hero)?'bombBell':'bomb',s.player.x);flash=.55;shock=HeroFx?null:{x:s.player.x,y:s.player.y,r:10};shake=10;if(HeroFx){HeroFx.onEvent(e,s,visual);shake=Math.max(shake,HeroFx.shake());}bump('bomb',s.player.x,s.player.y,0,-1);} // 필살기 단계 연출이 충격파 고리를 대신한다(감싸는 원 금지)
-      else if(HeroFx&&e==='bombPulse'){HeroFx.onEvent(e,s,visual);play('bossHit',s.player.x);play(isSeoha(s.hero)?'clockChime':'laserFire',s.player.x);if(s.pulseInfo&&s.pulseInfo.union)play('laserFire',s.player.x);shake=Math.max(shake,3,HeroFx.shake());if(!s.bombPulse)bump('finish',s.boss&&s.boss.present?s.boss.x:W/2,s.boss&&s.boss.present?s.boss.y:H*.4,isSeoha(s.hero)?-.61:0,isSeoha(s.hero)?.79:-1),strikeHome(s);} // 마지막 피해 박자 = 전장을 가르는 한 획. 멈춤은 부를 때가 아니라 이 순간에 크게 준다
+      else if(e==='bomb'){bombInk(s);play(isSeoha(s.hero)?'bombBell':'bomb',s.player.x);flash=.55;shock=HeroFx?null:{x:s.player.x,y:s.player.y,r:10};shake=10;if(HeroFx){HeroFx.onEvent(e,s,visual);shake=Math.max(shake,HeroFx.shake());}bump('bomb',s.player.x,s.player.y,0,-1);} // 필살기 단계 연출이 충격파 고리를 대신한다(감싸는 원 금지)
+      else if(HeroFx&&e==='bombPulse'){HeroFx.onEvent(e,s,visual);if(inkFlows()&&s.boss&&s.boss.present)Living.splash(s.boss.x,s.boss.y+20,24,-1.3,520,visual*3);play('bossHit',s.player.x);play(isSeoha(s.hero)?'clockChime':'laserFire',s.player.x);if(s.pulseInfo&&s.pulseInfo.union)play('laserFire',s.player.x);shake=Math.max(shake,3,HeroFx.shake());if(!s.bombPulse)bump('finish',s.boss&&s.boss.present?s.boss.x:W/2,s.boss&&s.boss.present?s.boss.y:H*.4,isSeoha(s.hero)?-.61:0,isSeoha(s.hero)?.79:-1),strikeHome(s);} // 마지막 피해 박자 = 전장을 가르는 한 획. 멈춤은 부를 때가 아니라 이 순간에 크게 준다
       else if(e==='unionAwakening'){loadImage('hero-seoha-b');syncAbility();if(HeroFx)HeroFx.onEvent(e,s,visual);play('clockChime',s.player.x);play('seal',s.player.x);}
       else if(HeroFx&&e==='focusSkill'){HeroFx.onEvent(e,s,visual);play('seal',s.player.x);}
       else if(HeroFx&&(e==='powerUp'||e==='bombLevelUp'||e==='distort')){HeroFx.onEvent(e,s,visual);if(e==='distort')play('clockSlow');else play('seal');}
@@ -1812,7 +1823,7 @@
      Ink.melt 로 아랫몸을 번진 먹 가장자리 모양으로 지운 뒤 화면에 얹는다. 그 위에 발치 구름과 옅은 앞 구름이 덮어 몸이 구름 속으로 스민다. */
   var meltLayer=null,meltBox=null;
   function meltBegin(x,y,tall){
-    bossDraw.layerOk=false; // the layer is about to hold something else
+    bossDraw.layerOk=false;bossDraw.live=null; // the layer is about to hold something else
     if(!(Ink&&Ink.melt)||!ctx.getTransform)return null;var T=ctx.getTransform();if(T.b||T.c)return null;
     var x0=Math.floor(T.a*(x-tall*1.7)+T.e),y0=Math.floor(T.d*(y-tall*1.05)+T.f),w=Math.ceil(T.a*tall*3.4),h=Math.ceil(T.d*tall*1.9);
     // Phones: keep only the part of the box that is on the canvas (the box is 3.4 bodies wide, mostly off screen) and clear only that part.
@@ -1821,18 +1832,53 @@
     var l=meltLayer.getContext('2d');l.setTransform(1,0,0,1,0,0);l.globalAlpha=1;l.globalCompositeOperation='source-over';l.filter='none';l.clearRect(0,0,w,h);l.setTransform(T.a,0,0,T.d,T.e-x0,T.f-y0);
     meltBox={x:x0,y:y0,w:w,h:h};var keep=ctx;ctx=l;return keep;
   }
+  /* 바닥에 흐르는 먹: 보스의 옷자락에서 풀려 나오고, 영웅과 보스가 지나가면 밀리고, 몹이 터지면 튄다. 예고와 탄보다 아래에 옅게 깐다. */
+  function inkFlows(){return !!Living&&!lite&&!calmMotion;}
+  /* 필살기: 영웅의 인주가 물에 풀린다. 서하는 시곗바늘처럼 한 번 쓸고, 기억사수는 위로 솟구친다. */
+  function bombInk(s){
+    if(!inkFlows())return;var p=s.player,seo=isSeoha(s.hero),i,a,c,d;
+    if(seo)for(i=0;i<17;i++){a=-3.5+i*.18;c=Math.cos(a);d=Math.sin(a);var far=46+i*5.6; // 서하: 시곗바늘이 쓸고 간 한 획. 영웅을 고리로 두르지 않고, 위로 갈수록 멀어지며 풀린다
+      Living.drop(p.x+c*far,p.y-20+d*far,8.5+i*.5,-1.15,{fx:-d*(240+i*24)+c*70,fy:c*(240+i*24)+d*70});if(i%4===1)Living.drop(p.x+c*130,p.y-120+d*130,60,0,{fx:-d*420,fy:c*420});}
+    else for(i=0;i<9;i++){a=i*TAU/9;c=Math.cos(a);d=Math.sin(a);
+      Living.drop(p.x+c*26,p.y-26+d*14,11,-1,{fx:c*170,fy:-760-90*(i%3)});if(i<4)Living.drop(p.x+(i-1.5)*60,p.y-90,50,0,{fx:0,fy:-520});}
+  }
+  var inkBefore={hx:0,hy:0,bx:0,by:0,who:'',stage:-1};
+  function flowInk(s,elapsed){
+    if(!inkFlows())return;var q=inkBefore,p=s.player,b=s.boss,dt=Math.min(.05,elapsed),here=b.present&&!b.leaving&&b.y>-20,f=1/Math.max(.008,dt),vx,vy,tall,calm,i,a;
+    if(q.stage!==s.stageIndex){Living.dryUp();q.stage=s.stageIndex;q.hx=p.x;q.hy=p.y;}
+    if(mode==='playing'&&dt>0){
+      vx=(p.x-q.hx)*f;vy=(p.y-q.hy)*f;if(vx*vx+vy*vy>400)Living.drop(p.x,p.y+6,22,0,{fx:clampTo(vx*.35,160),fy:clampTo(vy*.35,160)});
+      if(here){tall=bossDraw.height||200;calm=s.swampHands&&s.swampHands.phase==='warn'||Phase2&&Phase2.active(s)?.5:1; // 큰 예고가 깔린 동안은 먹을 옅게 푼다
+        if(q.who!==b.actor){q.who=b.actor;q.bx=b.x;q.by=b.y;}
+        vx=clampTo((b.x-q.bx)*f,260);vy=clampTo((b.y-q.by)*f,200);
+        for(i=0;i<5;i++){a=visual*(1.1+i*.31)+i*2.1;Living.drop(b.x+(i-2)*tall*.1+Math.sin(a)*tall*.05,b.y+tall*(.22+.05*Math.cos(a*1.3)),tall*.034,dt*(b.mid?13:20)*calm,{fx:vx*.62+(i-2)*22+Math.sin(a*2.3)*120,fy:vy*.62+34+Math.cos(a*1.6)*70});}
+        q.bx=b.x;q.by=b.y;}else q.who='';
+      q.hx=p.x;q.hy=p.y;Living.flow(dt);
+    }
+    if(Ink&&Ink.raw)Ink.raw(1);ctx.globalAlpha=.76;Living.pour(ctx,.86);ctx.globalAlpha=1;if(Ink&&Ink.raw)Ink.raw(-1);
+  }
+  function clampTo(v,m){return v>m?m:v<-m?-m:v||0;}
+  /* 몸 층을 GPU 로 한 번 휜다. 가벼운 화면(lite)과 움직임 줄이기에서는 쓰지 않고, 못 쓰면 예전 그림이 그대로 나온다. */
+  function liveBody(x,y,tall){
+    var s=state,b=s&&s.boss;if(!Living||!b||lite||calmMotion)return null;
+    var struck=recoil.actor===b.actor&&recoil.start===s.tick&&liveHit!==s.tick;if(struck)liveHit=s.tick;var T=ctx.getTransform();
+    return Living.body(meltLayer,meltBox,{who:b.actor,x:x,y:y,tall:tall,scale:T.a,dx:T.e,dy:T.f,time:visual,seed:hash(b.actor)%628/100,since:bossPose.actor===b.actor&&bossPose.until>=0?s.tick-bossPose.start:-1,rage:b.mid?0:Math.min(1,((Arcade.SEGMENTS[s.seg]||{}).formNo|0)/3),hit:struck,hitX:0,hitY:.12});
+  }
+  var liveHit=-1;
   function meltEnd(main,x,y,tall,alpha){
     var l=ctx;ctx=main;Ink.melt(l,x,y,tall,visual);
-    ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=alpha;ctx.globalCompositeOperation='source-over';ctx.drawImage(meltLayer,0,0,meltBox.w,meltBox.h,meltBox.x,meltBox.y,meltBox.w,meltBox.h);ctx.restore();
+    var live=bossDraw.live=liveBody(x,y,tall);
+    ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=alpha;ctx.globalCompositeOperation='source-over';ctx.drawImage(live||meltLayer,0,0,meltBox.w,meltBox.h,meltBox.x,meltBox.y,meltBox.w,meltBox.h);ctx.restore();
   }
   /* 패턴 중에는 탄을 그린 뒤 보스를 반투명으로 한 번 더 얹어, 보스 몸 위에서 나온 탄 덩어리 속에서도 보스 윤곽이 읽히게 한다. */
-  var bossDraw={on:false,castAlpha:0,layerOk:false};
+  var bossDraw={on:false,castAlpha:0,layerOk:false,live:null};
   function drawBossOver(s){
     var b=s.boss;if(!bossDraw.on||!b.present||b.leaving||s.stage!=='card'||(V44R&&V44R.inFront(s))){bossDraw.on=false;return;}
     // The body was already drawn underneath. Ease just this second pass so the cast stays visible below the bullets.
     var echo=(.55-.34*bossDraw.castAlpha)*(V44R?V44R.bossAlpha(s):1)*(HeroFx&&HeroFx.strikeLevel?1-.9*HeroFx.strikeLevel():1); // 필살기 마지막 한 획이 꽂힌 순간에는 물러난다: 획이 몸 위로 지나가야 맞은 것으로 읽힌다
     // Light graphics: the melted body from the first pass is still in the layer, so lay it again at the echo strength instead of drawing and melting it twice.
-    if(lite&&bossDraw.layerOk&&meltBox){ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=echo;ctx.globalCompositeOperation='source-over';ctx.drawImage(meltLayer,0,0,meltBox.w,meltBox.h,meltBox.x,meltBox.y,meltBox.w,meltBox.h);ctx.restore();ctx.globalAlpha=1;bossDraw.on=false;return;}
+    var live=bossDraw.live; // 휜 몸도 방금 그린 것을 그대로 다시 얹는다
+    if((lite||live)&&bossDraw.layerOk&&meltBox){ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=echo;ctx.globalCompositeOperation='source-over';ctx.drawImage(live||meltLayer,0,0,meltBox.w,meltBox.h,meltBox.x,meltBox.y,meltBox.w,meltBox.h);ctx.restore();ctx.globalAlpha=1;bossDraw.on=false;return;}
     var tall=bossDraw.height,main=meltBegin(bossDraw.x,bossDraw.y,tall);
     ctx.save();ctx.globalAlpha=main?1:echo;ctx.translate(bossDraw.x,bossDraw.y);if(bossDraw.tilt)ctx.rotate(bossDraw.tilt);ctx.scale(bossDraw.sx,bossDraw.sy);
     drawArt(bossKey(s),0,0,false,themeColor(s),bossDraw.phase,bossDraw.motion,bossDraw.face,null,tall);ctx.restore();
@@ -1871,7 +1917,7 @@
   function drawBoss(s){
     bossDraw.on=false;
     var b=s.boss;if(!b.present||b.y<-50)return;
-    var ak=bossKey(s);if(bossArt.actor!==b.actor||bossArt.art!==ak){bossArt={actor:b.actor,art:ak,keep:{}};}['','@death','@hit'].forEach(function(m){var im=images[ak+m];if(im)bossArt.keep[ak+m]=im;});
+    var ak=bossKey(s);useRaw(ak);if(bossArt.actor!==b.actor||bossArt.art!==ak){bossArt={actor:b.actor,art:ak,keep:{}};}['','@death','@hit'].forEach(function(m){var im=images[ak+m];if(im)bossArt.keep[ak+m]=im;});
     var tall=fieldHeight(ak,tallOf(ak,b.mid))*(Ink&&!b.mid?BOSS_PRESENCE:1); // 12-06 심사(연출·구도: 보스가 폭의 1/4~1/3 이라 위압감이 없다) 본보스 그림만 키운다. 판정은 그대로
     if(b.leaving&&fall&&fall.src===b.actor)return; // 쓰러진 보스는 날아가지 않고 drawFall이 그 자리에서 무너뜨린다
     var bob=Math.sin(visual*2.2)*4,size=(b.mid?168:190)+Math.sin(visual*1.3)*10,bx=finite(b.x,W/2),by=finite(b.y,120)+bob,shove=blowShove();if(shove){bx+=blow.dx*shove;by+=blow.dy*shove;}
@@ -1933,8 +1979,9 @@
     var xf=s.tick-(bp.mt|0);if(xf>=0&&xf<BOSS_POSE_FADE&&bp.pm!==bm&&bp.pm!=='hit'&&bm!=='hit'){var ka=ctx.globalAlpha;ctx.globalAlpha=ka*(1-xf/BOSS_POSE_FADE);drawArt(ak,0,0,false,themeColor(s),bp.pfps?bp.pcell-Math.floor(visual*bp.pfps):bp.pph,bp.pm,bp.dir||(bx>W/2?-1:1),null,tall);ctx.globalAlpha=ka;} // 12-07 같은 공격 두 번 재생 검수: 겹쳐 녹는 앞 그림은 마지막에 보이던 칸 그대로 둔다(전역 시계가 넘어가면 공격 첫 칸이 한 번 번쩍였다) // 대기↔공격 칸이 바뀔 때 앞 그림을 0.08초 동안 옅게 덮어 실루엣이 한 번에 튀지 않게(11-25 재심사)
     ctx.filter='none';ctx.restore();
     if(main){if(blow)inkBody();meltEnd(main,bx,fy,tall,V44R?V44R.bossAlpha(s):1);bossDraw.layerOk=true;} // 아랫몸은 번진 먹 가장자리로 지워져 구름 속으로 스민다(사용자 11-16)
-    if(Ink&&Ink.footCloud)Ink.footCloud(ctx,bx,fy,tall,visual); // 발치의 먹구름: 걷는 동작의 어색함을 가린다(사용자 11-15)
-    if(Ink&&Ink.footVeil)Ink.footVeil(ctx,bx,fy,tall,visual,1,hash(b.actor)); // 몸 앞을 지나는 옅은 구름 한 겹: 구름 윗선이 곧은 띠로 남지 않게
+    var wet=bossDraw.live&&Living.wet();if(wet){if(Ink.raw)Ink.raw(1);ctx.globalAlpha=.9;Living.veil(ctx,bx,fy+tall*.12,tall*2.6,tall*.9);ctx.globalAlpha=1;if(Ink.raw)Ink.raw(-1);}
+    if(Ink&&Ink.footCloud)Ink.footCloud(ctx,bx,fy,tall,visual,wet?.34:undefined); // 발치의 먹구름: 걷는 동작의 어색함을 가린다(사용자 11-15)
+    if(Ink&&Ink.footVeil)Ink.footVeil(ctx,bx,fy,tall,visual,wet?.4:1,hash(b.actor)); // 몸 앞을 지나는 옅은 구름 한 겹: 구름 윗선이 곧은 띠로 남지 않게
     if(s.stage==='card'){ctx.globalAlpha=.22;ctx.drawImage(shadeSprite(),bx-74,by-74,148,148);ctx.globalAlpha=1;} // 패턴 중에는 몸을 조금 어둡게 눌러 몸 위의 같은 색 탄이 읽히게 한다
   }
   /* 몹 뒤에 까는 부드러운 빛(테두리 없는 원). 어두운 배경에서 어두운 몹의 윤곽이 뜨게 한다. */
@@ -1968,6 +2015,7 @@
     mobInks.set(img,d);return d;
   }
   function popMob(s,x,y,big){
+    if(inkFlows())Living.splash(x,y,big?32:21,big?2.4:1.7,big?460:330,x*.13+y*.07);
     if(!Pop||!Ink)return false;var best=null,near=1600,k,q,d;
     for(k=0;k<mobSeen.length;k++){q=mobSeen[k];d=(q.x-x)*(q.x-x)+(q.y-y)*(q.y-y);if(d<near&&s.mobs.indexOf(q.m)<0){near=d;best=q;}}
     return Pop.add(x,y,best?Math.max(best.tall,mobWide(best)*.82):36,big,best&&function(c,grow){drawMobShade(best,grow);});
@@ -3130,11 +3178,11 @@
     if(mode==='playing')updateFx(Math.min(.05,elapsed));
     offsetX=offsetY=0;if(shake>0){if(settings.screenShake){if(Impact){Impact.shake(shake*(compact?.55:1),kickAt);offsetX=kickAt.x;offsetY=kickAt.y;}else{var amplitude=shake*(compact?.35:.7);offsetX=(Math.random()-.5)*amplitude;offsetY=(Math.random()-.5)*amplitude;}}shake--;}
     if(Impact)Impact.place(canvas,!compact);
-    if(Finale&&Finale.on()&&mode==='playing'){Finale.tick(Math.min(.05,elapsed));for(var beat;(beat=Finale.next());){play(beat.last&&!Finale.isMid()?'bossBloom':'bossBurst',beat.x);shake=Math.max(shake,beat.last?12:7);if(fall&&!beat.last)(fall.bites||(fall.bites=[])).push({x:beat.x,y:beat.y,size:beat.size,step:beat.step,at:visual+.05});if(beat.last)bump(Finale.isMid()?'piece':'finish',beat.x,beat.y,0,-1);}} // 먹 불꽃 하나마다 소리와 흔들림
+    if(Finale&&Finale.on()&&mode==='playing'){Finale.tick(Math.min(.05,elapsed));for(var beat;(beat=Finale.next());){play(beat.last&&!Finale.isMid()?'bossBloom':'bossBurst',beat.x);if(inkFlows()){Living.splash(beat.x,beat.y,beat.last?52:32,beat.last?3.4:2.4,beat.last?900:620,beat.x*.07+beat.y*.03);if(beat.last)Living.splash(beat.x,beat.y,78,1.6,1500,beat.x*.05+.9);}shake=Math.max(shake,beat.last?12:7);if(fall&&!beat.last)(fall.bites||(fall.bites=[])).push({x:beat.x,y:beat.y,size:beat.size,step:beat.step,at:visual+.05});if(beat.last)bump(Finale.isMid()?'piece':'finish',beat.x,beat.y,0,-1);}} // 먹 불꽃 하나마다 소리와 흔들림
     ctx.save();ctx.setTransform(scale,0,0,scale,offsetX*scale,offsetY*scale);
     // 순서: 배경 → 날씨 → 인물·몹 → 영웅 탄 → 영웅 → 장식 이펙트 → 아이템 → 광선 → 적 탄 → 판정점
     drawnFor=elapsed;
-    drawBackground(s);drawEdgeShade(s);drawMidMist(s);drawForeground(s);drawSeams(true);drawFx();if(hudOut!=='mobile')drawTopShade();drawVeil(s);drawCrowdWash(s);if(Cues)Cues.drawUnder(ctx,s,Arcade,Ink);drawFigures(s,true);drawEmblems(s);drawIllusions(s);drawBlow(elapsed);drawBoss(s);drawSkillFx(s);if(Finale)Finale.under(ctx);drawFall(s);if(Finale)Finale.draw(ctx);if(Ink&&Ink.raw)Ink.raw(1);if(V44R)V44R.dark(ctx,s);drawLaserWash(s);drawRisers(s,true);drawFloor(s);var K44=V44R&&V44R.tools(stampProp),floorInk=!!(K44&&K44.brush);if(floorInk)drawTrails(s,K44);if(V44R)V44R.field(ctx,s,stampProp);if(Ink&&Ink.raw)Ink.raw(-1);drawMobs(s);if(Pop&&Pop.count()){if(Ink&&Ink.raw)Ink.raw(1);Pop.draw(ctx,mode==='playing'?Math.min(.05,elapsed):0,lite);if(Ink&&Ink.raw)Ink.raw(-1);}if(s.party){if(Ink&&Ink.raw)Ink.raw(1);partyModule.draw(ctx,s,partySprites);if(Ink&&Ink.raw)Ink.raw(-1);}drawCardCast(s);drawPatternCue(s);drawShots(s);drawDrifts();drawInks();drawParticles();drawFlashes();drawItems(s);if(HeroFx&&HeroFx.drawUnder)HeroFx.drawUnder(ctx,s,visual);if(Spirit)Spirit.drawWorld(ctx,s,Arcade,Ink,mode==='playing',{quiet:!!toast||(bannerSpell&&banner>0),dim:s.formHold>s.tick||!!(Arcade.entrancePhase&&Arcade.entrancePhase(s)),hold:!!Finale&&Finale.pending(),heart:itemSprites[0]});if(Cues)Cues.drawWorld(ctx,s,Arcade,Ink);drawHeroLight(s);drawNameBand(s);drawLasers(s);drawBossFront(s);drawFigures(s);if(Phase2)Phase2.paint(ctx,s);if(Ink&&Ink.raw)Ink.raw(1);drawRisers(s);if(Ink&&Ink.raw)Ink.raw(-1);drawThrown(s);drawRipples(s);drawStormHalos(s);drawBullets(s);drawLaserCues(s);if(Cues)Cues.drawOver(ctx,s,Arcade,Ink);drawNudgeCue(s);drawJabCue(s);if(Ink&&Ink.raw)Ink.raw(1);drawPieceScores(s);if(Ink&&Ink.raw)Ink.raw(-1);if(HeroFx)HeroFx.draw(ctx,s,visual);drawBossOver(s);if(V44R)V44R.overlay(ctx,s);if(!floorInk)drawTrails(s,null);if(hurtFlash>0)hurtSplash(hurtRing);drawHeroGuard(s);if(!(flash>0&&Ink))drawPlayer(s);if(s.union||!(flash>0&&Ink))drawHitbox(s);if(HeroFx)HeroFx.drawTexts(ctx,visual);if(Ink&&Ink.raw)Ink.raw(1);drawBossIntro(state);drawFormShift(state);if(Ink&&Ink.raw)Ink.raw(-1); // 영웅은 탄·레이저 위에 그려 늘 보이게 한다
+    drawBackground(s);drawEdgeShade(s);drawMidMist(s);drawForeground(s);drawSeams(true);drawFx();if(hudOut!=='mobile')drawTopShade();flowInk(s,elapsed);drawVeil(s);drawCrowdWash(s);if(Cues)Cues.drawUnder(ctx,s,Arcade,Ink);drawFigures(s,true);drawEmblems(s);drawIllusions(s);drawBlow(elapsed);drawBoss(s);drawSkillFx(s);if(Finale)Finale.under(ctx);drawFall(s);if(Finale)Finale.draw(ctx);if(Ink&&Ink.raw)Ink.raw(1);if(V44R)V44R.dark(ctx,s);drawLaserWash(s);drawRisers(s,true);drawFloor(s);var K44=V44R&&V44R.tools(stampProp),floorInk=!!(K44&&K44.brush);if(floorInk)drawTrails(s,K44);if(V44R)V44R.field(ctx,s,stampProp);if(Ink&&Ink.raw)Ink.raw(-1);drawMobs(s);if(Pop&&Pop.count()){if(Ink&&Ink.raw)Ink.raw(1);Pop.draw(ctx,mode==='playing'?Math.min(.05,elapsed):0,lite);if(Ink&&Ink.raw)Ink.raw(-1);}if(s.party){if(Ink&&Ink.raw)Ink.raw(1);partyModule.draw(ctx,s,partySprites);if(Ink&&Ink.raw)Ink.raw(-1);}drawCardCast(s);drawPatternCue(s);drawShots(s);drawDrifts();drawInks();drawParticles();drawFlashes();drawItems(s);if(HeroFx&&HeroFx.drawUnder)HeroFx.drawUnder(ctx,s,visual);if(Spirit)Spirit.drawWorld(ctx,s,Arcade,Ink,mode==='playing',{quiet:!!toast||(bannerSpell&&banner>0),dim:s.formHold>s.tick||!!(Arcade.entrancePhase&&Arcade.entrancePhase(s)),hold:!!Finale&&Finale.pending(),heart:itemSprites[0]});if(Cues)Cues.drawWorld(ctx,s,Arcade,Ink);drawHeroLight(s);drawNameBand(s);drawLasers(s);drawBossFront(s);drawFigures(s);if(Phase2)Phase2.paint(ctx,s);if(Ink&&Ink.raw)Ink.raw(1);drawRisers(s);if(Ink&&Ink.raw)Ink.raw(-1);drawThrown(s);drawRipples(s);drawStormHalos(s);drawBullets(s);drawLaserCues(s);if(Cues)Cues.drawOver(ctx,s,Arcade,Ink);drawNudgeCue(s);drawJabCue(s);if(Ink&&Ink.raw)Ink.raw(1);drawPieceScores(s);if(Ink&&Ink.raw)Ink.raw(-1);if(HeroFx)HeroFx.draw(ctx,s,visual);drawBossOver(s);if(V44R)V44R.overlay(ctx,s);if(!floorInk)drawTrails(s,null);if(hurtFlash>0)hurtSplash(hurtRing);drawHeroGuard(s);if(!(flash>0&&Ink))drawPlayer(s);if(s.union||!(flash>0&&Ink))drawHitbox(s);if(HeroFx)HeroFx.drawTexts(ctx,visual);if(Ink&&Ink.raw)Ink.raw(1);drawBossIntro(state);drawFormShift(state);if(Ink&&Ink.raw)Ink.raw(-1); // 영웅은 탄·레이저 위에 그려 늘 보이게 한다
     ctx.restore();ctx.setTransform(scale,0,0,scale,0,0);
     // 스펠 선언 연출(사용자 11-18 "패턴·공격 미장센 강화"): 가장자리부터 먹이 번져 화면이 잠깐 조여졌다가 걷힌다. 보스에 시선이 모였다가 탄이 펼쳐진다(탄·영웅은 이 위에 그대로 읽힌다).
     if(spellDim>0&&Ink&&s.boss&&s.boss.present){var sd=spellDim,sx0=finite(s.boss.x,W/2),sy0=finite(s.boss.y,H/3),sg=ctx.createRadialGradient(sx0,sy0,H*.22,sx0,sy0,H*.85);if(Ink.raw)Ink.raw(1);sg.addColorStop(0,'rgba(24,20,16,0)');sg.addColorStop(.55,'rgba(24,20,16,'+(sd*.2)+')');sg.addColorStop(1,'rgba(24,20,16,'+(sd*.68)+')');ctx.fillStyle=sg;ctx.fillRect(0,0,W,H);if(Ink.raw)Ink.raw(-1);spellDim=Math.max(0,spellDim-Math.min(.05,elapsed)/1.6);}

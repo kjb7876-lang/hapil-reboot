@@ -15,7 +15,7 @@ function fakeCanvas(w,h){
   c.transferToImageBitmap=()=>({width:c.width,height:c.height,data:new Uint8ClampedArray(c.data),close(){}});
   return c;
 }
-function loadInk(){
+function loadInk(extra){
   let blobText=null;const posted=[];
   class Ctx2D{};for(const n of ['fillStyle','strokeStyle','shadowColor','globalCompositeOperation'])Object.defineProperty(Ctx2D.prototype,n,{configurable:true,get(){return this['_'+n];},set(v){this['_'+n]=v;}});
   Ctx2D.prototype.drawImage=function(src){if(this._c&&src&&src.data)this._c.data.set(src.data.subarray(0,this._c.data.length));};
@@ -24,7 +24,7 @@ function loadInk(){
     requestAnimationFrame:f=>0,document:{documentElement:{classList:{add(){}}},getElementById:()=>null,createElement:()=>{const c=fakeCanvas(1,1);const g=new Ctx2D();g._c=c;c.getContext=()=>Object.assign(g,{getImageData:(x,y,w,h)=>({data:new Uint8ClampedArray(c.width*c.height*4)}),putImageData(){}});return c;}},
     Blob:function(parts){blobText=parts.join('');},URL:{createObjectURL:()=>'blob:x'},
     Worker:function(){this.postMessage=m=>posted.push(m);},OffscreenCanvas:function(w,h){return fakeCanvas(w,h);},createImageBitmap:()=>Promise.resolve({})};
-  win.window=win;Object.assign(win,{WeakMap,Promise,Math,JSON,Object,Array,Uint8Array,Float32Array,Uint32Array,Uint8ClampedArray,String,Number});
+  Object.assign(win,extra);win.window=win;Object.assign(win,{WeakMap,Promise,Math,JSON,Object,Array,Uint8Array,Float32Array,Uint32Array,Uint8ClampedArray,String,Number});
   vm.runInNewContext(SRC,Object.assign(win,{URL:win.URL,Blob:win.Blob,Worker:win.Worker,OffscreenCanvas:win.OffscreenCanvas,createImageBitmap:win.createImageBitmap}));
   return {win,posted,blob:()=>blobText};
 }
@@ -66,4 +66,39 @@ test('worker bake is repeatable and uses only names that exist inside a worker',
   }
   assert.match(text,/function spritePx\(/);assert.match(text,/function paperPx\(/);assert.match(text,/function glowPx\(/);assert.match(text,/function toInk\(/);
   assert.doesNotMatch(text,/\brawDraw\b|\bdocument\b|\bglobal\./,'worker source touches page-only names');
+});
+
+test('a stalled or dead worker never blocks the pictures behind it (12-26)',async()=>{
+  // 워커가 첫 그림에서 멈추면 줄 전체가 멈춰, 그 뒤 보스 그림이 게임 끝까지 얼룩으로만 보였다
+  const timers=[];let made=0,killed=0;const sent=[];
+  const {win}=loadInk({setTimeout:(f,ms)=>{timers.push({f,ms,on:true});return timers.length;},clearTimeout:i=>{if(timers[i-1])timers[i-1].on=false;},
+    Worker:function(){const no=++made,self=this;this.terminate=()=>{killed++;};this.postMessage=m=>{sent.push({no,m,reply:d=>self.onmessage({data:{id:m.id,...d}})});};}});
+  const fire=()=>{const t=timers.filter(q=>q.on).pop();assert.ok(t,'지킴이가 켜져 있다');t.on=false;t.f();},rest=()=>new Promise(r=>setImmediate(r));
+  const pic=n=>({complete:true,naturalWidth:6,naturalHeight:4,src:'http://x/media/arcade-v43/'+n+'.webp'});
+  const done=[],a=pic('a'),b=pic('b');win.HapilInk.prepare(a).then(()=>done.push('a'));win.HapilInk.prepare(b).then(()=>done.push('b'));
+  assert.deepEqual(sent.map(q=>q.m.url),[a.src]);
+  fire();await rest();await rest();
+  assert.equal(killed,1);assert.equal(made,2);assert.equal(sent[1].m.url,b.src,'멈춘 그림 뒤의 그림이 새 워커로 간다');
+  sent[1].reply({got:1});assert.equal(timers.filter(q=>q.on).pop().ms,30000,'받은 뒤에는 굽는 시간을 준다');
+  sent[1].reply({err:'x'});await rest();await rest();assert.ok(done.includes('b'));
+  assert.equal(sent[2].m.url,a.src);assert.ok(sent[2].m.bmp,'멈췄던 그림은 주 스레드가 풀어 다시 넘긴다');
+  sent[0].reply({err:'late'});assert.ok(timers.some(q=>q.on),'옛 워커의 늦은 답은 지금 일을 건드리지 않는다');
+  fire();await rest();await rest();assert.ok(done.includes('a'),'두 번 멈추면 그 그림은 예전처럼 처음 그릴 때 굽는다');
+  // 거듭 죽으면 워커 없이 간다: 기다리던 그림도 모두 풀려난다
+  const many=Array.from({length:6},(_,i)=>pic('m'+i));let freed=0;many.forEach(q=>win.HapilInk.prepare(q).then(()=>freed++));
+  for(let i=0;i<8&&freed<6;i++){if(timers.some(q=>q.on))fire();await rest();await rest();}
+  assert.equal(freed,6);
+});
+
+test('the pictures of the stage on screen are baked before older and later ones (12-26)',async()=>{
+  const sent=[];let w;
+  const {win}=loadInk({setTimeout:()=>1,clearTimeout:()=>{},Worker:function(){w=this;this.terminate=()=>{};this.postMessage=m=>sent.push(m);}});
+  const pic=n=>({complete:true,naturalWidth:6,naturalHeight:4,src:'http://x/media/arcade-v43/'+n+'.webp'}),I=win.HapilInk;
+  const p=Object.fromEntries(['first','old','shared','next','prop','mob','boss'].map(n=>[n,pic(n)]));
+  I.prepare(p.first,2);I.prepare(p.old,2);I.prepare(p.shared,2);
+  I.settle();I.prepare(p.shared,2);            // 스테이지가 바뀌었고 shared 는 이번에도 쓴다
+  I.prepare(p.next,8);I.prepare(p.prop);I.prepare(p.mob,2);I.prepare(p.boss,1);
+  for(let i=0;i<7;i++)w.onmessage({data:{id:sent[i].id,err:'x'}});
+  assert.deepEqual(sent.map(m=>m.url.match(/([a-z]+)\.webp/)[1]),['first','boss','shared','mob','prop','next','old']);
+  assert.equal(I.queue().waiting,0);
 });
