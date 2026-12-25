@@ -704,11 +704,7 @@ async function checkLanguageSwitch(browser, baseURL){
     reports.push({phase2P1Mobile:await require("./check-phase2-extra-browser-v43.cjs")(browser,baseURL,out,{p1:true})});
     reports.push({stage2:await require('./check-stage2-source-browser-v43.cjs')(browser,baseURL,out)});
     reports.push({stage3:await require('./check-stage3-source-browser-v43.cjs')(browser,baseURL,out)});
-    reports.push({stage4:await require('./check-stage4-source-browser-v43.cjs')(browser,baseURL,out)});
-    reports.push({stage5:await require('./check-stage5-source-browser-v43.cjs')(browser,baseURL,out)});
-    reports.push({stage6:await require('./check-stage6-source-browser-v43.cjs')(browser,baseURL,out)});
-    reports.push({stage7:await require('./check-stage7-source-browser-v43.cjs')(browser,baseURL,out)});
-    reports.push({stage8:await require('./check-stage8-source-browser-v43.cjs')(browser,baseURL,out)});
+    reports.push({earlyPanels:await require('./check-early-panels-browser-v43.cjs')(browser,baseURL,out)});
     reports.push({stage9:await require('./check-stage9-source-browser-v43.cjs')(browser,baseURL,out)});
     reports.push({stage9Expansion:await require('./check-stage9-expansion-browser-v43.cjs')(browser,baseURL,out)});
     fs.writeFileSync(path.join(out,'report.json'),JSON.stringify({passed:true,reports},null,2));console.log(JSON.stringify(reports,null,2));

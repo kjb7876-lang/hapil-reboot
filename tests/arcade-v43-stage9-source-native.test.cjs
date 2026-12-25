@@ -3,7 +3,8 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 const {createCanvas,loadImage,Image}=require('@napi-rs/canvas');
 const A=require('../src/arcade-v43.js'),N=require('../src/arcade-phase2-native-v43.js'),Source=require('../src/arcade-phase2-source-ink-v43.js');
 const defs=require('../src/arcade-phase2-p1-art-v43.js');
-const cards=[100,103,105],themes=['injection-shadow-shutters','injection-still-glass','injection-warm-delusion'];
+const early=require('./helpers/early-panels.cjs'); // 약병(100)과 바늘(103)은 큰 조각으로 바뀌었다: 파일 끝
+const cards=[105],themes=['injection-warm-delusion'];
 const gaps=Object.fromEntries(cards.map(i=>[i,i===105?[[85,104]]:[[76,116]]]));
 const base=createCanvas(1,1).getContext('2d'),win={location:{search:'?mono=2'},CanvasRenderingContext2D:base.constructor,HTMLImageElement:Image,CanvasGradient:base.createLinearGradient(0,0,1,1).constructor,document:{documentElement:{classList:{add(){}}},createElement:()=>createCanvas(1,1)}};
 win.window=win;vm.runInNewContext(fs.readFileSync('src/ink-v43.js','utf8'),win);globalThis.HapilInk=win.HapilInk;
@@ -187,35 +188,6 @@ test('all active native Ink compact lattice ticks and mirrors retain visible con
  if(process.env.STAGE9_ALL_RASTER_OUTPUT)fs.writeFileSync(process.env.STAGE9_ALL_RASTER_OUTPUT,JSON.stringify(rows,null,2));
 });
 
-test('native Stage9 wave start through 97–99 reaches mid100; ready lane clean and late remains legacy',()=>{
- for(const scenario of ['ready','delayed']){
-  const s=A.createRun({stage:8,hero:'seoha',entranceAll:true,difficulty:'gentle',compact:true,
-    seed:5815,distort:false,pacing:true,rhythm:true,growth:true});
-  const seen=new Set(),theme=themes[0];let ready=scenario==='ready';
-  N.fixtureAtlas(s,t=>t===theme&&ready?atlases.get(t):null);
-  for(let i=0;i<8500&&s.stage!=='lost';i++){
-   if(s.stage==='wave')seen.add(s.seg);
-   const target=s.mobs.find(m=>!m.retreat&&m.hp>0&&m.y>45);
-   A.step(s,{dx:target?Math.max(-3,Math.min(3,target.x-s.player.x)):0});s.events.length=0;
-   if(s.stage==='card'&&s.seg===100&&(ready?N.inspect(s)?.phase==='telegraph':s.n>0))break;
-  }
-  assert.deepEqual([...seen],[97,98,99]);assert.equal(s.stage,'card');assert.equal(s.seg,100);assert.equal(s.boss.actor,'mb_09_1');
-  if(ready){
-   assert.equal(N.inspect(s).theme,theme);assert.equal(s.n,0);
-   const rec=Source.createRecorder();assert(N.paint(rec,s));
-   const q=rec.draws[0],goal=q.e+96/q.k[0],before=s.player.hp;
-   for(let i=0;i<150&&N.inspect(s)?.phase;i++){
-    A.step(s,{dx:Math.max(-4.2,Math.min(4.2,goal-s.player.x)),dy:-2});
-    assert.equal(s.player.hp,before);
-   }
-   assert(!N.inspect(s)?.phase);
-  }else{
-   assert(s.n>0);assert.equal(N.inspect(s)?.phase??null,null);ready=true;
-   for(let i=0;i<120;i++){A.step(s,{});assert(!N.inspect(s)?.phase);}
-  }
- }
-});
-
 test('expanded Mask-staff cards retain two exact paced HUD phases across every tier',()=>{
  for(const tier of ['gentle','normal','hell']){
   const s=A.createRun({stage:8,entranceAll:true,pacing:true,difficulty:tier});
@@ -227,7 +199,7 @@ test('expanded Mask-staff cards retain two exact paced HUD phases across every t
 });
 
 test('both mirrored bent 105 corridors can be followed vulnerable with legal motion',()=>{
- const art=atlases.get(themes[2]),d=createCanvas(art.image.width,art.image.height).getContext('2d');
+ const art=atlases.get(themes[0]),d=createCanvas(art.image.width,art.image.height).getContext('2d');
  HapilInk.raw(1);try{d.drawImage(art.image,0,0);}finally{HapilInk.raw(-1);}
  const data=d.getImageData(0,0,art.image.width,art.image.height).data;
  const profile=[];
@@ -261,11 +233,12 @@ test('both mirrored bent 105 corridors can be followed vulnerable with legal mot
  }
 });
 
-test('one seeded paced fight reaches both expanded cards on gentle and normal without health overrides',()=>{
+test('one seeded paced fight reaches both expanded cards on gentle and normal without health overrides',async()=>{
+ await early.prepare();
  // The left-side route keeps the legacy card alive long enough for the boss to descend.
  for(const [diff,y,goal] of [['gentle',540,180],['normal',580,180],['normal',540,80]]){
   const s=A.createRun({segment:102,entranceAll:true,pacing:true,rhythm:true,difficulty:diff,compact:true,seed:5815,distort:false,hero:'seoha',growth:true});
-  N.fixtureAtlas(s,t=>atlases.get(t));s.bombs=0;const seen=new Set();let held=0,inheritedHold=0,released=false;for(let i=0;i<15500&&s.stage!=='lost';i++){
+  N.fixtureAtlas(s,t=>atlases.get(t)||early.atlases.get(t));s.bombs=0;const seen=new Set();let way=null,held=0,inheritedHold=0,released=false;for(let i=0;i<15500&&s.stage!=='lost';i++){
    if(N.inspect(s)?.phase==='active')seen.add(s.seg);
    if(s.seg===105&&N.holding(s)){
     if(!held)inheritedHold=s.boss.downHold;
@@ -283,7 +256,11 @@ test('one seeded paced fight reaches both expanded cards on gentle and normal wi
     const cs=[s.player.x-4.2,s.player.x,s.player.x+4.2].filter(w=>w>40&&w<320);let best=-1e10;
     for(const c of cs){const score=-(Math.abs(c-goal)*.18)+Math.min(55,...threats.map(z=>Math.min(...[0,3,6,10].map(t=>Math.hypot(c-z[0]-z[2]*t,s.player.y-z[1]-z[3]*t)))));if(score>best){x=c;best=score;}}
    }else if(s.seg===105){targetY=520;}
-   const dx=Math.max(-4.2,Math.min(4.2,x-s.player.x)),dy=Math.max(-2,Math.min(2,targetY-s.player.y)),k=Math.min(1,4.2/Math.hypot(dx,dy));
+   else if(s.seg===103&&N.inspect(s)?.phase){ // 바늘은 영웅이 선 자리로 모인다: 붉은 예고를 보고 비켜난다
+    const v=N.inspect(s);if(!way)way=early.escape(s);assert(way.alive);
+    const t=v.local+(v.phase==='active'?v.timing[0]:v.phase==='decay'?v.timing[0]+v.timing[1]:0);[x,targetY]=way.route[Math.min(t+1,way.route.length-1)];
+   }
+   const dx=Math.max(-4.2,Math.min(4.2,x-s.player.x)),climb=s.seg===103&&way?4.2:2,dy=Math.max(-climb,Math.min(climb,targetY-s.player.y)),k=Math.min(1,4.2/Math.hypot(dx,dy));
    const own=N.inspect(s),before=s.hits;
    A.step(s,{dx:dx*k,dy:dy*k});s.events.length=0;
    if(own?.phase==='active'&&N.inspect(s)?.phase==='active')assert.equal(s.hits,before,'center stays safe at the expanded occurrence');
@@ -387,3 +364,6 @@ test('actual focused Hell transition from legacy card104 reaches expanded card10
   assert.deepEqual([...seen],[105]);assert.equal(s.seg,105);assert.equal(s.boss.actor,'p1_staff');
   assert.equal(A.livePhaseOf(s,105).no,4);assert(s.player.hp>0);
 });
+
+// 9스테이지: 터지는 약병(중간보스)과 주사실
+early.suite(9,{cards:[100,103],untouched:[101,102,104,106,107],waves:[[97,98,99],100]});

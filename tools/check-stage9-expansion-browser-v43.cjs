@@ -5,7 +5,7 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
 // This test-only wrapper records bytes around the existing painter, never changes it or the game clock.
 module.exports=async function stage9ExpansionBrowser(browser,uri,out){
  const results=[];
- for(const tier of ['gentle','normal','hell'])for(const seg of [103,105]){
+ for(const tier of ['gentle','normal','hell'])for(const seg of [105]){
   const options={viewport:{width:390,height:844},deviceScaleFactor:2,isMobile:true,hasTouch:true};
   const page=await browser.newPage(options);
   const prefix='stage9-composited-'+tier+'-'+seg,errors=[];
@@ -78,7 +78,7 @@ module.exports=async function stage9ExpansionBrowser(browser,uri,out){
    for(const r of report.frames){
     assert.equal(r.stage,9);assert.equal(r.actor,'p1_staff');assert.equal(r.seg,seg);
     assert.equal(r.form,'8|p1_staff|0');assert.equal(r.difficulty,tier);
-    assert.equal(r.ordinal,seg===103?2:tier==='hell'?4:3);
+    assert.equal(r.ordinal,tier==='hell'?4:3);
     assert(r.strong>=60476, prefix+': real scene coverage ≥30% of 344×586 alpha≥98 + Δluma≥20: '+JSON.stringify(r));
     assert(r.hits>10);assert.equal(r.weakHits,0);assert.equal(r.emptyHits,0);
    }

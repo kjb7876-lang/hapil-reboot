@@ -16,6 +16,7 @@
 | 25스테이지 보스 p3_body 4장 | 4 | 12-25 같은 그림에서 가슴의 고리 넷을 한 줄 눈으로 고쳐 그림(자동차 상표처럼 보여서, tools/retouch-p3-body-v43.py) | 사용자 소유로 봄 | 필요 없음 |
 | media/arcade-v43-ink/shot-art.webp(보스마다 다른 탄 38종과 방향 표시 1종) | 1 | 12-25 이미 가진 그림을 먹으로 다시 구움: 이 저장소의 risers·weapon-v13 그림 13종, 사용자의 스토리월드(m0 저장소) 투사체 그림 r912·r535·r1119·r843 6종, 나머지 20종은 코드로 깎아 그림(새로 생성한 그림 없음). 도구 tools/build-shot-art-v43.py | 생성 도구 약관 확인 필요(아래 3) | 필요 없음 |
 | media/arcade-v43-ink/stone.webp(떨어지는 블록·쌓인 더미·성벽 조각의 돌 겉면) | 1 | 12-25 이미 가진 12-24 ElevenLabs 이미지 생성(gpt-image 계열) 그림의 비석에서 돌결만 떼어 이어 붙이고 금과 먹 번짐은 코드로 그림(새로 생성한 그림 없음). 도구 tools/build-stone-v43.py | 생성 도구 약관 확인 필요(아래 3) | 필요 없음 |
+| media/phase2-early(2~9스테이지의 큰 공격 조각) | 16 | 12-25 이미 가진 그림을 큰 먹 조각으로 다시 구움: 사용자의 스토리월드(m0 저장소) 그림 r1337·r1640·r1642·r1674 와 12-24 ElevenLabs 이미지 생성(gpt-image 계열) 4장. 심전도 선·글씨·채찍 자국 등은 코드로 그림(새로 생성한 그림 없음). 도구 tools/build-early-panels-v43.py | 생성 도구 약관 확인 필요(아래 3) | 필요 없음 |
 | media/arcade-v43-ink/brush-kit.webp, hud | 7 | 12-24 코드로 만든 붓 자국·도장(tools/build-brush-kit-v43.py·build-hud-ink-v43.py) | 가능 | 필요 없음 |
 | 무기 탄 7종 교체(media/arcade-v43 의 p1_syringe·p2_electrode·p3_casing·p5_ring·p7_sedan·p7_signal·skull·demon-hand) | 8 | 12-24 사용자의 HAPIL 가로판·StoryWorld 그림과 이 저장소의 media/phase2-v43 그림에서 오림(tools/cut-weapon-props-v43.py, 원천 media/weapon-v13) | 사용자 소유로 봄 | 필요 없음 |
 | media/arcade-v43-fx | 17 | 닷츠 이펙트 시트. 14장 QA_HOLD·2장 REVIEW 표기 | 사용자 11-15 "닷츠가 만든거야" → 기본 포함 | 필요 없음 |

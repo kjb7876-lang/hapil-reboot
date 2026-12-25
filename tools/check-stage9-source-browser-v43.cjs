@@ -1,13 +1,11 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const assetMap={
-  100:['injection-shadow-shutters','injection-shadow-shutters-seg100.webp'],
-  103:['injection-still-glass','injection-still-glass-expanded-seg103.webp'],
   105:['injection-warm-delusion','injection-warm-delusion-expanded-seg105.webp']
-};
+}; // 100(약병)과 103(바늘)은 check-early-panels-browser-v43.cjs 가 본다
 module.exports=async function stage9Browser(browser,uri,out){
  const notes=[];
- for(const seg of [100,103,105])for(const mode of ['ready','missing','delayed']){
+ for(const seg of [105])for(const mode of ['ready','missing','delayed']){
   const [theme,file]=assetMap[seg], page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:2,isMobile:true,hasTouch:true});
   const failures=[],target='**/'+file+'*';let observed=0,release=null,latched=Promise.resolve();
   const prefix='stage9-'+seg+'-'+mode+'-diagnostic',run={seg,theme,file,mode,seed:5815,compact:true,dpr:2,observed:0};
@@ -92,7 +90,7 @@ module.exports=async function stage9Browser(browser,uri,out){
         const gaps=[];
         if(rec.draws.length===1){
           const q=rec.draws[0],k=q.k,det=k[0]*k[3]-k[1]*k[2];
-          const lanes=seg===105?[[85,104]]:[[76,116]];
+          const lanes=[[85,104]];
           for(const [lo,hi] of lanes){
             let samples=0,gapHits=0,maxAlpha=0;
             // Check every visible source row even when the landing clips the lower part of the atlas.
@@ -145,7 +143,7 @@ module.exports=async function stage9Browser(browser,uri,out){
       assert.equal(p.holes,0,prefix+': no contact in a transparent rendered pixel');
       assert.equal(p.gaps.length,1,prefix+': authored internal lanes');
       for(const lane of p.gaps){
-        assert(lane.samples>(seg===105?400:1000),prefix+': densely sample this projected lane');
+        assert(lane.samples>400,prefix+': densely sample this projected lane');
         assert.equal(lane.gapHits,0,prefix+': authored internal lane never hits');
         assert.equal(lane.maxAlpha,0,prefix+': sampled lane stays visually clear');
       }

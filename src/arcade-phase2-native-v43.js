@@ -1,7 +1,7 @@
 (function(root,factory){
-  if(typeof module==='object'&&module.exports)module.exports=factory(require('./arcade-phase2-signatures-v43.js'),null,require('./arcade-phase2-extra-v43.js'),require('./arcade-phase2-extra-art-v43.js'),()=>require('./arcade-v43.js'),require('./arcade-phase2-source-ink-v43.js'),require('./arcade-phase2-p1-v43.js'),require('./arcade-phase2-p1-art-v43.js'),require('./arcade-phase2-sheets-v43.js'),require('./arcade-phase2-sheets-art-v43.js'));
-  else root.HapilPhase2Native=factory(root.HapilPhase2Local,root.HapilPhase2Art,root.HapilPhase2Extension,root.HapilPhase2ExtraArt,()=>root.HapilArcade,root.HapilPhase2Source,root.HapilPhase2P1,root.HapilPhase2P1Art,root.HapilPhase2Sheets,root.HapilPhase2SheetsArt);
-})(typeof globalThis==='undefined'?this:globalThis,function(P,art,bindExtra,extraArt,native,Source,bindP1,p1Art,bindSheets,sheetsArt){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./arcade-phase2-signatures-v43.js'),null,require('./arcade-phase2-extra-v43.js'),require('./arcade-phase2-extra-art-v43.js'),()=>require('./arcade-v43.js'),require('./arcade-phase2-source-ink-v43.js'),require('./arcade-phase2-p1-v43.js'),require('./arcade-phase2-p1-art-v43.js'),require('./arcade-phase2-sheets-v43.js'),require('./arcade-phase2-sheets-art-v43.js'),require('./arcade-phase2-early-v43.js'),require('./arcade-phase2-early-art-v43.js'));
+  else root.HapilPhase2Native=factory(root.HapilPhase2Local,root.HapilPhase2Art,root.HapilPhase2Extension,root.HapilPhase2ExtraArt,()=>root.HapilArcade,root.HapilPhase2Source,root.HapilPhase2P1,root.HapilPhase2P1Art,root.HapilPhase2Sheets,root.HapilPhase2SheetsArt,root.HapilPhase2Early,root.HapilPhase2EarlyArt);
+})(typeof globalThis==='undefined'?this:globalThis,function(P,art,bindExtra,extraArt,native,Source,bindP1,p1Art,bindSheets,sheetsArt,bindEarly,earlyArt){
   'use strict';
   // Exact scene and native card, not art-source scene labels or a global phase heuristic.
   const slots=Object.freeze({
@@ -58,13 +58,29 @@
     }
     return p1;
   }
+  // 2~9스테이지의 큰 먹 조각 공격(12-25): 시작하는 때와 기다리는 규칙은 1부 공격과 같고(p1), 그림과 판정만 제 모듈이 맡는다.
+  let early,earlySlots;
+  function earlyBundle(){
+    if(!early&&bindEarly&&earlyArt&&native()?.SEGMENTS){
+      p1Bundle();
+      early=bindEarly(native(),{source:Source,soak,pour});
+      earlySlots=Object.values(early.specs).filter(e=>earlyArt[e.theme]).map(e=>Object.freeze({...e,segment:e.seg,role:e.role==='mid'?'midboss':e.role,mid:e.role==='mid',themes:Object.freeze([e.theme]),p1:true,early:true}));
+      const counts=new Map();
+      for(const e of [...bySegment.values(),...(extraSlots||[]),...(p1Slots||[]),...earlySlots]){
+        const n=(counts.get(e.actor)||0)+e.themes.length;
+        if(n>({midboss:1,main:2,episode:3}[e.role]||0))throw Error('early attacks exceed actor signature budget');
+        counts.set(e.actor,n);
+      }
+    }
+    return early;
+  }
   // 닷츠 CX-0191BS 11~52스테이지 보스 스킬 시트: 이미 시그니처가 있는 카드는 건너뛰고, 보스(배우)마다 예산 안에서만 붙인다.
   let sheets,sheetSlots,allSlots;
   function sheetBundle(){
     if(!sheets&&bindSheets&&sheetsArt&&native()?.SEGMENTS){
-      p1Bundle();
+      earlyBundle();
       const counts=new Map(),taken=new Set();
-      for(const e of [...bySegment.values(),...(extraSlots||[]),...(p1Slots||[])]){counts.set(e.actor,(counts.get(e.actor)||0)+e.themes.length);taken.add(e.segment);}
+      for(const e of [...bySegment.values(),...(extraSlots||[]),...(p1Slots||[]),...(earlySlots||[])]){counts.set(e.actor,(counts.get(e.actor)||0)+e.themes.length);taken.add(e.segment);}
       sheets=bindSheets(native(),sheetsArt,{taken,source:Source});
       const allowed=new Set();
       for(const e of Object.values(sheets.specs)){
@@ -83,8 +99,8 @@
     if(!allSlots){
       const A=native();
       if(!A?.SEGMENTS)return bySegment.get(segment)||null;
-      extension();p1Bundle();sheetBundle();
-      allSlots=new Map([...bySegment.values(),...(extraSlots||[]),...(p1Slots||[]),...(sheetSlots||[])].map(e=>[e.segment,e]));
+      extension();p1Bundle();earlyBundle();sheetBundle();
+      allSlots=new Map([...bySegment.values(),...(extraSlots||[]),...(p1Slots||[]),...(earlySlots||[]),...(sheetSlots||[])].map(e=>[e.segment,e]));
       // Only replay an original signature on a free, named card belonging to the same stage and visible form.
       for(const slot of bySegment.values()){
         const first=A.SEGMENTS[slot.segment];
@@ -112,6 +128,7 @@
     return v;
   }
   function visualReady(v,theme){
+    if(v?.style==='pieces')return !!(Source&&v.theme===theme&&earlyBundle()?.fits(v)&&Source.ready(v.image));
     return !!(Source&&P.atlasSpec(v,theme)&&Source.ready(v.image)&&
       (!v.alternateSpec||P.atlasSpec(v.alternateSpec,theme)&&Source.ready(v.alternateSpec.image)));
   }
@@ -119,18 +136,19 @@
     const key=stage+'|'+scene;
     if(key===stageKey||!P||!art||typeof Image!=='function')return;
     stageKey=key;assets=new Map();
-    extension();p1Bundle();sheetBundle();
-    const planned=[...bySegment.values(),...(extraSlots||[]),...(p1Slots||[]),...(sheetSlots||[])].filter(s=>s.stage===stage&&s.scene===scene);
+    extension();p1Bundle();earlyBundle();sheetBundle();
+    const planned=[...bySegment.values(),...(extraSlots||[]),...(p1Slots||[]),...(earlySlots||[]),...(sheetSlots||[])].filter(s=>s.stage===stage&&s.scene===scene);
     if(!planned.length)return;
     function load(d){
-      if(!d||!/^media\/(?:phase2-v43|phase2-extra|phase2-p1|phase2-sheets)\/[A-Za-z0-9._-]+\.webp\?v=[a-f0-9]{12}$/.test(d.url))return null;
+      if(!d||!/^media\/(?:phase2-v43|phase2-extra|phase2-p1|phase2-early|phase2-sheets)\/[A-Za-z0-9._-]+\.webp\?v=[a-f0-9]{12}$/.test(d.url))return null;
       const image=new Image();
       image.decoding='async';image.addEventListener('load',()=>{
+        if(d.style==='pieces'){void Source?.prepare(image);return;} // 이미 먹으로 구운 조각이라 투명도만 읽어 둔다
         // 먹으로 굽는 쪽에 칸 크기를 알려 준다(칸 자리가 따로 적힌 시트는 통째로).
         image.inkCell=!d.cells&&d.columns*d.cellWidth===image.naturalWidth?[d.cellWidth,d.cellHeight]:[image.naturalWidth,image.naturalHeight];
         if(d.url.includes('/phase2-sheets/'))image.inkLane=[108/256,148/256]; // 전면 스킬 시트가 늘 비워 두는 가운데 길: 양옆의 곧은 단면을 붓 끝처럼 뜯어 굽는다
         if(d.url.includes('/phase2-sheets/'))image.inkShow=[344,610]; // 한 칸이 화면에 놓이는 너비·높이: 그 비율로 굽고, 뿌연 농담을 붓결로 바꾼다
-        if(/-expanded-seg10[35]\./.test(d.url))image.inkShow=[360,640]; // 9스테이지의 큰 돌 판도 화면 전체로 늘어난다: 뭉개진 면을 바위결로
+        if(/-expanded-seg105\./.test(d.url))image.inkShow=[360,640]; // 9스테이지의 큰 돌 판도 화면 전체로 늘어난다: 뭉개진 면을 바위결로
         if(/-24f\.|\/siren-/.test(d.url))image.inkShow=[344,586]; // 입맞춤·깃털·고리 시트도 세로로 1.7배 늘어난다
         if(d.url.includes('/s22-p3_rampart.'))image.inkPlain=true; // 탑의 작은 둥근 창이 늘어나면 숫자처럼 뭉개진다
         if(d.url.includes('/s23-controller.'))image.inkCalm=true; // 명찰: 작은 칸에 뭉개진 글씨 대신 글줄을 새로 새긴다
@@ -142,7 +160,7 @@
       return spec;
     }
     for(const theme of new Set(planned.flatMap(slot=>slot.themes))){
-      const spec=load(art[theme]||extraArt?.[theme]||p1Art?.[theme]||sheetsArt?.[theme]);if(spec)assets.set(theme,spec);
+      const spec=load(art[theme]||extraArt?.[theme]||p1Art?.[theme]||earlyArt?.[theme]||sheetsArt?.[theme]);if(spec)assets.set(theme,spec);
     }
   }
   function exact(s,c){
@@ -223,7 +241,7 @@
     // Priority art is keyed to its original card ordinal. The actual performance segment is checked by exact() and recorded by make().
     const args={stage:slot.stage,scene:slot.scene,actor:c.actor,cardOrdinal:slot.encore&&!slot.sheet?slot.ordinal:c.ordinal,mid:slot.mid,themeIndex:rec.index,renderSpec:spec};
     const side=s.player.x<=180?1:-1;
-    const event=slot.sheet?sheetBundle().make(s,{art:spec,side}):slot.p1?p1Bundle().make(s,{art:spec,side}):slot.extra?extension().make(s,{art:spec,side}):(P.make(s,{...args,side})||P.make(s,{...args,side:-side}));
+    const event=slot.sheet?sheetBundle().make(s,{art:spec,side}):slot.early?earlyBundle().make(s,{art:spec,side}):slot.p1?p1Bundle().make(s,{art:spec,side}):slot.extra?extension().make(s,{art:spec,side}):(P.make(s,{...args,side})||P.make(s,{...args,side:-side}));
     if(!event){rec.skipped.push(theme);rec.index++;return false;}
     rec.event=event;rec.reach=bottomProjection(event);rec.hintStrip=null;rec.settle=0;
     return true;
@@ -231,7 +249,7 @@
   function active(s){const r=encounters.get(s);return !!r?.event&&r.seg===s.seg&&s.stage==='card'&&!s.cardEnding&&s.boss?.present&&!s.boss.leaving;}
   function holding(s){const r=encounters.get(s);return !!r&&r.seg===s.seg&&r.openingTick===s.tick&&!r.openingFallback&&!r.event&&
     s.stage==='card'&&!s.cardDown&&!s.cardEnding&&s.boss?.present&&s.boss.hp>0;}
-  function eventPainter(e){return e.sheetSource?sheetBundle().paint:e.p1Native?p1Bundle().paint:e.extension?extension().paint:P.paint;}
+  function eventPainter(e){return e.sheetSource?sheetBundle().paint:e.earlySource?earlyBundle().paint:e.p1Native?p1Bundle().paint:e.extension?extension().paint:P.paint;}
   // An arena-sized atlas includes transparent margins. These are authored impact rows in
   // its original 360×640 composition, sampled against source alpha, phase clips and both
   // mirrored dodge lanes on all three difficulties. Align real ink with the last player row.
@@ -261,6 +279,7 @@
     const probe=rec.probe||(rec.probe=Object.assign(Object.create(s),{player:{}}));
     probe.tick=tick;probe.player.x=x;probe.player.y=rec.reach?(y-rec.reach.dy)/rec.reach.scale:y;
     if(e.sheetSource)return sheetBundle().hit(e,probe);
+    if(e.earlySource)return earlyBundle().hit(e,probe);
     if(e.p1Native)return p1Bundle().hit(e,probe);
     return P.hit(e,probe,eventPainter(e));
   }
@@ -312,7 +331,7 @@
   /* 위험한 자리(12-25 두 번째 심사: 예고 그림이 공격만큼 검어 언제 맞는지, 어디로 비킬지 헷갈렸다). 공격이 지나갈 자리 전체에 붉은 물이 들고,
      같은 붉은 물이 위에서부터 한 겹 더 차 내려온다. 아래 끝에 닿는 순간 먹이 되어 맞는다. 비켜설 길에는 아무것도 들지 않는다.
      공격마다 한 번, 처음 몇 프레임에 나눠 작은 그림으로 구워 두고 그 뒤로는 붙이기만 한다. 붓 도구가 없으면(검사·그림 못 받음) false → 예전 먹 그림자. */
-  const dangerBeats=Object.freeze([.05,.95,.5,.27,.73,.38,.62,.84]),SOFT=9;
+  const dangerBeats=Object.freeze([.05,.95,.5,.27,.73,.38,.62,.84]),SOFT=9,TAIL=8;
   // 고른 색판이 아니라 번진 물: 속은 얼룩지고 가장자리에는 마르며 고인 자국이 남는다(띠 예고 HapilInkBrush.lane 과 같은 결). g·work 는 빌려 쓰는 작은 화판.
   function puddle(g,work,mask,out,brush,tone){
     const W=mask.width,H=mask.height,c=out.getContext('2d');out.width=W;out.height=H;
@@ -324,6 +343,36 @@
     c.globalCompositeOperation='source-over';c.globalAlpha=.62;c.drawImage(work,0,0);c.globalAlpha=1;
     return out;
   }
+  /* 모양 하나(mask)에 붉은 물을 먹인다: pool 먼저 번진 물, deep 붓이 지나간 자리에 앉는 두 번째 물(크게 얼룩진 담채), strokes 붓 앞머리의 갈필.
+     결을 판 끝까지 늘여 두면 넓은 길이 세로줄 커튼으로 보여서(12-25), 붓결은 차 내려오는 앞머리에만 남긴다. */
+  function soak(doc,mask,seed,old){
+    const brush=globalThis.HapilInkBrush,hot=brush.omen(),W=mask.width,H=mask.height,sheet=c=>{c=c||doc.createElement('canvas');c.width=W;c.height=H;return c;};
+    const strokes=sheet(old?.strokes),deep=sheet(old?.deep),g=strokes.getContext('2d'),d=deep.getContext('2d');if(!g||!d)return null;
+    const pool=puddle(g,strokes,mask,old?.pool||doc.createElement('canvas'),brush,hot),cut=c=>{c.globalAlpha=1;c.globalCompositeOperation='destination-in';c.drawImage(mask,0,0);c.globalCompositeOperation='source-over';};
+    g.clearRect(0,0,W,H);brush.area(g,0,0,W,H,{tone:hot,base:0,reveal:1,along:'y',brush:46,seed});cut(g);
+    d.save();d.transform(2.3,.5,-.5,2,-40-seed*61,-90-seed*37);d.fillStyle=brush.pattern(d,hot,'wash')||brush.TONES[hot];d.fillRect(-200,-200,900,900);d.restore();cut(d);
+    thin(doc,mask,[pool,deep]);
+    return {pool,strokes,deep};
+  }
+  // 넓은 물은 가운데가 묽고 가장자리에 색이 모인다. 좁은 물은 그대로다. 아주 작게 줄였다가 두 번에 늘린 그림이 곧 안쪽의 깊이다
+  function thin(doc,mask,sheets){
+    const W=mask.width,H=mask.height,at=n=>{const c=doc.createElement('canvas');c.width=Math.max(2,Math.round(W/n));c.height=Math.max(2,Math.round(H/n));return c;},far=at(30),mid=at(8),f=far.getContext('2d'),m=mid.getContext('2d');if(!f||!m)return;
+    f.drawImage(mask,0,0,far.width,far.height);f.globalCompositeOperation='destination-in';f.drawImage(far,0,0);
+    m.drawImage(far,0,0,mid.width,mid.height);
+    for(const c of sheets){const g=c.getContext('2d');g.save();g.globalAlpha=.46;g.globalCompositeOperation='destination-out';g.drawImage(mid,0,0,W,H);g.restore();}
+  }
+  // u 만큼 차 내려온 붉은 물을 붓는다. top 위쪽은 이미 지나간 자리라 비운다. 두 끝은 SOFT 픽셀씩 풀어 곧은 금이 보이지 않게
+  const HAIR=20; // 앞머리에서 붓결이 남는 길이(SOFT 단위)
+  function pour(ctx,wet,u,a,top=0){
+    const {pool,strokes,deep}=wet,W=pool.width,H=pool.height,from=Math.round(top),edge=H*u,full=a*(.4+.16*u);
+    const strip=(image,y,h,alpha)=>{if(h>0&&alpha>0){ctx.globalAlpha=alpha;ctx.drawImage(image,0,y,W,h,0,y,W,h);}};
+    if(from>=H)return;
+    const head=from>0?Math.min(H,from+SOFT*TAIL):from,solid=Math.max(head,Math.floor(edge-SOFT*8));
+    for(let y=from,i=0;y<head;y+=SOFT,i++){const h=Math.min(SOFT,head-y),v=(i+.5)/TAIL;strip(pool,y,h,a*.68*v);strip(deep,y,h,full*v*Math.min(1,Math.max(0,(edge-y)/(SOFT*8))));}
+    strip(pool,head,H-head,a*.68);strip(deep,head,solid-head,full);
+    for(let i=0;i<8;i++)strip(deep,solid+i*SOFT,Math.min(SOFT,H-solid-i*SOFT),full*(1-(i+.5)/8));
+    for(let i=0,y=Math.floor(edge)-SOFT;i<HAIR&&y>=head;i++,y-=SOFT)strip(strokes,y,Math.min(SOFT,H-y),full*(1.1-.45*u)*Math.min(1,(i+.5)/6)*(1-i/HAIR));
+  }
   function dangerWash(ctx,rec,s){
     const e=rec.event,[warn,activeTicks]=e.plan.timing,age=s.tick-e.start,doc=ctx.canvas?.ownerDocument,ink=globalThis.HapilInk,brush=globalThis.HapilInkBrush;
     if(age<0||age>=warn||!doc||!ink?.on||!ink.raw||!brush?.ready?.())return false;
@@ -331,7 +380,7 @@
     let d=rec.danger;
     if(!d||d.event!==e){
       const spare=d?.image||doc.createElement('canvas');spare.width=W;spare.height=H;
-      d=rec.danger={event:e,image:spare,c:spare.getContext('2d'),beats:0,strokes:d?.strokes||null};
+      d=rec.danger={event:e,image:spare,c:spare.getContext('2d'),beats:0,wet:d?.wet||null};
     }
     if(!d.c)return false;
     if(d.beats<dangerBeats.length){
@@ -345,29 +394,21 @@
         if(d.beats===dangerBeats.length)c.drawImage(d.image,0,0); // 성긴 붓결을 메워 고르게
         c.globalCompositeOperation='source-in';c.fillStyle=brush.TONES[hot];c.fillRect(0,0,W,H);
         c.globalCompositeOperation='source-over';
-        if(d.beats===dangerBeats.length){ // 위에서 차 내려오는 겹은 같은 자리의 세로 붓 획(빈틈이 희끗한 갈필)
-          const m=d.strokes||doc.createElement('canvas');m.width=W;m.height=H;const g=m.getContext('2d');
-          if(g)d.pool=puddle(g,m,d.image,d.pool||doc.createElement('canvas'),brush,hot);
-          if(g){g.clearRect(0,0,W,H);brush.area(g,0,0,W,H,{tone:hot,base:.45,reveal:1,along:'y',brush:46,seed:e.start%7});g.globalCompositeOperation='destination-in';g.drawImage(d.image,0,0);d.strokes=m;}
-        }
+        if(d.beats===dangerBeats.length)d.wet=soak(doc,d.image,e.start%7,d.wet);
       }finally{ink.raw(-1);}
     }
-    const u=age/Math.max(1,warn-1),edge=H*u,step=SOFT;
     ink.raw(1);ctx.save();
     try{
       const a=ctx.globalAlpha*Math.min(1,(age+1)/8);
-      if(d.pool&&d.beats===dangerBeats.length){ctx.globalAlpha=a*.74;ctx.drawImage(d.pool,0,0);}
+      if(d.wet&&d.beats===dangerBeats.length)pour(ctx,d.wet,age/Math.max(1,warn-1),a);
       else{ctx.globalAlpha=a*.27;ctx.drawImage(d.image,0,0);}
-      if(d.beats<dangerBeats.length)return true;
-      const solid=Math.max(0,Math.floor(edge-step*8)),deep=a*(.34+.2*u);
-      if(solid>0){ctx.globalAlpha=deep;ctx.drawImage(d.strokes||d.image,0,0,W,solid,0,0,W,solid);}
-      for(let i=0;i<8;i++){const y=solid+i*step;if(y>=H)break;ctx.globalAlpha=deep*(1-(i+.5)/8);ctx.drawImage(d.strokes||d.image,0,y,W,Math.min(step,H-y),0,y,W,Math.min(step,H-y));}
     }finally{ctx.restore();ink.raw(-1);}
     return true;
   }
   function paint(ctx,s){
     const rec=encounters.get(s),e=rec?.event;
     if(!e)return false;
+    if(e.earlySource)return earlyBundle().paint(ctx,e,s); // 예고·테·먹을 스스로 다 그린다
     let painted=false;
     const marked=dangerWash(ctx,rec,s);
     const whole=c=>{
@@ -386,7 +427,7 @@
   }
   /* 판 윗변에서 그림이 칼로 자른 듯 끝나는 공격(12-24): 잘린 자리 위로 붓 끝 같은 털을 덧그린다.
      윗변 바로 아래 띠를 위로 접어 뜯어낸 것이라 획이 그대로 이어져 보인다. 맞는 그림은 한 점도 지우지 않는다(맞는데 안 보이는 자리 금지). */
-  const topCut=new Set(['machine-tentacles','single-heavy-root','injection-still-glass','injection-warm-delusion']);
+  const topCut=new Set(['machine-tentacles','single-heavy-root','injection-warm-delusion']);
   const FRAY=38;let strip=null,stripMask=null;
   function frayMask(doc,width){
     const c=doc.createElement('canvas');c.width=width;c.height=FRAY;
@@ -417,6 +458,11 @@
     const rec=encounters.get(s),e=rec?.event;
     return !!e&&contact(rec,s,x,y,e.start+e.plan.timing[0]);
   }
+  // 이 틱에 꽂힌 큰 조각들(흔들림·소리용). 없으면 null
+  function landed(s){
+    const e=encounters.get(s)?.event;
+    return e?.earlySource&&active(s)?earlyBundle().landed(e,s.tick):null;
+  }
   function inspect(s){
     const r=encounters.get(s),p=r?.event?.plan,ph=phase(r,s);
     return r?{index:r.index,segment:r.seg,prep:r.settle,skipped:r.skipped.slice(),theme:p?.theme??null,phase:ph?.name??null,local:ph?.local??null,
@@ -424,7 +470,7 @@
       coverage:p?.cuts?p.coverage:null,maxClip:p&&!p.cuts?p.coverage:null,cuts:P.cutStatus(p,ph),safeLane:p?.safeLane??null,origin:p?.origin??null,timing:p?.timing??null}:null;
   }
   function fixtureAtlas(s,get){overrides.set(s,get);} // test-only injection, not a browser hook.
-  const api={slots,slotFor,preload,step,holding,active,hit,paint,inspect,firstContactAt};
+  const api={slots,slotFor,preload,step,holding,active,hit,paint,inspect,firstContactAt,landed};
   if(typeof module==='object'&&module.exports){api.fixtureAtlas=fixtureAtlas;}
   return Object.freeze(api);
 });

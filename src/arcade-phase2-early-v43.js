@@ -1,0 +1,422 @@
+/* 합일 v43 · 2~9스테이지의 큰 공격(12-25 AAA 점검)
+   처음 만나는 보스들의 큰 공격이 화면 아래에 뜬 작은 도형으로 보였다. 큰 먹 조각(tools/build-early-panels-v43.py)을 코드가 박자에 맞춰 움직인다.
+   한 번의 공격은 '한 방(strike)'의 묶음이다. 한 방마다: 맞을 자리에 붉은 물이 들고(첫 순간부터) → 같은 붉은 붓이 차오르고 → 다 차는 틱에 조각이 먹이 되어 꽂히고 → 몇 틱 뒤 옅어져 물러난다.
+   맞는 자리는 화면에 그린 먹 그대로다: 판정은 이 파일의 paint 를 그대로 되풀이해 투명도를 읽는다(HapilPhase2Source). 옅은 조각과 붉은 물은 판정에 닿지 않는다. */
+(function(root,factory){
+ if(typeof module==='object'&&module.exports)module.exports=factory;
+ else root.HapilPhase2Early=factory;
+})(typeof globalThis!=='undefined'?globalThis:this,function bind(A,options){
+ 'use strict';
+ const {source=null,soak=null,pour=null}=options||{};
+ const root=typeof globalThis!=='undefined'?globalThis:this,W=A.WIDTH,H=A.HEIGHT,RAD=Math.PI/180,DARK=140;
+ const area=Object.freeze({x0:0,x1:W,y0:0,y1:H});
+ // 예고 / 박자 사이. 이지는 길게, 헬은 노멀보다 조금 빠르게(난이도 규칙과 같다)
+ const WARN={gentle:92,easy:92,normal:78,hell:66},GAP={gentle:1.3,easy:1.3,normal:1,hell:.86},FADE=16;
+ const lerp=(a,b,t)=>a+(b-a)*t,cap=(x,a,b)=>Math.max(a,Math.min(b,x)),fit01=x=>cap(x,0,1);
+ const rnd=n=>{const v=Math.sin(n*127.1+311.7)*43758.5453;return v-Math.floor(v);};
+
+ const rows=[
+  {seg:18,actor:'violet',role:'main',stage:2,scene:'02',card:'여덟 다리의 실',theme:'violet-eight-leg-silk'},
+  {seg:44,actor:'mb_04',role:'mid',stage:4,scene:'04',plain:'bell',card:'',theme:'castle-falling-towers'},
+  {seg:47,actor:'p1_chaser',role:'main',stage:4,scene:'04',card:'검은 재',theme:'castle-black-ash'},
+  {seg:49,actor:'p1_chaser',role:'main',stage:4,scene:'04',card:'끊어진 봉인 사슬',theme:'castle-broken-seal-chains'},
+  {seg:53,actor:'mb_05',role:'mid',stage:5,scene:'05',plain:'rings',card:'',theme:'grave-rising-stones'},
+  {seg:56,actor:'p1_comrade',role:'main',stage:5,scene:'05',card:'시체들로 이루어진 언덕',theme:'grave-corpse-hill'},
+  {seg:58,actor:'p1_comrade',role:'main',stage:5,scene:'05',card:'익숙한 모습의 동료들',theme:'grave-comrade-delayed-echo'},
+  {seg:62,actor:'mb_06',role:'mid',stage:6,scene:'06',plain:'sunflower',card:'',theme:'pillar-messenger-scorched-quills'},
+  {seg:65,actor:'p1_gate',role:'main',stage:6,scene:'06',card:'기둥에 남은 불씨',theme:'pillar-gate-toppling-pillars'},
+  {seg:67,actor:'p1_gate',role:'main',stage:6,scene:'06',card:'채찍 자국',theme:'pillar-gate-whip-gouges'},
+  {seg:74,actor:'mb_07',role:'mid',stage:7,scene:'07',plain:'superformula',card:'',theme:'fall-mage-black-fire'},
+  {seg:89,actor:'mb_08',role:'mid',stage:8,scene:'08',plain:'lissajous',card:'',theme:'ward-scream-phantom'},
+  {seg:92,actor:'mask',role:'main',stage:8,scene:'08',card:'가느다란 전자음',theme:'ward-mask-thin-impulse'},
+  {seg:94,actor:'mask',role:'main',stage:8,scene:'08',card:'붉은 글씨',theme:'ward-mask-bleeding-letters'},
+  {seg:100,actor:'mb_09_1',role:'mid',stage:9,scene:'09-1',plain:'catenary',card:'',theme:'injection-bursting-vials'},
+  {seg:103,actor:'p1_staff',role:'main',stage:9,scene:'09-1',card:'주사실',theme:'injection-closing-needles'}
+ ];
+ const specs=Object.freeze(Object.fromEntries(rows.map(r=>[r.seg,Object.freeze(r)])));
+ // 카드가 정말 그 스테이지의 그 이름인지. 순서가 바뀌면 엉뚱한 보스에게 붙지 않고 조용히 빠진다
+ function identity(seg){
+  const q=specs[seg],n=A.SEGMENTS[seg],g=n&&A.STAGES[n.stage];
+  if(!q||!n||n.kind!=='card'||n.actor!==q.actor||n.name!==q.card||g?.scene!==q.scene||g.index+1!==q.stage)return null;
+  if(q.role==='mid')return n.mid===true&&n.midboss===true&&n.spell===false&&n.plain===q.plain?q:null;
+  return !n.mid&&n.spell&&n.scene===q.scene&&!n.formNo?q:null;
+ }
+
+ /* 한 방의 값: p 조각 · b 박자(×gap 틱) · x,y,r(도),k(배율) 꽂힌 자세 · off [dx,dy,dr,dk] 기다리는 자세 · go 꽂히러 가는 틱 · run 자라거나 달리는 틱 · live 맞는 틱
+    how: stab 꽂힌다 / rise 땅에서 솟는다 / grow 획이 자란다(from 어느 끝부터, flow 는 방울이 맺힌 끝이 앞장선다) / run 달려 지나간다 / flow 재가 밀려온다 / strand 사슬 / stamp 글씨
+    lead 이 한 방의 붉은 예고가 시작되는 때(맞기 몇 틱 전). 없으면 처음 예고만큼. 앞의 것이 지나간 자리로 옮기게 하는 두 번째 박자에 쓴다
+    foot 솟는 것의 잘린 밑동을 덮는 흙더미 · crumble 걷힐 때 토막토막 무너져 내린다 · wind 후려치기 전에 뒤로 젖히는 도 · hit [무늬,x,y,도,크기] 맞는 순간 튀는 옅은 먹
+    peek 달려오기 전에 길머리로 옅은 모습을 내미는 만큼(길의 비율) · trot 발걸음의 빠르기(들썩이고 흙먼지를 남긴다)
+    모두 영웅이 왼쪽 절반에 있을 때의 자리다. 오른쪽에 있으면 통째로 뒤집는다. q = {x,y} 는 공격이 시작될 때 영웅의 자리(뒤집은 뒤), q.easy 는 이지, q.hard 는 헬 */
+ const rows94=q=>{const step=q.easy?86:q.hard?60:72,at=[];for(let x=q.x%step;x<W-8;x+=step)if(x>12)at.push(x);return at;}; // 붉은 글씨: 줄기 하나는 영웅 위에서 흘러내린다
+ // 사슬: 굽은 정도를 셈에 넣어 한 줄이 영웅이 선 자리를 지나게 한다
+ const rows49=q=>{const pitch=q.easy?134:q.hard?110:116,at=[];for(let x=q.x%pitch-(q.x%pitch>70?pitch:0),i=0;x<W+10;x+=pitch)if(x>-14&&(!q.easy||at.length<3))at.push(x-30*Math.sin(q.y*.0118+.9+i++*.12));return at;};
+ /* 채찍: 보스의 손에서 부챗살로 나온다. 한 줄은 영웅이 선 자리를 지나고, 나머지는 영웅의 높이에서 114픽셀씩 떨어져 좌우로 번갈아 내려친다.
+    영웅을 겨눈 줄이 마지막이다. 원화의 휜 획은 손에서 512픽셀(길이의 0.8)에서 곧은 줄과 만난다 */
+ const ROOT=[180,64];
+ const rows67=q=>{const [bx,by]=ROOT,y=Math.max(q.y,420),step=q.easy?132:q.hard?108:114,at=[];for(let i=-3;i<4;i++){const x=q.x+i*step;if(x>-26&&x<W+26)at.push([x,y,Math.abs(i),i]);}
+  return at.sort((a,b)=>b[2]-a[2]||a[3]-b[3]).slice(q.easy?-3:-4).map(([x,yy,far])=>({r:Math.atan2(yy-by,x-bx)/RAD,far}));};
+ const attacks={
+  // 여덟 다리: 양옆에서 거미 다리가 한 쌍씩 내려와 찍는다. 다리와 다리 사이 길이 옆으로 옮겨 가고, 마지막 쌍은 영웅이 서 있던 자리를 찍는다
+  18:{gap:15,live:11,thud:1,strikes:q=>[0,1,2,3].flatMap(i=>{const y=[212,330,448,566][i],m=i<3?[168,128,164][i]:q.x>=120?q.x-58:q.x+66,l=Math.min(m-206,-10),r=Math.max(m+212,W+12);return [ // 뿌리는 늘 화면 밖, 모자라면 다리가 길어진다
+    {p:'leg',b:i,x:l,y:y+16,r:-4+i%2*7,k:(m-45-l)/212,ky:.76,off:[-26,-34,-30,0],go:5,at:[m-40,y+12],hit:['splash',m-45,y+14,0,74]},
+    {p:'leg',b:i,x:r,y:y-4,r:4-i%2*7,k:(r-m-34)/212,ky:.84,flip:true,off:[26,-34,30,0],go:5,at:[m+34,y],hit:['splash',m+36,y+2,0,82]}];})},
+  // 무너지는 성: 성탑이 하늘에서 하나씩 떨어져 박힌다. 마지막 하나는 피해 선 가장자리로 떨어진다
+  44:{gap:13,live:12,thud:2,strikes:q=>[[280,232,0],[168,330,1],[292,396,2],[186,496,3],[294,580,4],[66,512,6.4,46]].filter((v,i)=>!q.easy||i&&i<5).map(([x,y,b,lead],i)=>
+    ({p:i%2?'keep':'tower',b,lead,x,y,r:[-5,4,3,-6,5,-4][i],k:1,off:[10,-430,14,0],go:13,stay:true,crumble:true,at:[x,y+60,1.35],hit:['spray',x,y+58,0,150]}))},
+  // 검은 재: 오른쪽 위에서 재가 산사태처럼 쏟아져 내린다
+  47:{gap:1,live:0,thud:1,strikes:q=>[{how:'flow',p:'smoke',b:0,run:52,live:52,x:262,y:320,r:97,wide:262,long:300,puffs:22}]},
+  // 끊어진 봉인 사슬: 사슬이 하나씩 위에서 후려치며 내려온다. 하나는 영웅 위로. 사이의 굽은 길이 산다
+  49:{gap:15,live:15,thud:1,strikes:q=>rows49(q).map((x,i)=>
+    {const phase=.9+i*.12,foot=x+30*Math.sin((H-34)*.0118+phase);return {how:'strand',p:'ring',b:[1,0,2,1][i],x,bend:30,phase,run:7,live:22,k:1,at:[foot,H-20,1],hit:['spray',foot,H-30,0,132]};})},
+  // 솟는 묘비: 묘비가 영웅 쪽으로 차례로 솟아오른다. 마지막은 피해 선 가장자리
+  53:{gap:14,live:13,thud:2,strikes:q=>[[278,250,0],[160,330,1],[292,420,1],[cap(q.x+6,58,186),cap(q.y+34,500,592),2],[292,612,3],[66,604,5.2,46]].filter((v,i)=>!q.easy||i&&i<5).map(([x,y,b,lead],i)=>
+    ({how:'rise',p:'grave',b,lead,x,y,r:[-6,5,-4,6,4,-5][i],k:[.92,.9,1,.98,1.08,1][i],run:4,foot:'soil',at:[x,y-14,1.1],hit:['spray',x,y-22,0,124]}))},
+  // 시체 언덕: 오른쪽 바닥에서 두개골 언덕이 밀려 올라오고, 그것이 꺼질 무렵 왼쪽에서 작은 언덕이 솟는다
+  56:{gap:15,live:0,thud:2,strikes:q=>[{how:'rise',p:'hill',b:0,x:-20,y:H+16,r:0,k:1.12,run:24,live:42,step:3,at:[270,H-4,1.5]},
+    {how:'rise',p:'hill',b:4,lead:58,x:214,y:H+14,r:0,k:.64,flip:true,run:18,live:32,step:3,at:[70,H-4,1.2]}].slice(0,q.easy?1:2)},
+  // 익숙한 동료들: 나란히 달려오는 동료의 그림자. 한 자리만 비어 있고, 잠시 뒤 메아리는 다른 자리를 비운다
+  58:{gap:64,live:0,thud:1,strikes:q=>[[135,4,0],[225,0,0],[315,8,0],[45,6,1],[225,0,1],[315,8,1]].map(([x,late,b],i)=>
+    ({how:'run',p:['mate','mate3','mate2','mate3','mate2','mate'][i],b,late,lead:b?48:0,x,y:-40,to:[x,H+320],r:0,k:[.9,.94,.88,.94,.9,.92][i],flip:i%3===2,run:26,live:26,peek:.18,trot:1.15}))},
+  // 깃펜: 커다란 깃펜 두 자루가 양쪽에서 마주 가로줄을 긋는다. 마지막 한 줄은 영웅이 서 있던 높이. 줄과 줄 사이에 선다
+  62:{gap:24,live:22,thud:0,strikes:q=>{const y=cap(q.y,470,548);return [[-196,0,1],[92,0,0],[-98,1,0],[-294,1,1],[0,2.1,1]].map(([d,...v])=>[Math.min(d,H-36-y),...v]).filter(([d],i)=>(d<=0||d>54)&&(!q.easy||i!==3)).map(([d,b,right],i)=>
+    ({how:'grow',p:'line',b,x:right?370:-10,y:y+d,r:[-2,2,-1,1,-1][i],k:1,ky:d?1:1.24,flip:!right,run:12,from:'end',pen:'quill',hit:['spray',right?64:W-64,y+d,right?-90:90,96]}));}},
+  // 불씨가 남은 기둥: 벽에 선 기둥이 좌우에서 번갈아 넘어진다
+  65:{gap:18,live:13,thud:2,strikes:q=>[[1,250],[-1,356],[1,462],[-1,570]].filter((v,i)=>!q.easy||i).map(([d,y],i)=>
+    ({p:'pillar',b:i,x:d>0?W+14:-14,y,r:d>0?-90:90,k:1,off:[0,0,d>0?84:-84,0],go:15,fall:2.6,stay:true,crumble:true,at:[d>0?W-132:132,y+22,1.35]}))},
+  // 채찍 자국: 보스의 손에서 나온 채찍이 좌우로 번갈아 후려친다. 마지막 한 줄은 영웅이 서 있던 자리. 자국과 자국 사이로 비켜난다
+  67:{gap:13,live:15,thud:1,strikes:q=>rows67(q).map(({r,far},i,all)=>{const c=Math.cos(r*RAD),n=Math.sin(r*RAD),side=r>90?1:-1;return (
+    {how:'grow',p:'lash',b:i+(i===all.length-1?.4:0),x:ROOT[0]-8*c,y:ROOT[1]-8*n,r,k:1,ky:side,run:4,from:'start',tip:190,wind:-26*side,back:true,at:[ROOT[0]+430*c,ROOT[1]+430*n],hit:['spray',ROOT[0]+590*c,Math.min(H-24,ROOT[1]+590*n),r-90,104]});})},
+  // 검은 불기둥: 한 칸 건너 솟고, 꺼지면 비어 있던 칸에서 솟는다
+  74:{gap:50,live:18,thud:1,strikes:q=>[[45,0],[225,0],[135,1],[315,1],[45,2],[225,2]].slice(0,q.easy?4:6).map(([x,b],i)=>
+    ({how:'rise',p:i%2?'fire2':'fire',b,lead:b?42:0,x,y:H+10,r:0,k:[.8,.84,.84,.8,.84,.8][i],ky:[1.02,1.16,1.12,1.04,1.1,1.14][i],flip:i>1,run:6,sway:.45,at:[x,H-30,1.2]}))},
+  // 비명의 환영: 환자복의 유령이 팔을 뻗고 비스듬히 날아 지나간다. 영웅 쪽, 먼 쪽, 다시 영웅 쪽. 다음 길은 앞의 유령이 지나간 뒤에야 붉어진다
+  89:{gap:76,live:0,thud:1,strikes:q=>[0,1,2].slice(0,q.easy?2:3).map(b=>{const far=b===1,x=far?262:98;return (
+    {how:'run',p:'ghost',b,lead:b?60:0,x:x+(far?74:-74),y:-130,to:[x+(far?-52:52),H+170],r:far?-118:118,k:.94,flip:far,run:30,live:30,peek:.2});})},
+  // 가느다란 전자음: 심전도가 영웅의 높이를 겨눠 가로로 달린다
+  92:{gap:18,live:20,thud:0,strikes:q=>{const y=cap(q.y,430,560);return [[y-232,'pulse2'],[y-116,'pulse'],[y,'pulse2']].map(([h,p],i)=>
+    ({how:'grow',p,b:i,x:-2,y:h,r:0,k:1,run:13,from:'start'}));}},
+  // 붉은 글씨: 위에 쓰인 붉은 글씨가 검게 번져 줄기로 흘러내린다. 줄기 사이에 선다
+  94:{gap:13,live:22,thud:0,strikes:q=>rows94(q).flatMap((x,i)=>{const b=[1,0,2,1,0,2][i];return [
+    {how:'grow',p:'drip'+i%2,b,x,y:96,r:0,k:1,ky:i%2?1.18:.99,run:11,from:'start',flow:true,at:[x,H-20,.8]},
+    {how:'stamp',p:'word'+i%3,b,x,y:86,r:[-6,5,-3][i%3],k:q.hard?.72:.86}];})},
+  // 터지는 약병: 약병이 떨어져 깨지며 먹과 유리가 튄다. 마지막 하나는 피해 선 가장자리
+  100:{gap:13,live:12,thud:2,strikes:q=>[[262,248,0],[150,312,1],[300,392,1],[184,444,2],[286,528,3],[164,582,3.4],[58,540,5.8,46]].filter((v,i)=>!q.easy||i!==2&&i!==6).map(([x,y,b,lead],i)=>
+    ({p:'burst',pre:'vial',after:'pool',b,lead,x,y,r:i*53,k:1.06,off:[0,-380,-30+i*17,.1],go:16,pop:3,at:[x,y,1]}))},
+  // 주사실: 바늘 다섯이 영웅이 선 자리를 겨눠 모여든다. 마지막 바늘은 한 박자 쉬고 곧게 꽂힌다. 옆으로 비켜난다
+  103:{gap:9,live:12,thud:1,strikes:q=>{const x=cap(q.x,44,180),y=cap(q.y,380,566);return [-52,-26,0,26,52].filter((a,i)=>!q.easy||i%2===0||i===1).map(a=>{const s=Math.sin(a*RAD),c=Math.cos(a*RAD);
+    return {p:'needle',b:[2,0,5.2,1,3][(a+52)/26]*(q.easy?.8:1),x:x-s*30,y:y+c*30,r:a,k:1,off:[s*250,-c*250,0,0],go:6,at:[x-s*24,y+c*24,.8],hit:['splash',x-s*30,y+c*30,a,96]};});}}
+ };
+ const has=seg=>Object.hasOwn(attacks,seg);
+
+ function plan(seg,s,side){
+  side=side>=0?1:-1;
+  const def=attacks[seg],tier=s.difficulty,warn=WARN[tier];if(!def||!warn)return null;
+  const p=s.player||{},x=Number.isFinite(p.x)?p.x:180,q={x:side>0?x:W-x,y:Number.isFinite(p.y)?p.y:540,easy:tier==='gentle'||tier==='easy',hard:tier==='hell'};
+  let last=0;
+  const strikes=def.strikes(q).map(k=>{
+   const T=warn+Math.round((k.b||0)*def.gap*GAP[tier]+(k.late||0)),live=k.live||def.live||12;last=Math.max(last,T+live);
+   return Object.freeze({how:'stab',r:0,k:1,go:0,run:0,...k,T,live,lead:k.lead?Math.round(k.lead*GAP[tier]):warn});
+  });
+  return Object.freeze({ok:true,theme:specs[seg].theme,difficulty:tier,area,side,seg,timing:Object.freeze([warn,last-warn,FADE+8]),strikes:Object.freeze(strikes)});
+ }
+
+ // ── 그리기 ──
+ // 조각의 한 겹을 놓는다. from..to 는 보일 구간(붓결 방향의 비율): 원화의 정수 픽셀로 잘라야 판정이 같은 자리를 읽는다
+ const WRITTEN=/^(word\d|seal)$/; // 글씨와 부적은 판을 통째로 뒤집어도 거꾸로 쓰이지 않는다(자리만 옮긴다)
+ function cell(ctx,e,name,layer,pose,from=0,to=1,nib=null){
+  const q=e.art.pieces[name],c=q[layer];if(!c)return;
+  const z=layer==='red'?e.art.scale/2:e.art.scale,[px,py]=q.pivot,flip=!!pose.flip!==(e.plan.side<0&&WRITTEN.test(name));
+  let [sx,sy,sw,sh]=c;
+  if(q.axis==='x'){const a=Math.round(sw*from),b=Math.round(sw*to);sx+=a;sw=b-a;}else{const a=Math.round(sh*from),b=Math.round(sh*to);sy+=a;sh=b-a;}
+  if(sw<1||sh<1)return;
+  ctx.save();ctx.translate(pose.x,pose.y);if(pose.r)ctx.rotate(pose.r*RAD);ctx.scale(flip?-pose.k:pose.k,pose.ky);
+  if(nib){ctx.translate(0,nib[0]);ctx.scale(1,nib[1]);ctx.translate(0,-nib[0]);} // 붓끝: 가운데 줄로 모은다
+  ctx.drawImage(e.art.image,sx,sy,sw,sh,(sx-c[0])/z-px,(sy-c[1])/z-py+(pose.dy||0),sw/z,sh/z);
+  ctx.restore();
+ }
+ const size=(e,name,layer)=>{const q=e.art.pieces[name],c=q[layer],z=layer==='red'?e.art.scale/2:e.art.scale;return {px:q.axis==='x'?c[2]:c[3],z,long:(q.axis==='x'?c[2]:c[3])/z};};
+ const WIND=20;
+ const pose=(k,x=k.x,y=k.y,r=k.r,z=k.k)=>({x,y,r,k:z,ky:(k.ky||k.k)*z/k.k,flip:k.flip,dy:0});
+ const TILT=2.4;
+ const running=(k,n)=>{const g=n/k.run,beat=k.trot?Math.sin(n*k.trot+k.x):0;return pose(k,lerp(k.x,k.to[0],g),lerp(k.y,k.to[1],g)-(k.trot?4*Math.abs(beat):0),k.r+TILT*beat);}; // 걸음마다 들썩인다
+ // 이 틱에 이 한 방이 어디에 어떤 모습으로 있나. state: wait(옅은 조각) / live(먹, 맞는다) / spent(걷힌다)
+ function look(k,t){
+  const n=t-k.T;
+  if(k.how==='flow'||k.how==='strand')return n<0?null:n<k.live?{state:'live',n}:n<k.live+FADE?{state:'spent',n,v:(n-k.live+1)/(FADE+1)}:null;
+  if(n<0){
+   if(k.peek){ // 길머리에 옅은 모습으로 나타났다가, 물러섰다가, 달려온다: 무엇이 오는지 먼저 보인다
+    if(n<-k.lead)return null;
+    const u=fit01((n+k.lead)/16),w=fit01((n+12)/12),g=k.peek*(1-(1-u)*(1-u))*(1-w*w);
+    return {state:'wait',n,p:k.p,at:pose(k,lerp(k.x,k.to[0],g),lerp(k.y,k.to[1],g)+2.5*Math.sin(n*.09+k.x))};
+   }
+   if(k.wind){const w=n+WIND;if(w<0)return null;const u=w/WIND,e=Math.sin(Math.min(1,u*1.35)*Math.PI/2)*(1-Math.pow(u,6));return {state:'wait',n,p:k.p,at:pose(k,k.x,k.y,k.r+k.wind*e),grow:.22+.2*u};} // 젖혔다가
+   if(!k.off||n<-k.lead)return null;
+   const u=k.go?fit01((n+k.go)/k.go):0,pull=k.go?fit01((n+k.go+14)/14)*(1-u):0,e=Math.pow(u,k.fall||2.2),w=(1-e)*(1+.16*pull),[dx,dy,dr,dk]=k.off;
+   return {state:'wait',n,p:k.pre||k.p,at:pose(k.pre?{...k,ky:0}:k,k.x+dx*w,k.y+dy*w,(k.pre?0:k.r)+dr*w,(k.pre?1:k.k)*(1+dk*w))};
+  }
+  const v=n<k.live?0:(n-k.live+1)/(FADE+1);if(v>=1)return null;
+  const state=v?'spent':'live',hard=Math.exp(-n/2.6);
+  if(k.how==='run')return v?null:{state,n,v,p:k.p,at:running(k,n)};
+  if(k.how==='grow'||k.how==='stamp'){const g=k.run?fit01((n+1)/k.run):1;return {state,n,v,p:k.p,at:pose(k),grow:(1-Math.pow(1-g,1.4))*(k.back&&v?Math.pow(1-v,.7):1)};} // 채찍은 손으로 되감긴다
+  if(k.how==='rise'){
+   let g=fit01((n+1)/k.run);if(k.step)g=(Math.floor(g*k.step*.999)+Math.pow(g*k.step%1||1,.5))/k.step;
+   return {state,n,v,p:k.p,at:pose(k,k.x,k.y,k.r+(k.sway||0)*Math.sin(n*.55+k.x)),up:fit01(g)*(k.foot?1:1-v*.35)};
+  }
+  const a=pose(k,k.x+2.4*hard*Math.sin(n*2.3),k.y+2.4*hard*Math.cos(n*1.9),k.r);
+  if(k.pop){const z=Math.min(1,.55+.45*(n+1)/k.pop);a.k*=z;a.ky*=z;}
+  if(v&&k.off&&!k.stay&&!k.pre){const w=.45*v*v;a.x+=k.off[0]*w;a.y+=k.off[1]*w*.4;a.r+=k.off[2]*w;}
+  return {state,n,v,p:v&&k.after?k.after:k.p,at:a};
+ }
+ // 조각에서 지금 보일 구간과, 그 구간을 놓을 때 밀어 줄 길이. 솟는 것은 잘린 자리가 늘 땅에 붙고, 흐르는 것은 맺힌 끝이 앞장선다
+ function shown(e,k,name,layer,g){
+  if(k.how==='rise'){const {px,z}=size(e,name,layer),low=Math.min(px,Math.round((e.art.pieces[name].pivot[1]+2)*z)),n=Math.max(1,Math.round(low*g));return {from:0,to:n/px,dy:(low-n)/z};} // 자르는 자리는 그림의 끝이 아니라 땅이다
+  if(k.flow){const {px,z}=size(e,name,layer),n=Math.max(1,Math.round(px*g));return {from:1-n/px,to:1,dy:-(px-n)/z};}
+  return k.from==='end'?{from:1-g,to:1,dy:0}:{from:0,to:g,dy:0};
+ }
+ // 자라는 획의 앞머리. 원화를 곧게 자른 금이 보이지 않게, 마지막 토막을 가늘게 썰어 가운데 줄로 모은다: 붓끝이 앞장선다
+ const NIB=40,CUTS=20;
+ const middle=(q,f)=>{const m=q.mid,at=cap(f,0,1)*(m.length-1),i=Math.floor(at);return lerp(m[i],m[Math.min(m.length-1,i+1)],at-i);};
+ function stroke(ctx,e,name,layer,at,w,g,long=0){ // long: 채찍처럼 길게 가늘어지는 끝(논리 px)
+  const q=e.art.pieces[name],L=size(e,name,layer).long,far=w.from>0||w.to<1,nib=long||NIB,tip=Math.min(nib/L,g*(long?.9:.7)),blunt=fit01((1-g)*L/nib),back=w.from>0;
+  if(!q.mid||!far||!(tip>0)){cell(ctx,e,name,layer,at,w.from,w.to);return;}
+  if(back)cell(ctx,e,name,layer,at,w.from+tip,w.to);else cell(ctx,e,name,layer,at,w.from,w.to-tip);
+  const pale=ctx.globalAlpha<.99,lap=pale?0:1.5/size(e,name,layer).px; // 진한 먹은 토막끼리 한 픽셀 남짓 겹친다: 맞댄 금이 비치지 않게. 옅은 것은 겹치면 사다리 무늬가 선다
+  for(let i=0;i<CUTS;i++){
+   const a=i/CUTS,b=(i+1)/CUTS,u=(i+.5)/CUTS,z=1-blunt*(long?u*(pale?1:.76):1-Math.sqrt(1-u*u)),from=back?w.from+tip*(1-b):w.to-tip*(1-a),to=back?w.from+tip*(1-a):w.to-tip*(1-b);
+   cell(ctx,e,name,layer,at,back?from:Math.max(0,from-lap),back?Math.min(1,to+lap):to,[middle(q,(from+to)/2),z]);
+  }
+ }
+ function piece(ctx,e,k,q,layer){
+  const g=q.up!==undefined?q.up:q.grow;
+  if(g===undefined){if(q.state==='spent'&&k.crumble&&ctx.canvas)crumble(ctx,e,q,layer);else cell(ctx,e,q.p,layer,q.at);}
+  else{const w=shown(e,k,q.p,layer,g);stroke(ctx,e,q.p,layer,{...q.at,dy:w.dy},w,g,k.tip);}
+  if(k.foot&&e.art.pieces[k.foot]){const z=k.k*(.72+.28*fit01((q.n+1)/k.run));cell(ctx,e,k.foot,layer,{x:k.x,y:k.y,r:k.r,k:z,ky:z,flip:k.flip,dy:0});} // 솟은 자리의 흙더미가 잘린 밑동을 덮는다
+ }
+ // 돌과 숯은 토막토막 부서져 내린다: 금은 벽돌처럼 어긋나고, 위쪽 토막부터 옆으로 구르며 떨어진다(맞지 않는 모습이라 화면에만)
+ const COLS=3,ROWS=5;
+ function crumble(ctx,e,q,layer){
+  if(layer!=='ink')return;
+  const v=q.v,m=e.art.pieces[q.p],[cx,cy,cw,ch]=m.ink,z=e.art.scale,[px,py]=m.pivot,at=q.at,lie=Math.abs(at.r)>45,cos=Math.cos(at.r*RAD),sin=Math.sin(at.r*RAD);
+  const cut=(size,n,i,seed)=>i<=0?0:i>=n?size:Math.round(size*(i+.34*(rnd(seed+i*7)-.5))/n);
+  for(let i=0;i<ROWS;i++)for(let j=0;j<COLS;j++){
+   const y0=cut(ch,ROWS,i,3),y1=cut(ch,ROWS,i+1,3),x0=cut(cw,COLS,j,i*31+11),x1=cut(cw,COLS,j+1,i*31+11),w=x1-x0,h=y1-y0;if(w<1||h<1)continue;
+   const way=(j-(COLS-1)/2)+(rnd(i*9+j)-.5)*1.4,far=lie?i/ROWS:(ROWS-1-i)/ROWS,mx=(x0+w/2)/z-px,my=(y0+h/2)/z-py; // 가운데 칸에서 먼 토막일수록 멀리 구른다
+   const sx=(at.flip?-1:1)*at.k*mx,sy=at.ky*my;
+   ctx.save();
+   ctx.translate(at.x+sx*cos-sy*sin+way*(lie?5:15)*v*(1+far),at.y+sx*sin+sy*cos+(10+34*far)*v*v+rnd(i+j*5)*6*v); // 떨어지는 쪽은 늘 화면 아래
+   ctx.rotate(at.r*RAD+way*(.16+.3*far)*v);ctx.scale(at.flip?-at.k:at.k,at.ky);
+   ctx.drawImage(e.art.image,cx+x0,cy+y0,w,h,-w/z/2,-h/z/2,w/z,h/z);
+   ctx.restore();
+  }
+ }
+ // 사슬: 고리를 굽은 길을 따라 이어 붙인다. reach 는 끝이 내려온 길이. 몇 고리마다 찢어진 부적이 매달린다
+ const LINK=49;
+ function strand(ctx,e,k,layer,reach,shake,rest){
+  const pitch=LINK*k.k,n=Math.ceil((H+90)/pitch),low=Math.floor((reach+24)/pitch),last=rest?n:low-low%2,x=y=>k.x+k.bend*Math.sin(y*.0118+k.phase)+shake*Math.sin(y*.031+shake);
+  for(let i=0;i<n;i++){
+   const y=-24+i*pitch;if(y>reach||i>last)break;
+   const a=Math.atan2(x(y+6)-x(y-6),12)/RAD,end=i===last&&!rest; // 끝 갈고리는 넓은 고리가 놓일 자리에만 선다: 붉은 예고 밖으로 나가지 않게
+   cell(ctx,e,end?'end':i%2?'side':'ring',layer,{x:x(y),y:end?y-11:y,r:-a,k:end?.5:k.k,ky:end?.5:k.k,dy:0}); // 앞장선 끝 고리는 앞 고리에 걸려 있다
+   if(layer==='rim'&&!end&&i%4===((k.x>>3)&3)&&e.art.pieces.seal)cell(ctx,e,'seal','rim',{x:x(y)+9,y:y+12,r:-a+(i%8<4?14:-11)+shake*1.4,k:k.k,ky:k.k,dy:0});
+  }
+ }
+ // 재의 산사태: 연기 덩이들이 앞줄부터 겹겹이 밀려 내려온다
+ const front=(k,n)=>lerp(-H*.62,H*.62+k.long,n/k.run);
+ function flow(ctx,e,k,n,layer){
+  const c=Math.cos(k.r*RAD),s=Math.sin(k.r*RAD),head=front(k,n);
+  for(let i=0;i<k.puffs;i++){
+   const back=Math.floor(i/4)*(k.long/(k.puffs/4))+rnd(i)*22,across=((i%4+.5)/4-.5)*k.wide*.86+(rnd(i+40)-.5)*26+(Math.floor(i/4)%2?16:-16),u=head-back;
+   const z=(.78+.3*rnd(i+80))*(1-.12*back/k.long);
+   cell(ctx,e,i%3===1?'cloud':'smoke',layer,{x:k.x+c*u-s*across,y:k.y+s*u+c*across,r:rnd(i+9)*360+n*(rnd(i+20)-.5)*5,k:z,ky:z,flip:i%2===1,dy:0});
+  }
+ }
+ const moving=k=>k.how==='run'||k.how==='flow';
+ /* 지나가는 것의 예고: 지나갈 자리를 겹쳐 찍어 그림자 하나로 만들고 붉은 물을 먹인다(곧은 띠가 아니라 그 몸이 쓸고 갈 모양).
+    공격마다 한 번, 한 프레임에 한 길씩 굽는다. 같은 길을 달리는 것끼리는 나눠 쓴다. */
+ const roads=new WeakMap();
+ // 물이 번진 가장자리: 길을 가로로 얇게 썰어 두 옆으로 2~11픽셀씩 밀어 겹친다. 맞는 자리에서 안쪽으로 줄어드는 곳은 없다
+ const wave=(y,seed)=>{const at=(q,n)=>{const i=Math.floor(q),f=q-i,u=f*f*(3-2*f);return lerp(rnd(i+n),rnd(i+1+n),u);};return .62*at(y/31,seed)+.38*at(y/9,seed+57);};
+ function ragged(doc,mask,seed){
+  const out=doc.createElement('canvas');out.width=W;out.height=H;const g=out.getContext('2d');if(!g)return mask;
+  g.drawImage(mask,0,0);
+  for(let y=0;y<H;y+=2)for(const [way,n] of [[-1,seed],[1,seed+400]])g.drawImage(mask,0,y,W,2,way*(2+Math.round(9*wave(y,n))),y,W,2);
+  return out;
+ }
+ // 곧게 달리는 몸이 쓸고 갈 자리. 틱마다 찍으면 가장자리에 톱니가 선다 → 한 번 찍고, 찍은 것을 절반·반의반씩 밀어 겹쳐 빈틈없이 잇는다
+ const HALF=.5,OUT=290;
+ function sweep(doc,ctx,e,k){
+  const c=doc.createElement('canvas');c.width=(W+OUT*2)*HALF;c.height=(H+OUT*2)*HALF;const g=c.getContext('2d');if(!g)return;
+  const u=(k.live-1)/k.run,dx=(k.to[0]-k.x)*u,dy=(k.to[1]-k.y)*u;
+  g.save();g.scale(HALF,HALF);g.translate(OUT,OUT);for(const r of k.trot?[-TILT,TILT]:[0])cell(g,e,k.p,'red',pose(k,k.x,k.y,k.r+r));g.restore();
+  for(let n=1024;n>=2;n/=2)g.drawImage(c,dx*HALF/n,dy*HALF/n);
+  ctx.drawImage(c,OUT*HALF,OUT*HALF,W*HALF,H*HALF,0,0,W,H);
+ }
+ function road(doc,e,k,t){
+  const book=roads.get(e),key=[k.p,k.x,k.y,k.flip].join();
+  if(book.by.has(key))return book.by.get(key);
+  if(book.at===t)return null;book.at=t;
+  let mask=doc.createElement('canvas');mask.width=W;mask.height=H;
+  const c=mask.getContext('2d');let wet=null;
+  if(c){
+   if(k.how==='flow')for(let n=0;n<=k.run;n+=4)flow(c,e,k,n,'red');
+   else{sweep(doc,c,e,k);mask=ragged(doc,mask,Math.round(k.x));}
+   wet=soak(doc,mask,(k.x>>4)%7);if(wet)wet.mask=mask;
+  }
+  book.by.set(key,wet);return wet;
+ }
+ /* 길이 여럿이면 종이 한 장에 모아 한 번만 칠한다(겹쳐 진해진 띠는 금처럼 보인다): 늦게 올 것부터 깔고, 먼저 올 것이 제 자리를 비우고 덮는다.
+    지나간 자리는 걷히고, 앞길은 몸이 닿을 때까지 붉다 */
+ function rivers(ctx,e,t){
+  const list=e.plan.strikes.filter(k=>moving(k)&&t>=k.T-k.lead&&t<k.T+k.live).sort((a,b)=>b.T-a.T);if(!list.length)return;
+  const doc=ctx.canvas.ownerDocument,brush=root.HapilInkBrush;
+  if(!soak||!pour||!doc||!brush||!brush.ready||!brush.ready()){ // 붓 그림이 없으면 조각의 붉은 겹만 성기게
+   for(const k of list){ctx.globalAlpha=k.how==='flow'?.3:.16;for(let i=0;i<=k.run;i+=k.how==='flow'?4:1)if(k.how==='flow')flow(ctx,e,k,i,'red');else cell(ctx,e,k.p,'red',look(k,k.T+Math.min(i,k.live-1)).at);}
+   return;
+  }
+  let book=roads.get(e);if(!book)roads.set(e,book={at:-1,by:new Map(),sheet:null});
+  if(!book.sheet){book.sheet=doc.createElement('canvas');book.sheet.width=W;book.sheet.height=H;}
+  const g=book.sheet.getContext('2d');if(!g)return;
+  g.globalCompositeOperation='source-over';g.clearRect(0,0,W,H);
+  for(const k of list){
+   const wet=road(doc,e,k,t),n=t-k.T;if(!wet)continue;
+   const y=n<0?0:Math.round(cap(k.how==='flow'?k.y+Math.sin(k.r*RAD)*front(k,n)-84:lerp(k.y,k.to[1],n/k.run)-70,0,H)),a=fit01((n+k.lead+1)/8);
+   g.globalCompositeOperation='destination-out';for(let i=0;i<8&&y+i*9<H;i++){const top=y+i*9,h=i<7?Math.min(9,H-top):H-top;g.globalAlpha=y?a*(i+.5)/8:a;g.drawImage(wet.mask,0,top,W,h,0,top,W,h);}g.globalCompositeOperation='source-over';
+   pour(g,wet,fit01((n+k.lead+1)/k.lead),a,y);
+  }
+  ctx.globalAlpha=1;ctx.drawImage(book.sheet,0,0);
+ }
+ /* 붉은 예고: 맞을 자리 전체에 옅은 물, 그 위로 같은 붓이 차오른다. 다 차는 틱이 맞는 틱이다.
+    자라거나 솟는 것은 그 틱에 지워지지 않는다: 먹이 다 닿을 때까지 붉게 남고(먹이 그 위를 덮는다), 다 닿으면 몇 틱에 걸쳐 마른다 */
+ const HEAD=8,STEPS=5; // 차오르는 붓의 머리: 8픽셀씩 다섯 번에 풀어 곧은 금이 보이지 않게
+ const FULL=.72,DRY=5; // 다 차오른 붉은 물(옅은 물 .27 위에 .62), 다 닿은 뒤 마르는 틱
+ const warned=(k,t)=>{const n=t-k.T;return !moving(k)&&n>=-k.lead&&n<(k.pop||k.run)+DRY;};
+ const drying=(k,n)=>{const v=(n-(k.pop||k.run)+1)/(DRY+1);return v>0?Math.pow(1-v,1.4):1;};
+ function wash(ctx,e,k,t){
+  const n=t-k.T,at=pose(k);
+  if(n>=0){
+   ctx.globalAlpha=(k.how==='stamp'?.9:FULL)*drying(k,n);
+   if(k.how==='strand')strand(ctx,e,k,'red',H+80,0,true);else cell(ctx,e,k.p,'red',at);
+   return;
+  }
+  const u=fit01((n+k.lead+1)/k.lead),soft=fit01((n+k.lead+1)/8),deep=.42+.2*u;
+  if(k.how==='strand'){
+   ctx.globalAlpha=.27*soft;strand(ctx,e,k,'red',H+80,0,true);
+   ctx.globalAlpha=deep;strand(ctx,e,k,'red',(H+60)*u,0,true);return;
+  }
+  ctx.globalAlpha=(k.how==='stamp'?.9:k.pop?.3+.2*u*u:.27)*soft;cell(ctx,e,k.p,'red',at);
+  if(k.how==='stamp')return;
+  if(k.pop){const z=.3+.7*Math.pow(u,.8);ctx.globalAlpha=.14+.3*u*u;cell(ctx,e,k.p,'red',{...at,k:at.k*z,ky:at.ky*z});return;} // 튀는 것은 가운데에서 번져 나간다
+  const L=size(e,k.p,'red').long,reach=u*(L+HEAD*STEPS),end=k.how==='rise'||k.from==='end'; // 솟는 것은 땅에서부터 차오른다
+  if(k.flow){const w=shown(e,k,k.p,'red',u);ctx.globalAlpha=deep;cell(ctx,e,k.p,'red',{...at,dy:w.dy},w.from,w.to);return;}
+  let a=0;
+  for(let i=STEPS;i>=0;i--){
+   const b=fit01((reach-i*HEAD)/L);if(b<=a)continue; // i=STEPS 는 다 찬 몸통, 그 앞으로 갈수록 옅다
+   ctx.globalAlpha=deep*(i/STEPS||.1);if(end)cell(ctx,e,k.p,'red',at,1-b,1-a);else cell(ctx,e,k.p,'red',at,a,b);a=b;
+  }
+ }
+ /* 여러 예고가 겹친 자리는 더 붉어지지 않는다(진한 데가 먼저 맞을 자리로 읽힌다): 종이 한 장에 늦게 맞을 것부터 깔고, 먼저 맞을 것이 제 자리를 비우고 덮는다 */
+ const sheets=new WeakMap(),FINE=1.5;
+ function reds(ctx,e,t){
+  const list=e.plan.strikes.filter(k=>warned(k,t)).sort((a,b)=>b.T-a.T);if(!list.length)return;
+  const doc=ctx.canvas.ownerDocument;let c=sheets.get(ctx.canvas);
+  if(list.length>1&&!c&&doc&&doc.createElement){c=doc.createElement('canvas');c.width=W*FINE;c.height=H*FINE;sheets.set(ctx.canvas,c);}
+  const g=list.length>1&&c&&c.getContext('2d');
+  if(!g||!g.setTransform){for(const k of list)wash(ctx,e,k,t);return;}
+  g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-over';g.clearRect(0,0,c.width,c.height);g.setTransform(FINE,0,0,FINE,0,0);
+  if(e.plan.side<0){g.translate(W,0);g.scale(-1,1);}
+  for(const k of list){
+   const n=t-k.T;g.save();g.globalCompositeOperation='destination-out';g.globalAlpha=n<0?fit01((n+k.lead+1)/8):drying(k,n);
+   for(let i=0;i<2;i++)if(k.how==='strand')strand(g,e,k,'red',H+80,0,true);else cell(g,e,k.p,'red',pose(k));
+   g.globalCompositeOperation='source-over';wash(g,e,k,t);g.restore();
+  }
+  ctx.save();if(e.plan.side<0){ctx.translate(W,0);ctx.scale(-1,1);} // 종이에는 이미 뒤집어 그렸다
+  ctx.globalAlpha=1;ctx.drawImage(c,0,0,W,H);ctx.restore();
+ }
+ // 무거운 것이 떨어진 자리에서 양옆으로 밀려나는 흙먼지. 판정과 무관한 장식이라 화면에만, 조각 아래에 깐다
+ const DUST=28,STEP=15;
+ function puff(ctx,e,k,t){
+  const n=t-k.T-(k.how==='strand'?k.run:0);if(!e.art.pieces.dust)return;
+  if(k.trot)for(let i=1;i<k.live;i+=4){const v=(n-i)/STEP;if(v<0||v>=1)continue;const at=running(k,i),z=.34+.2*v; // 발자국마다 이는 먼지
+   ctx.globalAlpha=.62*Math.pow(1-v,1.2);cell(ctx,e,'dust','rim',{x:at.x+(i%8<4?-9:9),y:at.y+3,r:0,k:z,ky:z,flip:i%8<4,dy:0});}
+  if(!k.at||n<0||n>=DUST)return;
+  const [x,y,z=1]=k.at,g=1-Math.pow(1-n/DUST,2.6);
+  ctx.globalAlpha=Math.min(1,.6+n*.2)*Math.pow(1-n/DUST,1.1);
+  cell(ctx,e,'dust','rim',{x,y,r:0,k:z*(.5+.62*g),ky:z*(.46+.5*g),flip:(k.x>>4)%2===1,dy:0});
+ }
+ // 맞는 순간 그 자리에서 튀는 먹. 몸보다 옅고 조각 아래에 깔린다(맞지 않는다)
+ const FLING=16;
+ function fling(ctx,k,t){
+  const n=t-k.T-(k.how==='grow'||k.how==='strand'?k.run-1:0),F=root.HapilInkFx;if(!k.hit||n<0||n>=FLING||!F||!F[k.hit[0]])return;
+  const [kind,x,y,turn,big]=k.hit,u=n/FLING;
+  ctx.globalAlpha=.6*Math.pow(1-u,1.4);F[kind](ctx,x,y,big*(.7+.5*(1-Math.pow(1-u,3))),{rot:turn*RAD,dry:u*1.3,flip:(Math.round(x)>>3)%2===1});
+ }
+ const ECHO=[[7.2,.1],[4.8,.17],[2.4,.27]],ASH=28; // 잔상: 몇 틱 뒤에, 얼마나 옅게
+ function trail(ctx,e,k,t){
+  const n=t-k.T;
+  if(k.how==='run'&&!k.trot)for(const [late,a] of ECHO){const m=n-late;if(m>=0&&m<k.live){ctx.globalAlpha=a;cell(ctx,e,k.p,'ink',running(k,m));}}
+  if(k.how==='flow'){
+   const c=Math.cos(k.r*RAD),s=Math.sin(k.r*RAD);
+   for(let i=0;i<12;i++){const u=-H*.42+i*62,gone=n-k.run*(u+H*.62+k.long)/(H*1.24+k.long),v=gone/ASH;if(v<0||v>=1)continue; // 재의 꼬리가 지나간 틱부터
+    const across=(rnd(i+3)-.5)*k.wide*.8,z=(.5+.34*rnd(i+60))*(1+.16*v);ctx.globalAlpha=.2*Math.pow(1-v,1.3);
+    cell(ctx,e,i%2?'smoke':'cloud','ink',{x:k.x+c*u-s*across,y:k.y+s*u+c*across+9*v,r:rnd(i+9)*360,k:z,ky:z*.7,flip:i%3===1,dy:0});}
+  }
+ }
+ const phaseAt=(p,age)=>{const [w,a,d]=p.timing;return age<0?null:age<w?{name:'telegraph',local:age,duration:w}:age<w+a?{name:'active',local:age-w,duration:a}:age<w+a+d?{name:'decay',local:age-w-a,duration:d}:null;};
+ function alive(e,s){
+  return !!(e&&e.earlySource&&s&&s.seg===e.seg&&s.stage==='card'&&!s.cardEnding&&!(s.cardDown&&s.cardDown<e.start)&&s.boss&&s.boss.hp>0&&s.boss.actor===e.actor&&phaseAt(e.plan,s.tick-e.start));
+ }
+ function paint(ctx,e,s){
+  if(!alive(e,s))return false;
+  const t=s.tick-e.start,show=!!ctx.canvas,ink=root.HapilInk,raw=show&&ink&&ink.on&&ink.raw;
+  if(raw)ink.raw(1);ctx.save();
+  try{
+   if(e.plan.side<0){ctx.translate(W,0);ctx.scale(-1,1);}
+   const all=e.plan.strikes,base=ctx.globalAlpha;
+   if(show){ctx.save();rivers(ctx,e,t);reds(ctx,e,t);for(const k of all){puff(ctx,e,k,t);trail(ctx,e,k,t);fling(ctx,k,t);}ctx.restore();}
+   const now=[];for(const k of all){const q=look(k,t);if(q)now.push([k,q]);}
+   for(const layer of show?['rim','ink']:['ink'])for(const [k,q] of now){
+    const wait=q.state==='wait',spent=q.state==='spent';if(!show&&(wait||spent))continue;
+    // 판정이 되풀이될 때 읽는 것은 진하게 그린 먹뿐이다. 옅은 조각은 문턱(140/255)에 닿지 않는다
+    const a=wait?k.wind?.34*fit01((q.n+WIND)/6):(k.peek?.5*fit01((q.n+k.lead)/12):.42*fit01((t-(k.T-k.lead*.72))/16))*(k.peek?1:.6+.4*fit01((q.at.y-60)/200)):spent?(k.crumble?.4:.3)*Math.pow(1-q.v,k.crumble?1.5:1.7):1;
+    if(a<=0||wait&&layer==='rim')continue;ctx.globalAlpha=base*a; // 올 것은 테 없는 그림자, 간 것은 금세 마르는 자국
+    if(k.how==='strand')strand(ctx,e,k,layer,(H+90)*fit01((q.n+1)/k.run),spent?0:4*Math.exp(-q.n/5)*Math.cos(q.n*1.7),q.n>=k.run);
+    else if(k.how==='flow')flow(ctx,e,k,q.n,layer);
+    else{
+     piece(ctx,e,k,q,layer);
+     if(show&&k.pen&&!spent&&layer==='ink'){ // 붓을 든 쪽: 자국만 맞고 깃펜은 옅고 테가 없다(옅은 것은 맞지 않는다)
+      const w=(size(e,k.p,'ink').long*q.grow-7)*k.k*(k.flip?-1:1);ctx.globalAlpha=base*.4*(q.grow<1?1:fit01(1-(q.n-k.run)/7)); // 촉은 늘 자국의 끝에
+      cell(ctx,e,k.pen,layer,{x:k.x-w*Math.cos(k.r*RAD),y:k.y-w*Math.sin(k.r*RAD),r:(k.flip?6:-6)+5*Math.sin(q.n*1.3),k:1,ky:1,flip:k.flip,dy:0});}
+    }
+   }
+  }finally{ctx.restore();if(raw)ink.raw(-1);}
+  return true;
+ }
+ function hit(e,s){
+  const {x,y}=s?.player||{};
+  if(!Number.isFinite(x)||!Number.isFinite(y)||!alive(e,s))return false;
+  const t=s.tick-e.start;if(!e.plan.strikes.some(k=>t>=k.T&&t<k.T+k.live))return false;
+  return !!source?.test({event:e,state:s,painter:paint,x,y,threshold:DARK});
+ }
+ // 이 틱에 꽂힌 한 방들(흔들림·소리용). 화면 좌표로 돌려준다
+ function landed(e,tick){
+  const t=tick-e.start,thud=attacks[e.seg].thud;let out=null;
+  for(const k of e.plan.strikes)if(t===k.T&&k.how!=='stamp'){const [x,y]=k.at||[k.x,k.how==='run'||k.how==='flow'?60:k.y];(out=out||[]).push({x:cap(e.plan.side>0?x:W-x,0,W),y,thud,how:k.how,piece:k.pre||k.p,seg:e.seg});}
+  return out;
+ }
+ function fits(art){
+  if(!art||art.style!=='pieces'||!art.image||!art.pieces||!(art.scale>0)||!Number.isInteger(art.width)||!Number.isInteger(art.height))return false;
+  if((art.image.naturalWidth??art.image.width)!==art.width||(art.image.naturalHeight??art.image.height)!==art.height)return false;
+  return Object.values(art.pieces).every(q=>Array.isArray(q.pivot)&&['ink','rim','red'].every(l=>!q[l]||q[l].length===4&&q[l].every(Number.isInteger)&&q[l][0]>=0&&q[l][1]>=0&&q[l][0]+q[l][2]<=art.width&&q[l][1]+q[l][3]<=art.height));
+ }
+ function make(s,{art,side=1}={}){
+  if(!s||s.stage!=='card'||s.cardEnding||s.cardDown||s.calm||s.formHold>s.tick||s.bossEntrance?.readyTick>s.tick||!Number.isInteger(s.tick)||!s.entranceAll||!(s.boss?.hp>0)||!s.boss.present||s.boss.leaving)return null;
+  const q=identity(s.seg);
+  if(!q||s.stageIndex!==q.stage-1||s.boss.actor!==q.actor||(q.role!=='mid'&&s.formKey!==q.stage-1+'|'+q.actor+'|0'))return null;
+  if(art?.theme!==q.theme||!fits(art)||!source?.ready(art.image))return null;
+  const p=plan(q.seg,s,side),whole=n=>!n||!!(art.pieces[n]&&art.pieces[n].ink&&art.pieces[n].rim&&art.pieces[n].red);
+  if(!p||!p.strikes.every(k=>[k.p,k.pre,k.after,k.pen].every(whole)))return null;
+  return Object.freeze({actor:q.actor,seg:q.seg,start:s.tick,plan:p,art,earlySource:true});
+ }
+ return Object.freeze({attacks,specs,identity,has,plan,make,paint,hit,landed,fits,look,threshold:DARK});
+});

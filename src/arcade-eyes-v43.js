@@ -27,17 +27,22 @@
     frame.appendChild(layer); // 여백과 단추까지 화면 전체를 덮는다(누름은 그대로 통과). 판만 덮던 때는 눈꺼풀이 종이 위의 검은 네모로 보였다(12-24)
     ctx=layer.getContext('2d');return !!ctx;
   }
-  // 먹 농담: 넓게 번진 옅은 얼룩 몇 점 + 마른 붓이 스친 가는 결 약간. 한 번만 만든다.
-  function makeGrain(){
-    var c=doc.createElement('canvas');c.width=320;c.height=320;var g=c.getContext('2d'),seed=7,i;
+  /* 먹 농담(넓게 번진 얼룩)과 갈필(붓털 다발이 스친 결). 작은 무늬를 이어 붙이면 넓은 화면에서 되풀이가 보인다(12-25)
+     → 화면 비율에 맞춘 한 장을 굽는다. 결은 눈꺼풀이 휜 대로 눕고, 눈꺼풀을 따라 움직인다. 높이는 화면의 TALL 배 */
+  var TALL=1.6,grainShape=0;
+  function makeGrain(w,h){
+    var W=w>h?760:440,H=Math.round(W*h*TALL/w),c=doc.createElement('canvas');c.width=W;c.height=H;var g=c.getContext('2d'),seed=7,i,k,q;
     function rnd(){seed=(seed*16807)%2147483647;return seed/2147483647;}
-    for(i=0;i<16;i++){var x=rnd()*320,y=rnd()*320,r=40+rnd()*90,lt=rnd()<.6;
-      for(var dx=-320;dx<=320;dx+=320)for(var dy=-320;dy<=320;dy+=320){var gr=g.createRadialGradient(x+dx,y+dy,0,x+dx,y+dy,r);
-        gr.addColorStop(0,lt?'rgba(120,110,98,.16)':'rgba(0,0,0,.22)');gr.addColorStop(1,lt?'rgba(120,110,98,0)':'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(x+dx-r,y+dy-r,r*2,r*2);}}
-    for(i=0;i<70;i++){var y0=rnd()*320,x0=rnd()*320,len=60+rnd()*200,w=1+rnd()*5;
-      g.globalAlpha=.035+rnd()*.05;g.strokeStyle=rnd()<.5?'#6e665c':'#000000';g.lineWidth=w;g.lineCap='round';
-      for(var k=-1;k<=0;k++){var ox=x0+k*320;g.beginPath();g.moveTo(ox,y0);g.bezierCurveTo(ox+len*.33,y0+(rnd()-.5)*6,ox+len*.66,y0+(rnd()-.5)*6,ox+len,y0+(rnd()-.5)*8);g.stroke();}}
-    return c;
+    for(i=0;i<30;i++){var r=W*(.07+rnd()*.17),lt=rnd()<.55;g.save();g.translate(rnd()*W,rnd()*H);g.rotate((rnd()-.5)*.5);g.scale(1.5+rnd()*1.3,.7+rnd()*.4);
+      var gr=g.createRadialGradient(0,0,0,0,0,r);gr.addColorStop(0,lt?'rgba(132,121,107,.15)':'rgba(0,0,0,.3)');gr.addColorStop(.55,lt?'rgba(132,121,107,.08)':'rgba(0,0,0,.16)');gr.addColorStop(1,lt?'rgba(132,121,107,0)':'rgba(0,0,0,0)');
+      g.fillStyle=gr;g.fillRect(-r,-r,r*2,r*2);g.restore();}
+    g.lineCap='round';
+    for(i=0;i<64;i++){ // 한 번 스친 붓: 붓털 여남은 가닥이 나란히, 시작과 끝은 저마다 다르게 마른다
+      var y0=rnd()*H,x0=(rnd()*1.2-.25)*W,len=(.25+rnd()*.6)*W,off=(y0-H/2)/(H*.3),bend=-Math.max(-1,Math.min(1,off))*H*.055,light=rnd()<.62,hairs=4+Math.floor(rnd()*9),gap=1.1+rnd()*2.2,base=.05+rnd()*.09;
+      for(k=0;k<hairs;k++){var a=x0+rnd()*len*.22,b=x0+len*(1-rnd()*.3),y=y0+k*gap+(rnd()-.5);g.globalAlpha=base*(.5+rnd());g.strokeStyle=light?'#968e80':'#000000';g.lineWidth=.5+rnd()*1.3;g.beginPath();
+        for(q=0;q<=8;q++){var x=a+(b-a)*q/8,u=x/W*2-1;g[q?'lineTo':'moveTo'](x,y+bend*u*u);}g.stroke();}
+    }
+    g.globalAlpha=1;return c;
   }
   function size(){
     var r=layer.getBoundingClientRect(),dpr=Math.min(2,global.devicePixelRatio||1),w=Math.max(1,Math.round(r.width*dpr)),h=Math.max(1,Math.round(r.height*dpr));
@@ -45,7 +50,9 @@
     return dpr;
   }
   // 눈꺼풀 가장자리: 가운데가 깊고 양 끝이 얕은 아몬드 곡선. 활짝이면 화면 밖으로 나간다.
-  function edge(w,h,o,up,x){var u=(x-w/2)/(w/2),a=o*h*1.9*(up?1:.9);return h*.5+(up?-1:1)*(a*(1-.7*u*u)-SEAM*(1-o));} // 끝이 뾰족한 아몬드(심사: 반쯤 열린 틈이 원처럼 보임)
+  // 세로로 긴 화면은 눈의 가운데를 조금 올린다: 실눈일 때 단추가 아니라 제목과 영웅이 먼저 보인다(심사 12-25)
+  function mid(w,h){return h>w*1.3?.4:.5;}
+  function edge(w,h,o,up,x){var u=(x-w/2)/(w/2),c=mid(w,h),a=o*h*3.8*(up?c:(1-c)*.9);return h*c+(up?-1:1)*(a*(1-.7*u*u)-SEAM*(1-o));} // 끝이 뾰족한 아몬드(심사: 반쯤 열린 틈이 원처럼 보임)
   function lidPath(w,h,o,up,pad){
     var n=48;ctx.beginPath();ctx.moveTo(-pad,up?-pad:h+pad);
     for(var i=0;i<=n;i++){var x=-pad+(w+2*pad)*i/n;ctx.lineTo(x,edge(w,h,o,up,x));}
@@ -67,8 +74,9 @@
         var gr=ctx.createLinearGradient(0,up?0:h,0,e);gr.addColorStop(0,'#3b352d');gr.addColorStop(.6,'#1d1915');gr.addColorStop(1,'#0a0806');
         ctx.fillStyle=gr;lidPath(w,h,o,up,4);ctx.fill();
         // 마른 붓결
-        if(!grain)grain=makeGrain();
-        ctx.save();lidPath(w,h,o,up,4);ctx.clip();ctx.globalAlpha=1;ctx.fillStyle=ctx.createPattern(grain,'repeat');ctx.scale(dpr,dpr);ctx.fillRect(0,0,w/dpr,h/dpr);ctx.restore();
+        var shape=Math.round(w/h*20);if(!grain||grainShape!==shape){grain=makeGrain(w,h);grainShape=shape;}
+        var slide=Math.min(h*.29,Math.abs(h*mid(w,h)-e)*.55)*(up?-1:1);
+        ctx.save();lidPath(w,h,o,up,4);ctx.clip();ctx.globalAlpha=1;ctx.drawImage(grain,0,slide-h*(TALL-1)/2,w,h*TALL);ctx.restore();
         // 속눈썹 선: 진한 먹 한 획(가운데 굵고 끝은 가늘게 보이도록 두 번 긋는다)
         ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle='#050403';
         ctx.globalAlpha=.9;ctx.lineWidth=2.2*dpr;edgeLine(w,h,o,up);ctx.stroke();

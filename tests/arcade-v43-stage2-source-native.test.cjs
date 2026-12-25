@@ -3,7 +3,7 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 const {createCanvas,loadImage,Image}=require('@napi-rs/canvas');
 const A=require('../src/arcade-v43.js'),N=require('../src/arcade-phase2-native-v43.js'),Source=require('../src/arcade-phase2-source-ink-v43.js');
 const defs=require('../src/arcade-phase2-p1-art-v43.js');
-const cards=[13,16,18],themes=['eggkeeper-silk','violet-white-wings','violet-eight-leg-silk'];
+const cards=[13,16],themes=['eggkeeper-silk','violet-white-wings']; // 여덟 다리(18)는 큰 조각으로 바뀌었다: 파일 끝
 const base=createCanvas(1,1).getContext('2d'),win={location:{search:'?mono=2'},CanvasRenderingContext2D:base.constructor,HTMLImageElement:Image,CanvasGradient:base.createLinearGradient(0,0,1,1).constructor,document:{documentElement:{classList:{add(){}}},createElement:()=>createCanvas(1,1)}};
 win.window=win;vm.runInNewContext(fs.readFileSync('src/ink-v43.js','utf8'),win);globalThis.HapilInk=win.HapilInk;
 function until(s,p,max=660){for(let j=0;j<max&&!p();j++)A.step(s,{});assert(p(),JSON.stringify({tick:s.tick,stage:s.stage,seg:s.seg,segTick:s.segTick,n:s.n,view:N.inspect(s)}));}
@@ -43,7 +43,7 @@ test('exact ordinals and all real authored assets',async()=>{
 });
 test('actual deterministic step + native Ink matrix: real hits, transparent gaps, harmless anticipation and decay',()=>{
  const result=[];
- for(let i=0;i<3;i++)for(const diff of ['gentle','normal','hell'])for(const side of [1,-1]){
+ for(let i=0;i<cards.length;i++)for(const diff of ['gentle','normal','hell'])for(const side of [1,-1]){
   const seg=cards[i],s=run(seg,diff,side);N.fixtureAtlas(s,t=>atlases.get(t));s.player.invulnerableUntil=1e6;
   until(s,()=>N.inspect(s)?.phase==='telegraph');assert.equal(s.n,0);assert.equal(N.inspect(s).theme,themes[i]);
   const timing=N.inspect(s).timing,found=new Set(),precise=[];
@@ -124,24 +124,5 @@ test('ordinary fresh Stage 1 reaches its first midboss: native cue appears with 
  }
 });
 
-test('eight-leg silk excludes the two exact weak Chromium fringe contacts without removing opaque life loss',()=>{
- const s=run(18,'hell');N.fixtureAtlas(s,t=>atlases.get(t));s.player.invulnerableUntil=100000;
- until(s,()=>N.inspect(s)?.phase==='active');
- for(let i=0;i<7;i++)A.step(s,{});
- assert.equal(N.inspect(s)?.local,7);
- const rec=Source.createRecorder();assert(N.paint(rec,s));assert(rec.complete);
- const shift=rec.draws[0].f-93; // The same source pixels, in their projected landing.
- for(const p of [[246.75,394.75+shift],[142.75,272.75+shift]]){
-  const predicted=Math.max(...rec.draws.map(q=>Source.sample(q,...p)));
-  assert(predicted>=104&&predicted<124,'addresses a real former positive fringe');
-  [s.player.x,s.player.y]=p;assert.equal(N.hit(s),false);
- }
- const start=s.tick;s.tick++;let point=null;
- for(let y=100;y<A.HEIGHT-14&&!point;y+=2)for(let x=32;x<328&&!point;x+=2){
-  s.player.x=x+.75;s.player.y=y+.75;if(N.hit(s))point=[s.player.x,s.player.y];
- }
- assert(point,'an opaque source contact remains');
- s.tick=start;[s.player.x,s.player.y]=point;s.player.invulnerableUntil=0;
- const before=s.player.hp,hits=s.hits;
- A.step(s,{});assert.equal(s.player.hp,before-1);assert.equal(s.hits,hits+1);assert.equal(s.bombsUsed,0);assert.equal(s.autoBombs,0);
-});
+// 2스테이지 보스의 여덟 다리
+require('./helpers/early-panels.cjs').suite(2,{cards:[18],untouched:[14,15,17]});
