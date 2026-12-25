@@ -32,3 +32,11 @@ test('minimal HUD: the pause button stays a 44px target and floor warnings sit u
  assert.match(page,/#arcade-stage\[data-mode="playing"\] #arcade-pause-button\{z-index:4;min-width:44px;min-height:44px\}/);
  assert.match(body('beatsY'),/arcade-pause-button/);
 });
+test('minimal HUD: a hit makes the life mark jump, on a phone with torn paper behind it, and it does not replay after a pause',()=>{
+ const css=h.read('src/arcade-ui-hand-v43.css');
+ assert.match(app,/e==='hurt'\)\{noteSpell\(s\);lifeBeat\(\);/);assert.match(body('domHud'),/removeAttribute\('data-beat'\)/);
+ const got=[],beat=new Function('$','var lifeTurn=0;'+/function lifeBeat\(\)\{[^\n]*\}/.exec(app)[0]+';return lifeBeat;')(()=>({setAttribute:(k,v)=>got.push(k+v)}));beat();beat();beat();
+ assert.deepEqual(got,['data-beata','data-beatb','data-beata'],'two hits in a row both play');
+ for(const n of ['a','b'])assert(css.includes('[data-at="mobile"][data-beat="'+n+'"]::before{animation:lifePaper'+n.toUpperCase()+' '),n);
+ assert.match(css,/@media\(prefers-reduced-motion:reduce\)\{html\.ink #arcade-hud-low\[data-beat\]\{animation:none\}\}/);
+});

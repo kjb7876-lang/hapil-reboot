@@ -13,6 +13,10 @@
   function track(key){return tracks&&Object.prototype.hasOwnProperty.call(tracks,key)?tracks[key]:null;}
   function source(key){var t=track(key);return t&&typeof t.file==='string'&&t.file?DIR+t.file:'';}
   function target(key){var t=track(key);return t?clamp(t.volume,.2)*volume:0;}
+  // 큰 순간(피격·필살·보스 격파)에는 음악이 잠깐 물러났다가 부드럽게 돌아온다. 이미 더 깊이 물러난 동안에는 얕은 요청을 무시한다.
+  var dipDeep=0,dipFrom=0,dipHold=0,dipBack=1;
+  function dipped(){if(!dipDeep)return 1;var t=(now()-dipFrom)/1000-dipHold;if(t<=0)return 1-dipDeep;t/=dipBack;if(t>=1){dipDeep=0;return 1;}return 1-dipDeep*(1-t*t*(3-2*t));}
+  function dip(deep,hold,back){deep=clamp(deep,0);if(1-dipped()>deep)return;dipDeep=deep;dipHold=Math.max(0,Number(hold)||0);dipBack=Math.max(.05,Number(back)||1);dipFrom=now();}
   function load(){
     try{global.fetch(DIR+'index.json',{cache:'no-cache'}).then(function(r){return r.ok?r.json():null;}).then(function(j){tracks=j&&j.tracks&&typeof j.tracks==='object'?j.tracks:LEGACY;warm();},function(){tracks=LEGACY;warm();});}
     catch(e){tracks=LEGACY;warm();}
@@ -84,7 +88,7 @@
     var wasLive=live,want=pick(mode,s);current=want;var changed=select(want);
     live=enabled&&volume>0&&target(want)>0&&!!source(want)&&mode!=='paused'&&!away&&!hidden();
     if(!live){pauseAll();return;}
-    if(!main)return;main.a.volume=target(current);seek();
+    if(!main)return;main.a.volume=target(current)*dipped();seek();
     // Only rejected autoplay attempts are throttled; a real resume starts immediately.
     if(changed||!wasLive||now()-main.lastTry>=1000)play();
   }
@@ -96,5 +100,5 @@
     if(global.addEventListener){global.addEventListener('pagehide',function(){pageAway=true;live=false;pauseAll();});global.addEventListener('pageshow',function(){pageAway=false;});}
   }catch(e){}
   load();
-  global.HapilMusic={singlePlayer:true,update:update,pick:pick,suspend:suspend,unlock:unlock,setEnabled:setEnabled,setVolume:setVolume,_players:function(){return players;},_tracks:function(){return tracks;},stats:function(){return {enabled:enabled,volume:volume,current:current,live:live};}};
+  global.HapilMusic={singlePlayer:true,update:update,pick:pick,suspend:suspend,unlock:unlock,setEnabled:setEnabled,setVolume:setVolume,dip:dip,_players:function(){return players;},_tracks:function(){return tracks;},stats:function(){return {enabled:enabled,volume:volume,current:current,live:live};}};
 })(typeof window!=='undefined'?window:globalThis);

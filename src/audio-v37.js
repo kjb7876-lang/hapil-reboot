@@ -1,6 +1,6 @@
 /* 합일 v37 · 전투 음향 연출.
- * 전투 규칙(core)을 읽기만 하고 절대 쓰지 않는다. 모든 소리는 Web Audio로
- * 그 자리에서 합성한다(예외: 빗소리 적중음·장구·가야금은 은행 파일의 짧은 원음).
+ * 전투 규칙(core)을 읽기만 하고 절대 쓰지 않는다. 굵직한 순간은 원음 묶음(CLIPS, src/sfx-bank-v43.js)으로 울리고,
+ * 묶음을 아직 못 받았거나 없는 곳에서는 같은 이름의 합성음(VOICE)이 대신 울린다(빗소리 적중음·장구·가야금은 따로 있는 짧은 원음).
  * 관찰(collect)과 합성(create)을 분리해 관찰 규칙은 브라우저 없이 검사한다. */
 (function(root){
   'use strict';
@@ -60,7 +60,34 @@
     notePluck1:{gap:50,level:.25,rank:4},
     notePluck2:{gap:50,level:.25,rank:4},
     notePluck3:{gap:50,level:.25,rank:4},
-    notePluck4:{gap:50,level:.25,rank:4}
+    notePluck4:{gap:50,level:.25,rank:4},
+    // 큰 순간마다 제 소리를 준다(12-24): 덩어리가 부서짐·영웅이 쓰러짐·보스가 터지고 무너짐·서하의 시계탑 종·큰 무기·대포·목숨 얻음·화면 단추.
+    crush:{gap:90,level:.26,rank:3},
+    fallen:{gap:900,level:.5,rank:5},
+    bossBurst:{gap:70,level:.26,rank:4},
+    bossBloom:{gap:600,level:.4,rank:5},
+    bossDown:{gap:1200,level:.44,rank:5},
+    bombBell:{gap:400,level:.42,rank:5},
+    weaponThrow:{gap:260,level:.3,rank:4},
+    cannon:{gap:260,level:.34,rank:4},
+    extend:{gap:300,level:.26,rank:5},
+    uiTap:{gap:40,level:.12,rank:4},
+    uiPage:{gap:90,level:.1,rank:4},
+    uiStamp:{gap:200,level:.22,rank:5}
+  };
+  /* 원음으로 울리는 신호. 이름: [조각들(번갈아), 제한기 앞 크기(dB), 높낮이 흔들림].
+   * 제한기는 짧게 치는 소리는 누르고 이어지는 소리는 키운다. 그래서 숫자를 감으로 정하지 않고, 실제로 울려 제한기 뒤에서 잰
+   * 들리는 크기(K-가중 50ms)가 아래 차례가 되게 맞췄다. 배경음은 약 -25dB 다.
+   *   보스 무너짐 -14.5 · 마지막 먹 불꽃 -15 · 필살기 -15.5 · 쓰러짐 -16 · 보스 등장 -17 · 피격 -17.5 · 패턴 격파 -19.5 · 광선 발사 -20.5 · 도장 -21.5
+   *   부서짐·나팔 -22.5 · 예고(기 모음·광선·솟는 먹물·빗장) -24~-25 · 잔몹 -29.5 · 단추 -33 · 스침 -39 */
+  var CLIPS={
+    bossDown:[['bossDown'],-15.6,0],bomb:[['bomb'],-15.5,0],bombBell:[['bombBell'],-18.3,0],fallen:[['fallen'],-17.1,0],win:[['win'],-18.7,0],
+    hurt:[['hurt'],-12.7,.02],bossCutin:[['reveal'],-17.1,0],lose:[['lose'],-20.3,0],phaseBreak:[['phase'],-24.3,0],cannon:[['cannon'],-21.6,.03],
+    laserFire:[['laserFire'],-24.8,.03],seal:[['stamp'],-16.6,0],uiStamp:[['stamp'],-19.2,0],bossBurst:[['burst1','burst2'],-17.9,.05],bossBloom:[['bloom'],-15,0],crush:[['crush1','crush2'],-18.7,.05],
+    weaponThrow:[['throw1','throw2'],-23.6,.04],warning:[['horn'],-26.6,0],charge:[['charge'],-28.2,.02],laserWarn:[['laserWarn'],-28.8,.02],
+    gateClang:[['gate'],-19.6,.04],inkSwell:[['swell1','swell2'],-29.2,.05],summon:[['summon'],-29.7,.02],heartbeat:[['heart'],-27.7,0],
+    kill:[['kill1','kill2','kill3'],-25.8,.05],grooveAccent:[['wood'],-22.3,0],groove:[['wood'],-27.3,0],brushStroke:[['page'],-34.9,.06],
+    uiTap:[['tap'],-26.6,.03],uiPage:[['page'],-37.9,.04],graze:[['flick'],-35.3,.12]
   };
   // 가야금 다섯 음(MIDI): 배경음 곡마다 으뜸음이 다르다(boss 미, boss2 라, boss3·final 레 계면조)
   var STRINGS={boss:[62,64,67,69,71],boss2:[62,64,67,69,72],boss3:[62,65,67,69,72],final:[62,65,67,69,72]};
@@ -124,6 +151,7 @@
     var clock=options.now||function(){return root.performance&&root.performance.now?root.performance.now():Date.now();};
     var ctx=null,master=null,noiseBuffer=null,enabled=true,suspended=false,volume=1,state=newState(),last=Object.create(null),voices=0,played=0,skipped=0,failed=false,active=[],background=!!(root.document&&root.document.hidden),pageAway=false,listening=false;
     var MAX_VOICES=28,MASTER_LEVEL=.55;
+    var bank=root.HapilSfx||null,sheet=null,sheetAsked=false,sheetShift=0;
 
     function visibility(){background=!!(root.document&&root.document.hidden);applyLevel();if(background)stopVoices();}
     function pagehide(){pageAway=true;applyLevel();stopVoices();}
@@ -144,7 +172,13 @@
         var length=Math.floor(ctx.sampleRate*.6),seed=0x2545f491;noiseBuffer=ctx.createBuffer(1,length,ctx.sampleRate);var data=noiseBuffer.getChannelData(0);
         for(var i=0;i<length;i++){seed^=seed<<13;seed^=seed>>>17;seed^=seed<<5;data[i]=((seed>>>0)/2147483648)-1;}
       }catch(e){failed=true;ctx=null;master=null;}
+      loadSheet();
       return !!ctx;
+    }
+    // 원음 묶음은 자리표 파일(src/sfx-bank-v43.js)이 받아서 풀어 준다. 못 받으면(오프라인·file://) 합성음으로 계속 간다.
+    function loadSheet(){
+      if(sheetAsked||!bank||!bank.load||!ctx||!ctx.decodeAudioData)return;
+      sheetAsked=true;bank.load(ctx,function(buffer,shift){sheet=buffer;sheetShift=shift;});
     }
     function unlock(){if(!ensure())return false;if(ctx.state!=='running'&&ctx.resume){try{var p=ctx.resume();if(p&&p.catch)p.catch(function(){});}catch(e){}}return true;}
     function applyLevel(){if(master)master.gain.value=enabled&&!suspended&&!background&&!pageAway?MASTER_LEVEL*volume:0;}
@@ -159,7 +193,7 @@
     function envelope(gainNode,at,attack,hold,level){
       var g=gainNode.gain;g.setValueAtTime(.0001,at);g.exponentialRampToValueAtTime(Math.max(.0002,level),at+attack);g.exponentialRampToValueAtTime(.0001,at+attack+hold);
     }
-    function finish(source,at,length,nodes,dest){
+    function finish(source,at,length,nodes,dest,offset){
       var done=false,entry={source:source,finish:cleanup,dest:dest};
       function cleanup(){
         if(done)return;done=true;var i=active.indexOf(entry);if(i>=0)active.splice(i,1);voices=Math.max(0,voices-1);
@@ -167,8 +201,23 @@
         if(dest!==master&&!active.some(function(v){return v.dest===dest;}))disconnect(dest);
       }
       voices++;active.push(entry);source.onended=cleanup;
-      try{source.start(at);source.stop(at+length+.03);}catch(e){cleanup();throw e;}
+      try{if(offset===undefined)source.start(at);else source.start(at,offset);source.stop(at+length+.03);}catch(e){cleanup();throw e;}
     }
+    // 원음 조각 하나: db 는 귀에 들리는 크기(자리표의 배수가 조각마다 다른 원음 크기를 맞춰 준다).
+    function clip(dest,name,db,rate,delay){
+      var c=bank.at[name],s=ctx.createBufferSource(),g=ctx.createGain();rate=rate||1;s.buffer=sheet;s.playbackRate.value=rate;
+      g.gain.value=c[2]*Math.pow(10,(db-bank.ref)/20)/MASTER_LEVEL;s.connect(g);g.connect(dest);
+      finish(s,ctx.currentTime+(delay||0),c[1]/rate,[g],dest,Math.max(0,c[0]+sheetShift));
+    }
+    // 원음으로 울리는 신호: 조각을 번갈아 쓰고 높낮이를 조금씩 흔들어 같은 소리가 되풀이되는 느낌을 없앤다.
+    var turn=Object.create(null),wobble=0;
+    function clips(dest,name,rate,db){
+      var c=CLIPS[name],k=turn[name]=((turn[name]||0)+1)%c[0].length;wobble=(wobble+2)%5;
+      clip(dest,c[0][k],c[1]+(db||0),(rate||1)*(1+(wobble-2)*.5*c[2]));
+    }
+    // 잇달아 쓰러뜨리면 반음씩 올라간다(0.7초 안에 이어질 때, 다섯 번까지). 끊기면 처음 높이로.
+    var chain=0,chainAt=-1e9,rollStep=0,rollAt=-1e9;
+    function chained(){var now=clock();chain=now-chainAt<700?Math.min(5,chain+1):0;chainAt=now;return Math.pow(2,chain/12);}
     // 음정이 있는 한 음: from→to Hz로 미끄러지며 사라진다.
     function tone(dest,shape,from,to,length,level,delay,attack){
       var at=ctx.currentTime+(delay||0),o=ctx.createOscillator(),g=ctx.createGain();o.type=shape;
@@ -198,12 +247,23 @@
       voices++;active.push(entry);src.onended=rainDone;
       try{src.start(at,k*b.dec.len/b.dec.rate,len/src.playbackRate.value+.01);}catch(e){rainDone();throw e;}
     }
+    // 원음 신호에 딸린 덧소리. 여기 없는 이름은 조각만 울린다.
+    var CLIP_VOICE={
+      kill:function(d){clips(d,'kill',chained());},
+      hurt:function(d){clips(d,'hurt');},
+      bombBell:function(d,l){clips(d,'bombBell');[.3,.44,.56,.66].forEach(function(at,i){clockTick(d,l*.5,1+i*.06,at);});}, // 종이 울린 뒤 앞서 달려가는 째깍
+      laserFire:function(d,l,c){clips(d,'laserFire',1,Math.min(2,((c.count||1)-1)*.4));},
+      // 보스가 터져 나갈 때 먹 불꽃 하나마다 장구 채편을 한 번씩, 한 음씩 높여 친다(타닥닥 몰아치는 북). 마지막 큰 불꽃은 두 가죽을 함께 친다.
+      bossBurst:function(d,l){clips(d,'bossBurst');var now=clock();rollStep=now-rollAt<400?Math.min(6,rollStep+1):0;rollAt=now;janggu(d,'deok',l*1.2,Math.pow(2,rollStep/12));},
+      bossBloom:function(d,l){clips(d,'bossBloom');janggu(d,'kung',l*.8);janggu(d,'deok',l*.9);}
+    };
     var jitter=0;function vary(){jitter=(jitter+1)%5;return 1+(jitter-2)*.035;}
 
     var VOICE={
       // 스치기·아이템은 작고 부드럽게: 귀를 찌르는 고음을 빼고 음높이만 조금씩 바꾼다.
       graze:function(d,l,c){var v=vary(),more=Math.min(3,c.count||1);tone(d,'sine',1500*v,2100*v,.045,l*(.8+more*.1));},
-      item:function(d,l){var v=vary();tone(d,'sine',1050*v,1400*v,.05,l);},
+      // 줍기: 가야금 한 음. 잇달아 주우면 지금 배경음 음계를 한 칸씩 올라간다.
+      item:function(d,l){if(!root.HapilJanggu){var v=vary();tone(d,'sine',1050*v,1400*v,.05,l);return;}pickUp(d,l);},
       bomb:function(d,l){noise(d,'lowpass',5200,140,.7,.8,l);tone(d,'sine',150,36,.8,l);tone(d,'triangle',660,220,.3,l*.3);},
       bossHit:function(d,l){noise(d,'bandpass',1900*vary(),1400,2.2,.035,l);},
       bossHitLow:function(d,l){var v=vary();noise(d,'bandpass',2600*v,2000,3,.035,l);tone(d,'triangle',1100*v,1040,.03,l*.3);},
@@ -266,6 +326,22 @@
       notePluck0:function(d,l){string(d,l,0);},notePluck1:function(d,l){string(d,l,1);},notePluck2:function(d,l){string(d,l,2);},notePluck3:function(d,l){string(d,l,3);},notePluck4:function(d,l){string(d,l,4);},
       clockChime:function(d,l){bell(d,880,.9,l*.55,0);[.12,.24,.36].forEach(function(at,i){clockTick(d,l*.8,1+i*.06,at);});}
     };
+    // 목숨·필살기 얻음: 가야금 다섯 음을 빠르게 올리고 옥타브 위에서 맺는다.
+    VOICE.extend=function(d,l){if(!root.HapilJanggu){VOICE.seal(d,l);return;}for(var i=0;i<6;i++)pluck(d,l*(i===5?1:.7),i,i*.075);};
+    // 원음을 못 받았을 때 대신 울릴 합성음.
+    VOICE.crush=VOICE.kill;VOICE.fallen=VOICE.hurt;VOICE.bossBurst=VOICE.kill;VOICE.bossBloom=function(d,l){VOICE.bomb(d,l);VOICE.crush(d,l*.6);};VOICE.bossDown=function(d,l){VOICE.bomb(d,l);bell(d,147,1.6,l*.6);};
+    VOICE.bombBell=function(d,l){VOICE.bomb(d,l*.8);VOICE.clockChime(d,l*.6);};VOICE.weaponThrow=VOICE.cannon=VOICE.laserFire;
+    VOICE.uiTap=function(d,l){tone(d,'triangle',520,360,.05,l,0,.002);};VOICE.uiPage=VOICE.brushStroke;VOICE.uiStamp=VOICE.seal;
+    var pickAt=-1e9,pickStep=0;
+    function pickUp(d,l){var now=clock();pickStep=now-pickAt<450?Math.min(9,pickStep+1):0;pickAt=now;pluck(d,l*.9,pickStep,0,.22);}
+    // 가야금 한 음(지금 음계의 i 번째, 다섯을 넘으면 한 옥타브 위). hold 를 주면 그만큼만 울리고 거둔다.
+    function pluck(d,l,i,delay,hold){
+      var m=strings[i%5]+12*Math.floor(i/5),base=m<68?64:70,name='string'+base,b=jangguBuf[name],bank=root.HapilJanggu,rate=Math.pow(2,(m-base)/12);
+      if(!b){var dec=bank.decode(name);b=jangguBuf[name]=ctx.createBuffer(1,dec.samples.length,dec.rate);b.getChannelData(0).set(dec.samples);}
+      var s=ctx.createBufferSource(),g=ctx.createGain(),at=ctx.currentTime+(delay||0),length=Math.min(hold||9,b.length/b.sampleRate/rate);s.buffer=b;s.playbackRate.value=rate;
+      g.gain.setValueAtTime(l,at);if(hold){g.gain.setValueAtTime(l,at+length*.3);g.gain.exponentialRampToValueAtTime(.0001,at+length);}
+      s.connect(g);g.connect(d);finish(s,at,length,[g],d);
+    }
     // 장구·가야금 원음 은행(src/janggu-bank-v43.js). 버퍼는 이름마다 한 번만 만든다.
     var jangguBuf=Object.create(null);
     function janggu(d,name,l,rate){
@@ -282,7 +358,7 @@
       var now=clock();if(now-(last[cue.name]===undefined?-1e9:last[cue.name])<spec.gap){skipped++;return false;}
       if(voices>=MAX_VOICES&&spec.rank<4){skipped++;return false;}
       last[cue.name]=now;
-      try{voice(out(cue.pan),spec.level,cue);played++;return true;}catch(e){if(root.__AUDIO_DEBUG)console.error(e);return false;}
+      try{if(sheet&&CLIPS[cue.name]){var own=CLIP_VOICE[cue.name];if(own)own(out(cue.pan),spec.level,cue);else clips(out(cue.pan),cue.name);}else voice(out(cue.pan),spec.level,cue);played++;return true;}catch(e){if(root.__AUDIO_DEBUG)console.error(e);return false;}
     }
     function observe(world,events){
       var cues=collect(state,world,events);if(!enabled||!ctx)return cues;
@@ -296,10 +372,10 @@
       suspend:function(on){suspended=!!on;applyLevel();if(suspended)stopVoices();},
       reset:function(){state=newState();last=Object.create(null);stopVoices();},
       dispose:function(){listen(false);stopVoices();if(ctx&&ctx.close){try{var p=ctx.close();if(p&&p.catch)p.catch(function(){});}catch(e){}}ctx=null;master=null;noiseBuffer=null;last=Object.create(null);},
-      stats:function(){return {available:!!Ctor&&!failed,running:!!ctx&&ctx.state==='running',enabled:enabled,suspended:suspended,volume:volume,voices:voices,played:played,skipped:skipped,cues:Object.keys(CUES).length};}
+      stats:function(){return {available:!!Ctor&&!failed,running:!!ctx&&ctx.state==='running',enabled:enabled,suspended:suspended,volume:volume,voices:voices,played:played,skipped:skipped,cues:Object.keys(CUES).length,clips:!!sheet};}
     };
   }
-  var api={revision:37,CUES:CUES,newState:newState,collect:collect,create:create};
+  var api={revision:37,CUES:CUES,CLIPS:CLIPS,newState:newState,collect:collect,create:create};
   if(typeof module==='object'&&module.exports)module.exports=api;
   root.HapilAudio=api;
 })(typeof window!=='undefined'?window:globalThis);

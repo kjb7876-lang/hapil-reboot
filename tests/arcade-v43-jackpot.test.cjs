@@ -51,3 +51,12 @@ test('the presentation layer pours the jackpot hearts to the hero',()=>{
  assert(/Spirit\.useSound\(play\)/.test(app),'sounds can follow each heart');
  assert(/heart:itemSprites\[0\]/.test(app),'the hearts keep the pickup shape');
 });
+
+test('the jackpot note does not follow the player into the next stage',()=>{
+ const sp=require('../src/arcade-spirit-v43.js'),ctx=new Proxy({},{get:(t,k)=>k in t?t[k]:k==='measureText'?()=>({width:40}):k==='createRadialGradient'||k==='createLinearGradient'?()=>({addColorStop(){}}):()=>{},set:(t,k,v)=>{t[k]=v;return true;}});
+ const play=next=>{sp.reset();const s=A.createRun({difficulty:'normal',seed:4});s.stageIndex=0;s.lastJackpot={mid:false,n:9,worth:500,total:4500,x:180,y:150,bombs:2,bombsWanted:2,bombKind:'boss',bombsFull:false};sp.onEvent('jackpot',s,A);
+  let n=0;const draw=()=>{s.tick++;sp.drawWorld(ctx,s,A,null,true,{});return sp.state().jackpot;};
+  while(n<600){const j=draw();n++;assert(j,'the note is up while hearts still fly');if(j.got===j.n)break;}
+  for(let i=0;i<6;i++)draw();if(next)s.stageIndex=1;for(n=0;n<400&&draw();n++);return n;};
+ const stay=play(false),go=play(true);assert(stay>70,'in the same stage it can be read '+stay);assert(go<=18,'in the next stage it is gone in a third of a second '+go);
+});

@@ -27,6 +27,9 @@ test('the risers and floor warnings and laser telegraphs still draw with the war
 });
 test('a hit keeps its vermilion edge flash and cracked ring (user choice 11-16)',()=>{
   const m=/if\(hurtFlash>0\)\{([^\n]*)/.exec(app);assert(m,'hurt overlay');
-  assert.match(m[1],/hc='150,40,30'/,'edge flash stays vermilion');
+  // 휴대폰에서는 판 밖 여백까지 이어진 한 타원으로 물든다(drawRedEdge). 색은 판과 여백이 같은 상수를 쓴다
+  assert.match(m[1],/drawRedEdge\(hurtFlash\)/,'edge flash is drawn');
+  const red=/HURT_RED='(\d+),(\d+),(\d+)'/.exec(app).slice(1).map(Number);assert(red[0]>=150&&red[0]<=200&&red[1]<=60&&red[2]<=50,'edge flash stays vermilion: '+red);
+  assert.match(/function drawRedEdge\([\s\S]*?\n  \}/.exec(app)[0],/'rgba\('\+HURT_RED/);assert.match(/function drawMood\([\s\S]*?\n  \}/.exec(app)[0],/'rgba\('\+HURT_RED/,'the page margin takes the same colour');
   assert.match(m[1],/strokeStyle=VERMILION;/,'cracked ring stays vermilion');
 });

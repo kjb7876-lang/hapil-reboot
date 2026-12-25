@@ -14,7 +14,7 @@ function ui({saved=null,selectedHero='memory',checkpoint=null}={}){
  const env={Arcade:A, lite:false, settings:null, selectedHero,state:null,
   T:(k,args={})=>k+' '+Object.values(args).join(','), $:k=>els[k], isSeoha:id=>id==='seoha'||id==='seoha-b', syncStoryFx(){},refreshKeyLabels(){},bindKeySettings(){}, keyOk(){return true;},
   keyFocus:'Shift',keyBomb:'KeyX',fx:null,Ink:null,HeroFx:null,music:null,SETTINGS_KEY:'x',
-  midway:()=>checkpoint,heroId:id=>id, unlockAudio(){},syncUI(){},
+  midway:()=>checkpoint,heroId:id=>id, unlockAudio(){},syncUI(){},show(){},canBuzz:()=>false,menuSound(){},document:{},
   global:{localStorage:{getItem:()=>store,setItem:(k,v)=>{store=v;}}}};
  const startOptions=app.match(/var options=\{ability:abilityFor\(run\.hero\)/);assert.ok(startOptions);
  const realStartFwd=`function start(run){state=Arcade.createRun({hero:run.hero,stage:run.stage,segment:run.segment,grown:run.grown,ability:abilityFor(run.hero),entranceAll:true});syncAbility();}`;

@@ -63,7 +63,7 @@
       "musicVolume":"संगीत वॉल्यूम",
       "sfxVolume":"प्रभाव वॉल्यूम",
       "hitSound":"वार पर बारिश की ध्वनि",
-      "screenShake":"स्क्रीन कंपन",
+      "haptics":"फ़ोन कंपन","screenShake":"स्क्रीन कंपन",
       "inkRedShots":"सिंदूरी प्लेयर शॉट",
       "lowQuality":"कम-पावर ग्राफ़िक्स",
       "focusActive":"साई चालू",
