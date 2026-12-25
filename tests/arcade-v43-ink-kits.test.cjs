@@ -170,3 +170,24 @@ test('늪의 손: 자리 표가 구운 그림과 맞고, 셋 모두 칸을 채�
   for(const [x,y,w,h] of cells){assert(x+w<=p.w&&y+h<=p.h,'칸이 그림 밖');assert(filled(p,x,y,w,h)>.35,'칸이 비었다');}
   assert.equal(Math.max(...cells.map(b=>b[3])),p.h);
 });
+
+test('마지막 한 방의 붓 획: 자리 표가 굽는 도구와 같고, 마른 획이 더 성기며, 그은 만큼만 화면에 나온다',async()=>{
+  const js=read('src/ink-fx-v43.js'),py=read('tools/build-finish-ink-v43.py'),file=INK_DIR+'finish-ink.webp';
+  const cells=plain(table(js,/FINISH=\/\* finish \*\/(\{[^}]*\})/)),layout=plain(table(py,/\nCELLS = (\{[^\n]*\})/)),size=plain(table(js,/FINISH_SIZE=(\[\d+,\d+\])/)),p=await pixels(file);
+  assert.deepEqual(cells,layout);assert.deepEqual([p.w,p.h],size);
+  const dark=([x,y,w,h])=>{let n=0;for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++){const k=(j*p.w+i)*4;if(p.d[k+3]>120&&p.d[k]<110)n++;}return n/(w*h);};
+  for(const n of ['bolt','slash','bloom']){const wet=dark(cells[n]),dry=dark(cells[n+'-dry']);assert(wet>.12,n+' 획이 비었다 '+wet);assert(dry>.04&&dry<wet*.8,n+' 마른 획이 젖은 획만큼 짙다 '+dry+'/'+wet);}
+  // 잡몹이 터지는 먹과 맞은 자리의 튐: 작은 자국이라 한지 테가 없어야 쌀알탄으로 읽히지 않는다
+  const pale=([x,y,w,h])=>{let n=0;for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++){const k=(j*p.w+i)*4;if(p.d[k+3]>60&&p.d[k]>200)n++;}return n/(w*h);};
+  for(const n of ['pop','spray']){const wet=dark(cells[n]),dry=dark(cells[n+'-dry']);assert(wet>.05,n+' 획이 비었다 '+wet);assert(dry>.008&&dry<wet*.8,n+' '+dry+'/'+wet);assert(pale(cells[n])<.002&&pale(cells[n+'-dry'])<.002,n+' 에 밝은 테가 있다');}
+  // 실제로 그려 본다: 절반만 그으면 뒤쪽 절반은 비어 있고, 다 그으면 끝점까지 닿는다. 그림이 없으면 false 라서 부르는 쪽이 예전 획을 쓴다
+  const img=await loadImage(path.join(ROOT,file)),root={Image:function(){Object.defineProperty(this,'src',{set(){}});this.complete=true;this.naturalWidth=img.width;this.naturalHeight=img.height;},document:{}};
+  const F=vm.runInNewContext('(function(window,module){'+js+';return window.HapilInkFx;})')(root,undefined);
+  const c=createCanvas(640,300),g=c.getContext('2d'),draw=g.drawImage.bind(g);g.drawImage=(im,...a)=>draw(img,...a);
+  const ink=(x0,x1)=>{const d=g.getImageData(x0,0,x1-x0,300).data;let n=0;for(let i=3;i<d.length;i+=4)if(d[i]>120)n++;return n;};
+  for(const n of ['bolt','slash']){
+    g.clearRect(0,0,640,300);assert.equal(F.finish(g,n,20,150,620,150,{head:.5}),true);assert(ink(20,280)>1500,n+' 앞쪽이 비었다');assert.equal(ink(345,640),0,n+' 아직 긋지 않은 쪽이 나왔다');
+    g.clearRect(0,0,640,300);F.finish(g,n,20,150,620,150,{head:1,dry:.4});assert(ink(520,622)>120,n+' 끝까지 닿지 않는다');
+  }
+  assert.equal(require('../src/ink-fx-v43.js').finish(g,'bolt',0,0,100,100,{}),false);
+});

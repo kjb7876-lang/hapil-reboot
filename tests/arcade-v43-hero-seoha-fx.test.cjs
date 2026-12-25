@@ -95,6 +95,7 @@ test('the unlocked pair draws the Memory Gunner shot and both ultimate effects',
  assert.equal(h.fx.debug().cutHero,'seoha-b');
  assert.equal(h.fx.debug().cutName,'되찾은 시간 · 기억 해방');
  h.fx.drawTexts(h.g,.35);
+ s.tick+=84; // 필살 연출은 판의 틱을 따른다(순간 멈춤 동안에는 함께 멈춘다): 1.4초 뒤 = 84틱 뒤
  h.fx.draw(h.g,s,1.4);
  assert(h.calls.some(c=>c.kind==='image'&&/bolt/.test(c.src)));
 });

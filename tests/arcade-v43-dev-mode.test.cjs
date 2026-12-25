@@ -9,7 +9,7 @@ test('the title screen shows a visible developer-mode button, with one switch to
 });
 test('developer mode runs the game at double speed',()=>{
  const f=app.match(/function frame\(stamp\)\{([\s\S]*?)\n    draw\(elapsed\);/);assert(f,'frame found');
- assert.match(f[1],/if\(devMode\)accumulator=Math\.min\(accumulator\+elapsed\*\(DEV_SPEED-1\)/);assert.match(app,/DEV_SPEED=2\b/);
+ assert.match(f[1],/if\(devMode\)accumulator=Math\.min\(accumulator\+run\*\(DEV_SPEED-1\)/);assert.match(app,/DEV_SPEED=2\b/);
 });
 test('developer mode keeps the hero at full health before every step',()=>{
  const f=app.match(/function frame\(stamp\)\{([\s\S]*?)\n    draw\(elapsed\);/);

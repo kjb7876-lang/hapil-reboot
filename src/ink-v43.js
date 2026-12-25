@@ -515,7 +515,7 @@
   global.HapilInk.heroCloud=heroCloud;
 
   /* ── 한지 결과 가장자리 번짐(프레임 끝에 곱해 덮는다) ── */
-  var sheet=null;
+  var sheet=null,fiber=null,rim=1; // fiber: 가장자리 번짐이 없는 결
   function buildSheet(){
     var W=360,H=640,c=canvasOf(W,H),g=c.getContext('2d'),i;hold++;
     g.fillStyle='#ffffff';g.fillRect(0,0,W,H);
@@ -525,17 +525,22 @@
     g.lineCap='round';
     for(i=0;i<420;i++){var fx=rnd()*W,fy=rnd()*H,ang=rnd()*Math.PI,len=4+rnd()*16,bend=(rnd()-.5)*6;g.strokeStyle=rnd()<.7?'rgba(120,98,70,'+(.05+rnd()*.09)+')':'rgba(255,252,240,'+(.25+rnd()*.3)+')';g.lineWidth=.4+rnd()*.7;
       g.beginPath();g.moveTo(fx,fy);g.quadraticCurveTo(fx+Math.cos(ang)*len/2+bend,fy+Math.sin(ang)*len/2+bend,fx+Math.cos(ang)*len,fy+Math.sin(ang)*len);g.stroke();}
+    fiber=canvasOf(W,H);rawDraw.call(fiber.getContext('2d'),c,0,0);
     // 가장자리 먹 번짐: 고르지 않게 번진 테두리. 위아래는 더 옅게(아래 가운데 얼룩이 영웅 자리에서 그림자나 장판처럼 보였다)
     for(i=0;i<70;i++){var t=rnd(),side=i%4,ex=side===0?rnd()*W:side===1?rnd()*W:side===2?-8+rnd()*14:W+8-rnd()*14,ey=side===0?-8+rnd()*14:side===1?H+8-rnd()*14:rnd()*H,er=26+t*60,eg=g.createRadialGradient(ex,ey,0,ex,ey,er),ea=(.06+rnd()*.1)*(side<2?.42:.8);
       eg.addColorStop(0,'rgba(52,44,38,'+ea+')');eg.addColorStop(.6,'rgba(52,44,38,'+ea*.45+')');eg.addColorStop(1,'rgba(52,44,38,0)');g.fillStyle=eg;g.fillRect(ex-er,ey-er,er*2,er*2);}
     hold--;return c;
   }
-  global.HapilInk.sheet=function(){return slow?null:sheet;}; // 판 위아래 이음매(앱 buildSeams)가 이 결만큼 미리 밝혀 두려고 본다
+  global.HapilInk.sheet=function(plain){return slow?null:plain?fiber:sheet;}; // 판 위아래 이음매(앱 buildSeams)가 이 결만큼 미리 밝혀 두려고 본다
+  /* 판 전체가 한지 빛으로 비는 순간(보스 격파·필살기 마지막 한 방)에는 가장자리 번짐을 걷고 결만 남긴다. 어두운 테가 남으면 밝아진 여백과 만나는 자리에 가로줄이 선다.
+     v: 1 평소, 0 결만. 그 프레임에만 쓰고 저절로 돌아온다 */
+  global.HapilInk.rim=function(v){rim=Math.max(0,Math.min(1,v));};
   var canvas=null;
   function finish(){
     if(slow||still)return;canvas=canvas||document.getElementById('arcade-canvas');if(!canvas)return;
     sheet=sheet||buildSheet();
-    var g=canvas.getContext('2d');hold++;g.save();g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.filter='none';g.globalCompositeOperation='multiply';rawDraw.call(g,sheet,0,0,canvas.width,canvas.height);g.restore();hold--;
+    var g=canvas.getContext('2d'),v=rim;rim=1;hold++;g.save();g.setTransform(1,0,0,1,0,0);g.filter='none';g.globalCompositeOperation='multiply';
+    if(v>0){g.globalAlpha=v;rawDraw.call(g,sheet,0,0,canvas.width,canvas.height);}if(v<1){g.globalAlpha=1-v;rawDraw.call(g,fiber,0,0,canvas.width,canvas.height);}g.restore();hold--;
   }
   var raf=global.requestAnimationFrame;
   if(raf)global.requestAnimationFrame=function(fn){return raf.call(global,function(t){fn(t);try{finish();}catch(e){}});};

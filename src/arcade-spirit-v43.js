@@ -55,13 +55,13 @@
   /* 격파 잭팟(사용자 11-20 "보스를 잡으면 … 하트를 많이 주도록(잭팟느낌나게)"). 점수는 엔진이 이미 더했다(s.lastJackpot). 여기서는 그 하트 n개가
      쓰러진 자리 발치에서 분수처럼 솟구쳤다가 영웅에게 줄줄이 빨려 들어오며, 들어올 때마다 '하트 ×k'와 합계가 오른다. 하트 모양은 줍는 하트 그대로(사용자 11-14),
      둘레 빛과 숫자는 금빛(인주색은 쓰지 않는다: 돕는 예고·하트 자체의 색 몫). 쓰러지는 보스 몸을 가리지 않게 발치 아래에서 솟고, 보스가 먹으로 스미기 시작한 뒤 터진다. */
-  var JACK_START=34,JACK_DROP=46,JACK_TAIL=96,jack=null;
+  var JACK_START=34,JACK_DROP=46,JACK_TAIL=96,JACK_LEAVE=16,jack=null;
   function rnd(i,k){var v=Math.sin(i*12.9898+k*78.233)*43758.5453;return v-Math.floor(v);}
   function startJackpot(s,j,play){var n=Math.max(0,Math.min(60,j.n|0)),mid=!!j.mid,x0=Math.max(30,Math.min(W-30,finite(j.x,W/2))),y0=Math.max(70,Math.min(H-220,finite(j.y,140)+JACK_DROP)),hs=[];
     for(var i=0;i<n;i++){var a=rnd(i,1),b=rnd(i,2),c=rnd(i,3);hs.push({d:JACK_START+i*(mid?3:1.4),x:x0+(a-.5)*18,y:y0,vx:(a-.5)*(mid?8:13)+(c-.5)*2,vy:-(1.6+b*(mid?2.4:3)),home:(mid?32:24)+(i%5)*2+c*5,st:0,age:0,k:.85+b*.3,r:(c-.5)*.5});}
     // 격파 필살기 보상(사용자 11-20): 받은 개수만큼 ✦ 별이 하트보다 조금 늦게, 더 크게 솟아 영웅에게 날아든다. 최대치라 못 받은 몫은 표에 '가득'으로만 알린다
     var bn=Math.max(0,Math.min(7,j.bombs|0)),bs=[];for(i=0;i<bn;i++){var e=rnd(i,7);bs.push({d:JACK_START+10+i*5,x:x0+(i-(bn-1)/2)*20,y:y0-6,vx:(i-(bn-1)/2)*1.6+(e-.5),vy:-(6.2+e*1.2),home:24,st:0,age:0});}
-    jack={n:n,mid:mid,worth:j.worth|0,total:j.total|0,x:x0,y:y0,t:0,got:0,hs:hs,last:-99,play:typeof play==='function'?play:null,done:-1,
+    jack={stage:s.stageIndex,n:n,mid:mid,worth:j.worth|0,total:j.total|0,x:x0,y:y0,t:0,got:0,hs:hs,last:-99,play:typeof play==='function'?play:null,done:-1,
       bs:bs,bgot:0,bwant:Math.max(0,j.bombsWanted|0),bfull:!!j.bombsFull,bkind:j.bombKind||'',bglow:0};
     if(jack.play)jack.play('seal',x0);}
   function stepJackpot(p){var J=jack;J.t++;if(J.t===JACK_START&&J.play)J.play(J.mid?'item':'charge',J.x);
@@ -105,6 +105,7 @@
   }
   function drawJackpot(ctx,s,c,heart,playing){
     var J=jack,p=s.player;if(!J)return;if(playing)stepJackpot(p);
+    if(J.done>=0&&s.stageIndex!==J.stage)J.done=Math.min(J.done,J.t-JACK_TAIL+JACK_LEAVE); // 다음 스테이지가 시작되면 표는 바로 걷힌다: 새 맵에 앞 스테이지의 쪽지가 남아 있었다(12-25 심사)
     if(J.done>=0&&J.t-J.done>JACK_TAIL){jack=null;return;}
     var i,q,z=J.mid?24:30,gold=c.paper&&bakeFoil();
     // 들어올 때마다 영웅 둘레가 금빛으로 한 번씩 부푼다(줄줄이 들어오면 빛이 이어진다)
@@ -172,7 +173,7 @@
         if(!B){ctx.textAlign='right';ctx.strokeText('▲',W-12,y0-6);ctx.fillText('▲',W-12,y0-6);}}
     }
     if(playing&&lineGlow>0)lineGlow=Math.max(0,lineGlow-.03);
-    drawJackpot(ctx,s,c,opt.heart||null,playing);
+    if(jack&&opt.hold)jack.t=JACK_START-3;else drawJackpot(ctx,s,c,opt.heart||null,playing); // hold: 보스의 마지막 큰 먹 불꽃을 기다렸다가 그 자리에서 튀어나온다
     // 받은 값: 영웅 머리 위로 띄운다(영웅 그림에 가리지 않게)
     ctx.textAlign='center';ctx.textBaseline='alphabetic';
     for(i=popups.length-1;i>=0;i--){var q=popups[i],u=q.t/POPUP_TICKS;if(playing)q.t++;if(q.t>POPUP_TICKS){popups.splice(i,1);continue;}

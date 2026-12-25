@@ -17,6 +17,7 @@
   function load(){
     if(img||typeof root.Image!=='function'||typeof root.document==='undefined')return;
     img=new root.Image();img.decoding='async';img.src=SRC;
+    fin=new root.Image();fin.decoding='async';fin.src=FINISH_SRC;
   }
   function ready(){return !!(img&&img.complete&&img.naturalWidth>=SIZE[0]&&SIZE[0]>0);}
   /* 색을 입힌 판. tone 이 없으면 구운 먹 그대로, 있으면 그 색을 얹되 쇠의 결은 남긴다. 색마다 한 번만 만든다.
@@ -73,7 +74,64 @@
     put(c,'minute',x,y,r*.93,{tone:tone,rot:long+Math.PI/2});
     c.restore();
   }
-  function reset(){sheets={};}
+  /* 필살기 마지막 한 방의 붓 획(12-25): 번개와 시침 베기를 마른 붓 한 획으로 구운 finish-ink.webp(tools/build-finish-ink-v43.py).
+     칸마다 젖은 획과 마른 획 두 장이다. FINISH_BASE 는 그림 속 시작점과 끝점이고, 그 둘이 (x0,y0)과 (x1,y1)에 놓인다.
+     head 0~1 = 그어진 만큼(앞머리는 가운데가 앞선 붓끝 모양) · dry 0~1 = 젖은 획에서 마른 획으로 · fat 굵기 배율 · flip 위아래 뒤집기
+     back 가는 끝에서 시작해 굵게 눌러 끝낸다(꿰뚫고 나가는 획) · gray 인주 결도 먹빛으로 */
+  var FINISH_SRC='media/arcade-v43-ink/finish-ink.webp',FINISH=/* finish */{bolt:[0,0,1024,330],'bolt-dry':[0,330,1024,330],slash:[0,660,1024,170],'slash-dry':[0,830,1024,170],bloom:[0,1000,512,512],'bloom-dry':[512,1000,512,512],pop:[0,1512,256,256],'pop-dry':[256,1512,256,256],spray:[512,1512,256,256],'spray-dry':[768,1512,256,256],splash:[0,1768,256,256],'splash-dry':[256,1768,256,256],clump:[512,1768,256,256],'clump-dry':[768,1768,256,256]},FINISH_SIZE=[1024,2024],FINISH_BASE={bolt:[6,206,1016,146],slash:[8,82,1024,82]},ROWS=17,SPRAY_Y=220,SPLASH_Y=215,fin=null,pale=null,dyed={};
+  function finishReady(){return !!(fin&&fin.complete&&fin.naturalWidth>=FINISH_SIZE[0]&&fin.naturalHeight>=FINISH_SIZE[1]);}
+  function finish(c,name,x0,y0,x1,y1,o){
+    var q=FINISH[name],base=FINISH_BASE[name],dx=x1-x0,dy=y1-y0,L=Math.sqrt(dx*dx+dy*dy);if(!q||!base||!finishReady()||!(L>8))return false;
+    var bx=base[2]-base[0],by=base[3]-base[1],k=L/Math.sqrt(bx*bx+by*by),fat=opt(o,'fat',1),head=Math.min(1,opt(o,'head',1)),dry=Math.max(0,Math.min(1,opt(o,'dry',0))),a=c.globalAlpha*opt(o,'alpha',1),paper=opt(o,'paper',false),src=paper?paperStroke(name):fin,i,j,r,w,v,h=q[3]/ROWS;
+    if(!(head>0)||!(a>0)||!src)return true;
+    c.save();c.translate(x0,y0);c.rotate(Math.atan2(dy,dx));c.scale(k,k*fat*(opt(o,'flip',false)?-1:1));if(by)c.rotate(-Math.atan2(by,bx));
+    if(opt(o,'back',false)){c.translate(bx,-base[1]);c.scale(-1,1);c.translate(-base[0],0);}else c.translate(-base[0],-base[1]);
+    if(opt(o,'gray',false)&&'filter' in c)c.filter='grayscale(1)';raw(1);
+    try{for(j=0;j<(paper?1:2);j++){ // 젖은 획 위로 마른 획이 드러난다
+      r=paper?[0,0,q[2],q[3]]:j?FINISH[name+'-dry']:q;c.globalAlpha=a*(j?Math.min(1,dry*1.6):1-dry);if(!(c.globalAlpha>.01))continue;
+      if(head>=1){c.drawImage(src,r[0],r[1],r[2],r[3],0,0,r[2],r[3]);continue;}
+      for(i=0;i<ROWS;i++){ // 붓끝: 가운데 줄이 앞서고 가장자리 줄은 뒤처진다
+        v=Math.abs((i+.5)/ROWS*2-1);w=r[2]*(head-(.2*v*Math.sqrt(v)+.07*((i*7+3)%ROWS)/ROWS)*Math.min(1,(1-head)*4));if(!(w>2))continue;
+        v=opt(o,'back',false)?r[2]-w:0;c.drawImage(src,r[0]+v,r[1]+i*h,w,h,v,i*h,w,h+.4);}
+    }}finally{raw(-1);}
+    c.restore();return true;
+  }
+  /* 같은 획을 한지 빛으로: 먹으로 채운 몸 위에서는 먹 획이 보이지 않는다 → 종이가 드러난 자국으로 긋는다(paper) */
+  function paperStroke(name){
+    if(pale&&pale.name===name)return pale;
+    var q=FINISH[name],c=root.document&&root.document.createElement?root.document.createElement('canvas'):null,g;if(!c)return null;
+    c.width=q[2];c.height=q[3];g=c.getContext('2d');if(!g)return null;raw(1);
+    try{g.drawImage(fin,q[0],q[1],q[2],q[3],0,0,q[2],q[3]);g.globalCompositeOperation='source-in';g.fillStyle=PAPER;g.fillRect(0,0,q[2],q[3]);}finally{raw(-1);}
+    c.name=name;return pale=c;
+  }
+  /* 먹 불꽃(12-25): 한 점에서 터진 마른 붓 획의 다발. (x,y)가 터진 자리, size 는 그림의 한 변. 둥근 고리가 아니라 길이가 제각각인 획이다 */
+  function bloom(c,x,y,size,o){return pair(c,'bloom',x,y,size,o,.5);}
+  /* 잡몹이 터지는 먹 다발. 한지 테가 없다 */
+  function pop(c,x,y,size,o){return pair(c,'pop',x,y,size,o,.5);}
+  /* 맞은 자리의 먹 튐: (x,y)가 맞은 점이고 rot 0 이면 위로 튄다. tone 을 주면 그 색 먹으로 */
+  function spray(c,x,y,size,o){return pair(c,'spray',x,y,size,o,SPRAY_Y/256);}
+  /* 몸 곳곳에서 튀는 먹: splash 는 (x,y)에서 한쪽으로(rot 0 이면 위로) 뿜고, clump 는 네 갈래로 몰려 터진다 */
+  function splash(c,x,y,size,o){return pair(c,'splash',x,y,size,o,SPLASH_Y/256);}
+  function clump(c,x,y,size,o){return pair(c,'clump',x,y,size,o,.5);}
+  /* 젖은 칸 위로 마른 칸이 드러나는 한 점. down 은 축의 세로 자리(0 위 ~ 1 아래) */
+  function pair(c,name,x,y,size,o,down){
+    if(!finishReady()||!(size>4))return false;
+    var dry=Math.max(0,Math.min(1,opt(o,'dry',0))),a=c.globalAlpha*opt(o,'alpha',1),k=size/FINISH[name][2],tone=opt(o,'tone',null),src=tone?dye(tone):fin,j,r;if(!(a>.01)||!src)return true;
+    c.save();c.translate(x,y);c.rotate(opt(o,'rot',0));c.scale(k*(opt(o,'flip',false)?-1:1),k);raw(1);
+    try{for(j=0;j<2;j++){r=FINISH[j?name+'-dry':name];c.globalAlpha=a*(j?Math.min(1,dry*1.6):1-dry);if(c.globalAlpha>.01)c.drawImage(src,r[0]-(tone?DYE[0]:0),r[1]-(tone?DYE[1]:0),r[2],r[3],-r[2]/2,-r[3]*down,r[2],r[3]);}}
+    finally{raw(-1);}
+    c.restore();return true;
+  }
+  /* 다발 칸들(bloom 아래로 모두)만 다른 색으로 물들인 판. 색마다 한 번 */
+  var DYE=[0,1000,1024,1024];
+  function dye(tone){
+    if(dyed[tone])return dyed[tone];
+    var c=root.document&&root.document.createElement?root.document.createElement('canvas'):null,g;if(!c)return null;
+    c.width=DYE[2];c.height=DYE[3];g=c.getContext('2d');if(!g)return null;raw(1);
+    try{g.drawImage(fin,DYE[0],DYE[1],DYE[2],DYE[3],0,0,DYE[2],DYE[3]);g.globalCompositeOperation='source-atop';g.globalAlpha=.9;g.fillStyle=tone;g.fillRect(0,0,DYE[2],DYE[3]);}finally{raw(-1);}
+    return dyed[tone]=c;
+  }
+  function reset(){sheets={};dyed={};}
   load();
-  return {load:load,ready:ready,sheet:sheet,put:put,hand:hand,clock:clock,reset:reset,CELLS:CELLS,SIZE:SIZE,PAPER:PAPER,SRC:SRC};
+  return {load:load,ready:ready,sheet:sheet,put:put,hand:hand,clock:clock,finish:finish,bloom:bloom,pop:pop,spray:spray,splash:splash,clump:clump,finishReady:finishReady,reset:reset,CELLS:CELLS,SIZE:SIZE,PAPER:PAPER,SRC:SRC,FINISH:FINISH,FINISH_SIZE:FINISH_SIZE,FINISH_SRC:FINISH_SRC};
 });

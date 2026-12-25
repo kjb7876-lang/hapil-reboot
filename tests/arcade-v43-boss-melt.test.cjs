@@ -45,7 +45,9 @@ test('a felled boss turns to ink and seeps away instead of tumbling as a picture
 });
 test('the falling boss keeps its own picture even when the next stage releases it',()=>{
   assert.match(app,/bossArt\.art===art&&bossArt\.keep\[art\+m\]/,'fall borrows the held art of the defeated form');
-  assert.match(app,/finally\{for\(var li=0;li<lent\.length;li\+\+\)delete images\[lent\[li\]\];\}/,'the borrowed art is handed back after drawing');
+  assert.match(app,/function lendFall\(\)\{[^\n]*if\(!images\[key\]\)\{images\[key\]=fall\.keep\[key\];lent\.push\(key\);\}/,'only missing pictures are borrowed');
+  assert.match(app,/function returnFall\(lent\)\{for\(var i=0;i<lent\.length;i\+\+\)delete images\[lent\[i\]\];\}/);
+  assert.equal((app.match(/=lendFall\(\);\s*try\{/g)||[]).length,(app.match(/finally\{returnFall\(lent\);\}/g)||[]).length,'the borrowed art is handed back after every drawing, even when drawing throws');
 });
 // 남은 지적 개선(사용자 11-16 "녹는 경계가 … 가로 띠처럼 … 흰 섬광이 조금 과합니다 … 하트가 사라지는 몸 한가운데에 겹칩니다 /개선").
 test('the melt edge rises and falls within one body width and is mottled, not a straight band',()=>{
@@ -54,7 +56,7 @@ test('the melt edge rises and falls within one body width and is mottled, not a 
   assert.match(src,/MELT=\{w:384/,'a finer mask so the edge varies across one boss');
 });
 test('ink mode softens the white flash when a boss falls',()=>{
-  assert.match(app,/flash=Ink\?\.18:\.8;/);
+  assert.match(app,/flash=fall\.finale\?0:Ink\?\.18:\.8;/,'and no flash at all on top of the paper still of the finale');
 });
 test('hearts from a felled boss spring from below the foot cloud, not from the body centre',()=>{
   const eng=fs.readFileSync(path.join(root,'src/arcade-v43.js'),'utf8');
@@ -72,4 +74,16 @@ test('hearts scatter differently per boss and never sit as the same ring',()=>{
 test('ink tongues are a handful of uneven strokes, not an even comb',()=>{
   assert.match(src,/function spikes\(L,u,lean\)/);assert.doesNotMatch(src,/tongue=Math\.pow\(nz\(C/);
   assert.match(app,/Ink\.footVeil\(ctx,bx,fy,tall,visual,1,hash\(b\.actor\)\)/,'front cloud puffs differ per boss');
+});
+
+/* 판 전체가 한지 빛으로 비는 순간(보스 격파)에는 가장자리 먹 번짐을 걷는다: 어두운 테가 남으면 밝아진 여백과 만나는 자리에 가로줄이 선다 */
+test('the dark paper rim steps back for a bright moment and returns by itself the next frame',()=>{
+  const body=/  function finish\(\)\{[\s\S]*?\n  \}/.exec(src)[0],make=new Function('sheet','fiber','rawDraw','canvas','rim','var slow=false,still=false,hold=0;'+body+';return {finish:finish,rim:function(){return rim;}};');
+  const run=v=>{const laid=[],q={save(){},restore(){},setTransform(){}};
+    const m=make('rim','plain',function(im){laid.push([im,this.globalAlpha,this.globalCompositeOperation]);},{width:9,height:16,getContext:()=>q},v);m.finish();return {laid,after:m.rim()};};
+  assert.deepEqual(run(1),{laid:[['rim',1,'multiply']],after:1},'평소에는 한 번만 곱한다');
+  assert.deepEqual(run(0),{laid:[['plain',1,'multiply']],after:1},'밝은 순간에는 결만, 다음 프레임에는 저절로 돌아온다');
+  assert.deepEqual(run(.25),{laid:[['rim',.25,'multiply'],['plain',.75,'multiply']],after:1});
+  const {win}=inkWorld();assert.equal(typeof win.HapilInk.rim,'function');assert.equal(typeof win.HapilInk.sheet,'function');
+  assert.match(app,/if\(rim<1&&Ink&&Ink\.rim\)Ink\.rim\(rim\)/,'the app asks for it only while the field is lit');
 });

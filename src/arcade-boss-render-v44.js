@@ -260,7 +260,7 @@
     try{
       var f=Math.min(.65,g.darkAlpha),grad=c.createRadialGradient(p.x,p.y,52,p.x,p.y,155);
       grad.addColorStop(0,'rgba(32,28,34,0)');grad.addColorStop(.8,'rgba(32,28,34,'+f*.45+')');
-      grad.addColorStop(1,'rgba(32,28,34,'+f+')');c.fillStyle=grad;c.fillRect(0,0,W,H);
+      grad.addColorStop(1,'rgba(32,28,34,'+f+')');c.fillStyle=grad;c.fillRect(-12,-12,W+24,H+24);
     }finally{finish(c);}
   }
   // stamp: 앱이 주는 무기 그림 도장 (c,key,x,y,긴 변,각도,투명도) → 찍었으면 true. 없으면 고유 대응이 선 그림을 쓴다.

@@ -360,6 +360,20 @@ html.ink #arcade-hud-low:is([data-at="side"],[data-at="inline"]){isolation:isola
 html.ink #arcade-hud-low:is([data-at="side"],[data-at="inline"])::before{content:"";position:absolute;inset:-5px -2px;z-index:-1;background:rgba(246,238,220,.9);
   -webkit-mask:url("../media/arcade-v43-ink/hud/paper.webp") 50%/100% 100% no-repeat;mask:url("../media/arcade-v43-ink/hud/paper.webp") 50%/100% 100% no-repeat}
 html.ink #arcade-hud-low[data-at="side"]{height:36px;font-size:23px}
+/* 맞은 순간(12-25 심사): 화면 둘레가 인주색으로 물들어 같은 색 하트가 묻힌다. 휴대폰에서도 찢은 종이를 1초쯤 깔고, 표시가 한 번 크게 뛰며 줄어든 수를 알린다 */
+html.ink #arcade-hud-low[data-at="mobile"]{isolation:isolate}
+html.ink #arcade-hud-low[data-at="mobile"][data-beat]::before{content:"";position:absolute;inset:-5px -10px;z-index:-1;opacity:0;background:rgba(246,238,220,.96);
+  -webkit-mask:url("../media/arcade-v43-ink/hud/paper.webp") 50%/100% 100% no-repeat;mask:url("../media/arcade-v43-ink/hud/paper.webp") 50%/100% 100% no-repeat}
+html.ink #arcade-hud-low[data-beat]{transform-origin:100% 50%}
+html.ink #arcade-hud-low[data-beat="a"]{animation:lifeA .5s cubic-bezier(.2,.8,.3,1)}
+html.ink #arcade-hud-low[data-beat="b"]{animation:lifeB .5s cubic-bezier(.2,.8,.3,1)}
+html.ink #arcade-hud-low[data-at="mobile"][data-beat="a"]::before{animation:lifePaperA 1.2s linear}
+html.ink #arcade-hud-low[data-at="mobile"][data-beat="b"]::before{animation:lifePaperB 1.2s linear}
+@keyframes lifeA{0%{transform:scale(1)}18%{transform:scale(1.36)}100%{transform:scale(1)}}
+@keyframes lifeB{0%{transform:scale(1)}18%{transform:scale(1.36)}100%{transform:scale(1)}}
+@keyframes lifePaperA{0%,70%{opacity:1}100%{opacity:0}}
+@keyframes lifePaperB{0%,70%{opacity:1}100%{opacity:0}}
+@media(prefers-reduced-motion:reduce){html.ink #arcade-hud-low[data-beat]{animation:none}}
 html.ink #arcade-hud-low[data-at="side"] .hud-life b{width:27px;height:27px}
 /* 멈춤: 돌에 새긴 네모 도장. 뒤에 찢은 종이 한 조각을 깔아 어두운 맵에서도 읽힌다 */
 html.ink #arcade-stage[data-mode="playing"] #arcade-pause-button{background:none;border:0;box-shadow:none;color:transparent;isolation:isolate}
