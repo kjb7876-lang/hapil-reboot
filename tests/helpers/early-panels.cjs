@@ -1,10 +1,10 @@
 'use strict';
-/* 큰 조각 공격(2~9스테이지 src/arcade-phase2-early-v43.js, 11~25스테이지 src/arcade-phase2-late-v43.js)을 노드에서 진짜 그림으로 돌려 보는 도구와, 스테이지마다 되풀이하는 검사.
+/* 큰 조각 공격(2~9스테이지 src/arcade-phase2-early-v43.js, 11~25스테이지 src/arcade-phase2-late-v43.js, 27스테이지부터 src/arcade-phase2-far-v43.js)을 노드에서 진짜 그림으로 돌려 보는 도구와, 스테이지마다 되풀이하는 검사.
    판정은 화면에 그린 먹 그대로다 → 먹만 그린 판(ink)과 화면에 보이는 판(show)을 따로 떠서 견준다. */
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),hash=require('node:crypto');
 const {createCanvas,loadImage}=require('@napi-rs/canvas');
 const A=require('../../src/arcade-v43.js'),N=require('../../src/arcade-phase2-native-v43.js'),Source=require('../../src/arcade-phase2-source-ink-v43.js');
-const ART={...require('../../src/arcade-phase2-early-art-v43.js'),...require('../../src/arcade-phase2-late-art-v43.js')},E=require('../../src/arcade-phase2-early-v43.js')(A,{source:Source,more:[require('../../src/arcade-phase2-late-v43.js')]});
+const ART={...require('../../src/arcade-phase2-early-art-v43.js'),...require('../../src/arcade-phase2-late-art-v43.js'),...require('../../src/arcade-phase2-far-art-v43.js')},E=require('../../src/arcade-phase2-early-v43.js')(A,{source:Source,more:[require('../../src/arcade-phase2-late-v43.js'),require('../../src/arcade-phase2-far-v43.js')]});
 const ROOT=path.join(__dirname,'../..'),W=A.WIDTH,H=A.HEIGHT,TIERS=['gentle','normal','hell'];
 const atlases=new Map();
 
@@ -129,7 +129,9 @@ function suite(stage,{cards,untouched,waves}){
    }
    assert(shots>30,`${seg}: ${shots}`);
   }
-  for(const seg of cards){const written=k=>k.how==='stamp'||!!k.parts&&k.parts(0).some(v=>/^(no|halt)$/.test(v.p)),drawn=k=>!written(k),a=scene(seg,'hell',100),b=scene(seg,'hell',260),t=a.e.plan.strikes[0].T+(a.e.plan.strikes[0].how==='free'?14:3),p=a.draw(a.some(a.e.plan.strikes.filter(drawn)),t,1,'ink'),q=b.draw(b.some(b.e.plan.strikes.filter(drawn)),t,1,'ink');let off=0,on=0;
+  for(const seg of cards){const written=k=>k.how==='stamp'||!!k.parts&&k.parts(0).some(v=>/^(no|halt)$/.test(v.p)),drawn=k=>!written(k),a=scene(seg,'hell',100),b=scene(seg,'hell',260),first=a.e.plan.strikes[0],shot=t=>a.draw(a.some(a.e.plan.strikes.filter(drawn)),t,1,'ink'),rich=p=>{let n=0;for(const v of p)if(v>=E.threshold)n++;return n>400;};
+   let t=first.T+(first.how==='free'?14:3),p=shot(t);while(first.how==='free'&&t+6<first.T+first.live&&!rich(p))p=shot(t+=6); // 판 밖에서 흔들려 들어오는 것은 들어온 뒤에 견준다
+   const q=b.draw(b.some(b.e.plan.strikes.filter(drawn)),t,1,'ink');let off=0,on=0;
    for(let y=0;y<H;y++)for(let x=1;x<W-1;x++)if(p[y*W+x]>=E.threshold){on++;if(q[y*W+W-1-x]<60)off++;}assert((on>40||!a.e.plan.strikes.some(drawn))&&off<=on*.02,`${seg}: 거울이 어긋남 ${off}/${on}`);
    let skewed=0;for(const k of a.e.plan.strikes.filter(written)){ // 글씨는 자리만 옮기고 거꾸로 쓰지 않는다
     const flat=k.parts?{...k,parts:n=>k.parts(n).filter(v=>!v.pale).map(v=>({...v,r:0,x:180}))}:{...k,r:0,x:180},[u,v]=[a,b].map(z=>z.draw(z.only(flat),k.T+3,1,'ink'));let same=0,ink=0,turned=0;for(let i=0;i<u.length;i++)if(u[i]>=E.threshold){ink++;if(v[i]>=60)same++;const y=Math.floor(i/W);if(v[y*W+W-1-i%W]>=60)turned++;}

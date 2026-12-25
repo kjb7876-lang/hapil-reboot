@@ -670,7 +670,7 @@ def bake(name):
         gap = room(*(red_as[:1] or [None]))
         cells += [(part, layer, im) for layer, im in made]
         if part in STROKES:
-            a, step = art[1], 8 * K
+            a, step = art[1] if along == 'x' else art[1].T, 8 * K  # 가운데 줄: 붓결을 따라가며 잰다
             col = np.concatenate([np.zeros((a.shape[0], gap * K), np.float32), a, np.zeros((a.shape[0], gap * K), np.float32)], 1)
             y, mids = np.arange(a.shape[0], dtype=np.float32), []
             for x in range(0, col.shape[1] + step, step):
@@ -678,7 +678,7 @@ def bake(name):
                 mids.append(float((band * y).sum() / band.sum()) if band.sum() > 2 else None)
             known = [i for i, v in enumerate(mids) if v is not None]
             mids = np.interp(range(len(mids)), known, [mids[i] for i in known])
-            more_mid = {'mid': [round(float(v) / K - py * h / K, 1) for v in mids]}
+            more_mid = {'mid': [round(float(v) / K - (py * h if along == 'x' else px * w) / K, 1) for v in mids]}
         else:
             more_mid = {}
         more[part] = {**more_mid, 'pivot': [round(px * w / K + gap, 2), round(py * h / K + gap, 2)], 'axis': along}

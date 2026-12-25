@@ -140,7 +140,7 @@
   if(q.axis==='x'){const a=Math.round(sw*from),b=Math.round(sw*to);sx+=a;sw=b-a;}else{const a=Math.round(sh*from),b=Math.round(sh*to);sy+=a;sh=b-a;}
   if(sw<1||sh<1)return;
   ctx.save();ctx.translate(pose.x,pose.y);if(pose.r)ctx.rotate(pose.r*RAD);ctx.scale(flip?-pose.k:pose.k,pose.ky);
-  if(nib){ctx.translate(0,nib[0]);ctx.scale(1,nib[1]);ctx.translate(0,-nib[0]);} // 붓끝: 가운데 줄로 모은다
+  if(nib){const [m,w]=nib;if(q.axis==='x'){ctx.translate(0,m);ctx.scale(1,w);ctx.translate(0,-m);}else{ctx.translate(m,0);ctx.scale(w,1);ctx.translate(-m,0);}} // 붓끝: 가운데 줄로 모은다
   ctx.drawImage(e.art.image,sx,sy,sw,sh,(sx-c[0])/z-px,(sy-c[1])/z-py+(pose.dy||0),sw/z,sh/z);
   ctx.restore();
  }
@@ -314,7 +314,7 @@
     아직 먼 자리는 lead 틱 전에야 붉어지고, 지나간 자리는 걷힌다. 공격 전체가 종이 한 장이라 길이 겹쳐도 더 붉어지지 않는다(가장 먼저 올 것의 진하기) */
  const BIN=5,DIV=4,STILL=2,RISE=16,tides=new WeakMap(); // RISE: 붉은 물이 다 배어 나오는 틱. 짧으면 앞으로 나아가는 물의 끝에 칸칸이 층이 진다
  // 맞기 시작한 지 n 틱에 몸이 닿을 자리는 몇 틱 전부터 붉은가
- const leadAt=(k,n)=>k.ahead?Math.max(k.ahead,Math.round(k.lead-1.5*Math.max(0,n))):k.lead;
+ const leadAt=(k,n)=>k.ahead?Math.min(k.T+Math.max(0,n),Math.max(k.ahead,Math.round(k.lead-1.5*Math.max(0,n)))):k.lead; // 공격이 시작되기 전으로는 거슬러 가지 않는다
  /* from..to 틱에 몸이 새로 덮을 자리를 찍는다. 방금 찍은 데서 거의 안 움직인 조각은 건너뛴다(긴 팔은 조금만 돌아도 끝이 멀리 간다): 이미 와서 멈춘 것 밑은 다시 붉어지지 않는다(12-25 심사: 지나간 자리와 곧 맞을 자리가 같은 붉은색이었다).
     seen 은 앞 토막에서 이어받는 최근의 자세들. 두 틱 넘게 비었던 자리는 다시 찍는다(되돌아오는 것) */
  function trace(g,e,k,from,to,seen=[]){
@@ -326,6 +326,9 @@
     const a=whole(raw),c=e.art.pieces[a.p].red,arm=Math.hypot(c[2],c[3])*2/e.art.scale*Math.max(a.k,Math.abs(a.ky));let near=null,least=7;
     for(const b of seen)if(b.p===a.p&&!b.flip===!a.flip){const far=Math.hypot(a.x-b.x,a.y-b.y)+arm*(Math.abs(a.r-b.r)*RAD+Math.abs((a.g??1)-(b.g??1))+Math.abs(a.k-b.k)+Math.abs(a.ky-b.ky));if(far<least){least=far;near=b;}}
     if(near&&(n<end||least<1.5)){near.n=n;continue;}
+    // 한 틱에 성큼 옮겨 가는 것은 그 사이도 찍는다: 드문드문 찍으면 길의 가장자리가 톱니가 된다
+    let was=null,gap=90;for(const b of seen)if(n-b.n===1&&b.p===a.p&&!b.flip===!a.flip&&Math.abs(a.r-b.r)<24&&(a.g??1)===(b.g??1)){const far=Math.hypot(a.x-b.x,a.y-b.y);if(far<gap){gap=far;was=b;}}
+    if(was)for(let i=1,m=Math.ceil((gap+arm*Math.abs(a.r-was.r)*RAD)/9);i<Math.min(m,12);i++){const u=i/Math.min(m,12);part(g,e,{...a,x:lerp(was.x,a.x,u),y:lerp(was.y,a.y,u),r:lerp(was.r,a.r,u)},'red');}
     part(g,e,a,'red');seen.push({...a,n});
    }
   }
@@ -359,7 +362,7 @@
   const list=e.plan.strikes.filter(k=>k.how==='free');if(!list.length)return;
   const doc=ctx.canvas.ownerDocument,brush=root.HapilInkBrush;
   if(!soak||!doc||!brush||!brush.ready||!brush.ready()){ // 붓 그림이 없으면 lead 틱 안에 덮을 자리의 붉은 겹만
-   ctx.globalAlpha=.3;for(const k of list){const n=t-k.T;if(n>=-k.lead&&n<k.live)trace(ctx,e,k,n,n+leadAt(k,n));}return;
+   ctx.globalAlpha=.3;for(const k of list){const n=t-k.T;let m=Math.max(0,n);if(n<-k.lead||n>=k.live)continue;while(m<k.live&&m-n<=leadAt(k,m))m++;if(m)trace(ctx,e,k,n,m-1);}return;
   }
   let d=tides.get(e);if(!d)tides.set(e,d=dam(doc,list,e.plan.timing[0]));
   if(t>=d.end+DRY)return;

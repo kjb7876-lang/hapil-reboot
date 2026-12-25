@@ -1,7 +1,7 @@
 (function(root,factory){
-  if(typeof module==='object'&&module.exports)module.exports=factory(require('./arcade-phase2-signatures-v43.js'),null,require('./arcade-phase2-extra-v43.js'),require('./arcade-phase2-extra-art-v43.js'),()=>require('./arcade-v43.js'),require('./arcade-phase2-source-ink-v43.js'),require('./arcade-phase2-p1-v43.js'),require('./arcade-phase2-p1-art-v43.js'),require('./arcade-phase2-sheets-v43.js'),require('./arcade-phase2-sheets-art-v43.js'),require('./arcade-phase2-early-v43.js'),require('./arcade-phase2-early-art-v43.js'),require('./arcade-phase2-late-v43.js'),require('./arcade-phase2-late-art-v43.js'));
-  else root.HapilPhase2Native=factory(root.HapilPhase2Local,root.HapilPhase2Art,root.HapilPhase2Extension,root.HapilPhase2ExtraArt,()=>root.HapilArcade,root.HapilPhase2Source,root.HapilPhase2P1,root.HapilPhase2P1Art,root.HapilPhase2Sheets,root.HapilPhase2SheetsArt,root.HapilPhase2Early,root.HapilPhase2EarlyArt,root.HapilPhase2Late,root.HapilPhase2LateArt);
-})(typeof globalThis==='undefined'?this:globalThis,function(P,art,bindExtra,extraArt,native,Source,bindP1,p1Art,bindSheets,sheetsArt,bindEarly,earlyArt,late,lateArt){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./arcade-phase2-signatures-v43.js'),null,require('./arcade-phase2-extra-v43.js'),require('./arcade-phase2-extra-art-v43.js'),()=>require('./arcade-v43.js'),require('./arcade-phase2-source-ink-v43.js'),require('./arcade-phase2-p1-v43.js'),require('./arcade-phase2-p1-art-v43.js'),require('./arcade-phase2-sheets-v43.js'),require('./arcade-phase2-sheets-art-v43.js'),require('./arcade-phase2-early-v43.js'),require('./arcade-phase2-early-art-v43.js'),require('./arcade-phase2-late-v43.js'),require('./arcade-phase2-late-art-v43.js'),require('./arcade-phase2-far-v43.js'),require('./arcade-phase2-far-art-v43.js'));
+  else root.HapilPhase2Native=factory(root.HapilPhase2Local,root.HapilPhase2Art,root.HapilPhase2Extension,root.HapilPhase2ExtraArt,()=>root.HapilArcade,root.HapilPhase2Source,root.HapilPhase2P1,root.HapilPhase2P1Art,root.HapilPhase2Sheets,root.HapilPhase2SheetsArt,root.HapilPhase2Early,root.HapilPhase2EarlyArt,root.HapilPhase2Late,root.HapilPhase2LateArt,root.HapilPhase2Far,root.HapilPhase2FarArt);
+})(typeof globalThis==='undefined'?this:globalThis,function(P,art,bindExtra,extraArt,native,Source,bindP1,p1Art,bindSheets,sheetsArt,bindEarly,earlyArt,late,lateArt,far,farArt){
   'use strict';
   // Exact scene and native card, not art-source scene labels or a global phase heuristic.
   const slots=Object.freeze({
@@ -59,12 +59,12 @@
     return p1;
   }
   // 큰 먹 조각 공격(12-25): 그림과 판정은 제 모듈이 맡는다. 2~9스테이지는 시작하는 때가 1부 공격과 같고(p1), 11스테이지부터(late)는 스킬 시트처럼 남은 탄이 다 나간 뒤에 시작한다.
-  const panels={...earlyArt,...lateArt};
+  const panels={...earlyArt,...lateArt,...farArt};
   let early,earlySlots;
   function earlyBundle(){
     if(!early&&bindEarly&&earlyArt&&native()?.SEGMENTS){
       p1Bundle();
-      early=bindEarly(native(),{source:Source,soak,pour,more:late?[late]:[]});
+      early=bindEarly(native(),{source:Source,soak,pour,more:[late,far].filter(Boolean)});
       earlySlots=Object.values(early.specs).filter(e=>panels[e.theme]).map(e=>Object.freeze({...e,segment:e.seg,role:e.role==='mid'?'midboss':e.role,mid:e.role==='mid',themes:Object.freeze([e.theme]),p1:true,early:true}));
       const counts=new Map();
       for(const e of [...bySegment.values(),...(extraSlots||[]),...(p1Slots||[]),...earlySlots]){
@@ -141,7 +141,7 @@
     const planned=[...bySegment.values(),...(extraSlots||[]),...(p1Slots||[]),...(earlySlots||[]),...(sheetSlots||[])].filter(s=>s.stage===stage&&s.scene===scene);
     if(!planned.length)return;
     function load(d){
-      if(!d||!/^media\/(?:phase2-v43|phase2-extra|phase2-p1|phase2-early|phase2-late|phase2-sheets)\/[A-Za-z0-9._-]+\.webp\?v=[a-f0-9]{12}$/.test(d.url))return null;
+      if(!d||!/^media\/(?:phase2-v43|phase2-extra|phase2-p1|phase2-early|phase2-late|phase2-far|phase2-sheets)\/[A-Za-z0-9._-]+\.webp\?v=[a-f0-9]{12}$/.test(d.url))return null;
       const image=new Image();
       image.decoding='async';image.addEventListener('load',()=>{
         if(d.style==='pieces'){void Source?.prepare(image);return;} // 이미 먹으로 구운 조각이라 투명도만 읽어 둔다

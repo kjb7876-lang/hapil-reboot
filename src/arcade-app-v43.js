@@ -1164,7 +1164,7 @@
   }
   /* 2~9스테이지의 큰 공격이 꽂히는 틱: 무게만큼 판이 울리고 그 물건의 소리가 난다. 내가 때리거나 맞은 것이 아니라서 시간은 붙잡지 않는다 */
   var SLAM_SOUND={tower:'crush',keep:'crush',grave:'crush',pillar:'crush',vial:'crush',hill:'bossBurst',smoke:'bossBurst',fire:'cannon',ring:'gateClang',line:'brushStroke',drip0:'inkSwell',drip1:'inkSwell',pulse:'inkSwell',pulse2:'inkSwell',storm:'cannon',
-    wave:'bossBurst',heap:'crush',serpent:'inkSwell',pan:'gateClang',coin:'gateClang',ice:'crush',chip:'seal',blast:'cannon',wall:'gateClang',seal:'seal',lamp:'crush',orb:'bossBurst'}; // 11스테이지부터의 큰 공격
+    wave:'bossBurst',heap:'crush',serpent:'inkSwell',pan:'gateClang',coin:'gateClang',ice:'crush',chip:'seal',blast:'cannon',wall:'gateClang',seal:'seal',lamp:'crush',orb:'bossBurst',wolf:'weaponThrow',bell:'clockChime',strand:'brushStroke'}; // 11스테이지부터의 큰 공격
   function slams(list){for(var i=0,heard={};i<list.length;i++){var h=list[i],name=SLAM_SOUND[h.piece]||'weaponThrow';if(h.thud)shake=Math.max(shake,h.thud>1?6:3.5);if(!heard[name]){heard[name]=1;play(name,h.x);}}} // 여럿이 한꺼번에 박혀도 소리는 한 번
   /* 등장 컷인의 박자: 획이 그어질 때 붓 소리, 이름이 찍히는 틱에 울림과 흔들림 */
   function introBeats(s){
