@@ -298,7 +298,7 @@
   }
   /* 보스 고유 탄 문양(사용자 11-19). 엔진 BOSS_SHOTS가 인물마다 하나를 정하고, 보스가 나와 있는 동안 그 보스의 구슬탄(크기 0~2)을 이 모양으로 그린다.
      판정 원은 그대로(그림만). +x가 진행 방향. 십자가로 읽히는 가로대·가드는 두지 않는다. SHOT_SPIN은 돌며 날고, SHOT_UPRIGHT는 늘 바로 선다. */
-  var SHOT_SPIN={clock:.03,gear:.06,web:.035,coin:.07,scythe:.22},SHOT_UPRIGHT={eye:1,skull:1,mask:1,bell:1,hourglass:1,rose:1,lips:1,crown:1};
+  var SHOT_SPIN={swirl:-.022,clock:.03,gear:.06,web:.035,coin:.07,scythe:.22},SHOT_UPRIGHT={eye:1,skull:1,mask:1,bell:1,hourglass:1,rose:1,lips:1,crown:1};
   function shotPath(g,k,u){
     var i,a;
     if(k==='fist'){g.moveTo(-u*.95,-u*.32);g.lineTo(-u*.45,-u*.42);g.quadraticCurveTo(-u*.35,-u*.75,u*.25,-u*.72);g.quadraticCurveTo(u*.95,-u*.7,u*.95,0);g.quadraticCurveTo(u*.95,u*.7,u*.25,u*.72);g.quadraticCurveTo(-u*.35,u*.75,-u*.45,u*.42);g.lineTo(-u*.95,u*.32);g.closePath();}
@@ -708,7 +708,7 @@
   }
   /* 12-06 심사(연출·환경: 1→52 스테이지 고조감 없음, 보스전에도 배경이 그대로): 양옆 가장자리에 먹 그늘을 드리운다. 부(챕터)가 깊어질수록, 보스 카드 중에는 더 짙게.
      가운데 통로는 건드리지 않아 탄 가독성은 그대로다. */
-  var BOSS_PRESENCE=1.24,edgeShade=null,edgeK=0;
+  var BOSS_PRESENCE=1.24,BOSS_CROWN=38,edgeShade=null,edgeK=0;
   function drawEdgeShade(s){
     if(!Ink)return;var st=Arcade.STAGES[s.stageIndex],part=st&&st.part||1,want=.02+.014*(part-1)+(s.stage==='card'&&s.boss&&s.boss.present&&!s.boss.mid?.12:0);
     edgeK+=(want-edgeK)*.04;if(edgeK<.01)return;
@@ -867,6 +867,14 @@
      같은 동작을 잇달아 다시 틀려면 이름이 달라야 해서 a·b 를 번갈아 쓴다. */
   var lifeTurn=0;
   function lifeBeat(){var el=$('arcade-hud-low');lifeTurn^=1;if(el&&el.setAttribute)el.setAttribute('data-beat',lifeTurn?'a':'b');}
+  // 보스 체력 줄은 판 맨 위에 얹혀 있다. 그 밑으로 탄이 지나는 동안은 옅어져 탄을 가리지 않는다(12-26). 다시 진해지는 것은 조금 늦춰 깜빡이지 않게 한다.
+  var hudUnder=0;
+  function hudClear(s){
+    var hi=$('arcade-hud-high'),i,was=hudUnder>0;if(!hi||!hi.setAttribute||hi.hidden)return;
+    if(hudUnder>0)hudUnder--;
+    for(i=0;i<s.n;i++)if(s.by[i]<44&&s.by[i]>-6&&s.bx[i]>78&&s.bx[i]<W-78){hudUnder=18;break;}
+    if(hudUnder>0!==was)hi.setAttribute('data-under',hudUnder>0?'1':'0');
+  }
   function domHud(s){
     var hi=$('arcade-hud-high'),lo=$('arcade-hud-low');if(!hi||!lo)return;
     if(mode!=='playing'){hi.hidden=lo.hidden=true;if(lo.removeAttribute)lo.removeAttribute('data-beat');return;} // 숨겼다 다시 보이면 지난 동작이 또 틀어진다
@@ -1914,6 +1922,15 @@
   var BOSS_BEAM_HOLD=240,BOSS_POSE_FADE=5; // 빛줄기 동안 자세를 붙드는 최대 길이, 동작이 바뀔 때 겹쳐 녹이는 틱
   function beamsLive(s){var i;for(i=0;i<s.lasers.length;i++){var l=s.lasers[i];if(l.age<l.warn+(l.active||0))return true;}for(i=0;i<s.figures.length;i++){var f=s.figures[i];if(f.age<(f.warn||0)+(f.active||0))return true;}return false;}
   var bossArt={actor:'',keep:{}}; // 지금 보스 그림을 쥐어 둔다: 마지막 패턴이 깨진 그 틱에 다음 스테이지로 넘어가며 그림을 놓아도 쓰러짐은 이 그림으로 그린다
+  /* 큰 공격 앞의 몸짓(12-26 심사: 보스가 가만히 선 채 바닥에서만 일이 벌어져 '저 보스가 친다'가 안 읽혔다).
+     한 방 앞 CALL_RISE 틱 동안 몸을 일으키고, 꽂히는 틱에 내리누른다. 그림만 움직인다(맞는 자리는 그대로). */
+  var CALL_RISE=40;
+  function bossCall(s){
+    var c=!calmMotion&&Phase2&&Phase2.cue&&s.stage==='card'?Phase2.cue(s):null;if(!c)return null;
+    var g=c.gone,rise=Math.max(0,1-c.wait/CALL_RISE),again=Math.min(1,g/18),up=rise*rise*(3-2*rise)*again,
+      drop=g<26?Math.exp(-g/6)*Math.cos(g*.32):0,lift=g<3?(1-g/3):0; // 내리치는 데 세 틱
+    return {on:rise>0||g<24,rise:rise,gone:g,dy:-12*up+(g<26?15*drop*(1-lift)-12*lift:0),sx:1-.03*up+.05*drop*(1-lift)-.03*lift,sy:1+.055*up-.06*drop*(1-lift)+.055*lift};
+  }
   function drawBoss(s){
     bossDraw.on=false;
     var b=s.boss;if(!b.present||b.y<-50)return;
@@ -1963,16 +1980,21 @@
       var cell=reach?(releaseAge<60/ash.fps?2:3):Math.min(1,Math.floor((s.tick-b.commandTick)*ash.fps/60));
       bphase=cell-Math.floor(visual*ash.fps);
     }
+    var call=bossCall(s);if(call&&call.on&&images[ak+'@attack']&&!captainFiring){ // 큰 공격: 팔을 들어 올려 기다렸다가 꽂히는 틱에 내리친다
+      var csh=sheetOf(ak+'@attack',images[ak+'@attack']),reach2=Math.ceil((csh.frames-1)*.6);ash=csh;bm='attack';
+      bphase=(call.gone<24?Math.min(csh.frames-1,reach2+Math.floor(call.gone*csh.fps/60)):Math.min(Math.max(0,reach2-1),Math.floor(call.rise*reach2)))-Math.floor(visual*csh.fps);bp.start=s.tick-60;bp.until=s.tick;}
+    if(call){by+=call.dy;}
+    if(s.stage==='card'&&!b.leaving){var crown=tall*.43*(call?call.sy:1)+BOSS_CROWN;if(by<crown)by=crown;} // 머리 끝이 판 위쪽 안개에 묻히지 않게(12-26 최종 심사: 36스테이지). 그림만 내려온다
     var since=s.tick-bp.start,punch=bm==='attack'&&since>=0&&since<16?1+.07*(1-since/16):1; // 공격 순간 몸이 한 번 커졌다 돌아온다. 탄에 가려도 윤곽으로 읽힌다.
     var rc=recoilOf(s,b),hitPh=0;if(images[ak+'@hit']&&bm!=='attack'){ // 피격 그림(닷츠 CX-0190BM): 쏘는 중이 아닐 때만, 1.1초에 한 번 처음 칸부터 끝 칸까지 한 번(영웅이 늘 쏘므로 매번 틀면 보스가 내내 움찔거린다)
       if(hitShow.actor!==ak){hitShow.actor=ak;hitShow.start=-999;}
       if(rc&&recoil.start-hitShow.start>=HIT_SHOW_GAP)hitShow.start=recoil.start;
       var hsh=sheetOf(ak+'@hit',images[ak+'@hit']),hel=s.tick-hitShow.start,hlen=Math.ceil(hsh.frames*60/Math.max(1,hsh.fps));
       if(hel>=0&&hel<hlen){bm='hit';hitPh=Math.min(hsh.frames-1,Math.floor(hel*hsh.fps/60))-Math.floor(visual*hsh.fps);}}
-    bossDraw.on=true;bossDraw.x=bx;bossDraw.y=by+(rc?rc.dy:0);bossDraw.tilt=rc?rc.tilt:0;bossDraw.sx=punch*(rc?rc.sx:1);bossDraw.sy=punch*(rc?rc.sy:1);bossDraw.motion=bm;bossDraw.face=bp.dir||(bx>W/2?-1:1);
+    bossDraw.on=true;bossDraw.x=bx;bossDraw.y=by+(rc?rc.dy:0);bossDraw.tilt=rc?rc.tilt:0;var callX=call?call.sx:1,callY=call?call.sy:1;bossDraw.sx=punch*callX*(rc?rc.sx:1);bossDraw.sy=punch*callY*(rc?rc.sy:1);bossDraw.motion=bm;bossDraw.face=bp.dir||(bx>W/2?-1:1);
     bossDraw.height=tall;var fy=by+(rc?rc.dy:0),dkLite=lite&&!b.mid&&((Arcade.SEGMENTS[s.seg]||{}).formNo|0)>=2;if(dkLite)deepShade(bx,fy,tall);var main=meltBegin(bx,fy,tall);
     if(!dkLite&&!b.mid&&((Arcade.SEGMENTS[s.seg]||{}).formNo|0)>=2)deepShade(bx,fy,tall); // 깊어진 모습 뒤의 짙은 먹 기운
-    ctx.save();ctx.translate(bx,fy);if(rc)ctx.rotate(rc.tilt);ctx.scale(punch*(rc?rc.sx:1),punch*(rc?rc.sy:1));var fno=(Arcade.SEGMENTS[s.seg]||{}).formNo|0,deep=!lite&&!b.mid&&fno>=2&&'filter' in ctx;if(deep)ctx.filter='brightness(.7) contrast(1.2)';else if(bright&&s.stage==='card'){if(lite)ctx.globalAlpha*=LITE_ART_DIM;else if('filter' in ctx)ctx.filter=BRIGHT_ART_DIM;} // 세 번째 모습부터는 먹을 한 단계 짙게: 같은 인물의 다음 모습이 '더 깊어졌다'로 읽힌다(심사 11-20) // 금빛·흰빛 보스 그림은 스펠 중 한 단계 어둡게: 그 위 탄이 묻힌다(심사 6.44)
+    ctx.save();ctx.translate(bx,fy);if(rc)ctx.rotate(rc.tilt);ctx.scale(punch*callX*(rc?rc.sx:1),punch*callY*(rc?rc.sy:1));var fno=(Arcade.SEGMENTS[s.seg]||{}).formNo|0,deep=!lite&&!b.mid&&fno>=2&&'filter' in ctx;if(deep)ctx.filter='brightness(.7) contrast(1.2)';else if(bright&&s.stage==='card'){if(lite)ctx.globalAlpha*=LITE_ART_DIM;else if('filter' in ctx)ctx.filter=BRIGHT_ART_DIM;} // 세 번째 모습부터는 먹을 한 단계 짙게: 같은 인물의 다음 모습이 '더 깊어졌다'로 읽힌다(심사 11-20) // 금빛·흰빛 보스 그림은 스펠 중 한 단계 어둡게: 그 위 탄이 묻힌다(심사 6.44)
     var curPh=bm==='attack'?bphase:bm==='hit'?hitPh:0,curFps=bm==='attack'?ash.fps:bm==='hit'?hsh.fps:0;if(bm!==bp.m){bp.pm=bp.m||'';bp.pcell=bp.cell|0;bp.pfps=bp.fps||0;bp.pph=bp.ph|0;bp.mt=s.tick;bp.m=bm;}bp.ph=curPh;bp.fps=curFps;bp.cell=curFps?curPh+Math.floor(visual*curFps):0;bossDraw.phase=curPh; // cell = 지금 보이는 칸 번호(전역 시계와 무관)
     if(!main&&V44R)ctx.globalAlpha*=V44R.bossAlpha(s);
     drawArt(ak,0,0,s.tick-b.hitTick<3,themeColor(s),curPh,bm,bp.dir||(bx>W/2?-1:1),null,tall);
@@ -2529,6 +2551,7 @@
         s.bx[i]=x;s.by[i]=y;ctx.globalAlpha=ga;}}
       if(close>0&&Ink&&!skin&&size!==SHAPE_RICE){ctx.globalAlpha=.9;inkBud(x,y,sp.half*swell,close);ctx.globalAlpha=Math.max(.01,1-1.4*close);} // 덜 자란 구슬은 먹 방울이고, 자라면서 그 둘레에 테와 윤이 돌아온다
       if(skin||size===SHAPE_RICE)drawOrientedBullet(s,i,sp,skin,swell);
+      else if(size===SHAPE_BUBBLE&&Bullets)drawOrientedBullet(s,i,sp,'swirl',swell); // 소용돌이가 천천히 돈다
       else ctx.drawImage(sp.image,x-sp.half*swell,y-sp.half*swell,sp.half*2*swell,sp.half*2*swell);
       if(s.bmirror&&s.bmirror[i]&&s.bbounce[i]&&!gone)drawMirrorRings(s,i,x,y);
       ctx.globalAlpha=1;
@@ -2609,7 +2632,7 @@
   function beatsY(){try{var r=canvas.getBoundingClientRect(),p=$('arcade-pause-button'),b=p&&!p.hidden?p.getBoundingClientRect().bottom:0;
     if(!b||!r.height)return 31;return Math.max(31,Math.min(110,(b-r.top)/r.height*H+15));}catch(e){return 31;}} // 바닥 줄·사다리·스위퍼 예고만 탄 위에 한 번 더
   /* 레이저 예고(12-24): 분홍 색판과 가운데 점선 대신 인주 붓이 쏘는 쪽에서 끝까지 내려그어진다. 붓이 끝에 닿는 순간이 발사다. 폭은 판정 폭 그대로.
-     바닥에 스민 물이라 산·블록·몹·탄보다 먼저 그린다(12-25 3차 심사: 세로 경계선이 탄을 가로지르고, 떨어지는 돌이 붉은 물에 잠겼다).
+     바닥에 스민 물이라 보스·산·블록·몹·탄보다 먼저 그린다(판이 어두워진 동안은 어둠 위에). (12-25 3차 심사: 세로 경계선이 탄을 가로지르고, 떨어지는 돌이 붉은 물에 잠겼다).
      맞붙어 차례로 켜지는 띠(스위퍼·사다리)는 물 자국 하나로 잇고 붓만 제 때에 자란다(같은 심사: 띠 세 장을 이어 붙인 티). */
   function drawLaserWash(s){
     if(!s.lasers.length||!brushOn())return;
@@ -3165,7 +3188,7 @@
   }
   function drawHud(s){
     if(mode!=='playing'){domHud(s);return;}
-    domHud(s);bombBadge(s);
+    domHud(s);hudClear(s);bombBadge(s);
     if(drill)drawDrill(s);
     drawToast(); // 토스트(저장·알림)는 남긴다
   }
@@ -3182,7 +3205,7 @@
     ctx.save();ctx.setTransform(scale,0,0,scale,offsetX*scale,offsetY*scale);
     // 순서: 배경 → 날씨 → 인물·몹 → 영웅 탄 → 영웅 → 장식 이펙트 → 아이템 → 광선 → 적 탄 → 판정점
     drawnFor=elapsed;
-    drawBackground(s);drawEdgeShade(s);drawMidMist(s);drawForeground(s);drawSeams(true);drawFx();if(hudOut!=='mobile')drawTopShade();flowInk(s,elapsed);drawVeil(s);drawCrowdWash(s);if(Cues)Cues.drawUnder(ctx,s,Arcade,Ink);drawFigures(s,true);drawEmblems(s);drawIllusions(s);drawBlow(elapsed);drawBoss(s);drawSkillFx(s);if(Finale)Finale.under(ctx);drawFall(s);if(Finale)Finale.draw(ctx);if(Ink&&Ink.raw)Ink.raw(1);if(V44R)V44R.dark(ctx,s);drawLaserWash(s);drawRisers(s,true);drawFloor(s);var K44=V44R&&V44R.tools(stampProp),floorInk=!!(K44&&K44.brush);if(floorInk)drawTrails(s,K44);if(V44R)V44R.field(ctx,s,stampProp);if(Ink&&Ink.raw)Ink.raw(-1);drawMobs(s);if(Pop&&Pop.count()){if(Ink&&Ink.raw)Ink.raw(1);Pop.draw(ctx,mode==='playing'?Math.min(.05,elapsed):0,lite);if(Ink&&Ink.raw)Ink.raw(-1);}if(s.party){if(Ink&&Ink.raw)Ink.raw(1);partyModule.draw(ctx,s,partySprites);if(Ink&&Ink.raw)Ink.raw(-1);}drawCardCast(s);drawPatternCue(s);drawShots(s);drawDrifts();drawInks();drawParticles();drawFlashes();drawItems(s);if(HeroFx&&HeroFx.drawUnder)HeroFx.drawUnder(ctx,s,visual);if(Spirit)Spirit.drawWorld(ctx,s,Arcade,Ink,mode==='playing',{quiet:!!toast||(bannerSpell&&banner>0),dim:s.formHold>s.tick||!!(Arcade.entrancePhase&&Arcade.entrancePhase(s)),hold:!!Finale&&Finale.pending(),heart:itemSprites[0]});if(Cues)Cues.drawWorld(ctx,s,Arcade,Ink);drawHeroLight(s);drawNameBand(s);drawLasers(s);drawBossFront(s);drawFigures(s);if(Phase2)Phase2.paint(ctx,s);if(Ink&&Ink.raw)Ink.raw(1);drawRisers(s);if(Ink&&Ink.raw)Ink.raw(-1);drawThrown(s);drawRipples(s);drawStormHalos(s);drawBullets(s);drawLaserCues(s);if(Cues)Cues.drawOver(ctx,s,Arcade,Ink);drawNudgeCue(s);drawJabCue(s);if(Ink&&Ink.raw)Ink.raw(1);drawPieceScores(s);if(Ink&&Ink.raw)Ink.raw(-1);if(HeroFx)HeroFx.draw(ctx,s,visual);drawBossOver(s);if(V44R)V44R.overlay(ctx,s);if(!floorInk)drawTrails(s,null);if(hurtFlash>0)hurtSplash(hurtRing);drawHeroGuard(s);if(!(flash>0&&Ink))drawPlayer(s);if(s.union||!(flash>0&&Ink))drawHitbox(s);if(HeroFx)HeroFx.drawTexts(ctx,visual);if(Ink&&Ink.raw)Ink.raw(1);drawBossIntro(state);drawFormShift(state);if(Ink&&Ink.raw)Ink.raw(-1); // 영웅은 탄·레이저 위에 그려 늘 보이게 한다
+    drawBackground(s);drawEdgeShade(s);drawMidMist(s);drawForeground(s);drawSeams(true);drawFx();if(hudOut!=='mobile')drawTopShade();flowInk(s,elapsed);drawVeil(s);drawCrowdWash(s);if(Cues)Cues.drawUnder(ctx,s,Arcade,Ink);drawFigures(s,true);drawEmblems(s);drawIllusions(s);drawBlow(elapsed);var dimmed=!!(V44R&&V44R.dim&&V44R.dim(s)),panelFloor=!!Phase2&&!dimmed;if(panelFloor)Phase2.paint(ctx,s,'floor');if(!dimmed)drawLaserWash(s);drawBoss(s);drawSkillFx(s);if(Finale)Finale.under(ctx);drawFall(s);if(Finale)Finale.draw(ctx);if(Ink&&Ink.raw)Ink.raw(1);if(V44R)V44R.dark(ctx,s);if(dimmed)drawLaserWash(s);drawRisers(s,true);drawFloor(s);var K44=V44R&&V44R.tools(stampProp),floorInk=!!(K44&&K44.brush);if(floorInk)drawTrails(s,K44);if(V44R)V44R.field(ctx,s,stampProp);if(Ink&&Ink.raw)Ink.raw(-1);drawMobs(s);if(Pop&&Pop.count()){if(Ink&&Ink.raw)Ink.raw(1);Pop.draw(ctx,mode==='playing'?Math.min(.05,elapsed):0,lite);if(Ink&&Ink.raw)Ink.raw(-1);}if(s.party){if(Ink&&Ink.raw)Ink.raw(1);partyModule.draw(ctx,s,partySprites);if(Ink&&Ink.raw)Ink.raw(-1);}drawCardCast(s);drawPatternCue(s);drawShots(s);drawDrifts();drawInks();drawParticles();drawFlashes();drawItems(s);if(HeroFx&&HeroFx.drawUnder)HeroFx.drawUnder(ctx,s,visual);if(Spirit)Spirit.drawWorld(ctx,s,Arcade,Ink,mode==='playing',{quiet:!!toast||(bannerSpell&&banner>0),dim:s.formHold>s.tick||!!(Arcade.entrancePhase&&Arcade.entrancePhase(s)),hold:!!Finale&&Finale.pending(),heart:itemSprites[0]});if(Cues)Cues.drawWorld(ctx,s,Arcade,Ink);drawHeroLight(s);drawNameBand(s);drawLasers(s);drawBossFront(s);drawFigures(s);if(Phase2)Phase2.paint(ctx,s,panelFloor?'over':undefined);if(Ink&&Ink.raw)Ink.raw(1);drawRisers(s);if(Ink&&Ink.raw)Ink.raw(-1);drawThrown(s);drawRipples(s);drawStormHalos(s);drawBullets(s);drawLaserCues(s);if(Cues)Cues.drawOver(ctx,s,Arcade,Ink);drawNudgeCue(s);drawJabCue(s);if(Ink&&Ink.raw)Ink.raw(1);drawPieceScores(s);if(Ink&&Ink.raw)Ink.raw(-1);if(HeroFx)HeroFx.draw(ctx,s,visual);drawBossOver(s);if(V44R)V44R.overlay(ctx,s);if(!floorInk)drawTrails(s,null);if(hurtFlash>0)hurtSplash(hurtRing);drawHeroGuard(s);if(!(flash>0&&Ink))drawPlayer(s);if(s.union||!(flash>0&&Ink))drawHitbox(s);if(HeroFx)HeroFx.drawTexts(ctx,visual);if(Ink&&Ink.raw)Ink.raw(1);drawBossIntro(state);drawFormShift(state);if(Ink&&Ink.raw)Ink.raw(-1); // 영웅은 탄·레이저 위에 그려 늘 보이게 한다
     ctx.restore();ctx.setTransform(scale,0,0,scale,0,0);
     // 스펠 선언 연출(사용자 11-18 "패턴·공격 미장센 강화"): 가장자리부터 먹이 번져 화면이 잠깐 조여졌다가 걷힌다. 보스에 시선이 모였다가 탄이 펼쳐진다(탄·영웅은 이 위에 그대로 읽힌다).
     if(spellDim>0&&Ink&&s.boss&&s.boss.present){var sd=spellDim,sx0=finite(s.boss.x,W/2),sy0=finite(s.boss.y,H/3),sg=ctx.createRadialGradient(sx0,sy0,H*.22,sx0,sy0,H*.85);if(Ink.raw)Ink.raw(1);sg.addColorStop(0,'rgba(24,20,16,0)');sg.addColorStop(.55,'rgba(24,20,16,'+(sd*.2)+')');sg.addColorStop(1,'rgba(24,20,16,'+(sd*.68)+')');ctx.fillStyle=sg;ctx.fillRect(0,0,W,H);if(Ink.raw)Ink.raw(-1);spellDim=Math.max(0,spellDim-Math.min(.05,elapsed)/1.6);}
@@ -3506,12 +3529,14 @@
   function resultArt(s,won){
     var cv=$('result-art'),Cut=global.HapilBossCut;if(!cv)return;cv.hidden=true;if(!won||!Cut||!Cut.still||!cv.getContext)return;
     var stage=s.stageIndex,seg=Arcade.SEGMENTS[s.spellOnly?s.spellSeg:s.seg]||{};if(s.spellOnly&&seg.stage>=0)stage=seg.stage;var im=Cut.load(stage),g=Arcade.STAGES[stage];if(!im||!g)return;
+    var end=!s.bossOnly&&!s.spellOnly&&stage>=Arcade.STAGES.length-1&&!!Cut.finale,logo=null;if(end){im=new Image();logo=new Image();im.src='media/arcade-v43-ink/keyart-landscape.webp';logo.src=I18n.lang&&I18n.lang!=='ko'?'media/arcade-v43-ink/logo-hapil-brush-latin.webp':'media/arcade-v43-ink/logo-hapil-brush.webp';} // 다 깬 판: 두 영웅과 제호
     var last=null;Arcade.SEGMENTS.forEach(function(q){if(q.stage===stage&&q.kind==='card'&&!q.mid)last=q;});
     var paint=function(){
-      if(state!==s||!im.naturalWidth)return;var k=2,tall=300;cv.hidden=false;var box=cv.getBoundingClientRect?cv.getBoundingClientRect():null;if(box&&box.width>0&&box.height>0)tall=Math.max(170,Math.min(300,Math.round(W*box.height/box.width)));cv.width=W*k;cv.height=tall*k;var c=cv.getContext('2d');c.scale(k,k);var hold=cv.parentNode&&cv.parentNode.getBoundingClientRect?cv.parentNode.getBoundingClientRect():null,loose=!!(box&&hold&&hold.width&&hold.width-box.width>4); // 낮은 화면에서는 칸이 납작해지므로 그 비율로 그려 뿔과 머리가 잘리지 않게 한다
+      if(state!==s||!im.naturalWidth||logo&&!logo.naturalWidth)return;var k=2,tall=300;cv.hidden=false;var box=cv.getBoundingClientRect?cv.getBoundingClientRect():null;if(box&&box.width>0&&box.height>0)tall=Math.max(170,Math.min(300,Math.round(W*box.height/box.width)));cv.width=W*k;cv.height=tall*k;var c=cv.getContext('2d');c.scale(k,k);var hold=cv.parentNode&&cv.parentNode.getBoundingClientRect?cv.parentNode.getBoundingClientRect():null,loose=!!(box&&hold&&hold.width&&hold.width-box.width>4); // 낮은 화면에서는 칸이 납작해지므로 그 비율로 그려 뿔과 머리가 잘리지 않게 한다
+      if(end){Cut.finale(c,{W:W,H:tall,loose:loose,art:im,logo:logo});return;}
       Cut.still(c,{W:W,H:tall,loose:loose,stage:stage,name:last?localText(segName(last)):'',place:localText(g.name),role:localText('보스'),rtl:I18n.rtl,seal:!s.spellOnly||!!s.captures,font:function(px){return '700 '+px+'px '+INK_SERIF;}});
     };
-    if(im.complete)paint();else im.addEventListener('load',paint);
+    if(im.complete)paint();else im.addEventListener('load',paint);if(logo)logo.addEventListener('load',paint);
     if(resultWatch)resultWatch.disconnect();resultWatch=null;
     if(global.ResizeObserver){var seen=0;resultWatch=new global.ResizeObserver(function(){var b=cv.getBoundingClientRect(),r=b.width?Math.round(b.height/b.width*100):0;if(r&&r!==seen){seen=r;paint();}});resultWatch.observe(cv);} // 칸 높이는 결과 화면이 열리고 아래 글이 다 들어간 뒤에 정해진다. 휴대폰을 돌려도 다시 맞춘다
   }
@@ -3524,6 +3549,7 @@
     if(bl){
       var bestOne=bestOf(diff,'one'),practice=bestOf(diff,'practice');
       // 편대 원정(헬 본편 포함)은 최고 점수에 넣지 않는다(recordBestScore). 52스테이지를 다 깨고도 '기록 없음'만 보여 어리둥절했다(12-05 검수) → 그 사실을 적는다
+      bl.hidden=!s.party&&!bestOne&&!practice; // 적을 기록이 없으면 '기록 없음' 두 번 대신 줄을 비운다
       bl.textContent=s.party?localText('{difficulty} · 편대 원정 점수는 최고 점수에 넣지 않습니다',{difficulty:T(diff)}):localText('{difficulty} 원코인 최고 {one} · 연습 최고 {practice}',{difficulty:T(diff),one:bestOne?pad(bestOne):none,practice:practice?pad(practice):none});
     }
     var detail=$('result-detail'),pieces=[];resultCells('');resultArt(s,won);
@@ -3603,7 +3629,7 @@
   /* 첫 플레이 30초 조작 실습(외부 심사 11-20 "첫 플레이에는 긴 규칙창과 함께 이동·저속·폭탄을 직접 써보는 30초 실습"): 여정을 처음 시작할 때 한 번.
      적·탄 없이 판 위에서 ① 이동(240px) ② 저속(누른 채 1초 — 피격점이 보인다) ③ 필살(한 번, 연습이라 개수는 줄지 않는다)을 해 본다. 단계마다 최대 10초, 다 하면 1초 뒤 바로 1스테이지. 건너뛰기 단추. */
   var DRILL_STEP=600,DRILL_MOVE=240,DRILL_FOCUS=60,DRILL_END=165,DRILL_SHOW=75;
-  var DRILL_TEXT=[['이동','방향키 또는 WASD로 움직인다'],['초능력','Shift 또는 [초능력]을 누른 채 움직이면 느려지고 피격점(가운데 점)만 맞는다'],['필살','X 또는 [폭탄] — 화면의 적 탄을 지운다. 맞기 직전이면 저절로 터진다(헬 제외)']];
+  var DRILL_TEXT=[['이동','방향키 또는 WASD로 움직인다'],['초능력','Shift 또는 [초능력]을 누른 채 움직이면 느려지고 피격점(가운데 점)만 맞는다'],['필살','X 또는 [필살] — 화면의 적 탄을 지운다. 맞기 직전이면 저절로 터진다(헬 제외)']];
   /* 필살 단계의 연습 탄: 엔진의 진짜 탄을 위쪽에 줄지어 내려보내 세워 둔다(실습 동안은 엔진을 돌리지 않으므로 맞지 않는다). 폭탄을 누르면 실제 필살 연출과 함께 지워진다. */
   function drillVolley(s){
     s.n=0;for(var r=0;r<3;r++)for(var i=0;i<7-r%2;i++)Arcade.emit(s,{kind:'radial',bulletsPerWave:1,phaseOffset:Math.PI/2,bulletSpeed:60},0,{x:42+(r%2)*23+i*46,y:-20-r*34});
@@ -3627,7 +3653,7 @@
   }
   function nextDrill(d){play('seal',state.player.x);d.step++;d.t=0;if(d.step===2)drillVolley(state);else state.n=0;drillHint(d.step===1?'arcade-focus':d.step===2?'arcade-bomb':'');if(d.step>=DRILL_TEXT.length)d.done=d.all;}
   /* 손가락만 있는 화면에는 키보드 이름 없이, 조금 더 큰 글자로(12-22) */
-  var DRILL_TOUCH=['화면을 끌어 움직인다','[초능력]을 누른 채 움직이면 느려지고 피격점(가운데 점)만 맞는다','[폭탄]을 누르면 화면의 적 탄을 지운다'];
+  var DRILL_TOUCH=['화면을 끌어 움직인다','[초능력]을 누른 채 움직이면 느려지고 피격점(가운데 점)만 맞는다','[필살]을 누르면 화면의 적 탄을 지운다'];
   function touchOnly(){try{return !!(global.matchMedia&&global.matchMedia('(hover:none) and (pointer:coarse)').matches);}catch(e){return false;}}
   /* 실습 쪽지(12-25): 찢은 한지 위에 세 단계의 붓 표, 지금 할 일 한 줄, 차오르는 붓 획. 판 위에서는 손가락(휴대폰)이나 글쇠(PC)가 먼저 해 보인다. */
   function drillKey(x,y,w,label,down){

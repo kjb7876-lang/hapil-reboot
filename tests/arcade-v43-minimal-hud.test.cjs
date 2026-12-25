@@ -40,3 +40,13 @@ test('minimal HUD: a hit makes the life mark jump, on a phone with torn paper be
  for(const n of ['a','b'])assert(css.includes('[data-at="mobile"][data-beat="'+n+'"]::before{animation:lifePaper'+n.toUpperCase()+' '),n);
  assert.match(css,/@media\(prefers-reduced-motion:reduce\)\{html\.ink #arcade-hud-low\[data-beat\]\{animation:none\}\}/);
 });
+test('minimal HUD: the boss HP bar steps back while bullets pass under it',()=>{
+ const el={hidden:false,at:{},n:0,setAttribute(k,v){this.at[k]=v;this.n++;}};
+ const clear=new Function('$','W','var hudUnder=0;'+body('hudClear')+'return hudClear;')(()=>el,360);
+ const run=(x,y)=>({n:x===undefined?0:1,bx:[x],by:[y]});
+ clear(run(180,300));assert.equal(el.n,0,'nothing near: untouched');
+ clear(run(180,20));assert.equal(el.at['data-under'],'1');
+ for(let i=0;i<10;i++)clear(run());assert.equal(el.at['data-under'],'1','no flicker between bullets');
+ for(let i=0;i<10;i++)clear(run());assert.equal(el.at['data-under'],'0');assert.equal(el.n,2,'written only when it changes');
+ clear(run(20,20));assert.equal(el.at['data-under'],'0','bullets beside the bar do not matter');
+});

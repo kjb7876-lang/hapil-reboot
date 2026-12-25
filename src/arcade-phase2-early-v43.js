@@ -513,14 +513,18 @@
  }
  const near=(k,n)=>k.shy?lerp(k.far??.34,1,fit01((n+k.shy)/10)):1; // shy 틱 앞으로 다가온 것부터 또렷해진다. far: 그보다 먼 것의 짙기(0 이면 아직 보이지 않는다)
  const ebb=(k,v)=>(k.dim??(k.crumble?.4:.3))*Math.pow(1-v,k.crumble?1.5:1.7);
- function paint(ctx,e,s){
+ /* only 'floor' = 붉은 예고만(보스 발밑에 깔린다) · 'over' = 나머지 · 없으면 모두 */
+ function paint(ctx,e,s,only){
   if(!alive(e,s))return false;
   const t=s.tick-e.start,show=!!ctx.canvas,ink=root.HapilInk,raw=show&&ink&&ink.on&&ink.raw;
+  if(only==='floor'&&!show)return false;
   if(raw)ink.raw(1);ctx.save();
   try{
    if(e.plan.side<0){ctx.translate(W,0);ctx.scale(-1,1);}
    const all=e.plan.strikes,base=ctx.globalAlpha;
-   if(show){ctx.save();rivers(ctx,e,t);tide(ctx,e,t);reds(ctx,e,t);for(const k of all)shades(ctx,k,t);for(const k of all){puff(ctx,e,k,t);trail(ctx,e,k,t);fling(ctx,k,t);}ctx.restore();}
+   if(show&&only!=='over'){ctx.save();rivers(ctx,e,t);tide(ctx,e,t);reds(ctx,e,t);ctx.restore();}
+   if(only==='floor')return true;
+   if(show){ctx.save();for(const k of all)shades(ctx,k,t);for(const k of all){puff(ctx,e,k,t);trail(ctx,e,k,t);fling(ctx,k,t);}ctx.restore();}
    const now=[];for(const k of all){const q=look(k,t);if(q)now.push([k,q]);}
    for(const layer of show?['rim','ink']:['ink'])for(const [k,q] of now){
     const wait=q.state==='wait',spent=q.state==='spent';if(!show&&(wait||spent))continue;
@@ -563,6 +567,12 @@
   else if(t===k.T&&k.how!=='stamp'){const [x,y]=k.at||[k.x,k.how==='run'||k.how==='flow'?60:k.y];tell(x,y,thud,k,k.pre||k.p);}
   return out;
  }
+ /* 보스 몸짓용: 다음 한 방까지 남은 틱(wait)과 지난 한 방에서 지난 틱(gone). 없으면 Infinity */
+ function cue(e,tick){
+  const t=tick-e.start;let wait=Infinity,gone=Infinity;
+  for(const k of e.plan.strikes){if(k.T>t)wait=Math.min(wait,k.T-t);else gone=Math.min(gone,t-k.T);}
+  return {wait,gone};
+ }
  function fits(art){
   if(!art||art.style!=='pieces'||!art.image||!art.pieces||!(art.scale>0)||!Number.isInteger(art.width)||!Number.isInteger(art.height))return false;
   if((art.image.naturalWidth??art.image.width)!==art.width||(art.image.naturalHeight??art.image.height)!==art.height)return false;
@@ -579,5 +589,5 @@
   if(!p||!p.strikes.every(k=>names(k).every(drawn)&&early(k)))return null;
   return Object.freeze({actor:q.actor,seg:q.seg,start:s.tick,plan:p,art,earlySource:true});
  }
- return Object.freeze({attacks,specs,identity,has,plan,make,paint,hit,landed,fits,look,leadAt,threshold:DARK});
+ return Object.freeze({attacks,specs,identity,has,plan,make,paint,hit,landed,cue,fits,look,leadAt,threshold:DARK});
 });

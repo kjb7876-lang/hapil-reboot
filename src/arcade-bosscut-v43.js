@@ -104,6 +104,24 @@
       c.restore();
     }
   }
+  /* 마지막 스테이지까지 다 깬 판(12-26 최종 심사: 6스테이지를 깬 화면과 구도가 같아 긴 길의 끝으로 보이지 않았다).
+     첫 화면에서 두 영웅 위를 덮고 있던 보스가 사라지고, 그 자리에 붓글씨 제호가 선다. 새 그림은 없다: 첫 화면 그림의 두 영웅과 제호. */
+  var END=[[0,330,640,750],[1270,330,650,750]]; // 첫 화면 그림(1920×1080)에서 두 영웅의 자리
+  function finale(c,o){var Ink=global.HapilInk;if(Ink&&Ink.raw)Ink.raw(1);try{end(c,o);}finally{if(Ink&&Ink.raw)Ink.raw(-1);}}
+  function end(c,o){
+    var W=o.W,H=o.H,h=H*.76;
+    END.forEach(function(q,i){
+      var w=h*q[2]/q[3],d=global.document.createElement('canvas'),k=2,g,x;d.width=Math.round(w*k);d.height=Math.round(h*k);g=d.getContext('2d');
+      g.drawImage(o.art,q[0],q[1],q[2],q[3],0,0,d.width,d.height);g.globalCompositeOperation='destination-out';
+      x=g.createLinearGradient(i?0:d.width,0,i?d.width*.34:d.width*.66,0);x.addColorStop(0,'#000');x.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=x;g.fillRect(0,0,d.width,d.height); // 안쪽은 빛으로 풀린다
+      x=g.createLinearGradient(0,d.height*.03,0,d.height*.3);x.addColorStop(0,'#000');x.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=x;g.fillRect(0,0,d.width,d.height);
+      x=g.createLinearGradient(0,d.height,0,d.height*.86);x.addColorStop(0,'#000');x.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=x;g.fillRect(0,0,d.width,d.height);
+      if(o.loose){x=g.createLinearGradient(i?d.width:0,0,i?d.width*.8:d.width*.2,0);x.addColorStop(0,'#000');x.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=x;g.fillRect(0,0,d.width,d.height);}
+      c.drawImage(d,i?W-w:0,H-h,w,h);
+    });
+    var lw=Math.min(W*.74,H*.4*o.logo.naturalWidth/o.logo.naturalHeight),lh=lw*o.logo.naturalHeight/o.logo.naturalWidth,ly=H*.07;
+    c.drawImage(o.logo,(W-lw)/2,ly,lw,lh);
+  }
   /* 획 속의 마른 결: 길이와 자리가 제각각인 가는 줄. 느리게 흘러 획이 아직 나가는 중으로 보인다 */
   function streaks(c,L,band,color,t,seed){
     c.save();c.fillStyle=color;for(var i=0;i<30;i++){var r=Math.sin((i+seed*5)*91.7)*43758.5453;r-=Math.floor(r);var q=Math.sin((i+seed*3)*37.1)*9631.13;q-=Math.floor(q);
@@ -117,6 +135,6 @@
     for(i=n;i>=0;i--){x=a+(b-a)*i/n;c.lineTo(x,h+2.5*r(i+200)+3*r((i>>3)+300));}
     c.closePath();
   }
-  var api={FIRST:FIRST,file:file,load:load,shot:shot,draw:draw,still:still,IN:IN,NAME:NAME,OUT:OUT,fit:fit};
+  var api={FIRST:FIRST,file:file,load:load,shot:shot,draw:draw,still:still,finale:finale,IN:IN,NAME:NAME,OUT:OUT,fit:fit};
   global.HapilBossCut=api;if(typeof module==='object'&&module.exports)module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);

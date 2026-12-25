@@ -109,7 +109,7 @@ test('every data-i18n key in the page exists, and the helpers load before the ap
   assert(order.indexOf('src/arcade-hero-select-v43.js')>=0&&order.indexOf('src/arcade-hero-select-v43.js')<order.indexOf('src/arcade-app-v43.js'),'the picker must exist before app boot');
 });
 test('difficulty notes come from the real rules (lives and bombs)',()=>{
-  const app=read('src/arcade-app-v43.js');assert.match(app,/T\(NOTES\[difficulty\],\{hp:rule\.hp,bombs:rule\.bombs,minutes:/);assert.doesNotMatch(app,/목숨 7 · 폭탄 3/);
+  const app=read('src/arcade-app-v43.js');assert.match(app,/T\(NOTES\[difficulty\],\{hp:rule\.hp,bombs:rule\.bombs,minutes:/);assert.doesNotMatch(app,/목숨 7 · (폭탄|필살) 3/);
 });
 test('a hidden button stays hidden (button display:flex used to override [hidden])',()=>{
   assert.match(read('arcade.html'),/button\[hidden\],a\.button\[hidden\],\.note\[hidden\]\{display:none\}/);

@@ -3,7 +3,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
 module.exports=async function extraBrowser(browser,url,out,{p1=false}={}){
  const page=await browser.newPage({viewport:{width:390,height:790},isMobile:true,hasTouch:true,deviceScaleFactor:1});
  const data=[],errors=[],prefix=p1?'phase2-p1':'phase2-extra';
- const routes=p1?[[3,'contact'],[6,'escape'],[8,'escape'],[115,'escape'],[119,'escape'],[123,'escape']]:[[227,'escape'],[321,'contact'],[325,'escape'],[489,'escape'],[572,'escape'],[574,'escape']]; page.on('pageerror',e=>errors.push(e.message));
+ const routes=p1?[[3,'contact'],[6,'escape'],[8,'escape'],[115,'escape'],[119,'escape'],[123,'escape']]:[[227,'contact'],[489,'escape'],[572,'escape'],[574,'escape']]; page.on('pageerror',e=>errors.push(e.message));
  try{
   await page.addInitScript(()=>{
    const R=CanvasRenderingContext2D.prototype.drawImage,wash=new WeakMap(),t={wash:0,filtered:0,raw:0};

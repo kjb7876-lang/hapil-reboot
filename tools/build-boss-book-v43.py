@@ -31,7 +31,10 @@ FIRST = {10: 'p1_seraph', 27: 'goblin_alt31', 29: 'insomnia_alt34'}
 
 # 저절로 찾은 얼굴 자리가 어긋나는 보스: 스테이지 → (가운데 x, 위 y, 칸 높이) — 초상 크기에 대한 비율. None 은 저절로
 FIX = {2: (.62, None, .52), 20: (.5, .0, 1.0), 22: (.60, .02, .60), 25: (.5, .05, .9), 34: (.5, .1, .86),
-       41: (.5, .05, .74), 42: (.42, None, .60), 43: (.5, .0, 1.0), 45: (.5, .02, .74)}
+       41: (.5, .05, .74), 42: (.42, None, .60), 43: (.5, .0, 1.0), 45: (.5, .02, .74), 38: (.41, None, .56), 46: (.56, None, .60)}
+
+# 맞는 동작의 첫 칸이 평소 모습과 다른 보스: 전투 그림을 그대로 쓴다
+KEEP = {'p2_mammon', 'lucifer'}
 
 
 def blur(a, s):
@@ -59,7 +62,18 @@ def first_cell(name, manifest):
     sheet = Image.open(os.path.join(ROOT, entry['source'])).convert('RGBA')
     if sheet.width != sheet.height * 4 and abs(sheet.width / 4 / sheet.height - entry['cell'][0] / entry['cell'][1]) > .45:
         sheet = Image.open(os.path.join(ART, name + '.webp')).convert('RGBA')  # 원본 시트의 칸 수가 넷이 아니면 전투 그림을 그대로
-    cell = sheet.crop((0, 0, sheet.width // 4, sheet.height))
+    best = trim(sheet.crop((0, 0, sheet.width // 4, sheet.height)))
+    # 같은 보스의 더 큰 그림(맞는 동작 시트의 첫 칸)이 있으면 그것으로: 작은 전투 그림을 늘리면 결이 얼룩으로 뭉갠다(12-26 최종 심사, 6스테이지)
+    big = os.path.join(ROOT, 'media', 'drive-v43', 'cx0190', name + '-hit.webp')
+    if os.path.exists(big) and name not in KEEP:
+        sheet = Image.open(big).convert('RGBA')
+        cell = trim(sheet.crop((0, 0, sheet.width // 4, sheet.height)))
+        if cell.height > best.height * 1.2:
+            return cell
+    return best
+
+
+def trim(cell):
     ys, xs = np.where(np.asarray(cell)[..., 3] > 20)
     return cell.crop((xs.min(), ys.min(), xs.max() + 1, ys.max() + 1))
 

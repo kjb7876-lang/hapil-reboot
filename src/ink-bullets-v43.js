@@ -1,6 +1,6 @@
 /* 수묵 탄 한 벌 (12-24): 모든 적 탄을 같은 문법으로 굽는다.
  *  - 몸은 먹, 둘레는 모양을 그대로 따라가는 얇은 한지 테. 동그란 받침이나 감싸는 고리는 없다(사용자 11-15).
- *  - 구슬은 먹물 방울: 왼쪽 위에서 빛을 받고 가장자리에 먹이 고인다. 큰 것일수록 속이 옅어 화면을 검게 덮지 않는다.
+ *  - 구슬은 먹물 방울: 가장자리에 먹이 고이고, 붓이 한 번 휘돌며 남긴 비백이 왼쪽 위에 초승달로 남는다(유리구슬 광택 금지, 12-26). 큰 것일수록 속이 옅어 화면을 검게 덮지 않는다.
  *  - 문양 탄(잎·달·시계·해골…)은 시트의 밝은 속을 먹 농담으로 눌러 "검은 것 = 위험"을 지킨다.
  *  - 먹색은 네 가지 먹(송연·청묵·갈묵·녹묵)의 옅은 기운으로만 갈린다. 인주색은 쓰지 않는다.
  * 픽셀 계산만 하고 판정·크기 규칙은 모른다. 화면(canvas)이 없어도 돌아 검사에서 그대로 쓴다. */
@@ -59,26 +59,30 @@
       var a=Math.atan2(dy,dx),edge=R*(1+.026*Math.sin(2*a+f[0])+.022*Math.sin(3*a+f[1])+.016*Math.sin(5*a+f[2])+.009*Math.sin(9*a+f[3])),cover=clamp(edge-r+.5);
       if(!cover){p[k+3]=0;continue;}
       var u=dx/R,v=dy/R,q=r/edge,lx=u-LIGHT[0],ly=v-LIGHT[1],lit=Math.pow(clamp(1-Math.sqrt(lx*lx+ly*ly)/1.12),1.5);
-      var L=.055+(.2+.2*big)*lit,pool=step(.7,.98,q); // 가장자리에 먹이 고인다
-      L+=big*.085*(1-pool)*step(0,.62,1-q);L*=1-.6*pool;
-      var back=Math.max(0,u*.72+v*.7)*step(.62,.86,q)*(1-step(.9,1,q));L+=back*(.1+.08*big); // 오른쪽 아래로 되비친 물빛
-      if(big>.3){var n=Math.sin(a*3+q*9+f[4])*.5+Math.sin(a*7-q*21+f[5])*.3+Math.sin(q*46+a*2)*.2,band=step(.42,.6,q)*(1-step(.76,.9,q));L+=band*Math.max(0,n-.28)*.2*big;} // 붓이 돌며 남긴 비백
-      var hx=u+.4,hy=v+.44,ha=.72,e1=(hx*Math.cos(ha)-hy*Math.sin(ha))/(.27-.05*big),e2=(hx*Math.sin(ha)+hy*Math.cos(ha))/(.13-.02*big),spec=1-step(.45,1,Math.sqrt(e1*e1+e2*e2)); // 물기 하이라이트
-      var g=clamp(L)*255,sp=spec*(.86-.2*big);
+      var pool=step(.74,.98,q),L=(.05+(.1+.16*big)*lit+big*.07*step(0,.62,1-q))*(1-.6*pool); // 가장자리에 먹이 고인다
+      // 붓이 한 번 휘돌고 나간 비백: 왼쪽 위에서 가장 넓고 양 끝으로 가늘어지며, 붓털이 갈라져 결이 보인다(유리구슬 광택이 아니다)
+      var turn=a+2.36+.5*(q-.6)+.4*Math.sin(f[4]),way=Math.atan2(Math.sin(turn),Math.cos(turn)),sweep=way>0?step(2.7,.1,way):step(-1.05,-.1,way);
+      var mid=.63+.03*Math.sin(way*2+f[5]),wide=(.035+.125*sweep)*(1-.12*big),body=1-step(.55,1,Math.abs(q-mid)/wide);
+      var hair=.5+.5*Math.sin(q*58+f[4]+.8*Math.sin(way*2.2+f[5])),dry=step(.1,.75,hair+sweep*.75-.45*step(.2,1.5,Math.abs(way)));
+      var sp=body*sweep*dry*(.74-.2*big),g=clamp(L)*255;
       for(var c=0;c<3;c++)p[k+c]=Math.min(255,g*t[c])*(1-sp)+PAPER[c]*sp;
       p[k+3]=cover*255;
     }
     return p;
   }
-  /* 큰 방울(거품 탄): 물에 떨군 먹 한 점. 가운데가 가장 짙고 물기를 따라 옅어지다 가장자리에 다시 고인다. */
+  /* 큰 방울(거품 탄): 물에 떨군 먹이 소용돌이치며 도는 한 점. 붓이 휘돌며 남긴 비백이 가운데로 말려 들고, 가장자리에 먹이 고인다.
+     예전에는 고른 농담뿐이라 흐린 단추처럼 보였다(12-26). 테 안의 결만 바뀌고 크기와 윤곽은 그대로다. */
   function bubble(p,w,h,R,shade,seed){
-    var t=TONES[shade&3],cx=w/2,cy=h/2,s=seed||1,f=[],x,y,k;function rnd(){s=(s*16807+11)%2147483647;return s/2147483647;}for(k=0;k<6;k++)f.push(rnd()*6.283);
+    var t=TONES[shade&3],cx=w/2,cy=h/2,s=seed||1,f=[],x,y,k;function rnd(){s=(s*16807+11)%2147483647;return s/2147483647;}for(k=0;k<9;k++)f.push(rnd()*6.283);
     for(y=0;y<h;y++)for(x=0;x<w;x++){var dx=x+.5-cx,dy=y+.5-cy,r=Math.sqrt(dx*dx+dy*dy);k=(y*w+x)*4;if(r>R*1.12+1){p[k+3]=0;continue;}
       var a=Math.atan2(dy,dx),edge=R*(1+.03*Math.sin(2*a+f[0])+.024*Math.sin(3*a+f[1])+.016*Math.sin(5*a+f[2])),cover=clamp(edge-r+.5);if(!cover){p[k+3]=0;continue;}
-      var q=r/edge,u=dx/R,v=dy/R,core=Math.exp(-Math.pow(q/(.36+.03*Math.sin(2*a+f[3])),2)),pool=step(.7,.97,q),vein=Math.max(0,Math.sin(a*6+f[4]+Math.sin(q*8+f[5])*.8))*step(.2,.5,q)*(1-step(.6,.86,q));
-      var lx=u-LIGHT[0],ly=v-LIGHT[1],lit=Math.pow(clamp(1-Math.sqrt(lx*lx+ly*ly)/1.1),1.4),L=(.25+.2*lit-.06*vein)*(1-.8*core)*(1-.62*pool);
-      var hx=u+.46,hy=v+.5,e1=(hx*.75-hy*.66)/.17,e2=(hx*.66+hy*.75)/.07,spec=(1-step(.4,1,Math.sqrt(e1*e1+e2*e2)))*.72,g=clamp(L)*255;
-      for(var c=0;c<3;c++)p[k+c]=Math.min(255,g*t[c])*(1-spec)+PAPER[c]*spec;p[k+3]=cover*(.86+.14*Math.max(core,pool))*255;}
+      var q=r/edge,u=dx/R,v=dy/R,turn=a+2.3*Math.log(q+.16),core=Math.exp(-Math.pow(q/.3,2)),pool=step(.76,.98,q);
+      // 굵은 붓결 세 가닥 위에 가는 털 자국을 얹는다. turn 이 같은 자리가 한 획이다
+      var arm=.5+.5*Math.sin(turn*3+f[3]+.5*Math.sin(turn+f[4])),hair=.5+.5*Math.sin(turn*17+f[5]+1.4*Math.sin(q*9+f[6])),fine=.5+.5*Math.sin(turn*31+f[7]+2*Math.sin(q*14+f[8]));
+      var dry=step(.5,.95,arm)*(.45+.55*step(.35,.75,hair*.65+fine*.35))*step(.12,.4,q)*(1-step(.74,.93,q));
+      var lx=u-LIGHT[0],ly=v-LIGHT[1],lit=Math.pow(clamp(1-Math.sqrt(lx*lx+ly*ly)/1.15),1.3),L=(.1+.1*lit+.36*dry*(.72+.5*lit))*(1-.7*core)*(1-.7*pool);
+      var hx=u+.46,hy=v+.5,e1=(hx*.75-hy*.66)/.17,e2=(hx*.66+hy*.75)/.07,spec=(1-step(.4,1,Math.sqrt(e1*e1+e2*e2)))*.8,g=clamp(L)*255;
+      for(var c=0;c<3;c++)p[k+c]=Math.min(255,g*t[c])*(1-spec)+PAPER[c]*spec;p[k+3]=cover*(.94+.06*Math.max(core,pool))*255;}
     return p;
   }
   /* 쌀알 탄: 붓을 눌렀다 떼는 한 획. 머리(진행 방향 +x)가 둥글고 꼬리는 두 갈래로 마른다. R = 반폭, L = 반길이 */

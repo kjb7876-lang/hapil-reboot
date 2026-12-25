@@ -273,6 +273,7 @@
       grad.addColorStop(1,'rgba(32,28,34,'+f+')');c.fillStyle=grad;c.fillRect(-12,-12,W+24,H+24);
     }finally{finish(c);}
   }
+  function dim(s){var g=state(s);return !!g&&g.darkAlpha>.02;} // 어둠이 깔린 동안(예고를 어둠 위에 그려야 보인다)
   // stamp: 앱이 주는 무기 그림 도장 (c,key,x,y,긴 변,각도,투명도) → 찍었으면 true. 없으면 고유 대응이 선 그림을 쓴다.
   function field(c,s,stamp){
     var g=state(s);if(!g)return;
@@ -331,5 +332,5 @@
       c.fillStyle=PAPER;c.fillText(words[idx],9,0,2*half-36);
     }finally{finish(c);}
   }
-  return {field:field,dark:dark,overlay:overlay,bossAlpha:bossAlpha,inFront:inFront,sound:sound,tools:tools};
+  return {field:field,dark:dark,dim:dim,overlay:overlay,bossAlpha:bossAlpha,inFront:inFront,sound:sound,tools:tools};
 });
