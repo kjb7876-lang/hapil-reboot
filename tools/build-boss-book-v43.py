@@ -26,6 +26,9 @@ p5_cult p5_archon p5_common p5_grand p5_furnace p5_neuron p5_keeper p5_rings arb
 chief_swarm p6_demons chief_alt50 p7_car p7_shadow p7_alarm executor
 p8_chip p8_collective p8_brainwashed_elder rian cultist cultist_awake'''.split()
 
+# 처음 등장하는 모습이 도록의 초상과 다른 스테이지: 등장 컷인(src/arcade-bosscut-v43.js)만 쓴다. 다음 모습을 미리 보여 주지 않게
+FIRST = {10: 'p1_seraph', 27: 'goblin_alt31', 29: 'insomnia_alt34'}
+
 # 저절로 찾은 얼굴 자리가 어긋나는 보스: 스테이지 → (가운데 x, 위 y, 칸 높이) — 초상 크기에 대한 비율. None 은 저절로
 FIX = {2: (.62, None, .52), 20: (.5, .0, 1.0), 22: (.60, .02, .60), 25: (.5, .05, .9), 34: (.5, .1, .86),
        41: (.5, .05, .74), 42: (.42, None, .60), 43: (.5, .0, 1.0), 45: (.5, .02, .74)}
@@ -125,10 +128,16 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--only', default='')
     ap.add_argument('--preview', default='')
+    ap.add_argument('--first', action='store_true', help='첫 모습 초상(FIRST)만 굽는다')
     o = ap.parse_args()
     only = {int(v) for v in o.only.split(',') if v}
     manifest = json.load(open(os.path.join(ART, 'manifest.json')))
     os.makedirs(OUT, exist_ok=True)
+    if o.first or not only:
+        for n, name in FIRST.items():
+            portrait(first_cell(name, manifest), 100 + n).save(os.path.join(OUT, '%02d-first.webp' % n), quality=76, alpha_quality=80, method=6)
+        if o.first:
+            return
     faces, tiles, total = [], [], 0
     for i, name in enumerate(BOSSES):
         path = os.path.join(OUT, '%02d.webp' % (i + 1))

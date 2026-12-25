@@ -473,3 +473,45 @@ html.ink #arcade-stage.compact-combat #arcade-bomb.empty .pad-label::before{back
 html.ink #arcade-stage.compact-combat .bcnt{bottom:19px;right:-7px;min-width:25px;width:25px;height:25px;padding:0;border:0;border-radius:0;color:#1d4d3b;isolation:isolate;background:#f6eedc;font:800 16px/25px "Noto Serif KR","Nanum Myeongjo",serif;
   -webkit-mask:url("../media/arcade-v43-ink/hud/paper.webp") 50%/100% 100% no-repeat;mask:url("../media/arcade-v43-ink/hud/paper.webp") 50%/100% 100% no-repeat}
 html.ink #arcade-stage.compact-combat #arcade-bomb.empty .bcnt{color:#6d655c;background:#cfc6b4}
+
+/* 첫 연습 판: 지금 누를 단추가 숨 쉬듯 커진다 */
+@keyframes drill-cue{0%,100%{transform:scale(1)}45%{transform:scale(1.14)}}
+#arcade-stage .pad.drill-cue{animation:drill-cue 1s ease-in-out infinite;opacity:1}
+/* 연습 판: 지금 누를 단추를 손가락이 위에서 짚는다 */
+#arcade-stage .pad.drill-cue::before{content:"";position:absolute;left:50%;bottom:42px;width:46px;height:92px;margin-inline-start:-23px;background:url("../media/arcade-v43-ink/hud/finger.webp") center/contain no-repeat;transform:rotate(180deg);animation:drill-tap 1s ease-in-out infinite;pointer-events:none}
+@keyframes drill-tap{0%,100%{translate:0 -16px}45%{translate:0 4px}}
+#arcade-drill-skip{border:0!important;border-radius:0!important;box-shadow:none!important;background:rgba(242,232,210,.94)!important;color:#1d1a20!important;clip-path:polygon(0 6%,7% 2%,18% 5%,31% 1%,46% 4%,62% 0,79% 4%,92% 1%,100% 5%,99% 28%,100% 55%,98.500% 80%,100% 96%,86% 99%,71% 95%,55% 100%,38% 96%,22% 99%,9% 95%,1% 98%,1.500% 70%,0 42%)}
+@media (prefers-reduced-motion:reduce){#arcade-stage .pad.drill-cue{animation:none;transform:scale(1.1)}#arcade-stage .pad.drill-cue::before{animation:none}}
+
+/* 결과 화면: 이긴 판은 등장 때의 먹 획과 초상을 머리에, 숫자는 칸으로 */
+#result-cells{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 0;max-width:min(380px,100%)}
+#result-cells[hidden],#result-art[hidden]{display:none}
+#result-cells>span{display:flex;flex-direction:column;align-items:center;min-width:62px;padding:0 12px;font-size:12px;line-height:1.3;color:#5a5048;border-inline-start:1px solid rgba(58,49,42,.28)}
+#result-cells>span:first-child,#result-cells>.stars+span{border-inline-start:0}
+#result-cells small{font-size:inherit}
+#result-cells b{font:700 22px/1.15 "Noto Serif KR","Nanum Myeongjo",serif;color:#1e1a18}
+#result-cells .stars{flex:0 0 100%;display:flex;justify-content:center;gap:6px;margin:0;font-size:30px;line-height:1}
+#result-cells .stars i{font-style:normal;color:rgba(58,49,42,.2)}#result-cells .stars i.on{color:#b07a12}
+#arcade-result.fallen #result-cells>span{color:rgba(239,229,207,.8);border-color:rgba(239,229,207,.28)}#arcade-result.fallen #result-cells b{color:#efe5cf}
+#arcade-result:not(.fallen):has(#result-art:not([hidden])){justify-content:flex-start;gap:12px;padding-top:0}
+#arcade-result:not(.fallen):has(#result-art:not([hidden]))>.kicker{display:none}
+#arcade-result:not(.fallen)>button:first-of-type{margin-top:auto}
+#result-art{display:block;flex:0 1 auto;width:calc(100% + 56px);max-width:none;margin:0 -28px;min-height:0;aspect-ratio:6/5;max-height:46dvh;object-fit:cover;object-position:50% 100%}
+#arcade-result>.note{margin:0!important}#arcade-result>#result-detail{margin-top:2px!important}
+#arcade-result:not(.fallen):has(#result-art:not([hidden])){gap:10px;padding-bottom:max(28px,5dvh)}
+@media (max-height:500px) and (orientation:landscape){
+#arcade-result{display:grid;grid-template-columns:auto auto;justify-content:center!important;align-content:center;justify-items:center;align-items:center;gap:5px 18px!important;padding:8px 20px!important}
+#arcade-result[hidden]{display:none}
+#arcade-result>*{grid-column:1/-1;margin-block:0!important}#arcade-result>.kicker{display:none}
+#arcade-result>:is(#arcade-retry:not([hidden])){grid-column:1}#arcade-result>#arcade-retry:not([hidden])~#arcade-home{grid-column:2}
+#arcade-result h2{font-size:24px}#arcade-result .score{font-size:28px}#result-cells .stars{font-size:22px}#result-cells b{font-size:18px}#result-cells{gap:4px 0}
+#arcade-result button{min-height:44px;padding-block:6px}
+#arcade-result:not(.fallen):has(#result-art:not([hidden])){grid-template-columns:min(48vw,430px) auto auto;column-gap:20px!important;padding-block:0!important}
+#arcade-result:has(#result-art:not([hidden]))>*{grid-column:2/-1}#arcade-result:has(#result-art:not([hidden]))>#result-art{grid-column:1;grid-row:1/span 12;width:100%;max-height:100dvh;margin:0!important;align-self:center}
+#arcade-result:has(#result-art:not([hidden]))>#arcade-retry:not([hidden]){grid-column:2}#arcade-result:has(#result-art:not([hidden]))>#arcade-retry:not([hidden])~#arcade-home{grid-column:3}
+}
+@media (max-height:700px) and (orientation:portrait){
+#arcade-result:not(.fallen):has(#result-art:not([hidden])){gap:6px;padding-bottom:14px}#arcade-result:not(.fallen):has(#result-art:not([hidden])) #result-bests{display:none}
+#arcade-result:not(.fallen):has(#result-art:not([hidden])) h2{font-size:24px}#arcade-result:not(.fallen):has(#result-art:not([hidden])) .score{font-size:30px}#arcade-result:not(.fallen) #result-cells .stars{font-size:24px}
+#arcade-result:not(.fallen)>button{min-height:44px;padding-block:7px}
+}

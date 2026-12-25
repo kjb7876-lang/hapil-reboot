@@ -319,9 +319,12 @@
     if(!(w>8&&h>8))return;
     var seed=opt(o,'seed',0)|0,a=c.globalAlpha*opt(o,'alpha',1),amp=Math.min(2.1,h*.05);
     function rip(i){var v=Math.sin((i+seed*7)*12.9898)*43758.5453;v-=Math.floor(v);return v>.86?v*1.5:v;}
+    // 말하는 쪽으로 뻗은 꼬리(tail: -1 위, 1 아래): 따로 붙이지 않고 같은 종이의 찢긴 가장자리로 잇는다
+    var tail=opt(o,'tail',0)|0,edge=tail<0?0:tail>0?2:-1;
+    function horn(t){var q=t-w/2+(edge?-3:3);return q<-14||q>8?0:q<4?20*Math.pow((q+14)/18,1.7):20*(1-(q-4)/4);}
     function path(dx,dy,grow){
       var n=0,i,k=[[x,y,1,0,w,0,-1],[x+w,y,0,1,h,1,0],[x+w,y+h,-1,0,w,0,1],[x,y+h,0,-1,h,-1,0]];c.beginPath();
-      for(i=0;i<4;i++){var q=k[i],m=Math.max(2,Math.round(q[4]/6.5));for(var j=0;j<m;j++,n++){var t=j/m*q[4],e=grow-amp*rip(n);c[n?'lineTo':'moveTo'](q[0]+q[2]*t+q[5]*e+dx,q[1]+q[3]*t+q[6]*e+dy);}}
+      for(i=0;i<4;i++){var q=k[i],m=Math.max(2,Math.round(q[4]/(i===edge?2.6:6.5)));for(var j=0;j<m;j++,n++){var t=j/m*q[4],e=grow-amp*rip(i===edge?n>>1:n)+(i===edge?horn(t):0);c[n?'lineTo':'moveTo'](q[0]+q[2]*t+q[5]*e+dx,q[1]+q[3]*t+q[6]*e+dy);}}
       c.closePath();
     }
     c.save();
