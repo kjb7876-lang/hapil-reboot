@@ -401,8 +401,8 @@
     .minimal-hud .hud-bomb{margin-left:9px;padding-left:8px;border-left:1px solid #7d7068}
     #arcade-stage[data-mode="playing"] #arcade-pause-button{z-index:4;min-width:44px;min-height:44px}
 </style>
-  <link rel="stylesheet" href="src/arcade-party-stop-v43.css?v=20261231-last">
-  <link rel="stylesheet" href="src/arcade-ui-hand-v43.css?v=20261231-last">
+  <link rel="stylesheet" href="src/arcade-party-stop-v43.css?v=20270101-final">
+  <link rel="stylesheet" href="src/arcade-ui-hand-v43.css?v=20270101-final">
 </head>
 <body>
   <div id="arcade-bleed" aria-hidden="true"></div>
@@ -416,14 +416,14 @@
       <button id="arcade-pause-button" type="button" aria-label="일시정지" data-i18n-label="pause" hidden>Ⅱ</button>
       <button id="arcade-focus" class="pad" type="button" aria-label="초능력 (누르고 있는 동안)" data-i18n-label="focusLabel" aria-pressed="false" hidden><span class="pad-label" data-i18n="focus">초능력</span></button>
       <button id="arcade-drill-skip" data-i18n="drillSkip" type="button" hidden style="position:absolute;top:8.6%;right:2.6%;min-height:44px;padding:0 14px;font-size:13px">실습 건너뛰기</button>
-      <button id="arcade-bomb" class="pad" type="button" aria-label="폭탄" data-i18n-label="bomb" hidden><span class="pad-label" data-i18n="bomb">폭탄</span></button>
+      <button id="arcade-bomb" class="pad" type="button" aria-label="필살" data-i18n-label="bomb" hidden><span class="pad-label" data-i18n="bomb">필살</span></button>
     </div>
 
     <div id="arcade-title" class="screen">
       <p class="kicker" data-i18n="kicker">HAPIL · 원큐 여정 · 52 STAGES</p>
       <h1 data-i18n="gameTitle">합일</h1>
       <label class="language-row"><span aria-hidden="true">🌐</span><span data-i18n="language">언어</span><select id="title-language" data-language-picker aria-label="언어" data-i18n-label="language"></select></label>
-      <p class="note" data-i18n-html="controls">끌어서 이동 · 공격은 자동<br><b>초능력</b>을 누른 채 다른 손가락으로 정밀 이동 · <b>폭탄</b>(필살기)으로 탄을 지웁니다<span class=pc-only><br>PC: 방향키·WASD · <span data-keyl="focus">Shift</span> 초능력 · <span data-keyl="bomb">X</span> 폭탄 · 키는 일시정지 설정에서 변경</span></p>
+      <p class="note" data-i18n-html="controls">끌어서 이동 · 공격은 자동<br><b>초능력</b>을 누른 채 다른 손가락으로 정밀 이동 · <b>필살</b>(필살기)으로 탄을 지웁니다<span class=pc-only><br>PC: 방향키·WASD · <span data-keyl="focus">Shift</span> 초능력 · <span data-keyl="bomb">X</span> 필살 · 키는 일시정지 설정에서 변경</span></p>
       <button id="arcade-continue" data-i18n="continue" type="button" hidden>이어하기</button>
       <p class="note" id="continue-note" hidden></p>
       <button id="arcade-start" class="primary" type="button" data-mode="full" data-i18n="loading" disabled>불러오는 중…</button>
@@ -545,12 +545,12 @@
         <div class="key-settings" role="group" aria-label="조작 키" data-i18n-label="keysGroup">
           <span class="key-title" data-i18n="keysGroup">조작 키 (PC)</span>
           <div class="key-row"><span data-i18n="keyFocusName">초능력 키</span><button id="key-focus" class="key-btn" type="button" aria-pressed="false">Shift</button></div>
-          <div class="key-row"><span data-i18n="keyBombName">필살기(폭탄) 키</span><button id="key-bomb" class="key-btn" type="button" aria-pressed="false">X</button></div>
+          <div class="key-row"><span data-i18n="keyBombName">필살기(필살) 키</span><button id="key-bomb" class="key-btn" type="button" aria-pressed="false">X</button></div>
           <small id="key-note" class="ability-note" role="status" aria-live="polite"></small>
           <div class="key-row"><span></span><button id="key-reset" class="key-reset" type="button" data-i18n="keyReset">기본값으로</button></div>
         </div>
       </div>
-      <p class="note controls-note" data-i18n-html="pauseHelp">초능력: 버튼을 누른 채 다른 손가락으로 움직이면 정밀 이동하며 피격점이 강조됩니다. PC는 <span data-keyl="focus">Shift</span>.<br>폭탄: 버튼 또는 <span data-keyl="bomb">X</span>. 지옥은 수동 사용만 가능합니다.<br>설정은 자동 저장됩니다. Esc로 전투에 복귀합니다.</p>
+      <p class="note controls-note" data-i18n-html="pauseHelp">초능력: 버튼을 누른 채 다른 손가락으로 움직이면 정밀 이동하며 피격점이 강조됩니다. PC는 <span data-keyl="focus">Shift</span>.<br>필살: 버튼 또는 <span data-keyl="bomb">X</span>. 지옥은 수동 사용만 가능합니다.<br>설정은 자동 저장됩니다. Esc로 전투에 복귀합니다.</p>
       <button id="arcade-rules-pause" type="button" data-i18n="rules">탄막 기본 규칙</button>
       <button id="arcade-quit" type="button" data-i18n="toTitle">처음 화면으로</button>
     </div>
@@ -572,13 +572,13 @@
     <div id="arcade-rules" class="screen" role="dialog" aria-modal="true" aria-labelledby="rules-title" hidden>
       <p class="kicker" data-i18n="rulesKicker">HOW TO PLAY</p><h2 id="rules-title" data-i18n="rules">탄막 기본 규칙</h2>
       <div id="rules-body" class="rules-copy" data-i18n-html="rulesBody">
-        <p><b>이동·사격</b> — 드래그 또는 방향키/WASD로 이동하며 사격은 자동입니다. <span data-keyl="focus">Shift</span> 또는 초능력 버튼을 누르면 정밀 이동과 피격점 표시가 켜집니다. 초능력·폭탄 키는 일시정지 설정의 '조작 키 (PC)'에서 바꿀 수 있습니다.</p>
-        <p><b>피격점·스침</b> — 캐릭터 그림 전체가 아닌 작은 피격점으로 판정합니다. 탄 가까이를 지나 스침 게이지를 채우면 폭탄 재고를 얻습니다.</p>
-        <p><b>봉인·수집선·하트 값</b> — 이름 붙은 패턴을 맞지 않고 폭탄 없이 넘기면 '봉인'입니다. 봉인 보너스는 패턴 이름 아래에 보이며 시간이 지날수록 줄어듭니다. 봉인 3번마다 목숨 1(가득이면 폭탄 1)을 얻습니다. 스칠수록 하트 한 개의 값이 오르고, 화면 위쪽 수집선 위로 올라가면 하트를 모두 최대값으로 거둡니다. 화면 맨 아래 붉은 표식은 보스의 가로 위치입니다. 탄은 시간이 지난다고 사라지지 않습니다. 수집선 위에 있으면 선 아래로 지나가 닿을 수 없게 된 탄만 빠르게 물러나고, 선 위에 오래 머물면 탄·가로 광선·솟는 묵벽이 견제합니다.</p>
+        <p><b>이동·사격</b> — 드래그 또는 방향키/WASD로 이동하며 사격은 자동입니다. <span data-keyl="focus">Shift</span> 또는 초능력 버튼을 누르면 정밀 이동과 피격점 표시가 켜집니다. 초능력·필살 키는 일시정지 설정의 '조작 키 (PC)'에서 바꿀 수 있습니다.</p>
+        <p><b>피격점·스침</b> — 캐릭터 그림 전체가 아닌 작은 피격점으로 판정합니다. 탄 가까이를 지나 스침 게이지를 채우면 필살 재고를 얻습니다.</p>
+        <p><b>봉인·수집선·하트 값</b> — 이름 붙은 패턴을 맞지 않고 필살 없이 넘기면 '봉인'입니다. 봉인 보너스는 패턴 이름 아래에 보이며 시간이 지날수록 줄어듭니다. 봉인 3번마다 목숨 1(가득이면 필살 1)을 얻습니다. 스칠수록 하트 한 개의 값이 오르고, 화면 위쪽 수집선 위로 올라가면 하트를 모두 최대값으로 거둡니다. 화면 맨 아래 붉은 표식은 보스의 가로 위치입니다. 탄은 시간이 지난다고 사라지지 않습니다. 수집선 위에 있으면 선 아래로 지나가 닿을 수 없게 된 탄만 빠르게 물러나고, 선 위에 오래 머물면 탄·가로 광선·솟는 묵벽이 견제합니다.</p>
         <p><b>대형탄 파괴</b> — 균열 표시가 있는 대형탄만 사격으로 부술 수 있습니다. 터지면 작은 잔탄 3개가 남습니다. 잔탄은 처음 잠깐 옅게 보이다가 위험해집니다. 작은 구슬·버블·쌀알탄과 표시 없는 탄은 피하세요.</p>
         <p><b>아래에서 올라오는 요소</b> — 바닥의 빛·화살표는 상승하는 적의 예고입니다. 솟아오르는 먹 그림은 장식이 아니라 장애물이며, 예고 뒤 닿으면 피해를 줍니다. 사격으로 부수거나 옆으로 피하세요. 떨어지는 블록도 사격으로 부술 수 있습니다. 쌓인 블록·솟은 지형은 피해 없이 위로 밀어 올리므로 위쪽 탄막도 살펴야 합니다. 바닥 가로 레이저는 예고 뒤 활성화되니 위아래 빈 곳으로 피하세요.</p>
         <p><b>문양 레이저</b> — 밝을 때 위험하고 꺼진 동안 통과할 수 있습니다. 재점등 직전 옅게 밝아지는 예고에는 피해가 없습니다.</p>
-        <p><b>폭탄·난이도</b> — <span data-keyl="bomb">X</span> 또는 폭탄 버튼으로 사용합니다. 이지·노멀은 피격점 접촉 시 확률 회피 후 폭탄이 있으면 자동 사용합니다. 헬은 수동폭탄만 가능하며 자동회피가 없습니다. 격파하면 폭탄이 찹니다: 중간보스 +1, 보스 +2, 챕터 막보스 +3. 보관은 이지 7·노멀 5·헬 3개까지입니다.</p>
+        <p><b>필살·난이도</b> — <span data-keyl="bomb">X</span> 또는 필살 버튼으로 사용합니다. 이지·노멀은 피격점 접촉 시 확률 회피 후 필살이 있으면 자동 사용합니다. 헬은 수동필살만 가능하며 자동회피가 없습니다. 격파하면 필살이 찹니다: 중간보스 +1, 보스 +2, 챕터 막보스 +3. 보관은 이지 7·노멀 5·헬 3개까지입니다.</p>
         <p><b>목숨·회복</b> — 시작 목숨은 휴대폰 이지 5·노멀 3·헬 2, PC 이지 3·노멀 2·헬 1입니다. 일반 스테이지마다 완전 회복하지 않고, 한 부(챕터)를 마치고 다음 부로 넘어갈 때 목숨을 전부 회복합니다. 영웅의 공격·필살 단계는 챕터가 바뀌어도 이어지고, 제n부는 최소 Lv.n에서 시작합니다(제7부부터 만렙 Lv.7). 적 격파와 패턴 완료로 공격 경험치를 얻습니다. 피격되어도 공격·필살 단계와 공격 경험치는 유지됩니다. 이어하기나 재도전에서도 올린 필살 단계를 이어갑니다.</p>
         <p><b>휴대폰 화면</b> — 화면을 누른 채 밀면 영웅이 같은 방향으로 움직입니다. 손을 떼고 다른 곳에서 이어서 밀 수 있습니다. 모바일은 같은 난이도의 PC보다 적탄이 적고 느리며, 레이저 예고를 더 오래 보여 줍니다.</p>
         <p><b>원코인·이어하기</b> — 처음부터 게임 오버 없이 끝내는 것이 원코인 클리어입니다. 이어하기·구간 선택·재도전·개발자 모드는 연습용이며 원코인 클리어에 포함하지 않습니다. 일시정지와 대화 읽기는 가능합니다.</p>
@@ -624,109 +624,111 @@
     <iframe id="arcade-party-workshop" title="편대 편성" data-i18n-title="partyPrepare" data-i18n-label="partyPrepare"></iframe>
     <span hidden id="arcade-party-dialog-title" data-i18n="partyPrepare">편대 편성</span>
   </dialog>
-  <script src="src/rain-hit-bank-v43.js?v=20261231-last"></script>
-  <script src="src/janggu-bank-v43.js?v=20261231-last"></script>
-  <script src="src/sfx-bank-v43.js?v=20261231-last"></script>
-  <script src="src/audio-v37.js?v=20261231-last"></script>
-  <script src="src/arcade-parts-v43/p1.js?v=20261231-last"></script>
-  <script src="src/arcade-parts-v43/p2.js?v=20261231-last"></script>
-  <script src="src/arcade-parts-v43/p3.js?v=20261231-last"></script>
-  <script src="src/arcade-parts-v43/p4.js?v=20261231-last"></script>
-  <script src="src/arcade-parts-v43/p5.js?v=20261231-last"></script>
-  <script src="src/arcade-parts-v43/p6.js?v=20261231-last"></script>
-  <script src="src/arcade-parts-v43/p7.js?v=20261231-last"></script>
-  <script src="src/arcade-parts-v43/p8.js?v=20261231-last"></script>
-  <script src="src/arcade-boss-intros-v43.js?v=20261231-last"></script>
-  <script src="src/arcade-boss-lines-v43.js?v=20261231-last"></script>
-  <script src="src/arcade-heroes-v43.js?v=20261231-last"></script>
-  <script src="src/arcade-boss-rhythm-v43.js?v=20261231-last"></script>
-  <script src="src/arcade-encounter-phases-v43.js?v=20261231-last"></script>
-  <script src="src/arcade-boss-phases-v43.js?v=20261231-last"></script>
-  <script src="src/arcade-laser-rhythm-v43.js?v=20261231-last"></script>
-  <script src="src/arcade-party-formation-v43.js?v=20261231-last"></script>
-  <script src="src/arcade-party-forge-v43.js?v=20261231-last"></script>
-  <script src="src/arcade-party-cues-v43.js?v=20261231-last"></script>
-  <script src="src/arcade-party-expedition-v43.js?v=20261231-last"></script>
-  <script src="src/arcade-party-stop-v43.js?v=20261231-last"></script>
-  <script src="src/arcade-party-link-v43.js?v=20261231-last"></script>
-  <script src="src/arcade-party-v43.js?v=20261231-last"></script>
-  <script src="src/arcade-boss-echo-v44.js?v=20261231-last"></script>
-  <script src="src/arcade-chaser-pursuit-v44.js?v=20261231-last"></script>
-  <script src="src/arcade-boss-duet-v44.js?v=20261231-last"></script>
-  <script src="src/arcade-gear-link-v44.js?v=20261231-last"></script>
-  <script src="src/arcade-legion-ranks-v44.js?v=20261231-last"></script>
-  <script src="src/arcade-boss-sigs-v44.js?v=20261231-last"></script>
-  <script src="src/arcade-boss-sigs-p12-v44.js?v=20261231-last"></script>
-  <script src="src/arcade-boss-sigs-p35-v44.js?v=20261231-last"></script>
-  <script src="src/arcade-boss-sigs-p68-v44.js?v=20261231-last"></script>
-  <script src="src/arcade-boss-profiles-v44.js?v=20261231-last"></script>
-  <script src="src/arcade-swamp-hands-v44.js?v=20261231-last"></script>
-  <script src="src/arcade-v43.js?v=20261231-last"></script>
-  <script src="src/arcade-skins-v43.js?v=20261231-last"></script>
-  <script src="src/ink-v43.js?v=20261231-last"></script>
-  <script src="src/ink-bullets-v43.js?v=20261231-last"></script>
-  <script src="src/ink-brush-v43.js?v=20261231-last"></script>
-  <script src="src/ink-fx-v43.js?v=20261231-last"></script>
-  <script src="src/ink-finale-v43.js?v=20261231-last"></script>
-  <script src="src/ink-pop-v43.js?v=20261231-last"></script>
-  <script src="src/ink-hazards-v43.js?v=20261231-last"></script>
-  <script src="src/ink-risers-v43.js?v=20261231-last"></script>
-  <script src="src/arcade-phase2-art-v43.js?v=20261231-last"></script>
-  <script src="src/arcade-phase2-source-ink-v43.js?v=20261231-last"></script>
-  <script src="src/arcade-phase2-signatures-v43.js?v=20261231-last"></script>
-  <script src="src/arcade-phase2-extra-v43.js?v=20261231-last"></script>
-  <script src="src/arcade-phase2-extra-art-v43.js?v=20261231-last"></script>
-  <script src="src/arcade-phase2-p1-v43.js?v=20261231-last"></script>
-  <script src="src/arcade-phase2-p1-art-v43.js?v=20261231-last"></script>
-  <script src="src/arcade-phase2-early-v43.js?v=20261231-last"></script>
-  <script src="src/arcade-phase2-early-art-v43.js?v=20261231-last"></script>
-  <script src="src/arcade-phase2-late-v43.js?v=20261231-last"></script>
-  <script src="src/arcade-phase2-late-art-v43.js?v=20261231-last"></script>
-  <script src="src/arcade-phase2-far-v43.js?v=20261231-last"></script>
-  <script src="src/arcade-phase2-far-art-v43.js?v=20261231-last"></script>
-  <script src="src/arcade-phase2-last-v43.js?v=20261231-last"></script>
-  <script src="src/arcade-phase2-last-art-v43.js?v=20261231-last"></script>
-  <script src="src/arcade-phase2-sheets-v43.js?v=20261231-last"></script>
-  <script src="src/arcade-phase2-sheets-art-v43.js?v=20261231-last"></script>
-  <script src="src/arcade-phase2-native-v43.js?v=20261231-last"></script>
-  <script src="src/ink-motifs-v43.js?v=20261231-last"></script>
-  <script src="src/hero-memory-v43.js?v=20261231-last"></script>
-  <script src="src/arcade-i18n-ui-v43.js?v=20261231-last"></script>
-  <script src="src/arcade-i18n-story-v43.js?v=20261231-last"></script>
-  <script src="src/arcade-i18n-world-v43.js?v=20261231-last"></script>
-  <script src="src/arcade-i18n-combat-v43.js?v=20261231-last"></script>
-  <script src="src/arcade-i18n-menus-v43.js?v=20261231-last"></script>
-  <script src="src/arcade-i18n-progress-v43.js?v=20261231-last"></script>
-  <script src="src/arcade-i18n-hi-v43.js?v=20261231-last"></script>
-  <script src="src/arcade-i18n-fr-v43.js?v=20261231-last"></script>
-  <script src="src/arcade-i18n-id-v43.js?v=20261231-last"></script>
-  <script src="src/arcade-i18n-vi-v43.js?v=20261231-last"></script>
-  <script src="src/arcade-i18n-th-v43.js?v=20261231-last"></script>
-  <script src="src/arcade-i18n-tr-v43.js?v=20261231-last"></script>
-  <script src="src/arcade-i18n-ru-v43.js?v=20261231-last"></script>
-  <script src="src/arcade-i18n-ar-v43.js?v=20261231-last"></script>
-  <script src="src/arcade-rtl-v43.js?v=20261231-last"></script>
-  <script src="src/arcade-i18n-v43.js?v=20261231-last"></script>
-  <script src="src/arcade-music-v43.js?v=20261231-last"></script>
-  <script src="src/arcade-mobile-v43.js?v=20261231-last"></script>
-  <script src="src/arcade-eyes-v43.js?v=20261231-last"></script>
-  <script src="src/arcade-story-v43.js?v=20261231-last"></script>
-  <script src="src/arcade-chapters-v43.js?v=20261231-last"></script>
-  <script src="src/arcade-bossbook-v43.js?v=20261231-last"></script>
-  <script src="src/arcade-bosscut-v43.js?v=20261231-last"></script>
-  <script src="src/arcade-living-ink-v43.js?v=20261231-last"></script>
-  <script src="src/arcade-grove-v43.js?v=20261231-last"></script>
-  <script src="src/arcade-hero-select-v43.js?v=20261231-last"></script>
-  <script src="src/arcade-hero-visibility-v43.js?v=20261231-last"></script>
-  <script src="src/arcade-spirit-v43.js?v=20261231-last"></script>
-  <script src="src/arcade-cues-v43.js?v=20261231-last"></script>
-  <script src="src/store-v43.js?v=20261231-last"></script>
-  <script src="src/arcade-boss-render-v44.js?v=20261231-last"></script>
-  <script src="src/arcade-violet-dash-v44.js?v=20261231-last"></script>
-  <script src="src/arcade-impact-v43.js?v=20261231-last"></script>
-  <script src="src/arcade-app-v43.js?v=20261231-last"></script>
-  <script src="src/arcade-ui-hand-v43.js?v=20261231-last"></script>
-  <script src="src/arcade-rule-cards-v43.js?v=20261231-last"></script>
-  <script src="src/arcade-fit-v43.js?v=20261231-last"></script>
+  <script src="src/rain-hit-bank-v43.js?v=20270101-final"></script>
+  <script src="src/janggu-bank-v43.js?v=20270101-final"></script>
+  <script src="src/sfx-bank-v43.js?v=20270101-final"></script>
+  <script src="src/audio-v37.js?v=20270101-final"></script>
+  <script src="src/arcade-parts-v43/p1.js?v=20270101-final"></script>
+  <script src="src/arcade-parts-v43/p2.js?v=20270101-final"></script>
+  <script src="src/arcade-parts-v43/p3.js?v=20270101-final"></script>
+  <script src="src/arcade-parts-v43/p4.js?v=20270101-final"></script>
+  <script src="src/arcade-parts-v43/p5.js?v=20270101-final"></script>
+  <script src="src/arcade-parts-v43/p6.js?v=20270101-final"></script>
+  <script src="src/arcade-parts-v43/p7.js?v=20270101-final"></script>
+  <script src="src/arcade-parts-v43/p8.js?v=20270101-final"></script>
+  <script src="src/arcade-boss-intros-v43.js?v=20270101-final"></script>
+  <script src="src/arcade-boss-lines-v43.js?v=20270101-final"></script>
+  <script src="src/arcade-heroes-v43.js?v=20270101-final"></script>
+  <script src="src/arcade-boss-rhythm-v43.js?v=20270101-final"></script>
+  <script src="src/arcade-encounter-phases-v43.js?v=20270101-final"></script>
+  <script src="src/arcade-boss-phases-v43.js?v=20270101-final"></script>
+  <script src="src/arcade-laser-rhythm-v43.js?v=20270101-final"></script>
+  <script src="src/arcade-party-formation-v43.js?v=20270101-final"></script>
+  <script src="src/arcade-party-forge-v43.js?v=20270101-final"></script>
+  <script src="src/arcade-party-cues-v43.js?v=20270101-final"></script>
+  <script src="src/arcade-party-expedition-v43.js?v=20270101-final"></script>
+  <script src="src/arcade-party-stop-v43.js?v=20270101-final"></script>
+  <script src="src/arcade-party-link-v43.js?v=20270101-final"></script>
+  <script src="src/arcade-party-v43.js?v=20270101-final"></script>
+  <script src="src/arcade-boss-echo-v44.js?v=20270101-final"></script>
+  <script src="src/arcade-chaser-pursuit-v44.js?v=20270101-final"></script>
+  <script src="src/arcade-boss-duet-v44.js?v=20270101-final"></script>
+  <script src="src/arcade-gear-link-v44.js?v=20270101-final"></script>
+  <script src="src/arcade-legion-ranks-v44.js?v=20270101-final"></script>
+  <script src="src/arcade-boss-sigs-v44.js?v=20270101-final"></script>
+  <script src="src/arcade-boss-sigs-p12-v44.js?v=20270101-final"></script>
+  <script src="src/arcade-boss-sigs-p35-v44.js?v=20270101-final"></script>
+  <script src="src/arcade-boss-sigs-p68-v44.js?v=20270101-final"></script>
+  <script src="src/arcade-boss-profiles-v44.js?v=20270101-final"></script>
+  <script src="src/arcade-swamp-hands-v44.js?v=20270101-final"></script>
+  <script src="src/arcade-v43.js?v=20270101-final"></script>
+  <script src="src/arcade-skins-v43.js?v=20270101-final"></script>
+  <script src="src/ink-v43.js?v=20270101-final"></script>
+  <script src="src/ink-bullets-v43.js?v=20270101-final"></script>
+  <script src="src/ink-brush-v43.js?v=20270101-final"></script>
+  <script src="src/ink-fx-v43.js?v=20270101-final"></script>
+  <script src="src/ink-finale-v43.js?v=20270101-final"></script>
+  <script src="src/ink-pop-v43.js?v=20270101-final"></script>
+  <script src="src/ink-hazards-v43.js?v=20270101-final"></script>
+  <script src="src/ink-risers-v43.js?v=20270101-final"></script>
+  <script src="src/arcade-phase2-art-v43.js?v=20270101-final"></script>
+  <script src="src/arcade-phase2-source-ink-v43.js?v=20270101-final"></script>
+  <script src="src/arcade-phase2-signatures-v43.js?v=20270101-final"></script>
+  <script src="src/arcade-phase2-extra-v43.js?v=20270101-final"></script>
+  <script src="src/arcade-phase2-extra-art-v43.js?v=20270101-final"></script>
+  <script src="src/arcade-phase2-p1-v43.js?v=20270101-final"></script>
+  <script src="src/arcade-phase2-p1-art-v43.js?v=20270101-final"></script>
+  <script src="src/arcade-phase2-early-v43.js?v=20270101-final"></script>
+  <script src="src/arcade-phase2-early-art-v43.js?v=20270101-final"></script>
+  <script src="src/arcade-phase2-late-v43.js?v=20270101-final"></script>
+  <script src="src/arcade-phase2-late-art-v43.js?v=20270101-final"></script>
+  <script src="src/arcade-phase2-far-v43.js?v=20270101-final"></script>
+  <script src="src/arcade-phase2-far-art-v43.js?v=20270101-final"></script>
+  <script src="src/arcade-phase2-last-v43.js?v=20270101-final"></script>
+  <script src="src/arcade-phase2-last-art-v43.js?v=20270101-final"></script>
+  <script src="src/arcade-phase2-rest-v43.js?v=20270101-final"></script>
+  <script src="src/arcade-phase2-rest-art-v43.js?v=20270101-final"></script>
+  <script src="src/arcade-phase2-sheets-v43.js?v=20270101-final"></script>
+  <script src="src/arcade-phase2-sheets-art-v43.js?v=20270101-final"></script>
+  <script src="src/arcade-phase2-native-v43.js?v=20270101-final"></script>
+  <script src="src/ink-motifs-v43.js?v=20270101-final"></script>
+  <script src="src/hero-memory-v43.js?v=20270101-final"></script>
+  <script src="src/arcade-i18n-ui-v43.js?v=20270101-final"></script>
+  <script src="src/arcade-i18n-story-v43.js?v=20270101-final"></script>
+  <script src="src/arcade-i18n-world-v43.js?v=20270101-final"></script>
+  <script src="src/arcade-i18n-combat-v43.js?v=20270101-final"></script>
+  <script src="src/arcade-i18n-menus-v43.js?v=20270101-final"></script>
+  <script src="src/arcade-i18n-progress-v43.js?v=20270101-final"></script>
+  <script src="src/arcade-i18n-hi-v43.js?v=20270101-final"></script>
+  <script src="src/arcade-i18n-fr-v43.js?v=20270101-final"></script>
+  <script src="src/arcade-i18n-id-v43.js?v=20270101-final"></script>
+  <script src="src/arcade-i18n-vi-v43.js?v=20270101-final"></script>
+  <script src="src/arcade-i18n-th-v43.js?v=20270101-final"></script>
+  <script src="src/arcade-i18n-tr-v43.js?v=20270101-final"></script>
+  <script src="src/arcade-i18n-ru-v43.js?v=20270101-final"></script>
+  <script src="src/arcade-i18n-ar-v43.js?v=20270101-final"></script>
+  <script src="src/arcade-rtl-v43.js?v=20270101-final"></script>
+  <script src="src/arcade-i18n-v43.js?v=20270101-final"></script>
+  <script src="src/arcade-music-v43.js?v=20270101-final"></script>
+  <script src="src/arcade-mobile-v43.js?v=20270101-final"></script>
+  <script src="src/arcade-eyes-v43.js?v=20270101-final"></script>
+  <script src="src/arcade-story-v43.js?v=20270101-final"></script>
+  <script src="src/arcade-chapters-v43.js?v=20270101-final"></script>
+  <script src="src/arcade-bossbook-v43.js?v=20270101-final"></script>
+  <script src="src/arcade-bosscut-v43.js?v=20270101-final"></script>
+  <script src="src/arcade-living-ink-v43.js?v=20270101-final"></script>
+  <script src="src/arcade-grove-v43.js?v=20270101-final"></script>
+  <script src="src/arcade-hero-select-v43.js?v=20270101-final"></script>
+  <script src="src/arcade-hero-visibility-v43.js?v=20270101-final"></script>
+  <script src="src/arcade-spirit-v43.js?v=20270101-final"></script>
+  <script src="src/arcade-cues-v43.js?v=20270101-final"></script>
+  <script src="src/store-v43.js?v=20270101-final"></script>
+  <script src="src/arcade-boss-render-v44.js?v=20270101-final"></script>
+  <script src="src/arcade-violet-dash-v44.js?v=20270101-final"></script>
+  <script src="src/arcade-impact-v43.js?v=20270101-final"></script>
+  <script src="src/arcade-app-v43.js?v=20270101-final"></script>
+  <script src="src/arcade-ui-hand-v43.js?v=20270101-final"></script>
+  <script src="src/arcade-rule-cards-v43.js?v=20270101-final"></script>
+  <script src="src/arcade-fit-v43.js?v=20270101-final"></script>
 </body>
 </html>

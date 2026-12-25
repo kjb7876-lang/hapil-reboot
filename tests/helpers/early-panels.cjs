@@ -4,7 +4,7 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),hash=require('node:crypto');
 const {createCanvas,loadImage}=require('@napi-rs/canvas');
 const A=require('../../src/arcade-v43.js'),N=require('../../src/arcade-phase2-native-v43.js'),Source=require('../../src/arcade-phase2-source-ink-v43.js');
-const ART={...require('../../src/arcade-phase2-early-art-v43.js'),...require('../../src/arcade-phase2-late-art-v43.js'),...require('../../src/arcade-phase2-far-art-v43.js'),...require('../../src/arcade-phase2-last-art-v43.js')},E=require('../../src/arcade-phase2-early-v43.js')(A,{source:Source,more:[require('../../src/arcade-phase2-late-v43.js'),require('../../src/arcade-phase2-far-v43.js'),require('../../src/arcade-phase2-last-v43.js')]});
+const ART={...require('../../src/arcade-phase2-early-art-v43.js'),...require('../../src/arcade-phase2-late-art-v43.js'),...require('../../src/arcade-phase2-far-art-v43.js'),...require('../../src/arcade-phase2-last-art-v43.js'),...require('../../src/arcade-phase2-rest-art-v43.js')},E=require('../../src/arcade-phase2-early-v43.js')(A,{source:Source,more:[require('../../src/arcade-phase2-late-v43.js'),require('../../src/arcade-phase2-far-v43.js'),require('../../src/arcade-phase2-last-v43.js'),require('../../src/arcade-phase2-rest-v43.js')]});
 const ROOT=path.join(__dirname,'../..'),W=A.WIDTH,H=A.HEIGHT,TIERS=['gentle','normal','hell'];
 const atlases=new Map();
 

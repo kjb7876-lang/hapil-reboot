@@ -1,14 +1,14 @@
 'use strict';
 const {test}=require('node:test'),a=require('node:assert/strict'),fs=require('node:fs'),sha=require('node:crypto');
 const A=require('../src/arcade-v43.js'),N=require('../src/arcade-phase2-native-v43.js'),P=require('../src/arcade-phase2-signatures-v43.js'),art=require('../src/arcade-phase2-extra-art-v43.js'),E=require('../src/arcade-phase2-extra-v43.js')(P,A);
-const slots=[227,321,325,489,572,574],difficulties={gentle:.5,normal:.6,hell:.7};
+const slots=[227,489,572,574],difficulties={gentle:.5,normal:.6,hell:.7};
 const {atlas,prepareAtlas,contact}=require('./helpers/phase2-source-image.cjs');
 test.before(async()=>{for(const d of Object.values(art))await prepareAtlas(d);});
 const spec=k=>atlas(art[k]);
 function init(id,d,load=true){const s=A.createRun({seed:12,hero:'seoha',entranceAll:true,difficulty:d,pacing:true,segment:id,compact:true,distort:false});if(load)N.fixtureAtlas(s,spec);return s;}
 function tick(s,input){s.events.length=0;A.step(s,input||{});}
 function until(s,p,n=580){for(let i=0;i<n;i++){tick(s);const q=N.inspect(s);if(q&&p(q))return q;}throw Error('state not reached '+s.seg+' '+s.tick);}
-test('six exact native spells carry untouched unique atlas digests and 18 clean warning/active schedules',()=>{
+test('four exact native spells carry untouched unique atlas digests and 12 clean warning/active schedules',()=>{
  const unique=new Set();
  for(const id of slots){
   const n=N.slotFor(id),d=art[n.theme];a.equal(sha.createHash('sha256').update(fs.readFileSync(d.path)).digest('hex'),d.sha256);a(!unique.has(d.sha256));unique.add(d.sha256);
@@ -26,7 +26,7 @@ test('the live Hell collision enters existing damage once, warning and safe cell
  until(s,u=>u.phase==='active');a.equal(s.hits,1);tick(s);a.equal(s.hits,1);
 });
 test('missing art leaves native fire and full original card route running',()=>{
- const s=init(321,'hell',false);s.player.invulnerableUntil=999999;
+ const s=init(227,'hell',false);s.player.invulnerableUntil=999999;
  for(let i=0;i<460;i++)tick(s);
  a.equal(N.inspect(s)?.phase??null,null);a(s.segTick>90);a(s.enemyShotsBorn>0);
 });

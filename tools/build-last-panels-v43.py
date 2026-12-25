@@ -313,7 +313,7 @@ def shutter():
     d = np.where(bar, b, d)
     d = np.where(bar & (np.hypot(((x - 10) % 24) - 12, y - (H - 15)) < 2.6), .25, d)
     d = np.where(np.abs(y - (H - 30)) < 1, .99, d)
-    top_ = y - (118 + 26 * noise(rng, W * K, H * K, 26, 60) + 74 * smooth(.45, .8, noise(rng, W * K, H * K, 3.2, 130)))  # 보스가 떠 있는 위쪽은 마른 붓으로 풀린다
+    top_ = y - (150 + 40 * (noise(rng, W * K, H * K, 30, 90) - .5) + 13 * (noise(rng, W * K, H * K, 7, 90) - .5) + .012 * (x - W / 2) ** 2)  # 보스가 떠 있는 위쪽은 붓을 댄 자리처럼 무디게 끝난다. 가는 털로 풀면 흰 테가 고드름으로 읽혔다(12-26)
     a = a * smooth(-.6, .6, top_)
     return {'door': ((np.clip(d, .3, 1), a), (.5, 1), 'y', 'seep'), 'dust': dust(170)}
 

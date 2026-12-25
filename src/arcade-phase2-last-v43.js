@@ -136,12 +136,13 @@
  // ── S50 황금 육망성: 두 사람이 엇박으로 세모를 긋는다. 바로 선 세모, 거꾸로 선 세모가 겹쳐 육망성이 되고, 다음 별은 앞 별의 한가운데를 지난다. 획이 비운 칸으로 옮긴다
  const triangles=q=>{
   const R=152,SIDE=R*Math.sqrt(3),run=8,gap=38,z=q.pace;
-  const tri=(cx,cy,up,b,stay)=>{const v=[0,1,2].map(i=>{const a=((up?-90:90)+i*120)*RAD;return [cx+R*Math.cos(a),cy+R*Math.sin(a)];}),live=Math.round(stay*z);
-   const side=(i,g)=>{const a=v[i],p=v[(i+1)%3];return {p:'beam',x:a[0],y:a[1],r:Math.atan2(p[1]-a[1],p[0]-a[0])/RAD,k:SIDE/388,g,from:'start'};};
-   const at=n=>{const list=[];for(let i=0;i<3;i++){const u=(n+2-i*run)/run;if(u>0)list.push(side(i,.08+.92*out(u,1.8)));}for(let i=0;i<3;i++)if(n+2>i*run)list.push({p:'knot',x:v[i][0],y:v[i][1],r:0,k:.86+.3*Math.exp(-(n+2-i*run)/3)});return list;};
-   return free({b,lead:b?50:0,live,ahead:b?46:104,dry:0,ebb:6,crumble:true,snd:'chip',marks:v.map(([x,y],i)=>[i*run,cap(x,14,W-14),cap(y,60,FLOOR),.5,i?0:1]),hits:[0,1,2].map(i=>[i*run+3,'splash',v[i][0],v[i][1],0,120]),wait:n=>n<-26?null:[0,1,2].map(i=>({p:'knot',x:v[i][0],y:v[i][1],r:0,k:.7*fit01((n+26)/14)})),parts:at,gone:()=>null});};
+  const tri=(cx,cy,up,b,stay,whole)=>{const shut=3*run,beat=n=>whole&&n>=shut?Math.exp(-(n-shut)/4):0; // whole: 이 세모가 닫히면 육망성이 된다. 그 틱에 한 번 크게 울린다
+   const v=[0,1,2].map(i=>{const a=((up?-90:90)+i*120)*RAD;return [cx+R*Math.cos(a),cy+R*Math.sin(a)];}),live=Math.round(stay*z);
+   const side=(i,g,pulse=0)=>{const a=v[i],p=v[(i+1)%3];return {p:'beam',x:a[0],y:a[1],r:Math.atan2(p[1]-a[1],p[0]-a[0])/RAD,k:SIDE/388,ky:1+.3*pulse,g,from:'start'};};
+   const at=n=>{const list=[];for(let i=0;i<3;i++){const u=(n+2-i*run)/run;if(u>0)list.push(side(i,.08+.92*out(u,1.8),beat(n)));}for(let i=0;i<3;i++)if(n+2>i*run)list.push({p:'knot',x:v[i][0],y:v[i][1],r:0,k:.86+.3*Math.exp(-(n+2-i*run)/3)+.34*beat(n)});return list;};
+   return free({b,lead:b?50:0,live,ahead:b?46:104,dry:0,ebb:6,crumble:true,snd:'chip',marks:[...v.map(([x,y],i)=>[i*run,cap(x,14,W-14),cap(y,60,FLOOR),.5,i?0:1]),...(whole?[[shut,cx,cy,0,2]]:[])],hits:[...[0,1,2].map(i=>[i*run+3,'splash',v[i][0],v[i][1],0,120]),...(whole?[0,1,2,3,4,5].map(i=>[shut+(i%2),'splash',cx+(i<3?1:-1)*(v[i%3][0]-cx),cy+(i<3?1:-1)*(v[i%3][1]-cy),0,190]):[])],wait:n=>n<-26?null:[0,1,2].map(i=>({p:'knot',x:v[i][0],y:v[i][1],r:0,k:.7*fit01((n+26)/14)})),parts:at,gone:()=>null});};
   const cx=cap(q.x+44,148,212),cy=cap(q.y-R/2,320,474); // 여섯 꼭짓점이 늘 판 안에 든다
-  return [tri(cx,cy,true,0,74),tri(cx,cy,false,1,74-gap),tri(W-cx,cy-R/2,false,2.6,72),tri(W-cx,cy-R/2,true,3.6,72-gap)].slice(0,q.easy?3:4);
+  return [tri(cx,cy,true,0,74),tri(cx,cy,false,1,74-gap,true),tri(W-cx,cy-R/2,false,2.6,72),tri(W-cx,cy-R/2,true,3.6,72-gap,true)].slice(0,q.easy?3:4);
  };
 
  // ── S51 처음 세웠던 목표: 교주의 등에서 뻗은 거미 다리가 하나씩 들려 올라갔다가 내리꽂힌다. 두 마디가 꺾인 채 버티고 선다. 든 다리의 발끝 그림자를 보고 비킨다

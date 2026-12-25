@@ -1,15 +1,13 @@
 (function(root,factory){
-  if(typeof module==='object'&&module.exports)module.exports=factory(require('./arcade-phase2-signatures-v43.js'),null,require('./arcade-phase2-extra-v43.js'),require('./arcade-phase2-extra-art-v43.js'),()=>require('./arcade-v43.js'),require('./arcade-phase2-source-ink-v43.js'),require('./arcade-phase2-p1-v43.js'),require('./arcade-phase2-p1-art-v43.js'),require('./arcade-phase2-sheets-v43.js'),require('./arcade-phase2-sheets-art-v43.js'),require('./arcade-phase2-early-v43.js'),require('./arcade-phase2-early-art-v43.js'),require('./arcade-phase2-late-v43.js'),require('./arcade-phase2-late-art-v43.js'),require('./arcade-phase2-far-v43.js'),require('./arcade-phase2-far-art-v43.js'),require('./arcade-phase2-last-v43.js'),require('./arcade-phase2-last-art-v43.js'));
-  else root.HapilPhase2Native=factory(root.HapilPhase2Local,root.HapilPhase2Art,root.HapilPhase2Extension,root.HapilPhase2ExtraArt,()=>root.HapilArcade,root.HapilPhase2Source,root.HapilPhase2P1,root.HapilPhase2P1Art,root.HapilPhase2Sheets,root.HapilPhase2SheetsArt,root.HapilPhase2Early,root.HapilPhase2EarlyArt,root.HapilPhase2Late,root.HapilPhase2LateArt,root.HapilPhase2Far,root.HapilPhase2FarArt,root.HapilPhase2Last,root.HapilPhase2LastArt);
-})(typeof globalThis==='undefined'?this:globalThis,function(P,art,bindExtra,extraArt,native,Source,bindP1,p1Art,bindSheets,sheetsArt,bindEarly,earlyArt,late,lateArt,far,farArt,last,lastArt){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./arcade-phase2-signatures-v43.js'),null,require('./arcade-phase2-extra-v43.js'),require('./arcade-phase2-extra-art-v43.js'),()=>require('./arcade-v43.js'),require('./arcade-phase2-source-ink-v43.js'),require('./arcade-phase2-p1-v43.js'),require('./arcade-phase2-p1-art-v43.js'),require('./arcade-phase2-sheets-v43.js'),require('./arcade-phase2-sheets-art-v43.js'),require('./arcade-phase2-early-v43.js'),require('./arcade-phase2-early-art-v43.js'),require('./arcade-phase2-late-v43.js'),require('./arcade-phase2-late-art-v43.js'),require('./arcade-phase2-far-v43.js'),require('./arcade-phase2-far-art-v43.js'),require('./arcade-phase2-last-v43.js'),require('./arcade-phase2-last-art-v43.js'),require('./arcade-phase2-rest-v43.js'),require('./arcade-phase2-rest-art-v43.js'));
+  else root.HapilPhase2Native=factory(root.HapilPhase2Local,root.HapilPhase2Art,root.HapilPhase2Extension,root.HapilPhase2ExtraArt,()=>root.HapilArcade,root.HapilPhase2Source,root.HapilPhase2P1,root.HapilPhase2P1Art,root.HapilPhase2Sheets,root.HapilPhase2SheetsArt,root.HapilPhase2Early,root.HapilPhase2EarlyArt,root.HapilPhase2Late,root.HapilPhase2LateArt,root.HapilPhase2Far,root.HapilPhase2FarArt,root.HapilPhase2Last,root.HapilPhase2LastArt,root.HapilPhase2Rest,root.HapilPhase2RestArt);
+})(typeof globalThis==='undefined'?this:globalThis,function(P,art,bindExtra,extraArt,native,Source,bindP1,p1Art,bindSheets,sheetsArt,bindEarly,earlyArt,late,lateArt,far,farArt,last,lastArt,rest,restArt){
   'use strict';
   // Exact scene and native card, not art-source scene labels or a global phase heuristic.
   const slots=Object.freeze({
     p2_wrath:{role:'main',stage:18,scene:'20',segment:221,ordinal:1,mid:false,themes:['flame-cone']},
-    p3_gate:{role:'episode',stage:26,scene:'29',segment:319,ordinal:1,mid:false,themes:['machine-tentacles']},
     asmodeus:{role:'main',stage:15,scene:'17',segment:178,ordinal:1,mid:false,themes:['giant-kiss','broken-heart']},
     balrog:{role:'main',stage:7,scene:'07',segment:77,ordinal:1,mid:false,themes:['meteor','spatial-slash']},
-    siren:{role:'episode',stage:39,scene:'46',segment:487,ordinal:1,mid:false,themes:['time-acceleration','gravity']},
     executor:{role:'episode',stage:46,scene:'55',segment:570,ordinal:1,mid:false,themes:['falling-vehicles']}
   });
   const bySegment=new Map();
@@ -59,15 +57,18 @@
     return p1;
   }
   // 큰 먹 조각 공격(12-25): 그림과 판정은 제 모듈이 맡는다. 2~9스테이지는 시작하는 때가 1부 공격과 같고(p1), 11스테이지부터(late)는 스킬 시트처럼 남은 탄이 다 나간 뒤에 시작한다.
-  const panels={...earlyArt,...lateArt,...farArt,...lastArt};
+  const panels={...earlyArt,...lateArt,...farArt,...lastArt,...restArt};
   let early,earlySlots;
   function earlyBundle(){
     if(!early&&bindEarly&&earlyArt&&native()?.SEGMENTS){
       p1Bundle();
-      early=bindEarly(native(),{source:Source,soak,pour,more:[late,far,last].filter(Boolean)});
+      early=bindEarly(native(),{source:Source,soak,pour,more:[late,far,last,rest].filter(Boolean)});
       earlySlots=Object.values(early.specs).filter(e=>panels[e.theme]).map(e=>Object.freeze({...e,segment:e.seg,role:e.role==='mid'?'midboss':e.role,mid:e.role==='mid',themes:Object.freeze([e.theme]),p1:true,early:true}));
+      // 새로 그린 구간에서는 옛 공격(26스테이지 문짝·좌표)이 물러난다
+      extraSlots=(extraSlots||[]).filter(e=>!earlySlots.some(n=>n.segment===e.segment));
       const counts=new Map();
       for(const e of [...bySegment.values(),...(extraSlots||[]),...(p1Slots||[]),...earlySlots]){
+        if(e.encore)continue;
         const who=e.actor+'|'+e.stage,n=(counts.get(who)||0)+e.themes.length; // 통제자처럼 두 스테이지에 나오는 보스가 있다
         if(n>({midboss:1,main:2,episode:3}[e.role]||0))throw Error('early attacks exceed actor signature budget');
         counts.set(who,n);
@@ -81,7 +82,7 @@
     if(!sheets&&bindSheets&&sheetsArt&&native()?.SEGMENTS){
       earlyBundle();
       const counts=new Map(),taken=new Set(),booked=new Set(),who=e=>e.actor+'|'+e.stage;
-      for(const e of [...bySegment.values(),...(extraSlots||[]),...(p1Slots||[]),...(earlySlots||[])]){counts.set(who(e),(counts.get(who(e))||0)+e.themes.length);(e.late?booked:taken).add(e.segment);}
+      for(const e of [...bySegment.values(),...(extraSlots||[]),...(p1Slots||[]),...(earlySlots||[])]){if(!e.encore)counts.set(who(e),(counts.get(who(e))||0)+e.themes.length);(e.late?booked:taken).add(e.segment);}
       sheets=bindSheets(native(),sheetsArt,{taken,booked,source:Source});
       const allowed=new Set();
       for(const e of Object.values(sheets.specs)){
@@ -141,7 +142,7 @@
     const planned=[...bySegment.values(),...(extraSlots||[]),...(p1Slots||[]),...(earlySlots||[]),...(sheetSlots||[])].filter(s=>s.stage===stage&&s.scene===scene);
     if(!planned.length)return;
     function load(d){
-      if(!d||!/^media\/(?:phase2-v43|phase2-extra|phase2-p1|phase2-early|phase2-late|phase2-far|phase2-last|phase2-sheets)\/[A-Za-z0-9._-]+\.webp\?v=[a-f0-9]{12}$/.test(d.url))return null;
+      if(!d||!/^media\/(?:phase2-v43|phase2-extra|phase2-p1|phase2-early|phase2-late|phase2-far|phase2-last|phase2-rest|phase2-sheets)\/[A-Za-z0-9._-]+\.webp\?v=[a-f0-9]{12}$/.test(d.url))return null;
       const image=new Image();
       image.decoding='async';image.addEventListener('load',()=>{
         if(d.style==='pieces'){void Source?.prepare(image);return;} // 이미 먹으로 구운 조각이라 투명도만 읽어 둔다
@@ -409,12 +410,14 @@
     }finally{ctx.restore();ink.raw(-1);}
     return true;
   }
-  function paint(ctx,s){
+  /* only: 'floor' 는 붉은 예고만 먼저(보스 뒤 바닥에), 'over' 는 나머지. 비우면 한 번에 모두. */
+  function paint(ctx,s,only){
     const rec=encounters.get(s),e=rec?.event;
     if(!e)return false;
-    if(e.earlySource)return earlyBundle().paint(ctx,e,s); // 예고·테·먹을 스스로 다 그린다
+    if(e.earlySource)return earlyBundle().paint(ctx,e,s,only); // 예고·테·먹을 스스로 다 그린다
     let painted=false;
-    const marked=dangerWash(ctx,rec,s);
+    if(only==='floor'){rec.washed=dangerWash(ctx,rec,s)?s.tick:-1;return rec.washed>=0;}
+    const marked=only==='over'?rec.washed===s.tick:dangerWash(ctx,rec,s);
     const whole=c=>{
       c.save();
       try{
@@ -467,6 +470,12 @@
     const e=encounters.get(s)?.event;
     return e?.earlySource&&active(s)?earlyBundle().landed(e,s.tick):null;
   }
+  // 보스가 몸으로 알리는 때: 다음 한 방까지(wait)·지난 한 방부터(gone) 몇 틱인가
+  function cue(s){
+    const e=encounters.get(s)?.event;if(!e||!active(s))return null;
+    if(e.earlySource)return earlyBundle().cue(e,s.tick);
+    const t=s.tick-e.start-e.plan.timing[0];return t<0?{wait:-t,gone:Infinity}:{wait:Infinity,gone:t};
+  }
   function inspect(s){
     const r=encounters.get(s),p=r?.event?.plan,ph=phase(r,s);
     return r?{index:r.index,segment:r.seg,prep:r.settle,skipped:r.skipped.slice(),theme:p?.theme??null,phase:ph?.name??null,local:ph?.local??null,
@@ -474,7 +483,7 @@
       coverage:p?.cuts?p.coverage:null,maxClip:p&&!p.cuts?p.coverage:null,cuts:P.cutStatus(p,ph),safeLane:p?.safeLane??null,origin:p?.origin??null,timing:p?.timing??null}:null;
   }
   function fixtureAtlas(s,get){overrides.set(s,get);} // test-only injection, not a browser hook.
-  const api={slots,slotFor,preload,step,holding,active,hit,paint,inspect,firstContactAt,landed};
+  const api={slots,slotFor,preload,step,holding,active,hit,paint,inspect,firstContactAt,landed,cue};
   if(typeof module==='object'&&module.exports){api.fixtureAtlas=fixtureAtlas;}
   return Object.freeze(api);
 });

@@ -4,7 +4,7 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 const A=require('../src/arcade-v43.js'),N=require('../src/arcade-phase2-native-v43.js');
 const bind=require('../src/arcade-phase2-sheets-v43.js'),art=require('../src/arcade-phase2-sheets-art-v43.js');
 
-const slots=[],own=[];for(let i=0;i<A.SEGMENTS.length;i++){const s=N.slotFor(i);if(s&&s.sheet)slots.push(s);else if(s&&s.late)own.push(s);} // own: 그 보스만의 큰 조각 공격(arcade-phase2-late-v43.js 11~25스테이지 13개, arcade-phase2-far-v43.js 27~38스테이지 12개)
+const slots=[],own=[];for(let i=0;i<A.SEGMENTS.length;i++){const s=N.slotFor(i);if(s&&s.sheet)slots.push(s);else if(s&&s.late&&s.stage!==26&&s.stage!==39)own.push(s);} // own: 그 보스만의 큰 조각 공격(arcade-phase2-late-v43.js 11~25스테이지 13개, arcade-phase2-far-v43.js 27~38스테이지 12개). 26·39스테이지(arcade-phase2-rest-v43.js)에는 시트가 없다
 const ownOf=d=>own.find(s=>s.stage===d.stage&&(s.actor===d.actor||A.segArt(A.SEGMENTS[s.seg])===d.actor));
 
 test('37 boss skill sheets each play on two spell cards of the same boss, or on one beside that boss own big attack',()=>{

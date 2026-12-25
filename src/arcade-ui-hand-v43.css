@@ -426,6 +426,7 @@ html.ink .hudx.minimal-hud{height:30px;padding:0;background:none;border:0;border
 html.ink .minimal-hud .hud-boss-meter{height:15px;border-radius:0;background:rgba(29,26,32,.27);
   -webkit-mask:url("../media/arcade-v43-ink/hud/bar.webp") 0 0/100% 100% no-repeat;mask:url("../media/arcade-v43-ink/hud/bar.webp") 0 0/100% 100% no-repeat}
 html.ink .minimal-hud .hud-boss-meter i{background:#1d1a20}
+html.ink #arcade-hud-high{transition:opacity .16s}html.ink #arcade-hud-high[data-under="1"]{opacity:.32}
 html.ink .minimal-hud .hud-last{background:none;border-radius:0;color:#1d1a20;font-size:clamp(11px,3.2vw,14px);letter-spacing:.08em}
 html.ink .minimal-hud .hud-life{display:inline-flex;align-items:center}
 html.ink .minimal-hud .hud-life>span{display:inline-flex;align-items:center;gap:4px}

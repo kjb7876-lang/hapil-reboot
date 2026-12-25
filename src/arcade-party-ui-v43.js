@@ -75,7 +75,7 @@
   function describe(kind,slot) {
     const base=Sim.describe(F.preview(save,kind,slot));
     if(kind==='angel' && campaign) {
-      return '폭탄 게이지 획득량 +20%. 엄호에 성공하면 편대 권능 +8.'+
+      return '필살 게이지 획득량 +20%. 엄호에 성공하면 편대 권능 +8.'+
         (slot==='rear'?' '+Sim.angelRecovery+'.':'');
     }
     return base;
@@ -88,7 +88,7 @@
     $('mission-label').textContent=campaign?'스토리 모드 · 편대 원정':editingStop?locale.text('스테이지 {n} 클리어').replace('{n}',stage):'성장 원정 · 40 → 41 → 42';
     $('home-title').textContent=campaign?'편대 준비':editingStop?'다음 전투 준비':'악몽분대 돌파전';
     $('mission-hint').textContent=campaign?'영웅이 출격하면 세 동료가 편성한 자리에서 함께 싸웁니다.':editingStop?
-      '동료를 교대하거나 계약·보급에서 인장을 쓰세요. 같은 작전의 남은 목숨과 폭탄을 이어갑니다.':
+      '동료를 교대하거나 계약·보급에서 인장을 쓰세요. 같은 작전의 남은 목숨과 필살을 이어갑니다.':
       '6성 아르콘과 출발합니다. 매 전투 뒤 보상 하나를 고르고, 42스테이지에서 악몽분대장과 맞섭니다.';
     $('launch').hidden=campaign;$('native-launch').hidden=!campaign;$('native-back').hidden=!campaign;
     $('launch').textContent=editingStop?'보상 선택으로 돌아가기 →':suspended?locale.text('스테이지 {n} 이어하기').replace('{n}',stage)+' →':'40스테이지 새 원정 →';
@@ -382,7 +382,7 @@
       stage,nextStage:stage+1,nextName:locale.text(missions[stage+1]),offers:expedition.offers,
       selected:expedition.selected,picks:expedition.picks,lang:locale.lang,run:expedition,
       companions:F.battleConfig(save,stage+1).companions,reelStatus:save.reel.status,
-      summary:locale.text((c?'목숨 '+c.lives+' · 폭탄 '+c.bombs+' · ':'')+'공명 인장 ×'+save.seals),
+      summary:locale.text((c?'목숨 '+c.lives+' · 필살 '+c.bombs+' · ':'')+'공명 인장 ×'+save.seals),
       forecast:locale.text(stage===40?'양쪽에서 교차하는 탄 뒤에 조준 예고가 뜹니다. 예고를 보고 옆으로 빠지세요.':
         '분대장의 교차 사격이 빨라집니다. 공명 인장 3개로 7성 아르콘의 연계 권능을 열 수 있습니다.'),
       onSelect(card){

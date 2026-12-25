@@ -33,7 +33,7 @@ test('all staged web assets are exact digests and every declared role/scene/card
   for(const tag of slot.themes)assert(P.atlasSpec(face(art[tag]),tag),tag);
  }
 });
-test('native scheduling follows real six encounter slots and emits all available uniquely authored attacks',()=>{
+test('native scheduling follows real four encounter slots and emits all available uniquely authored attacks',()=>{
  const seen=new Set();
  for(const [id,slot] of Object.entries(N.slots)){
   const s=state(id,'normal');s.player.invulnerableUntil=100000;
@@ -45,7 +45,7 @@ test('native scheduling follows real six encounter slots and emits all available
    until(s,v=>v.phase==='active'&&v.theme===theme);
   }
  }
- assert.equal(seen.size,9);
+ assert.equal(seen.size,6);
 });
 test('actual native Wrath high origin settles physically without phantom hits, then preserves its clipping ceiling on all difficulty sizes',()=>{
  for(const [d,target] of Object.entries({gentle:.50,normal:.60,hell:.70})){

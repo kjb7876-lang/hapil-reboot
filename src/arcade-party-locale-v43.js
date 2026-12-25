@@ -24,14 +24,14 @@
 스킬 방어|Skills blocked|防いだスキル|抵挡技能|抵擋技能|Habilidades bloqueadas|Habilidades bloqueadas
 사격|Shots|射撃|射击|射擊|Disparos|Disparos
 권능 충전|Power charge|権能充填|权能充能|權能充能|Carga de poder|Carga de poder
-폭탄 게이지 획득량 +20%. 엄호에 성공하면 편대 권능 +8.|Bomb gauge gains +20%. Saving the hero grants 8 squad power.|ボムゲージ獲得量が20%増加。英雄をかばうと編隊の権能が8回復。|炸弹能量获取量提高 20%。成功保护英雄时恢复 8 点编队权能。|炸彈能量獲取量提高 20%。成功保護英雄時恢復 8 點編隊權能。|Obtienes un 20% más de carga de bomba. Cada bloqueo que salve al héroe recupera 8 de poder de escuadrón.|Ganhe 20% mais carga de bomba. Cada bloqueio que salvar o herói recupera 8 de poder do esquadrão.
+필살 게이지 획득량 +20%. 엄호에 성공하면 편대 권능 +8.|Bomb gauge gains +20%. Saving the hero grants 8 squad power.|ボムゲージ獲得量が20%増加。英雄をかばうと編隊の権能が8回復。|炸弹能量获取量提高 20%。成功保护英雄时恢复 8 点编队权能。|炸彈能量獲取量提高 20%。成功保護英雄時恢復 8 點編隊權能。|Obtienes un 20% más de carga de bomba. Cada bloqueo que salve al héroe recupera 8 de poder de escuadrón.|Ganhe 20% mais carga de bomba. Cada bloqueio que salvar o herói recupera 8 de poder do esquadrão.
 성장 원정|Expedition|育成遠征|成长远征|成長遠征|Expedición|Expedição
 악몽분대 돌파전|Break the Nightmare Squad|悪夢部隊突破戦|突破梦魇小队|突破夢魘小隊|Asalto al Escuadrón Pesadilla|Ataque ao Esquadrão Pesadelo
 6성 아르콘과 출발합니다. 매 전투 뒤 보상 하나를 고르고, 42스테이지에서 악몽분대장과 맞섭니다.|Start with a 6★ Archon. Pick a reward after each victory and face the Nightmare Captain in stage 42.|星6のアルコンと出撃。戦闘ごとに報酬を選び、ステージ42で悪夢分隊長に挑みます。|与 6 星执政官出发。每场胜利后选择一项奖励，在第 42 关挑战梦魇队长。|與 6 星執政官出發。每場勝利後選擇一項獎勵，在第 42 關挑戰夢魘隊長。|Parte con un arconte de 6★. Elige una recompensa tras cada victoria y enfréntate al capitán pesadilla en la fase 42.|Parta com um arconte de 6★. Escolha uma recompensa a cada vitória e enfrente o capitão do pesadelo na fase 42.
 40스테이지 새 원정|Start expedition at stage 40|ステージ40から遠征を開始|从第 40 关开始远征|從第 40 關開始遠征|Iniciar expedición en la fase 40|Iniciar expedição na fase 40
 42스테이지 단독 연습 · 기존 훈련 편대|Practice stage 42 with your training squad|訓練編隊でステージ42を単独練習|用训练编队单独练习第 42 关|用訓練編隊單獨練習第 42 關|Practicar la fase 42 con el escuadrón de entrenamiento|Treinar a fase 42 com o esquadrão de treino
 다음 전투 준비|Prepare for battle|次の戦闘を準備|准备下一战|準備下一戰|Preparar el combate|Preparar o combate
-동료를 교대하거나 계약·보급에서 인장을 쓰세요. 같은 작전의 남은 목숨과 폭탄을 이어갑니다.|Swap allies or spend seals in Contracts & supplies. Your remaining lives and bombs carry over.|仲間を交代させたり、契約・補給で印章を使ったりできます。残機とボムは次の戦闘に引き継がれます。|可以更换队员，或在契约与补给中使用印章。剩余生命和炸弹会带入下一战。|可更換隊員，或在契約與補給中使用印章。剩餘生命和炸彈會帶入下一戰。|Intercambia aliados o gasta sellos en Contratos y suministros. Conservas las vidas y bombas restantes.|Troque aliados ou use selos em Contratos e suprimentos. Você conserva as vidas e bombas restantes.
+동료를 교대하거나 계약·보급에서 인장을 쓰세요. 같은 작전의 남은 목숨과 필살을 이어갑니다.|Swap allies or spend seals in Contracts & supplies. Your remaining lives and bombs carry over.|仲間を交代させたり、契約・補給で印章を使ったりできます。残機とボムは次の戦闘に引き継がれます。|可以更换队员，或在契约与补给中使用印章。剩余生命和炸弹会带入下一战。|可更換隊員，或在契約與補給中使用印章。剩餘生命和炸彈會帶入下一戰。|Intercambia aliados o gasta sellos en Contratos y suministros. Conservas las vidas y bombas restantes.|Troque aliados ou use selos em Contratos e suprimentos. Você conserva as vidas e bombas restantes.
 보상 선택으로 돌아가기|Back to rewards|報酬選択に戻る|返回奖励选择|返回獎勵選擇|Volver a las recompensas|Voltar às recompensas
 공명 인장 3개를 모았습니다. 계약·보급 › 동료 강화에서 아르콘을 7성으로 올릴 수 있습니다.|You have 3 resonance seals. Promote the Archon to 7★ in Contracts & supplies › Upgrade allies.|共鳴印章が3個集まりました。契約・補給の仲間強化でアルコンを星7に昇格できます。|已收集 3 枚共鸣印章。前往契约与补给的同伴强化，可将执政官升至 7 星。|已收集 3 枚共鳴印章。前往契約與補給的同伴強化，可將執政官升至 7 星。|Tienes 3 sellos de resonancia. Asciende al arconte a 7★ en Contratos y suministros, en la pestaña de mejora de aliados.|Você tem 3 selos de ressonância. Promova o arconte a 7★ na aba de melhoria de aliados em Contratos e suprimentos.
 저장하고 편대로|Save and return to squad|保存して編隊に戻る|保存并返回编队|儲存並返回編隊|Guardar y volver al escuadrón|Salvar e voltar ao esquadrão
@@ -157,7 +157,7 @@
 영웅 직접 조종|Manual control|手動操作|手动操控|手動操控|Control manual|Controle manual
 정밀 이동|Focus|精密移動|精确移动|精準移動|Precisión|Precisão
 초능력|Power|超能力|异能|異能|Poder|Poder
-폭탄|Bomb|ボム|炸弹|炸彈|Bomba|Bomba
+필살|Bomb|ボム|炸弹|炸彈|Bomba|Bomba
 목숨|Lives|残機|生命|生命|Vidas|Vidas
 생명 조각|Life fragments|命のかけら|生命碎片|生命碎片|Fragmentos de vida|Fragmentos de vida
 악몽분대장|Nightmare Captain|悪夢の分隊長|噩梦分队长|夢魘分隊長|Capitán de la Pesadilla|Capitão do Pesadelo
@@ -190,8 +190,8 @@
 지원 대기 −25%|Support cooldown −25%|支援待機 −25%|支援冷却 −25%|支援冷卻 −25%|Recarga de apoyo −25%|Recarga de apoio −25%
 사격 피해 +45%|Shot damage +45%|射撃威力 +45%|射击伤害 +45%|射擊傷害 +45%|Daño de disparo +45%|Dano de tiro +45%
 권능 충전 +20%|Power charge +20%|権能充填 +20%|异能充能 +20%|異能充能 +20%|Carga de poder +20%|Carga de poder +20%
-자동 회피 중에도 폭탄과 초능력을 직접 쓸 수 있습니다. 회피로 얻는 사격 강화는 수동 조종에서 발동합니다.|You can still trigger bombs and powers during auto-dodge. Manual dodges grant the firepower bonus.|自動回避中もボムと超能力は自分で使えます。回避による射撃強化は手動操作時に発動します。|自动闪避时仍可手动使用炸弹和异能。手动闪避可获得火力强化。|自動閃避時仍可手動使用炸彈和異能。手動閃避可獲得火力強化。|Puedes usar bombas y poderes durante la esquiva automática. Esquivar manualmente potencia el disparo.|Você pode usar bombas e poderes com esquiva automática. Esquivar manualmente reforça os tiros.
-화면을 끌거나 방향키로 이동합니다. Shift 정밀 이동 · Space 폭탄 · X 초능력|Drag or use the arrows to move. Shift: focus · Space: bomb · X: power|ドラッグまたは矢印で移動。Shift 精密移動・Space ボム・X 超能力|拖动屏幕或按方向键移动。Shift 精确移动 · 空格 炸弹 · X 异能|拖曳螢幕或按方向鍵移動。Shift 精準移動 · 空白鍵 炸彈 · X 異能|Arrastra o usa las flechas. Mayús: precisión · Espacio: bomba · X: poder|Arraste ou use as setas. Shift: precisão · Espaço: bomba · X: poder
+자동 회피 중에도 필살과 초능력을 직접 쓸 수 있습니다. 회피로 얻는 사격 강화는 수동 조종에서 발동합니다.|You can still trigger bombs and powers during auto-dodge. Manual dodges grant the firepower bonus.|自動回避中もボムと超能力は自分で使えます。回避による射撃強化は手動操作時に発動します。|自动闪避时仍可手动使用炸弹和异能。手动闪避可获得火力强化。|自動閃避時仍可手動使用炸彈和異能。手動閃避可獲得火力強化。|Puedes usar bombas y poderes durante la esquiva automática. Esquivar manualmente potencia el disparo.|Você pode usar bombas e poderes com esquiva automática. Esquivar manualmente reforça os tiros.
+화면을 끌거나 방향키로 이동합니다. Shift 정밀 이동 · Space 필살 · X 초능력|Drag or use the arrows to move. Shift: focus · Space: bomb · X: power|ドラッグまたは矢印で移動。Shift 精密移動・Space ボム・X 超能力|拖动屏幕或按方向键移动。Shift 精确移动 · 空格 炸弹 · X 异能|拖曳螢幕或按方向鍵移動。Shift 精準移動 · 空白鍵 炸彈 · X 異能|Arrastra o usa las flechas. Mayús: precisión · Espacio: bomba · X: poder|Arraste ou use as setas. Shift: precisão · Espaço: bomba · X: poder
 깃창이 가리키는 탄길을 읽고, 동료 셋과 분대장을 돌파하세요.|Read the captain's spear signals and defeat him with your three allies.|旗槍が示す弾道を読み、3人の仲間と分隊長を突破しましょう。|观察旗枪指示的弹道，与三名同伴击败分队长。|觀察旗槍指示的彈道，與三名同伴擊敗分隊長。|Lee las señales de la lanza y derrota al capitán con tus tres aliados.|Leia os sinais da lança e derrote o capitão com seus três aliados.
 원정 마지막 전투 다시 도전|Retry the final expedition battle|遠征の最終戦に再挑戦|再次挑战远征终战|再次挑戰遠征終戰|Reintentar la batalla final|Repetir a batalha final
 성장 원정 진행|Continue expedition|育成遠征を続ける|继续成长远征|繼續成長遠征|Continuar expedición|Continuar expedição

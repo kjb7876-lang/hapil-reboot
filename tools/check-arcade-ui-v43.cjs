@@ -701,7 +701,7 @@ async function checkLanguageSwitch(browser, baseURL){
     const wrath=await require('./check-wrath-browser-v43.cjs')(browser,'http://127.0.0.1:'+server.address().port,out);reports.push({wrath});
     const phase2=require('./check-phase2-native-browser-v43.cjs');
     reports.push({phase2:await phase2(browser,baseURL,out)});
-    reports.push({phase2Mobile:await phase2(browser,baseURL,out,{mobile:true,only:['p2_wrath','siren']})});
+    reports.push({phase2Mobile:await phase2(browser,baseURL,out,{mobile:true,only:['p2_wrath','executor']})});
     reports.push({phase2ExtraMobile:await require("./check-phase2-extra-browser-v43.cjs")(browser,baseURL,out)});
     reports.push({balrogThreeCuts:await require("./check-balrog-three-cuts-browser-v43.cjs")(browser,baseURL,out)});
     reports.push({phase2P1Mobile:await require("./check-phase2-extra-browser-v43.cjs")(browser,baseURL,out,{p1:true})});
