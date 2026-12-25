@@ -8,14 +8,15 @@
   'use strict';
   var W=360,H=640,SEAM=180,TOP=365,FADE=20,DRAIN=600;
   var INK='#201c22',PAPER='#fff3dc',CLAY='#9b8e7e';
+  function live(s){var g=s.swampHands;return !!g&&g.seg===s.seg&&(g.phase==='warn'||g.phase==='live'||g.phase==='fade');} // 예고가 뜬 손은 끝까지 솟는다
   function chosen(s,g,phase){
     return !!(s.bossV44&&s.entranceAll&&!s.spellOnly&&s.stage==='card'&&s.stageIndex===2&&
-      s.boss.actor==='p1_horn'&&s.boss.present&&!s.boss.leaving&&!s.boss.mid&&!s.cardDown&&!s.cardEnding&&
+      s.boss.actor==='p1_horn'&&s.boss.present&&!s.boss.leaving&&!s.boss.mid&&(!s.cardDown||live(s))&&!s.cardEnding&&
       g&&g.stage===2&&g.actor==='p1_horn'&&!g.mid&&phase&&phase.no===phase.count);
   }
   function current(s){
     var g=s&&s.swampHands;
-    return g&&g.seg===s.seg&&s.stage==='card'&&!s.cardDown&&!s.cardEnding&&s.boss.present&&!s.boss.leaving?g:null;
+    return g&&g.seg===s.seg&&s.stage==='card'&&(!s.cardDown||live(s))&&!s.cardEnding&&s.boss.present&&!s.boss.leaving?g:null;
   }
   function owns(s){var g=current(s);return !!g&&g.phase!=='done';}
   function clear(s){if(s.swampHands)s.swampHands=null;}

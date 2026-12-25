@@ -147,6 +147,7 @@
         if(d.style==='pieces'){void Source?.prepare(image);return;} // 이미 먹으로 구운 조각이라 투명도만 읽어 둔다
         // 먹으로 굽는 쪽에 칸 크기를 알려 준다(칸 자리가 따로 적힌 시트는 통째로).
         image.inkCell=!d.cells&&d.columns*d.cellWidth===image.naturalWidth?[d.cellWidth,d.cellHeight]:[image.naturalWidth,image.naturalHeight];
+        if(d.url.includes('/phase2-p1/'))image.inkHold=true; // 옅은 원화도 맞는 자리는 눈에 띄게 진하게 굽는다
         if(d.url.includes('/phase2-sheets/'))image.inkLane=[108/256,148/256]; // 전면 스킬 시트가 늘 비워 두는 가운데 길: 양옆의 곧은 단면을 붓 끝처럼 뜯어 굽는다
         if(d.url.includes('/phase2-sheets/'))image.inkShow=[344,610]; // 한 칸이 화면에 놓이는 너비·높이: 그 비율로 굽고, 뿌연 농담을 붓결로 바꾼다
         if(/-expanded-seg105\./.test(d.url))image.inkShow=[360,640]; // 9스테이지의 큰 돌 판도 화면 전체로 늘어난다: 뭉개진 면을 바위결로
@@ -203,9 +204,9 @@
     if(reserve){
       if(!visualReady((overrides.get(s)||getSpec)(theme),theme)){rec.tardy=true;return false;} // 그림이 늦는 사이 보통 공격이 시작된다
       if(s.sp?.cur||s.formHold>s.tick||s.wrathTraverse&&!s.wrathTraverse.done)return false;
-      if(c.legacyBusy||residual||s.figPend||s.calm){
+      if(c.legacyBusy||c.casting||residual||s.figPend||s.calm){
         if(rec.tardy&&!rec.repeated)return false; // 뒤늦게 온 그림 때문에 보스가 5초나 손을 놓지 않게: 판이 저절로 빌 때만 들어간다
-        if(rec.waitSince===undefined)rec.waitSince=s.tick;
+        if(rec.waitSince===undefined||c.casting)rec.waitSince=s.tick; // 시작한 고유 공격을 마저 보이는 동안은 기다린 시간으로 치지 않는다
         if(s.tick-rec.waitSince>=DRAIN_LIMIT){
           rec.skipped.push(theme);rec.index++;delete rec.waitSince;
         }else rec.openingTick=s.tick;
@@ -221,6 +222,7 @@
       if(rec.openingStart!==undefined)stopOpening(rec,s,true); // no wait for a lost/late source
       return false;
     }
+    if(c.casting){rec.openingTick=s.tick;return false;} // 고유 공격이 끝난 다음 판을 연다. 그동안 새 공격은 쉰다
     if(expandedOpening(slot)&&!rec.repeated){
       if(rec.openingFallback||!c.preFire||s.sp?.cur){stopOpening(rec,s,true);return false;}
       if(c.legacyBusy||residual||s.calm||s.figPend?.seg===s.seg||s.formHold>s.tick){

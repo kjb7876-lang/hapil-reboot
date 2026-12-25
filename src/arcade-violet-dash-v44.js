@@ -19,7 +19,7 @@
   }
   function draw(c,s,ink,K){
     var g=s&&s.v44,d=g&&g.seg===s.seg&&g.dash,w=d&&d.strike;
-    if(!w||s.cardDown||s.cardEnding||s.stage!=='card'||s.stageIndex!==1||s.boss.actor!=='violet'||s.boss.mid||s.boss.leaving||!s.boss.present)return false;
+    if(!w||s.cardEnding||s.stage!=='card'||s.stageIndex!==1||s.boss.actor!=='violet'||s.boss.mid||s.boss.leaving||!s.boss.present)return false;
     if(ink&&ink.raw)ink.raw(1);
     c.save();
     try{

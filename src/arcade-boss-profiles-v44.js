@@ -102,6 +102,14 @@
       wind:{vx:0,vy:0,mode:'',on:false},exclusive:'',grid:null,gridRounds:0,drain:0,again:0,nextZone:100,nextMark:126,nextExclusive:1,nextEscort:94,nextDash:84,nextBlink:Echo&&Echo.matches(s,r)&&r.act?92:190};
   }
   function clear(s){if(s.v44)s.v44=null;}
+  /* 이미 예고했거나 켜진 것이 남아 있는가(사용자 12-25 "패턴이 다 연출되기전에 사라지는 버그"). 남아 있으면 카드·큰 공격이 기다려 준다.
+   * 빈 화면을 기다리기만 하던 차례(drain)는 아직 아무것도 보여 주지 않았으니 세지 않는다. */
+  function aiming(g){return g.escort.some(function(a){return a.age>=0;})||!!(g.duet&&g.duet.active);}
+  function casting(s){
+    var g=s.v44;if(!g||g.seg!==s.seg)return false;
+    return !!(g.sig&&g.sig.phase!=='drain'||g.signal||g.grid||g.rings.length||g.zones.length||g.marks.length||g.echo||g.gear32||g.legion21||
+      g.blink||g.dash&&(g.dash.phase!=='back'||g.dash.strike)||aiming(g)||g.darkAlpha>.04);
+  }
   function ensure(s,r){var g=s.v44;if(!g||g.seg!==s.seg||g.act!==r.act)g=s.v44=fresh(s,r);return g;}
   function ready(g,key,t){if(g.clock<g[key])return false;g[key]=g.clock+t;return true;}
   function circle(x,y,r,age,warnT,active,tag){return {x:x,y:y,r:r,age:age,warn:warnT,active:active,tag:tag};}
@@ -125,6 +133,11 @@
     var g=ensure(s,r);
     if(s.efire===false||!c.live)return g;
     g.clock++;
+    if(c.closing){ // 마무리만 한다: 기다리던 차례는 물리고 새로 열지 않는다
+      if(g.sig&&g.sig.phase==='drain'){g.sig=null;g.exclusive='';g.nextSig=g.clock+90;}
+      else if((g.exclusive==='ring'||g.exclusive==='signal'||g.exclusive==='grid')&&!g.signal&&!g.grid&&!g.rings.length){g.exclusive='';g.nextExclusive=g.clock+66;}
+      return g;
+    }
     if(Gear&&Gear.admit(s,g,r,c))return g;
     if(Legion&&Legion.admit(s,g,r,c))return g;
     if(Sigs&&Sigs.admit(s,g,r,c))return g;
@@ -171,14 +184,14 @@
       return true;
     }
     if(m==='blink'){
-      if(!g.blink&&g.exclusive!=='echo'&&b.y>80&&ready(g,'nextBlink',[240,215,190][c.lvl])){
+      if(!g.blink&&!c.closing&&!c.special&&g.exclusive!=='echo'&&b.y>80&&ready(g,'nextBlink',[240,215,190][c.lvl])){
         var spots=[[75,150],[W-75,150],[W/2,121],[W/2,240]],at=Math.floor(c.rand(s)*4);
         if(length(spots[at][0]-b.x,spots[at][1]-b.y)<56)at=(at+1)%4;
         g.blink={t:0,sx:b.x,sy:b.y,tx:spots[at][0],ty:spots[at][1],phase:'out'};c.note(s,'v44Blink');
       }
       if(g.blink){
         var f=g.blink;f.t++;
-        if(f.t===24){f.phase='in';if(!g.exclusive){if(Echo&&Echo.matches(s,r))Echo.start(s,g,f,r,c);else zone(s,g,f.sx,f.sy,32,60,150,'blink',c);}b.x=b.targetX=f.tx;b.y=b.targetY=f.ty;}
+        if(f.t===24){f.phase='in';if(!g.exclusive&&!c.closing){if(Echo&&Echo.matches(s,r))Echo.start(s,g,f,r,c);else zone(s,g,f.sx,f.sy,32,60,150,'blink',c);}b.x=b.targetX=f.tx;b.y=b.targetY=f.ty;}
         if(f.t>=48)g.blink=null;
         return true;
       }
@@ -188,7 +201,7 @@
     var dashMode=m==='dash'||has(r,'dash_trail')&&s.stageIndex===51;
     if(dashMode&&!c.wrath){
       var d=g.dash,p=s.player;
-      if(!d&&b.y>82&&ready(g,'nextDash',[254,223,198][c.lvl])){
+      if(!d&&!c.closing&&!c.special&&b.y>82&&ready(g,'nextDash',[254,223,198][c.lvl])){
         var tx=clamp(p.x,34,W-34),ty=clamp(p.y,188,H-48),sx=b.x,sy=b.y;
         if(s.stageIndex===42){sx=48+Math.min(3,Math.floor(p.x/(W/4)))*88;tx=sx;ty=H-47;}
         else if(s.stageIndex===1&&r.act===2)tx=tx<W/2?W-42:42;
@@ -234,7 +247,7 @@
     if(q.age>=q.warn+q.active&&!q.penalty){g.signal=null;g.exclusive=gridAfter?'grid':'';g.drain=0;}
     return !!hit;
   }
-  function escortStep(s,g,c){
+  function escortStep(s,g,c,rest){ // rest: 겨누던 한 발만 마저 쏘고 새로 겨누지 않는다
     var b=s.boss,p=s.player;
     for(var i=0;i<2;i++){
       var x=clamp(b.x+(i?92:-92),30,W-30),y=clamp(b.y+27+i*8,110,260),a=g.escort[i];
@@ -245,7 +258,7 @@
         a.age=-1;
       }
     }
-    if(ready(g,'nextEscort',[154,128,106][c.lvl])){
+    if(!rest&&ready(g,'nextEscort',[154,128,106][c.lvl])){
       var ix=g.again++%2;
       for(var j=0;j<(s.stageIndex===10?2:1);j++){
         var k=g.escort[(ix+j)%2];k.tx=p.x;k.ty=p.y;k.age=0;k.warn=warn(s,54);
@@ -257,8 +270,8 @@
     var g=ensure(s,r),p=s.player;
     if(s.efire===false||!c.live)return false;
     var i,z,hit=!!(g.dash&&g.dash.hit);
-    g.darkAlpha=clamp(g.darkAlpha+((has(r,'dark') ? .66 : 0)-g.darkAlpha)*.041,0,.66);
-    if(!g.exclusive&&!c.special){
+    g.darkAlpha=clamp(g.darkAlpha+((has(r,'dark')&&!c.closing ? .66 : 0)-g.darkAlpha)*.041,0,.66);
+    if(!g.exclusive&&!c.special&&!c.closing){
       if(has(r,'linger')&&ready(g,'nextZone',[185,156,129][c.lvl])){
         var x=44+c.rand(s)*(W-88),y=236+c.rand(s)*(H-298);
         if(s.stageIndex===15)x=(g.again++%2)?62:W-62;
@@ -272,7 +285,10 @@
       if(c.wrath&&s.wrathTraverse&&s.wrathTraverse.active&&g.clock%22===1)zone(s,g,s.boss.x,s.boss.y,26,54,176,'dash',c);
       if(r.move==='escort'){if(Duet&&Duet.matches(s,r))Duet.step(s,g,c,r);else escortStep(s,g,c);}
       else g.escort.length=0;
-    }else {g.escort.length=0;if(g.duet){g.duet.active=false;g.duet.lanes=[];}}
+    }else{ // 독점 차례·특수 페이즈·마무리: 겨누던 것은 끝까지, 새로 겨누지는 않는다
+      if(g.duet)Duet.step(s,g,c,r,true);
+      if(g.escort.some(function(a){return a.age>=0;}))escortStep(s,g,c,true);else g.escort.length=0;
+    }
     for(i=g.zones.length-1;i>=0;i--){
       z=g.zones[i];if(hazard(s,g,z,p,c))hit=true;
       if(z.age>=z.warn+z.active)g.zones.splice(i,1);
@@ -308,7 +324,7 @@
     if(!g||s.efire===false)return;
     var w=g.wind,prev=w.on;
     w.vx=0;w.vy=0;w.mode='';w.on=false;
-    if(!c.live||g.exclusive||g.clock%240>=150)return;
+    if(!c.live||c.closing||g.exclusive||g.clock%240>=150)return;
     var mode='';for(var i=0;i<r.gimmicks.length;i++)if(r.gimmicks[i].indexOf('wind_')===0){mode=r.gimmicks[i];break;}
     if(!mode)return;
     var scale=(p.focus ? .6 : 1)*[.65,.85,1.05][c.lvl],dx=b.x-p.x,dy=b.y-p.y,len=length(dx,dy)||1;
@@ -324,6 +340,6 @@
     if(!Duet||s.stageIndex!==10||s.boss.actor!=='p2_demons'||!g||g.seg!==s.seg||!g.duet)return null;
     return Duet.contact(s,g,x,y,X,Y,note);
   }
-  return {escortContact:escortContact,PROFILES:PROFILES,getProfile:getProfile,actIndex:actIndex,rules:rules,opening:opening,clear:clear,clock:clock,
+  return {escortContact:escortContact,PROFILES:PROFILES,getProfile:getProfile,actIndex:actIndex,rules:rules,opening:opening,clear:clear,casting:casting,aiming:aiming,clock:clock,
     move:move,fields:fields,wind:wind,ringTarget:ringTarget,segmentTouch:segmentTouch};
 });
