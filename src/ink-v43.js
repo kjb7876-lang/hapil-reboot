@@ -298,6 +298,9 @@
   /* 모바일 최적화(12-22): 그림을 처음 그리는 순간 위 굽기(픽셀 계산)를 하면 그 프레임이 멈췄다(PC 측정 스테이지 진입 0.1초, 폰은 4~6배).
      prepare(img) 는 그림을 받은 직후 같은 계산을 뒤쪽 작업자(워커)에서 돌려 결과를 washed 에 넣어 둔다. 앱은 끝난 뒤에 그림을 쓴다.
      워커·OffscreenCanvas·createImageBitmap 이 없는 옛 웹뷰나 가벼운 화면에서는 바로 끝내고, 예전처럼 처음 그릴 때 굽는다. */
+  /* 줄지킴이(12-26): 워커가 그림 하나를 받다가 멈추거나(끊긴 통신) 소리 없이 죽으면, 한 번에 하나씩 보내는 줄 전체가 멈춰 그 뒤의 보스·배경 그림이 게임 끝까지 오지 않았다.
+     받기는 STALL, 굽기는 BAKE 밀리초를 넘기면 워커를 새로 세우고 다음 일을 보낸다. 멈춘 그림은 주 스레드가 풀어 다시 넘긴다. RESPAWN 번 넘게 죽으면 워커 없이 예전처럼 그린다. */
+  var STALL=9000,BAKE=30000,RESPAWN=4,current=0,watching=0,deaths=0;
   var worker=null,workerDead=false,jobs={},jobSeq=0,queue=[],busy=0,pending=typeof WeakMap==='function'?new WeakMap():null;
   function workerSource(){
     return 'var mono='+mono+',INK='+JSON.stringify(INK)+',PAPER='+JSON.stringify(PAPER)+';\n'+toInk+'\n'+spritePx+'\n'+paperPx+'\n'+glowPx+'\n'+panelMap+'\n'+panelGrain+'\n'+panelFiber+'\n'+panelInk+'\n'+panelBake+'\n'+
@@ -306,7 +309,7 @@
       'var im=g.getImageData(0,0,d.w,d.h);if(d.kind==="alpha"){var A=new Uint8Array(d.w*d.h);for(var i=0;i<A.length;i++)A[i]=im.data[i*4+3];postMessage({id:d.id,alpha:A},[A.buffer]);return;}if(d.kind==="bg")paperPx(im.data,d.w,d.h,d.seed);else if(d.kind==="glow")glowPx(im.data);else spritePx(im.data,d.w,d.h,d.hero);'+
       'g.putImageData(im,0,0);var out=c.transferToImageBitmap();postMessage({id:d.id,bmp:out},[out]);}'+
       'onmessage=function(e){var d=e.data,fail=function(err){postMessage({id:d.id,err:String(err),retry:!d.bmp});};try{if(d.bmp){work(d,d.bmp);return;}'+
-      'fetch(d.url).then(function(r){if(!r.ok)throw r.status;return r.blob();}).then(function(b){return createImageBitmap(b);}).then(function(bmp){work(d,bmp);}).catch(fail);}catch(err){fail(err);}};';
+      'fetch(d.url).then(function(r){if(!r.ok)throw r.status;return r.blob();}).then(function(b){return createImageBitmap(b);}).then(function(bmp){postMessage({id:d.id,got:1});work(d,bmp);}).catch(fail);}catch(err){fail(err);}};';
   }
   function getWorker(){
     if(worker||workerDead)return worker;
@@ -314,25 +317,37 @@
       if(typeof Worker!=='function'||typeof OffscreenCanvas!=='function'||typeof createImageBitmap!=='function'||!global.Blob||!global.URL||!URL.createObjectURL)throw 0;
       var probe=new OffscreenCanvas(1,1);if(!probe.getContext('2d')||!probe.transferToImageBitmap)throw 0;
       var url=URL.createObjectURL(new Blob([workerSource()],{type:'text/javascript'}));worker=new Worker(url);
-      worker.onmessage=function(e){busy=0;pump();var j=jobs[e.data.id];if(!j)return;delete jobs[e.data.id];j(e.data);};
-      worker.onerror=function(){workerDead=true;worker=null;queue.length=0;Object.keys(jobs).forEach(function(k){var j=jobs[k];delete jobs[k];j({err:'worker'});});};
+      worker.onmessage=function(e){if(e.data.got){if(e.data.id===current)watch(BAKE);return;}if(e.data.id===current){busy=0;watch(0);pump();}var j=jobs[e.data.id];if(!j)return;delete jobs[e.data.id];j(e.data);};
+      worker.onerror=giveUp;
     }catch(e){workerDead=true;worker=null;}
     return worker;
   }
+  function watch(ms){if(typeof global.setTimeout!=='function')return;if(watching)global.clearTimeout(watching);watching=ms?global.setTimeout(stalled,ms):0;}
+  function giveUp(){workerDead=true;worker=null;busy=0;watch(0);queue.length=0;Object.keys(jobs).forEach(function(k){var j=jobs[k];delete jobs[k];j({err:'worker'});});}
+  function stalled(){
+    var j=jobs[current],by=busy;watching=0;busy=0;delete jobs[current];if(worker)try{worker.terminate();}catch(e){}worker=null;
+    if(++deaths>RESPAWN||!getWorker())giveUp();
+    if(j)j({err:'stall',retry:by===1&&!workerDead});pump();
+  }
   /* 워커에는 한 번에 하나만 보낸다: 받은 차례대로 쌓이면 급한 일(2막 투명도)이 미리 굽기 뒤에 밀린다. 급한 일은 줄 앞에 선다. */
-  function post(m,t,urgent){return new Promise(function(done){m.id=++jobSeq;jobs[m.id]=done;var item={m:m,t:t||[]};var at=queue.length;if(urgent)at=0;else if(m.kind!=='panel')while(at&&queue[at-1].m.kind==='panel')at--;queue.splice(at,0,item);pump();});} // 큰 공격 판은 보스가 나올 때나 쓰니 배경·인물 뒤로 미룬다
-  function pump(){if(busy||!worker||!queue.length)return;var it=queue.shift();busy=1;try{worker.postMessage(it.m,it.t);}catch(e){busy=0;var j=jobs[it.m.id];delete jobs[it.m.id];if(j)j({err:String(e)});pump();}}
+  /* 줄의 차례(12-26): 숫자가 작을수록 먼저. 지금 스테이지의 보스·배경 1, 몹 2, 동작 3, 그 밖 5, 큰 공격 판 6, 다음 스테이지 것 8, 지나간 스테이지 것 9.
+     예전에는 온 차례대로라, 느린 기기나 스테이지를 건너뛴 때에 지난 그림을 굽느라 지금 보스가 먹 얼룩으로만 서 있었다. */
+  function line(item){var at=queue.length;while(at&&queue[at-1].r>item.r)at--;queue.splice(at,0,item);}
+  function post(m,t,rank){return new Promise(function(done){m.id=++jobSeq;jobs[m.id]=done;line({m:m,t:t||[],r:rank===undefined?m.kind==='panel'?6:5:rank});pump();});} // 큰 공격 판은 보스가 나올 때나 쓰니 배경·인물 뒤로 미룬다
+  function pump(){if(busy||!worker||!queue.length)return;var it=queue.shift();busy=it.m.bmp?2:1;current=it.m.id;watch(it.m.bmp?BAKE:STALL);try{worker.postMessage(it.m,it.t);}catch(e){busy=0;watch(0);var j=jobs[it.m.id];delete jobs[it.m.id];if(j)j({err:String(e)});pump();}}
   function kindOf(img){var bg=/\/bg-[^\/]*$/.test(img.src);return bg?'bg':/\/arcade-v43-laser\//.test(img.src)?'glow':isPanel(img)?'panel':'sprite';}
   function baked(img){var c=washed.get(img);return !!c&&!c.inkTemp;}
-  function prepare(img){
+  function rerank(url,rank){for(var i=0;i<queue.length;i++)if(queue[i].m.url===url&&queue[i].m.kind!=='alpha'){var it=queue.splice(i,1)[0];it.r=rank;line(it);return;}}
+  global.HapilInk.settle=function(){queue.forEach(function(it){if(it.m.kind!=='alpha')it.r=9;});}; // 스테이지가 바뀌면 기다리던 것은 모두 뒤로. 이번에도 쓰는 것은 prepare(img,차례)로 다시 앞에 선다
+  function prepare(img,rank){
     if(!washed||!pending||!img||!img.complete||!img.naturalWidth||baked(img))return Promise.resolve(img);
     var kind=kindOf(img);if(slow&&kind!=='bg'&&kind!=='panel')return Promise.resolve(img); // 가벼운 화면은 그릴 크기에 맞춰 줄여 굽는다(liteScale): 미리 원래 크기로 굽지 않는다
-    var hit=pending.get(img);if(hit)return hit;
+    var hit=pending.get(img);if(hit){if(rank!==undefined)rerank(img.src,rank);return hit;}
     var wk=getWorker();if(!wk)return Promise.resolve(img);
     var w=kind==='bg'?paperWide(img):img.naturalWidth,h=kind==='bg'?Math.round(img.naturalHeight*w/img.naturalWidth):img.naturalHeight,seed=rnd()*4294967296>>>0,z=kind==='panel'?panelSize(img):null;
     if(z){w=z.w;h=z.h;}
     var msg={w:w,h:h,kind:kind,seed:seed,z:z,hero:/gunner/.test(img.src),url:img.src};
-    function send(m,t){return post(m,t);}
+    function send(m,t){return post(m,t,rank);}
     var job=send(msg).then(function(r){ // 워커가 주소로 못 받으면 한 번만 주 스레드에서 풀어 넘긴다
         if(!r||!r.retry||baked(img))return r;
         return createImageBitmap(img).then(function(bmp){var m={};for(var k in msg)m[k]=msg[k];m.bmp=bmp;return send(m,[bmp]);});})
@@ -344,10 +359,11 @@
     job.then(function(){pending.delete(img);});pending.set(img,job);return job;
   }
   global.HapilInk.prepare=prepare;
+  global.HapilInk.queue=function(){return {waiting:queue.length,busy:busy,deaths:deaths,dead:workerDead};}; // 점검용
   /* 투명도 칸(Uint8Array w*h)도 워커에서 읽는다(arcade-phase2-source-ink-v43.js 가 쓴다). 안 되면 null → 부른 쪽이 예전처럼 직접 읽는다. */
   global.HapilInk.alphaOf=function(img){
     var wk=img&&img.naturalWidth&&getWorker();if(!wk)return Promise.resolve(null);
-    return post({kind:'alpha',w:img.naturalWidth,h:img.naturalHeight,url:img.src},null,true).then(function(r){return r&&r.alpha&&r.alpha.length===img.naturalWidth*img.naturalHeight?r.alpha:null;});
+    return post({kind:'alpha',w:img.naturalWidth,h:img.naturalHeight,url:img.src},null,0).then(function(r){return r&&r.alpha&&r.alpha.length===img.naturalWidth*img.naturalHeight?r.alpha:null;});
   };
   global.HapilInk.wash=function(img){return washed&&washed.get(img)||inkOf(img,0);}; // 플레이 칸 밖 여백(arcade-bleed)에도 같은 먹그림을 깐다
   var paperBg=false; // 배경 그림을 구운 뒤에 덮는 어두운 막(탄 읽히라고 누르던 것)은 한지에서는 필요 없다

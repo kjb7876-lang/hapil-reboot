@@ -9,7 +9,7 @@ const ownOf=d=>own.find(s=>s.stage===d.stage&&(s.actor===d.actor||A.segArt(A.SEG
 
 test('37 boss skill sheets each play on two spell cards of the same boss, or on one beside that boss own big attack',()=>{
   assert.equal(Object.keys(art).length,37);
-  assert.equal(own.length,25);assert.equal(slots.length,74-own.length);
+  assert.equal(own.length,37);assert.equal(slots.length,74-own.length);
   const stages=new Set(slots.map(s=>s.stage));assert.equal(stages.size,37);
   const routes=['gentle','normal','hell','handicap'].map(level=>new Set(A.plannedSegments(level)));
   for(const d of Object.values(art)){

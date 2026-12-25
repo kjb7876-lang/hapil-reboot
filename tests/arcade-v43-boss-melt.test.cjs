@@ -73,7 +73,7 @@ test('hearts scatter differently per boss and never sit as the same ring',()=>{
 });
 test('ink tongues are a handful of uneven strokes, not an even comb',()=>{
   assert.match(src,/function spikes\(L,u,lean\)/);assert.doesNotMatch(src,/tongue=Math\.pow\(nz\(C/);
-  assert.match(app,/Ink\.footVeil\(ctx,bx,fy,tall,visual,1,hash\(b\.actor\)\)/,'front cloud puffs differ per boss');
+  assert.match(app,/Ink\.footVeil\(ctx,bx,fy,tall,visual,(?:wet\?\.4:)?1,hash\(b\.actor\)\)/,'front cloud puffs differ per boss');
 });
 
 /* 판 전체가 한지 빛으로 비는 순간(보스 격파)에는 가장자리 먹 번짐을 걷는다: 어두운 테가 남으면 밝아진 여백과 만나는 자리에 가로줄이 선다 */
