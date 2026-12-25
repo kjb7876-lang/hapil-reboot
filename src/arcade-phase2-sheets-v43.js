@@ -84,8 +84,10 @@
   if(gx<0||gy<0||gx>=m.w||gy>=m.h)return false;
   const i=gy*m.w+gx;return !!(bits[i>>3]&(1<<(i&7)));
  }
+ const LANE_FRAY=6; // 굽기(ink-v43 fray)가 뜯는 깊이의 절반쯤(판 좌표 px)
  function hit(e,s){
   const f=frameOf(e,s),p=s.player;if(f?.phase!=='active'||!p||!Number.isFinite(p.x)||!Number.isFinite(p.y))return false;
+  if(p.x>e.plan.safeLane[0]-LANE_FRAY&&p.x<e.plan.safeLane[1]+LANE_FRAY)return false; // 길 양옆은 뜯긴 붓 끝이라 먹이 성기다: 거기까지는 길로 친다
   return at(masks[e.plan.theme],f.frame,p.x,p.y)&&
    (!source||source.test({event:e,state:s,painter:paint,x:p.x,y:p.y,threshold:120}));
  }
@@ -98,11 +100,16 @@
    if(f.phase==='telegraph'){
     // 예고(심사 11-25 "예고가 너무 옅다"): 곧 닫힐 벽(공격 첫 칸)의 그림자를 점점 짙게 미리 보이고, 피할 길 양 끝에 인주색 안내 눈금(플레이어를 돕는 표시).
     const u=ph.local/Math.max(1,ph.duration-1);
-    ctx.globalAlpha=(.12+.3*u)*Math.min(1,(ph.local+1)/8);ctx.drawImage(a.image,...cell(masks[e.plan.theme].preview));
-    ctx.globalAlpha=1;ctx.drawImage(a.image,...cell(k));
-    const [l0,l1]=e.plan.safeLane,blink=.78-.22*Math.cos(ph.local*.10);
-    ctx.globalAlpha=blink*(.5+.5*u);ctx.fillStyle='#c8442f';
-    for(let y=area.y0+40;y<area.y1;y+=58){ctx.fillRect(l0-1,y,3,16);ctx.fillRect(l1-2,y,3,16);}
+    const [l0,l1]=e.plan.safeLane,brush=globalThis.HapilInkBrush,ink=globalThis.HapilInk;
+    if(ctx.canvas&&ink?.on&&brush?.ready()){ // 맞을 자리의 붉은 물은 부르는 쪽(dangerWash)이 깐다. 닥쳐오는 그림은 반쯤 비치게, 비켜설 길은 한지빛으로 환하게(12-25 심사: 길 양옆의 붉은 줄이 오히려 위험한 길로 읽혔다)
+     ink.raw(1);const lit=ctx.createLinearGradient(l0,0,l1,0),k0=.5*Math.min(1,(ph.local+1)/10);for(const [q,v] of [[0,0],[.3,1],[.7,1],[1,0]])lit.addColorStop(q,'rgba(255,248,230,'+(k0*v).toFixed(3)+')');ctx.fillStyle=lit;ctx.fillRect(l0,area.y0,l1-l0,area.y1-area.y0);ink.raw(-1);
+     ctx.globalAlpha=.34+.26*u;ctx.drawImage(a.image,...cell(k));
+    }else{
+     ctx.globalAlpha=(.12+.3*u)*Math.min(1,(ph.local+1)/8);ctx.drawImage(a.image,...cell(masks[e.plan.theme].preview));
+     ctx.globalAlpha=1;ctx.drawImage(a.image,...cell(k));
+     ctx.globalAlpha=(.78-.22*Math.cos(ph.local*.10))*(.5+.5*u);ctx.fillStyle='#c8442f';
+     for(let y=area.y0+40;y<area.y1;y+=58){ctx.fillRect(l0-1,y,3,16);ctx.fillRect(l1-2,y,3,16);}
+    }
    }else{
     if(f.phase==='decay'){const u=ph.local/Math.max(1,ph.duration-1);ctx.globalAlpha=1-u*u*(3-2*u);}
     ctx.drawImage(a.image,...cell(k));

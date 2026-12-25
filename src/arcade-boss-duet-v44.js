@@ -73,8 +73,8 @@
   }
   function line(c,x,y,X,Y){c.beginPath();c.moveTo(x,y);c.lineTo(X,Y);}
   function inkline(c,paper,ink,w){c.strokeStyle=paper;c.lineWidth=w+2.4;c.stroke();c.strokeStyle=ink;c.lineWidth=w;c.stroke();}
-  function paint(c,d,ink,paper){
-    if(!d||!d.active)return;
+  function paint(c,d,ink,paper,K){
+    if(!d||!d.active)return;var B=K&&K.brush;
     c.save();
     try{
       c.lineJoin='round';c.lineCap='round';
@@ -82,26 +82,36 @@
         var q=d.lanes[i],x=q.x,y=q.y,t=Math.min(1,d.age/q.fireAt),cut=q.left<=0;
         if(!cut&&!q.fired){
           var dx=q.tx-x,dy=q.ty-y,len=Math.hypot(dx,dy)||1;
-          c.globalAlpha=.44+.43*t;c.setLineDash([8,6]);
-          line(c,x,y,q.tx+dx*52/len,q.ty+dy*52/len);inkline(c,paper,ink,1.9);
+          if(B){ // 겨누는 획이 표적까지 자라면 쏜다
+            c.globalAlpha=1;B.seg(c,x+dx*20/len,y+dy*20/len,q.tx+dx*52/len,q.ty+dy*52/len,2.2,{tone:B.omen(),under:.4,alpha:.42,seed:i});
+            B.seg(c,x+dx*20/len,y+dy*20/len,x+dx*t,y+dy*t,3,{tone:B.omen(),under:.4,alpha:.55+.45*t,seed:i});
+          }else{
+            c.globalAlpha=.44+.43*t;c.setLineDash([8,6]);
+            line(c,x,y,q.tx+dx*52/len,q.ty+dy*52/len);inkline(c,paper,ink,1.9);
+          }
         }
         c.setLineDash([]);c.globalAlpha=cut?.68:1;
+        if(B&&K.prop&&K.prop(c,'hexagram',x,y,46,(q.side?-1:1)*d.age*.012,cut?.34:q.crack%4>=2?.5:1)){ // 봉인진: 쏘면 금이 가고 다 깎이면 갈라진다
+          if(cut||q.crack>0){B.seg(c,x-13,y-19,x+2,y-3,3.4,{tone:'paper',seed:1});B.seg(c,x+2,y-3,x-5,y+7,3,{tone:'paper',seed:2});B.seg(c,x-5,y+7,x+11,y+20,3.4,{tone:'paper',seed:0});}
+          if(!cut)for(var p=0;p<q.need;p++)B.disc(c,x+(p-(q.need-1)/2)*11,y+31,4.6,{tone:p<q.left?'ink':'paper',alpha:p<q.left?1:.7,seed:p});
+          continue;
+        }
         // Seal silhouette, distinct from the ordinary small escort diamonds.
         c.beginPath();c.moveTo(x-16,y+8);c.quadraticCurveTo(x-19,y-9,x-9,y-9);c.lineTo(x-13,y-19);
         c.lineTo(x-2,y-13);c.lineTo(x+2,y-13);c.lineTo(x+13,y-19);c.lineTo(x+9,y-9);
         c.quadraticCurveTo(x+19,y-9,x+16,y+8);c.lineTo(x+6,y+14);c.lineTo(x-6,y+14);c.closePath();
-        if(!cut){c.fillStyle=q.crack%4>=2?paper:ink;c.fill();}
-        inkline(c,paper,ink,2);
+        if(!cut){c.fillStyle=q.crack%4>=2?paper:B?B.pattern(c,'ink','grain')||ink:ink;c.fill();}
+        if(B){B.stroke(c,'paper',4.6);B.stroke(c,'ink',2.4);}else inkline(c,paper,ink,2);
         if(cut){
           c.beginPath();c.moveTo(x-7,y-12);c.lineTo(x+1,y-4);c.lineTo(x-5,y+2);c.lineTo(x+5,y+11);
-          inkline(c,paper,ink,2.3);
+          if(B){B.stroke(c,'paper',5);B.stroke(c,'ink',2.8);}else inkline(c,paper,ink,2.3);
         }else{
           c.globalAlpha=1;
           for(var k=0;k<q.need;k++){
             var bx=x+(k-(q.need-1)/2)*9;c.beginPath();c.rect(bx-2.7,y+3,5.4,4);
             c.strokeStyle=paper;c.lineWidth=1;c.stroke();if(k<q.left){c.fillStyle=paper;c.fill();}
           }
-          if(!q.fired&&d.age>0){
+          if(!q.fired&&d.age>0&&!B){
             c.beginPath();c.arc(x,y,24,-Math.PI/2,-Math.PI/2+TAU*t);inkline(c,paper,ink,1.8);
           }
         }

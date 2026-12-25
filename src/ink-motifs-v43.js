@@ -80,7 +80,8 @@
   M.coin=function(c,s){c.beginPath();c.arc(0,0,s*.9,0,TAU);c.rect(s*.24,-s*.24,-s*.48,s*.48);c.fillStyle='rgba('+INK+',.34)';c.fill('evenodd');
     var o=[],i;for(i=0;i<=28;i++){var t=i/28*TAU*.985+.6;o.push([Math.cos(t)*s*.9,Math.sin(t)*s*.9,s*(.06+.07*Math.sin(i/28*Math.PI))]);}stroke(c,o,.93,3);
     stroke(c,[[-s*.26,-s*.26,s*.05],[s*.26,-s*.26,s*.06],[s*.26,s*.26,s*.05],[-s*.26,s*.26,s*.06],[-s*.26,-s*.3,s*.04]],.9,4);
-    [[0,-.58],[0,.58],[-.58,0],[.58,0]].forEach(function(p,k){stroke(c,[[p[0]*s-s*.09,p[1]*s-s*.06,s*.04],[p[0]*s+s*.09,p[1]*s-s*.06,s*.04]],.8,5+k);stroke(c,[[p[0]*s,p[1]*s-s*.12,s*.04],[p[0]*s,p[1]*s+s*.12,s*.035]],.8,9+k);});flecks(c,0,0,s*1.4,s*1.4,10,8);};
+[[0,-.58],[0,.58],[-.58,0],[.58,0]].forEach(function(p,k){blob(c,p[0]*s,p[1]*s,s*.07,.8,5+k,.2);var a=k<2?0:Math.PI/2,u=Math.cos(a)*s*.2,v=Math.sin(a)*s*.2;blob(c,p[0]*s+u,p[1]*s+v,s*.045,.7,9+k,.2);blob(c,p[0]*s-u,p[1]*s-v,s*.045,.7,13+k,.2);}); // 네 자리에 구름 점 셋씩(십자 획은 쓰지 않는다)
+    flecks(c,0,0,s*1.4,s*1.4,10,8);};
   // 보스 상징: 입술(색욕) — 인주 규칙상 먹으로
   M.lips=function(c,s){c.beginPath();c.moveTo(-s,0);c.bezierCurveTo(-s*.6,-s*.5,-s*.25,-s*.62,0,-s*.34);c.bezierCurveTo(s*.25,-s*.62,s*.6,-s*.5,s,0);c.bezierCurveTo(s*.5,s*.75,-s*.5,s*.75,-s,0);c.closePath();var lg=c.createLinearGradient(0,-s*.6,0,s*.6);lg.addColorStop(0,'rgba('+INK+',.95)');lg.addColorStop(.5,'rgba('+INK+',.8)');lg.addColorStop(1,'rgba('+INK+',.6)');c.fillStyle=lg;c.fill();c.fillStyle='rgba('+PAPER+',.35)';c.beginPath();c.ellipse(s*.2,s*.3,s*.3,s*.07,-.1,0,TAU);c.fill();c.strokeStyle='rgba('+PAPER+',.85)';c.lineWidth=s*.045;c.beginPath();c.moveTo(-s*.86,0);c.quadraticCurveTo(0,s*.24,s*.86,0);c.stroke();flecks(c,0,s*.3,s*.9,s*.25,10,4);flecks(c,0,-s*.25,s*.9,s*.2,6,5);wash(c,0,0,s*1.15,.12);};
   // 보스 상징: 보스 고유 문양(엔진 GLYPHS 의 꺾은선 묶음)을 붓 획으로 쓴다. 엽전·입술이 아닌 보스는 모두 이 길로 그린다.

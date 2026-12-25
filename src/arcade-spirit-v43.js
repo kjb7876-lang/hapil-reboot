@@ -17,7 +17,7 @@
   var W=360,H=640,TAU=Math.PI*2,VERMILION='#a8382a',GOLD='#ffd86a',PAPER='#f6ead2',INK='rgba(20,16,14,.78)';
   var SERIF='"HapilSerif","Noto Serif KR","Noto Serif CJK KR","Nanum Myeongjo",serif',SANS='system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif';
   var BOOK_KEY='hapil-arcade-v43-spellbook',POPUP_CAP=24,POPUP_TICKS=42,STAMP_TICKS=132,MISS_TICKS=84,LINE_INTRO=300;
-  var book=null,popups=[],stamp=null,lineGlow=0,lineSeen=0,lineAge=0,bonusShown=-1,cleanSeg=-1,lostAt=-1e9,LABEL_TICKS=150,LOST_TICKS=36;
+  var book=null,popups=[],stamp=null,lineGlow=0,lineSeen=0,lineAge=0,lineReach=0,lineShows=0,bonusShown=-1,cleanSeg=-1,lostAt=-1e9,LABEL_TICKS=150,LOST_TICKS=36;
   function finite(n,d){return typeof n==='number'&&isFinite(n)?n:d;}
   function comma(n){n=Math.max(0,Math.floor(finite(n,0)));return String(n).replace(/\B(?=(\d{3})+(?!\d))/g,',');}
   function loadBook(){if(book)return book;book={};try{var raw=global.localStorage&&global.localStorage.getItem(BOOK_KEY),v=raw?JSON.parse(raw):null;if(v&&typeof v==='object'&&!Array.isArray(v))Object.keys(v).slice(0,400).forEach(function(k){var e=v[k];if(Array.isArray(e)&&e.length===2&&e[0]>=0&&e[1]>=0&&e[1]<=e[0])book[k]=[Math.floor(e[0]),Math.floor(e[1])];});}catch(e){book={};}return book;}
@@ -31,7 +31,7 @@
   var SEAL_SRC='media/arcade-v43/seal-v43.webp',sealImg=null;
   function seal(){if(sealImg===null&&global.Image&&global.document){sealImg=new global.Image();sealImg.decoding='async';sealImg.src=SEAL_SRC;}return sealImg&&sealImg.complete&&sealImg.naturalWidth?sealImg:null;}
   var lifePop=null,LIFE_POP_TICKS=90,LIFE_POP_DELAY=16,LIFE_FLY=26;
-  function reset(){seal();jack=null;lifePop=null;popups.length=0;stamp=null;lineGlow=0;lineSeen=0;lineAge=0;bonusShown=-1;cleanSeg=-1;lostAt=-1e9;}
+  function reset(){seal();jack=null;lifePop=null;popups.length=0;stamp=null;lineGlow=0;lineSeen=0;lineAge=0;lineReach=0;lineShows=0;bonusShown=-1;cleanSeg=-1;lostAt=-1e9;}
   var sound=null;function useSound(fn){sound=typeof fn==='function'?fn:null;}
   function onEvent(e,s,A){
     if(!s)return;
@@ -78,28 +78,54 @@
   /* 필살기 별: 네 갈래 빛(HUD 의 ✦ 과 같은 모양·같은 옥빛). 짙은 테두리 + 밝은 속으로 한지 위에서도 또렷하게 */
   function star(ctx,x,y,r,rot,a,c){ctx.save();ctx.translate(x,y);ctx.rotate(rot);ctx.beginPath();for(var k=0;k<16;k++){var rr=k%2?r*.32:(k%4?r*.58:r),an=k*Math.PI/8;ctx[k?'lineTo':'moveTo'](Math.sin(an)*rr,-Math.cos(an)*rr);}ctx.closePath(); // 큰 꼭지 넷 + 짧은 대각 꼭지 넷: 작은 크기에서도 십자로 읽히지 않는 별빛(심사 11-20)
     ctx.globalAlpha=a;ctx.lineJoin='round';ctx.lineWidth=2.2;ctx.strokeStyle='#1d4f3f';ctx.stroke();ctx.fillStyle=c?c.jadeFill:'#7dffb0';ctx.fill();ctx.lineWidth=1;ctx.strokeStyle='rgba(236,255,244,.95)';ctx.stroke();ctx.restore();}
+  /* 금박 조각(12-24 AAA 점검): 하트마다 두른 금색 동그라미가 아이콘처럼 보여, 그림 재료인 금종이 조각을 하트 뒤에 붙인다.
+     세 조각을 한 번만 구워 두고 돌려 쓴다. 옥빛 먹 튐(필살기 보상)도 같은 때 먹 튐 그림에서 물들여 굽는다. 못 만들면 예전 그림. */
+  var foil=null,jadeArt=null;
+  function bakeFoil(){
+    if(foil!==null)return foil;foil=false;var d=global.document,out=[],n,k,g,c;if(!d||!d.createElement)return foil;
+    try{for(n=0;n<3;n++){c=d.createElement('canvas');c.width=c.height=96;g=c.getContext('2d');var pts=[],m=13;
+      for(k=0;k<m;k++){var a=(k+rnd(k,n+20)*.7)/m*TAU,r=k%2?26+rnd(k,n+30)*9:33+rnd(k,n+40)*12;pts.push([48+Math.cos(a)*r,48+Math.sin(a)*r]);}
+      var fill=g.createLinearGradient(14,10,80,88);fill.addColorStop(0,'#fff0b4');fill.addColorStop(.42,'#e6b843');fill.addColorStop(.7,'#c88f22');fill.addColorStop(1,'#eccb6a');
+      g.fillStyle=fill;g.beginPath();for(k=0;k<m;k++)g[k?'lineTo':'moveTo'](pts[k][0],pts[k][1]);g.closePath();g.fill();
+      g.globalCompositeOperation='source-atop'; // 구겨진 면
+      for(k=0;k<14;k++){var u=pts[k%m],v=pts[(k*5+2)%m],w=[48+(rnd(k,n+50)-.5)*34,48+(rnd(k,n+60)-.5)*34];g.globalAlpha=.16+.18*rnd(k,n+70);g.fillStyle=k%2?'#fff7da':'#7a4d0c';g.beginPath();g.moveTo(u[0],u[1]);g.lineTo(v[0],v[1]);g.lineTo(w[0],w[1]);g.closePath();g.fill();}
+      g.globalCompositeOperation='source-over';g.globalAlpha=.9;g.fillStyle='#d9a531';
+      for(k=0;k<7;k++){var fa=rnd(k,n+80)*TAU,fr=40+rnd(k,n+90)*6,fs=1.2+rnd(k,n+95)*2.2;g.beginPath();g.moveTo(48+Math.cos(fa)*fr,48+Math.sin(fa)*fr-fs);g.lineTo(48+Math.cos(fa)*fr+fs,48+Math.sin(fa)*fr+fs*.4);g.lineTo(48+Math.cos(fa)*fr-fs*.8,48+Math.sin(fa)*fr+fs);g.closePath();g.fill();} // 둘레로 떨어진 부스러기
+      out.push(c);}foil=out;}catch(e){foil=false;}
+    return foil;
+  }
+  function leaf(ctx,x,y,size,i,turn,a){var F=bakeFoil();if(!F)return;ctx.save();ctx.globalAlpha=a;ctx.translate(x,y);ctx.rotate(i*1.7+turn*.35);ctx.scale(.72+.28*Math.abs(Math.cos(turn+i)),1);ctx.drawImage(F[i%3],-size/2,-size/2,size,size);ctx.restore();} // 얇은 조각이 뒤집히며 반짝인다
+  function bloom(ctx,x,y,r,rot,a,c){ // 필살기 보상: 옥빛 먹 튐(폭탄 단추와 같은 색)
+    var F=global.HapilInkFx;
+    if(!jadeArt&&c.paper&&F&&F.ready&&F.ready()&&global.document&&global.document.createElement){try{
+      var k=global.document.createElement('canvas'),g=k.getContext('2d');k.width=k.height=128;F.put(g,'splat~',64,64,106,{alpha:.9});var t=global.document.createElement('canvas'),q=t.getContext('2d');t.width=t.height=128;F.put(q,'burst',64,64,96);F.put(q,'splat',64,64,62);
+      q.globalCompositeOperation='source-atop';q.globalAlpha=.9;q.fillStyle=c.jadeFill;q.fillRect(0,0,128,128);g.drawImage(t,0,0);jadeArt=k;}catch(e){}}
+    if(!jadeArt||!c.paper){star(ctx,x,y,r,rot,a,c);return;}
+    ctx.save();ctx.globalAlpha=a;ctx.translate(x,y);ctx.rotate(rot);ctx.drawImage(jadeArt,-r*1.5,-r*1.5,r*3,r*3);ctx.restore();
+  }
   function drawJackpot(ctx,s,c,heart,playing){
     var J=jack,p=s.player;if(!J)return;if(playing)stepJackpot(p);
     if(J.done>=0&&J.t-J.done>JACK_TAIL){jack=null;return;}
-    var i,q,z=J.mid?24:30;
+    var i,q,z=J.mid?24:30,gold=c.paper&&bakeFoil();
     // 들어올 때마다 영웅 둘레가 금빛으로 한 번씩 부푼다(줄줄이 들어오면 빛이 이어진다)
-    if(J.glow>0){var gl=J.glow;ctx.globalAlpha=gl*.8;ctx.strokeStyle='#e8b530';ctx.lineWidth=2;ctx.beginPath();ctx.arc(p.x,p.y,18+(1-gl)*20,0,TAU);ctx.stroke();var gg=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,30+gl*16);gg.addColorStop(0,'rgba(255,232,150,.85)');gg.addColorStop(1,'rgba(255,216,106,0)');ctx.globalAlpha=gl*.7;ctx.fillStyle=gg;ctx.fillRect(p.x-48,p.y-48,96,96);if(playing)J.glow=Math.max(0,gl-.07);}
+    if(J.glow>0){var gl=J.glow;if(gold){for(i=0;i<5;i++){var ga=i*2.4+J.t*.03,gd=20+(1-gl)*26;leaf(ctx,p.x+Math.cos(ga)*gd,p.y-4+Math.sin(ga)*gd*.8,5+7*gl,i,J.t*.2,gl);}}else{ctx.globalAlpha=gl*.8;ctx.strokeStyle='#e8b530';ctx.lineWidth=2;ctx.beginPath();ctx.arc(p.x,p.y,18+(1-gl)*20,0,TAU);ctx.stroke();}var gg=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,30+gl*16);gg.addColorStop(0,'rgba(255,232,150,.85)');gg.addColorStop(1,'rgba(255,216,106,0)');ctx.globalAlpha=gl*.7;ctx.fillStyle=gg;ctx.fillRect(p.x-48,p.y-48,96,96);if(playing)J.glow=Math.max(0,gl-.07);}
     // 터지는 순간: 발치에서 금빛 고리가 퍼지고 빛이 번진다
     var ft=J.t-JACK_START;if(ft>=0&&ft<44){var u=ft/44;ctx.globalAlpha=(1-u)*.55;var gr=ctx.createRadialGradient(J.x,J.y,0,J.x,J.y,30+u*70);gr.addColorStop(0,'rgba(255,226,140,.9)');gr.addColorStop(1,'rgba(255,216,106,0)');ctx.fillStyle=gr;ctx.fillRect(J.x-110,J.y-110,220,220);
-      var rx=14+u*(J.mid?70:110),ry=6+u*(J.mid?24:40);ctx.globalAlpha=(1-u)*.9;ctx.strokeStyle='#6e4a10';ctx.lineWidth=5*(1-u)+1.4;ctx.beginPath();ctx.ellipse(J.x,J.y,rx,ry,0,0,TAU);ctx.stroke();ctx.strokeStyle='#ffe08a';ctx.lineWidth=2.4*(1-u)+.6;ctx.beginPath();ctx.ellipse(J.x,J.y,rx,ry,0,0,TAU);ctx.stroke();} // 두 겹 금빛(짙은 테두리+밝은 속): 한지 위에서도 탁해지지 않게
+      if(gold){for(i=0;i<(J.mid?12:20);i++){var fa=i*2.399+.4,fd=(24+(J.mid?70:120)*(.45+.55*rnd(i,11)))*(1-(1-u)*(1-u));leaf(ctx,J.x+Math.cos(fa)*fd,J.y+Math.sin(fa)*fd*.62-26*Math.sin(u*Math.PI)+u*u*30,(7+9*rnd(i,12))*(1-u*.45),i,J.t*.16,Math.min(1,(1-u)*1.7));}}
+      else{var rx=14+u*(J.mid?70:110),ry=6+u*(J.mid?24:40);ctx.globalAlpha=(1-u)*.9;ctx.strokeStyle='#6e4a10';ctx.lineWidth=5*(1-u)+1.4;ctx.beginPath();ctx.ellipse(J.x,J.y,rx,ry,0,0,TAU);ctx.stroke();ctx.strokeStyle='#ffe08a';ctx.lineWidth=2.4*(1-u)+.6;ctx.beginPath();ctx.ellipse(J.x,J.y,rx,ry,0,0,TAU);ctx.stroke();}} // 두 겹 금빛(짙은 테두리+밝은 속): 한지 위에서도 탁해지지 않게
     for(i=0;i<J.hs.length;i++){q=J.hs[i];if(q.st===2||J.t<q.d)continue;
       var vs=Math.sqrt(q.vx*q.vx+q.vy*q.vy)||1,beat=1+Math.sin(J.t*.35+i)*.08,zz=z*q.k*beat*(q.age<6?.5+q.age/12:1)*(q.st===1?1:1);
       // 꼬리: 날아온 쪽으로 옅은 금빛 잔상 둘(곧게 날아오는 탄과 다르게 빛 알갱이로)
-      var tl=q.st===1?4:2;ctx.fillStyle='#e8b530';for(var k=1;k<=tl;k++){ctx.globalAlpha=.34/k;ctx.beginPath();ctx.arc(q.x-q.vx/vs*k*7,q.y-q.vy/vs*k*7,zz*.22/k+1.2,0,TAU);ctx.fill();}
-      ctx.globalAlpha=.5;var hg=ctx.createRadialGradient(q.x,q.y,zz*.2,q.x,q.y,zz*.62);hg.addColorStop(0,'rgba(255,236,160,.95)');hg.addColorStop(.8,'rgba(255,220,110,.55)');hg.addColorStop(1,'rgba(255,216,106,0)');ctx.fillStyle=hg;ctx.fillRect(q.x-zz,q.y-zz,zz*2,zz*2);
-      ctx.globalAlpha=.85;ctx.strokeStyle='#8a5a12';ctx.lineWidth=1.3;ctx.beginPath();ctx.arc(q.x,q.y,zz*.5,0,TAU);ctx.stroke(); // 잭팟 하트만 금박 테두리: 평소 줍는 하트와 구분
+      var tl=q.st===1?4:2;ctx.fillStyle='#e8b530';for(var k=1;k<=tl;k++){if(gold){if(k%2)leaf(ctx,q.x-q.vx/vs*k*9,q.y-q.vy/vs*k*9,zz*.4/k+3,i+k,J.t*.18,.8/k);continue;}ctx.globalAlpha=.34/k;ctx.beginPath();ctx.arc(q.x-q.vx/vs*k*7,q.y-q.vy/vs*k*7,zz*.22/k+1.2,0,TAU);ctx.fill();}
+      ctx.globalAlpha=gold?.35:.5;var hg=ctx.createRadialGradient(q.x,q.y,zz*.2,q.x,q.y,zz*.62);hg.addColorStop(0,'rgba(255,236,160,.95)');hg.addColorStop(.8,'rgba(255,220,110,.55)');hg.addColorStop(1,'rgba(255,216,106,0)');ctx.fillStyle=hg;ctx.fillRect(q.x-zz,q.y-zz,zz*2,zz*2);
+      if(gold)leaf(ctx,q.x,q.y,zz*1.5,i,J.t*.07,1);else{ctx.globalAlpha=.85;ctx.strokeStyle='#8a5a12';ctx.lineWidth=1.3;ctx.beginPath();ctx.arc(q.x,q.y,zz*.5,0,TAU);ctx.stroke();} // 잭팟 하트만 금박을 입는다: 평소 줍는 하트와 구분
       ctx.globalAlpha=1;if(heart){ctx.save();ctx.translate(q.x,q.y);ctx.rotate(q.r+Math.sin(J.t*.12+i)*.15);ctx.drawImage(heart,-zz*.4,-zz*.4,zz*.8,zz*.8);ctx.restore();}else{ctx.fillStyle='#c9406e';ctx.beginPath();ctx.arc(q.x,q.y,zz*.4,0,TAU);ctx.fill();}}
     // 필살기 별(하트 위에 그린다): 옥빛 꼬리 + 둘레 빛
     for(i=0;i<J.bs.length;i++){q=J.bs[i];if(q.st===2||J.t<q.d)continue;var sv=Math.sqrt(q.vx*q.vx+q.vy*q.vy)||1,sr=(q.age<8?.5+q.age/16:1)*(J.mid?14:17);
       ctx.fillStyle=c.jadeFill;for(k=1;k<=3;k++){ctx.globalAlpha=.3/k;ctx.beginPath();ctx.arc(q.x-q.vx/sv*k*8,q.y-q.vy/sv*k*8,sr*.3/k+1.4,0,TAU);ctx.fill();}
       var sg=ctx.createRadialGradient(q.x,q.y,0,q.x,q.y,sr*2.2);sg.addColorStop(0,c.jadeGlow);sg.addColorStop(1,'rgba(90,190,150,0)');ctx.globalAlpha=.6;ctx.fillStyle=sg;ctx.fillRect(q.x-sr*2.2,q.y-sr*2.2,sr*4.4,sr*4.4);
-      star(ctx,q.x,q.y,sr,J.t*.025*(i%2?-1:1)+i*.4,1,c);}
-    if(J.bglow>0){var bgl=J.bglow,big=J.bkind==='chapter'&&J.bgot===J.bs.length?1.5:1;ctx.globalAlpha=bgl*.85;ctx.strokeStyle=c.jadeFill;ctx.lineWidth=1+bgl*2;ctx.beginPath();ctx.arc(p.x,p.y,(10+(1-bgl)*24)*big,0,TAU);ctx.stroke();if(bgl>.6)star(ctx,p.x,p.y-26,9,0,(bgl-.6)*2.5,c);if(playing)J.bglow=Math.max(0,bgl-.075);} // 도착: 옥빛 고리가 퍼지고 머리 위에 별이 한 번 번쩍인다. 챕터 막보스의 마지막 별은 고리가 더 크다
+      bloom(ctx,q.x,q.y,sr,J.t*.025*(i%2?-1:1)+i*.4,1,c);}
+    if(J.bglow>0){var bgl=J.bglow,big=J.bkind==='chapter'&&J.bgot===J.bs.length?1.5:1;if(c.paper)bloom(ctx,p.x,p.y,(13+(1-bgl)*20)*big,.6,bgl*.8,c);else{ctx.globalAlpha=bgl*.85;ctx.strokeStyle=c.jadeFill;ctx.lineWidth=1+bgl*2;ctx.beginPath();ctx.arc(p.x,p.y,(10+(1-bgl)*24)*big,0,TAU);ctx.stroke();}if(bgl>.6)bloom(ctx,p.x,p.y-26,9,0,(bgl-.6)*2.5,c);if(playing)J.bglow=Math.max(0,bgl-.075);} // 도착: 옥빛 고리가 퍼지고 머리 위에 별이 한 번 번쩍인다. 챕터 막보스의 마지막 별은 고리가 더 크다
     // 영웅 쪽 숫자: 하트가 하나 들어올 때마다 오른다. 영웅 머리 위(받은 값 줄보다 한 칸 위)
     if(J.got>0){var fade=J.done>=0?Math.max(0,Math.min(1,(JACK_TAIL-(J.t-J.done))/24)):1,pop=J.done>=0&&J.t-J.done<10?1+.25*(1-(J.t-J.done)/10):1,
       side=p.x<W/2?1:-1,py=Math.max(118,Math.min(H-150,p.y-22)),title=localText(J.mid?'하트 보상':J.bkind==='chapter'?'챕터 잭팟':'잭팟'),cnt=localText('하트 ×{n}',{n:J.got}),sum='+'+comma(J.got*J.worth),
@@ -110,29 +136,40 @@
       ctx.font='700 '+Math.round((J.mid?17:23)*pop)+'px '+SERIF;ctx.lineWidth=3;ctx.strokeStyle=c.halo;ctx.strokeText(title,px,py-(J.mid?18:20));ctx.fillStyle=c.gold;ctx.fillText(title,px,py-(J.mid?18:20));
       ctx.font='700 '+Math.round((J.mid?13:15)*pop)+'px '+SANS;ctx.fillStyle=c.text;ctx.fillText(cnt,px,py);
       ctx.font='700 '+(J.mid?11:12)+'px '+SANS;ctx.fillStyle=c.gold;ctx.fillText(sum,px,py+(J.mid?14:16));
-      if(bl){ctx.font='700 '+(J.mid?12:13)+'px '+SANS;ctx.lineWidth=3;ctx.strokeStyle=c.halo;var by2=py+(J.mid?30:33);var bw3=ctx.measureText(bl).width,bx=px-9;ctx.strokeText(bl,bx,by2);ctx.fillStyle=c.jade;ctx.fillText(bl,bx,by2);star(ctx,bx+bw3/2+11,by2-4.5,7.5,0,fade,c);} // 글자 ✦ 대신 그린 별(글꼴에 따라 십자로 읽히지 않게)
+      if(bl){ctx.font='700 '+(J.mid?12:13)+'px '+SANS;ctx.lineWidth=3;ctx.strokeStyle=c.halo;var by2=py+(J.mid?30:33);var bw3=ctx.measureText(bl).width,bx=px-9;ctx.strokeText(bl,bx,by2);ctx.fillStyle=c.jade;ctx.fillText(bl,bx,by2);bloom(ctx,bx+bw3/2+11,by2-4.5,7.5,0,fade,c);} // 글자 ✦ 대신 그린 별(글꼴에 따라 십자로 읽히지 않게)
       ctx.restore();}
   }
   /* 판 위에 그리는 것(흔들림을 같이 탄다): 수집선 · 받은 값 · 보스 위치 표식 */
   /* 수묵화풍(Ink 있음)에서는 한지 바탕에 먹 글씨·짙은 금빛, 예전 어두운 화면(?ink=0)에서는 어두운 바탕에 밝은 글씨. */
-  function tone(Ink){return Ink?{plate:'rgba(244,236,218,.9)',edge:'rgba(40,32,26,.55)',text:'rgba(30,24,20,.95)',dim:'rgba(30,24,20,.72)',gold:'#9a6400',halo:'rgba(246,238,220,.95)',jade:'#1d6e50',jadeFill:'#2e8a6a',jadeGlow:'rgba(214,246,228,.85)'}:{plate:INK,edge:'rgba(246,234,210,.4)',text:PAPER,dim:'rgba(246,234,210,.8)',gold:GOLD,halo:'rgba(20,16,14,.9)',jade:'#7dffb0',jadeFill:'#7dffb0',jadeGlow:'rgba(200,255,228,.8)'};}
-  function plate(ctx,x,y,w,h,r,c){ctx.fillStyle=c.plate;ctx.strokeStyle=c.edge;ctx.lineWidth=1;ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x,y,w,h,r);else ctx.rect(x,y,w,h);ctx.fill();ctx.stroke();}
+  function tone(Ink){return Ink?{paper:1,plate:'rgba(244,236,218,.9)',edge:'rgba(40,32,26,.55)',text:'rgba(30,24,20,.95)',dim:'rgba(30,24,20,.72)',gold:'#9a6400',halo:'rgba(246,238,220,.95)',jade:'#1d6e50',jadeFill:'#2e8a6a',jadeGlow:'rgba(214,246,228,.85)'}:{plate:INK,edge:'rgba(246,234,210,.4)',text:PAPER,dim:'rgba(246,234,210,.8)',gold:GOLD,halo:'rgba(20,16,14,.9)',jade:'#7dffb0',jadeFill:'#7dffb0',jadeGlow:'rgba(200,255,228,.8)'};}
+  function plate(ctx,x,y,w,h,r,c){var B=c.paper&&global.HapilInkBrush;if(B&&B.note){B.note(ctx,x,y,w,h,{seed:r});return;}ctx.fillStyle=c.plate;ctx.strokeStyle=c.edge;ctx.lineWidth=1;ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x,y,w,h,r);else ctx.rect(x,y,w,h);ctx.fill();ctx.stroke();}
   function drawWorld(ctx,s,A,Ink,playing,opt){
     opt=opt||{};var p=s.player,y0=A.AUTO_COLLECT_Y,i,c=tone(Ink);
     raw(Ink,1);ctx.save();ctx.globalCompositeOperation='source-over';
     // 수집선: 하트가 있을 때, 그리고 여정 첫 구간에서 잠깐.
     var intro=s.started!==false&&s.tick<LINE_INTRO&&s.stageIndex===0&&!s.results.length,want=s.itemCount>0||intro||lineGlow>0;
-    if(playing){lineSeen+=((want?1:0)-lineSeen)*.12;lineAge=want?lineAge+1:lineSeen<.05?0:lineAge;}
+    if(playing){lineSeen+=((want?1:0)-lineSeen)*.12;if(want&&!lineAge)lineShows++;lineAge=want?lineAge+1:lineSeen<.05?0:lineAge;}
     if(lineSeen>.02&&s.stage!=='lost'&&s.stage!=='won'&&!stamp){ // 낙관이 떠 있는 동안에는 선을 감춘다(낙관 쪽지 뒤로 점선이 지나가지 않게)
       var above=p.y<y0,on=above||lineGlow>0,a=lineSeen*(on?.95:.7)*(opt.dim?.25:1); // dim: 보스가 모습을 바꾸는 동안은 선을 물린다(보스 몸 위로 안내선이 지나가지 않게)
+      var bo=s.boss,under=!above&&bo&&bo.present&&s.stage==='card'&&Math.abs(bo.y-y0)<120&&bo.x<300; // 보스 몸이 글을 덮는 자리면 글은 다음 기회로 미룬다
+      var la=opt.quiet||opt.dim||stamp||under?0:above?1:intro?1:lineShows>2?0:Math.max(0,Math.min(1,(LABEL_TICKS-lineAge)/30)); // 안내 글은 한 판에 두 번까지만 잠깐. 알림 띠·낙관이 떠 있는 동안에는 숨긴다
+      /* 12-24 AAA 점검: 하트가 있는 내내 화면을 가로지르던 검은 점선을 걷었다. 쉬는 동안에는 양 끝에 짧은 붓 자국만 남고,
+         영웅이 선 가까이 올라오면 두 획이 가운데로 자라 이어진다. 안내 글이 떠 있을 때와 선이 켜졌을 때는 끝까지 긋는다. */
+      var near=on||la>0?1:Math.max(0,Math.min(1,(y0+150-p.y)/90)),B=Ink&&ctx.canvas&&global.HapilInkBrush;
+      if(playing)lineReach+=(near-lineReach)*.14;
+      if(B&&B.ready&&B.ready()){
+        var len=34+(W/2-38)*lineReach;ctx.globalAlpha=a*(.55+.4*lineReach);
+        B.seg(ctx,5,y0,5+len,y0,2.7,{tone:'ink',under:.7,seed:2,one:true});B.seg(ctx,W-5,y0,W-5-len,y0,2.7,{tone:'ink',under:.7,seed:4,one:true});
+        if(on){ctx.globalAlpha=a*.95;ctx.strokeStyle=c.gold;ctx.lineWidth=1.3;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(9,y0-.4);ctx.lineTo(9+(W-18)*lineReach,y0-.4);ctx.stroke();}
+      }else{
       ctx.lineCap='round';
       if(on){ctx.globalAlpha=a*.5;ctx.strokeStyle=c.text;ctx.lineWidth=1;ctx.setLineDash([]);ctx.beginPath();ctx.moveTo(10,y0+1.6);ctx.lineTo(W-10,y0+1.6);ctx.stroke();} // 금빛 선 아래 가는 먹 밑선: 한지 위에서도 선이 끝까지 보인다
       ctx.globalAlpha=a;ctx.strokeStyle=on?c.gold:c.text;ctx.lineWidth=1.5;ctx.setLineDash([3,6]);ctx.lineDashOffset=on?-(s.tick%18)*.5:0; // 켜진 동안 점선이 흐른다
       ctx.beginPath();ctx.moveTo(10,y0);ctx.lineTo(W-10,y0);ctx.stroke();ctx.setLineDash([]);ctx.lineDashOffset=0;
-      var la=opt.quiet||opt.dim||stamp?0:above?1:intro?1:Math.max(0,Math.min(1,(LABEL_TICKS-lineAge)/30)); // 안내 글은 처음 잠깐만(선은 남는다). 알림 띠·낙관이 떠 있는 동안에는 숨긴다
-      if(la>0){ctx.font='700 11px '+SANS;ctx.textAlign='left';ctx.textBaseline='alphabetic';var label=localText(above?'모두 거두는 중 · 최대값':'선 위에 위치하는 자, 소소한 행복이 있으리.');
+      }
+      if(la>0){ctx.font='700 11px '+(Ink?SERIF:SANS);ctx.textAlign='left';ctx.textBaseline='alphabetic';var label=localText(above?'모두 거두는 중 · 최대값':'선 위에 위치하는 자, 소소한 행복이 있으리.');
         ctx.globalAlpha=Math.min(1,a*1.3)*la;ctx.lineWidth=3;ctx.strokeStyle=c.halo;ctx.strokeText(label,12,y0-6);ctx.fillStyle=above?c.gold:c.text;ctx.fillText(label,12,y0-6);
-        ctx.textAlign='right';ctx.strokeText('▲',W-12,y0-6);ctx.fillText('▲',W-12,y0-6);}
+        if(!B){ctx.textAlign='right';ctx.strokeText('▲',W-12,y0-6);ctx.fillText('▲',W-12,y0-6);}}
     }
     if(playing&&lineGlow>0)lineGlow=Math.max(0,lineGlow-.03);
     drawJackpot(ctx,s,c,opt.heart||null,playing);

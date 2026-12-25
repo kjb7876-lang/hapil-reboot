@@ -109,9 +109,17 @@
       landings:vehicleRows&&Object.freeze(vehicleRows.map(Object.freeze)),
       timing:vehicleRows?Object.freeze([dt[difficulty][0],35,dt[difficulty][2]]):dt[difficulty]});
   }
+  /* 그림 전체가 판정인 공격(12-24 AAA 점검): 계산한 마스크로 오리면 문짝·화살·밧줄 그림이 톱니 조각으로 잘려 보였다.
+     칠과 판정 모두 그림 모양 전체를 쓰고 늘 비워 두는 통로(safeLane)만 뺀다. 판정은 그림의 투명도에서 읽는다(hit). */
+  const wholeArt=new Set(['machine-tentacles','asymmetric-memory-gates','return-coordinate-grid','asymmetric-noiron-cables','reversing-rooftop-route','cause-lock-shutters',
+    'feather-erasure','inscription-collapse','hope-mask-peel']);
+  // 10스테이지: 원화가 '다 자란 뒤 지워지는' 순서라, 정해진 비율로 나누면 맞는 순간에 이미 조각만 남아 있었다. 다 자란 그림이 맞는 순간에 오게 나눈다.
+  const grownFrames=Object.freeze({'feather-erasure':{telegraph:[0,6],active:[7,10],decay:[11,23]},'hope-mask-peel':{telegraph:[0,1],active:[2,5],decay:[6,16]}});
+  function openSpans(p){const [a,b]=p.safeLane,r=p.area;return [[r.x0,a],[b,r.x1]].filter(([x0,x1])=>x1>x0);}
   // Same integer cell union is exported for both paint clipping and center point collisions.
   function contains(p,x,y,landing=null) {
     if (!p?.ok||!Number.isFinite(x)||!Number.isFinite(y)) return false;
+    if (wholeArt.has(p.theme)) return y>=p.area.y0&&y<p.area.y1&&openSpans(p).some(([x0,x1])=>x>=x0&&x<x1);
     const rows=landing===null?p.rows:p.landings?.[landing];const line=rows?.[Math.floor(y)-p.area.y0]; if(!line)return false;
     for(let i=0;i<line.length;i+=2)if(x>=line[i]&&x<line[i+1])return true;return false;
   }
@@ -251,7 +259,7 @@
         ctx.save();try{
           if(hitBeat)clipCutRows(ctx,p.cutRows[i],r);
           ctx.globalAlpha*=opacity;
-          if(hitBeat)ctx.imageSmoothingEnabled=false; // matches the source-alpha sample exactly on the logical grid.
+          if(hitBeat&&!(ctx.canvas&&ctx.canvas.width>360))ctx.imageSmoothingEnabled=false; // On the logical 360px grid (hit recorder, browser check) the paint matches the source-alpha sample exactly; a larger screen shows the smoothed ink bake.
           ctx.transform(c*len,s*len,-s*w,c*w,cx,cy);ctx.transform(co,-si,si,co,0,0);ctx.translate(-sx,-sy);
           src(frame,0,0,288,384);
         }finally{ctx.restore();}
@@ -267,7 +275,7 @@
     const rate=localEffects(event,s).phaseTextureRate;
     const u=ph.name==='active'?1-Math.pow(1-progress, (p.theme==='time-acceleration'?rate:1)*1.85):progress;
     const span=a.style==='impactTile'?(ph.name==='telegraph'?[0,.49]:ph.name==='active'?[.50,.77]:[.78,1]):range;
-    const fspan=a.framesByPhase?.[ph.name]||span.map(v=>v*(a.frameCount-1));
+    const fspan=a.framesByPhase?.[ph.name]||grownFrames[p.theme]?.[ph.name]||span.map(v=>v*(a.frameCount-1));
     const frame=Math.min(a.frameCount-1,Math.round(fspan[0]+(fspan[1]-fspan[0])*u));
     function src(f,...to){f=clamp(f,0,a.frameCount-1);const cell=a.cells?a.cells[f]:[(f%a.columns)*a.cellWidth,Math.floor(f/a.columns)*a.cellHeight,a.cellWidth,a.cellHeight];ctx.drawImage(a.image,...cell,...to);}
     if(p.cuts)return paintSlash(ctx,p,ph,src);
@@ -275,10 +283,16 @@
     ctx.save();try{
       ctx.beginPath();
       const group=impactIndex(p,ph),rows=group===null?p.rows:p.landings[group];
-      for(let y=0;y<rows.length;y++) {const l=rows[y];for(let i=0;i<l.length;i+=2)ctx.rect(l[i],r.y0+y,l[i+1]-l[i],1);}
+      if(wholeArt.has(p.theme))for(const [x0,x1] of openSpans(p))ctx.rect(x0,r.y0,x1-x0,r.y1-r.y0);
+      else{
+        // 불길은 판 옆변(x 8·352)에서 칼로 자른 듯 끝났다 → 화면에서는 원화가 넘쳐 있는 그대로 화면 끝까지. 영웅이 못 가는 자리라 판정은 그대로다.
+        const spill=ctx.canvas&&a.style==='coneFan'?8:0;
+        for(let y=0;y<rows.length;y++) {const l=rows[y];for(let i=0;i<l.length;i+=2){const lx=l[i]===r.x0?l[i]-spill:l[i],rx=l[i+1]===r.x1?l[i+1]+spill:l[i+1];ctx.rect(lx,r.y0+y,rx-lx,1);}}
+      }
       ctx.clip();
       // The actual inked atlas is the only visible attack footprint; no blanket underlay.
-      ctx.globalAlpha*=tint;
+      // 화면에서는 예고가 옅게 시작해 짙어지다가, 맞는 순간 꽉 찬 먹이 된다(예고와 발동의 진하기가 거의 같아 구분이 안 됐다). 판정을 재는 쪽은 예전 진하기 그대로다.
+      ctx.globalAlpha*=!ctx.canvas?tint:ph.name==='telegraph'?.36+.26*progress:ph.name==='active'?1:tint;
       ctx.globalAlpha=Math.min(1,ctx.globalAlpha*1.17);
       const W=r.x1-r.x0,H=r.y1-r.y0;
       if(a.style==='vehicleLand'&&ph.name!=='telegraph'){
@@ -310,9 +324,10 @@
           }finally{ctx.restore();}
         }
       }else if(a.style==='cableFan') {
-        [.16,.35,.56,.80].forEach((u,i)=>{
-          const x=r.x0+W*u,y=r.y0+(i%2)*H*.15,tx=r.x0+W*(u+p.side*.11),ty=r.y1;
-          tile(x,y,Math.atan2(ty-y,tx-x),Math.hypot(tx-x,ty-y)*1.18,W*.43,frame);
+        // 밧줄 다발 둘. 넷을 겹치면 어디를 비켜야 할지 읽히지 않는다.
+        [.30,.76].forEach((u,i)=>{
+          const x=r.x0+W*u,y=r.y0+(i%2)*H*.10,tx=r.x0+W*(u+p.side*.09),ty=r.y1;
+          tile(x,y,Math.atan2(ty-y,tx-x),Math.hypot(tx-x,ty-y)*1.18,W*.52,frame);
         });
       }else if(a.style==='impactTile') {
         const lobes=[[.27,.50],[.65,.70],[.62,.21]];

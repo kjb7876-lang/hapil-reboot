@@ -1,12 +1,12 @@
 #!/usr/bin/env node
-/* 코드로 그린 기물(해골, 악마 손, 금빛 육망성)을 수묵 덧칠 없이(?ink=0, 먹 변환은 그릴 때 게임이 한다) 게임과 같은 그리기 코드(HapilArcadeApp.drawPropArt)로 webp 한 장씩 굽는다.
+/* 코드로 그린 기물(금빛 육망성)을 수묵 덧칠 없이(?ink=0, 먹 변환은 그릴 때 게임이 한다) 게임과 같은 그리기 코드(HapilArcadeApp.drawPropArt)로 webp 한 장씩 굽는다.
    실행: 저장소 루트에서 node tools/build-drawn-props-v43.cjs  (playwright 크로미움 필요)
    결과: media/arcade-v43/<key>.webp 와 manifest.json 항목(group props, source code:drawPropArt). +x가 진행 방향. */
 'use strict';
 const fs=require('fs'),path=require('path'),http=require('http'),crypto=require('crypto');
 let chromium;try{({chromium}=require('playwright'));}catch(e){({chromium}=require('/opt/node-tools/node_modules/playwright'));}
 const root=path.resolve(__dirname,'..'),out=path.join(root,'media/arcade-v43');
-const KEYS={skull:[96,96],'demon-hand':[112,96],hexagram:[96,96]};
+const KEYS={hexagram:[96,96]}; // 해골과 악마 손은 12-24 부터 원화(media/weapon-v13)로 굽는다. 코드 그림은 그림을 받기 전 자리만 메운다
 const REWARDS={'reward-p8_goldhexagram':['hexagram',80,96]}; // 기념물 그림(사용자 11-16: 황금 역십자가 대신 황금 육망성) // 칸 크기(가로가 진행 방향)
 const types={'.html':'text/html','.js':'text/javascript','.json':'application/json','.webp':'image/webp','.jpg':'image/jpeg','.css':'text/css'};
 const server=http.createServer((q,r)=>{const f=path.join(root,decodeURIComponent(q.url.split('?')[0]));if(!f.startsWith(root)||!fs.existsSync(f)||fs.statSync(f).isDirectory()){r.writeHead(404);return r.end();}

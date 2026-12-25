@@ -400,8 +400,9 @@
   "table": "docs/v43/vmaps.json"
  },
  "bg-loop-09-1.jpg": {
-  "bytes": 64467,
+  "bytes": 64607,
   "group": "bgs",
+  "healed": true,
   "loop": true,
   "quality": 86,
   "size": [
@@ -512,13 +513,14 @@
   "table": "docs/v43/vmaps.json"
  },
  "bg-loop-17.jpg": {
-  "bytes": 45816,
+  "bytes": 36344,
   "group": "bgs",
+  "healed": true,
   "loop": true,
   "quality": 86,
   "size": [
    480,
-   674
+   570
   ],
   "source": "drive:1jBoA0OIL4Y3W-AgnXwNm048OcgXAZ85A",
   "sourceSha256": "28fbe24480557bbb3e721396dd1d35a13ae54ed2ad041418dd1068a61560b382",
@@ -2408,15 +2410,16 @@
   "table": "tools/arcade-art-v43/forms.json"
  },
  "demon-hand.webp": {
-  "bytes": 3728,
+  "bytes": 15320,
   "group": "props",
   "size": [
-   112,
-   96
+   240,
+   132
   ],
-  "source": "code:HapilArcadeApp.drawPropArt",
-  "sourceSha256": "26aab39c6aedab1fb8d57f7e45a09bc40121e5bac95415a1e3c6a9b76de5d5d9",
-  "table": "tools/build-drawn-props-v43.cjs"
+  "source": "media/weapon-v13/hand.webp",
+  "sourceSha256": "294ad78136eea30fdfdeb6327b240f325589881ac47a5bc15a72ba5b5dcf21d7",
+  "stamp": "482b0bed420f8c1d",
+  "table": "tools/arcade-art-v43/base.json"
  },
  "drone.webp": {
   "bytes": 7660,
@@ -8427,129 +8430,129 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_kair_elite_49.webp": {
-  "bytes": 68678,
+  "bytes": 45970,
   "cell": [
-   120,
-   134
+   110,
+   150
   ],
   "fps": 8,
-  "frames": 8,
+  "frames": 4,
   "group": "mobs",
   "size": [
-   960,
-   134
+   440,
+   150
   ],
-  "source": "media/m0-v43/down/guardian-49.webp",
-  "sourceSha256": "8ed0c38f29ed2aa7fa56577573947ec84c0b434700a52ca32e29376866c3566b",
-  "stamp": "02b7cc5d55a0506a",
+  "source": "media/m0-v43/down/elite-49.webp",
+  "sourceSha256": "60d9a76b1ec95949010352a55fca9f391fc62e37bec4fdcc93417919f3188c5f",
+  "stamp": "80fe41f4d8ebbda6",
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_kair_elite_50.webp": {
-  "bytes": 70726,
+  "bytes": 43428,
   "cell": [
-   117,
-   134
+   111,
+   150
   ],
   "fps": 8,
-  "frames": 8,
+  "frames": 4,
   "group": "mobs",
   "size": [
-   936,
-   134
+   444,
+   150
   ],
-  "source": "media/m0-v43/down/guardian-50.webp",
-  "sourceSha256": "c195adc50e6085f60dbb47af9ee2819a2bbbaf34090e4946eb015810147e6562",
-  "stamp": "1b8583502954ac36",
+  "source": "media/m0-v43/down/elite-50.webp",
+  "sourceSha256": "3c1fa257e9fd4a55bf9ad03461de25b2fdbb2f34a22eed1f0aade453f5f096c3",
+  "stamp": "bf9ac097623ff2e1",
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_kair_elite_51.webp": {
-  "bytes": 67690,
+  "bytes": 33190,
   "cell": [
-   106,
-   134
+   77,
+   150
   ],
   "fps": 8,
-  "frames": 8,
+  "frames": 4,
   "group": "mobs",
   "size": [
-   848,
-   134
+   308,
+   150
   ],
-  "source": "media/m0-v43/down/guardian-51.webp",
-  "sourceSha256": "87b9a02b6e84295bc79b8c599ab28954adf5fc21c43017423dda2d8119efe732",
-  "stamp": "7d5f63129df4416c",
+  "source": "media/m0-v43/down/elite-51.webp",
+  "sourceSha256": "50f4cba1a664b7ccd79d16d88802f8206f1b975f55982a96f4f8577460cacc88",
+  "stamp": "43e51503ff6e56c5",
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_kair_elite_53.webp": {
-  "bytes": 88120,
+  "bytes": 36908,
   "cell": [
-   120,
-   135
+   115,
+   150
   ],
   "fps": 8,
-  "frames": 8,
+  "frames": 4,
   "group": "mobs",
   "size": [
-   960,
-   135
+   460,
+   150
   ],
-  "source": "media/m0-v43/down/guardian-53.webp",
-  "sourceSha256": "d47405bb9252adf354ef728a436dc6767c9472507884f7087bedfae162510fb5",
-  "stamp": "79ecfbaab01933b6",
+  "source": "media/m0-v43/down/elite-53.webp",
+  "sourceSha256": "0421cc9ebc9d2cdc211c717eb48af0e145e6e04c7604f8248c7acf0d6d2ca4f6",
+  "stamp": "beae1ce41d1a2a0a",
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_kair_elite_54.webp": {
-  "bytes": 72250,
+  "bytes": 31888,
   "cell": [
-   114,
-   135
+   128,
+   150
   ],
   "fps": 8,
-  "frames": 8,
+  "frames": 4,
   "group": "mobs",
   "size": [
-   912,
-   135
+   512,
+   150
   ],
-  "source": "media/m0-v43/down/guardian-54.webp",
-  "sourceSha256": "94d2720847f6950093dfe39b8dbef9068b79558612262747fc9ca33e801bf79d",
-  "stamp": "750012be37c683a0",
+  "source": "media/m0-v43/down/elite-54.webp",
+  "sourceSha256": "0dc5588568709dc47c4e7189816480f51a7ad8506f4757a50037e9988d9bea92",
+  "stamp": "511d05e79e1d1879",
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_kair_elite_56.webp": {
-  "bytes": 80790,
+  "bytes": 33994,
   "cell": [
-   105,
-   135
+   121,
+   150
   ],
   "fps": 8,
-  "frames": 8,
+  "frames": 4,
   "group": "mobs",
   "size": [
-   840,
-   135
+   484,
+   150
   ],
-  "source": "media/m0-v43/down/guardian-56.webp",
-  "sourceSha256": "3de470bee0c976365172307a265c6a1eb8be0f90c86eadaaa28ae9e4da235063",
-  "stamp": "4368a2645516919f",
+  "source": "media/m0-v43/down/elite-56.webp",
+  "sourceSha256": "0de756729af0e13202ae7833e16603f3f5ef091475685e6e8bb8e155ddb62cbf",
+  "stamp": "34db8510a7e115c8",
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_kair_elite_57.webp": {
-  "bytes": 70182,
+  "bytes": 41678,
   "cell": [
-   106,
-   135
+   136,
+   150
   ],
   "fps": 8,
-  "frames": 8,
+  "frames": 4,
   "group": "mobs",
   "size": [
-   848,
-   135
+   544,
+   150
   ],
-  "source": "media/m0-v43/down/guardian-57.webp",
-  "sourceSha256": "48fb29ad28addecd4e13f5f39e770d4109186aa07e4a4658cd4e835256584556",
-  "stamp": "064eb8984ebca3b7",
+  "source": "media/m0-v43/down/elite-57.webp",
+  "sourceSha256": "eb38cfde092c9a1cc5eb7f77761a020ac259ba497fad80afb2ee112c5ce0d6c7",
+  "stamp": "3bb0717b4c9648d6",
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_kair_elite_58.webp": {
@@ -9491,39 +9494,39 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_kair_guardian_16.webp": {
-  "bytes": 57420,
+  "bytes": 56914,
   "cell": [
    113,
-   129
+   120
   ],
   "fps": 8,
   "frames": 8,
   "group": "mobs",
   "size": [
    904,
-   129
+   120
   ],
   "source": "media/m0-v43/down/guardian-16.webp",
   "sourceSha256": "6d1e0d0e6d05f37465a6e7b7c6a6de9961f5d39063523ff1b9fc68b5dd6c784a",
-  "stamp": "79a697a1c63611e2",
+  "stamp": "7c50aea75b034026",
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_kair_guardian_17.webp": {
-  "bytes": 71098,
+  "bytes": 70086,
   "cell": [
    135,
-   130
+   122
   ],
   "fps": 8,
   "frames": 8,
   "group": "mobs",
   "size": [
    1080,
-   130
+   122
   ],
   "source": "media/m0-v43/down/guardian-17.webp",
   "sourceSha256": "134b41a2f37f6304eab5a59ee29fbb0edc8c5f22c850d9515a9cca381b8c09d5",
-  "stamp": "52fad42fb6808ad3",
+  "stamp": "7b8122fc4e80afc6",
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_kair_guardian_19.webp": {
@@ -9676,57 +9679,57 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_kair_guardian_21.webp": {
-  "bytes": 65642,
+  "bytes": 64936,
   "cell": [
    118,
-   130
+   122
   ],
   "fps": 8,
   "frames": 8,
   "group": "mobs",
   "size": [
    944,
-   130
+   122
   ],
   "source": "media/m0-v43/down/guardian-21.webp",
   "sourceSha256": "703bdedad1b79821e3ff39bdeb2a4394d35bd07283de8ddf524172b72651387c",
-  "stamp": "d8dd933dad148f63",
+  "stamp": "74136e82b320ffed",
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_kair_guardian_22.webp": {
-  "bytes": 59550,
+  "bytes": 59062,
   "cell": [
    114,
-   130
+   119
   ],
   "fps": 8,
   "frames": 8,
   "group": "mobs",
   "size": [
    912,
-   130
+   119
   ],
   "source": "media/m0-v43/down/guardian-22.webp",
   "sourceSha256": "0bd8db85709b4b4c2579b5a648aa49597593959786bdea8e34186e4ffaa8e4df",
-  "stamp": "053d2cf0bd4bea36",
+  "stamp": "75e9c67bc1c3be44",
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_kair_guardian_24.webp": {
-  "bytes": 52624,
+  "bytes": 51498,
   "cell": [
    114,
-   129
+   120
   ],
   "fps": 8,
   "frames": 8,
   "group": "mobs",
   "size": [
    912,
-   129
+   120
   ],
   "source": "media/m0-v43/down/guardian-24.webp",
   "sourceSha256": "879f2fff23c0c8acf3eff6c6b6d1ef8ba88263829b51f53d8ea0631c7620c23b",
-  "stamp": "75441009f901082c",
+  "stamp": "0edb7ca50a942287",
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_kair_guardian_25.webp": {
@@ -9904,39 +9907,39 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_kair_guardian_29.webp": {
-  "bytes": 69304,
+  "bytes": 68468,
   "cell": [
    110,
-   135
+   118
   ],
   "fps": 8,
   "frames": 8,
   "group": "mobs",
   "size": [
    880,
-   135
+   118
   ],
   "source": "media/m0-v43/down/guardian-29.webp",
   "sourceSha256": "bfe3bd74deacd9fb9cd08b28d7ef809619f10dbdbbd9e4d3e0c55f75957f1016",
-  "stamp": "8417ca4c91fcd4c5",
+  "stamp": "8ba4dd10630946a6",
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_kair_guardian_30.webp": {
-  "bytes": 56644,
+  "bytes": 54996,
   "cell": [
    107,
-   134
+   118
   ],
   "fps": 8,
   "frames": 8,
   "group": "mobs",
   "size": [
    856,
-   134
+   118
   ],
   "source": "media/m0-v43/down/guardian-30.webp",
   "sourceSha256": "969ac42d43a7cb4ef9c91c0fc051fbb17b1f6db6675ecd7d75979af0e92a6624",
-  "stamp": "e3469c3b6e88f5f0",
+  "stamp": "9079ac62560485fa",
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_kair_guardian_31.webp": {
@@ -10114,57 +10117,57 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_kair_guardian_33.webp": {
-  "bytes": 68126,
+  "bytes": 66086,
   "cell": [
    104,
-   135
+   119
   ],
   "fps": 8,
   "frames": 8,
   "group": "mobs",
   "size": [
    832,
-   135
+   119
   ],
   "source": "media/m0-v43/down/guardian-33.webp",
   "sourceSha256": "592cf17130050d3110b93ba02638037fa06fd70e69e30764ac31402360d1b017",
-  "stamp": "d8ade6720cd9818f",
+  "stamp": "64d796cc92046269",
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_kair_guardian_35.webp": {
-  "bytes": 55876,
+  "bytes": 51406,
   "cell": [
    120,
-   134
+   116
   ],
   "fps": 8,
   "frames": 8,
   "group": "mobs",
   "size": [
    960,
-   134
+   116
   ],
   "source": "media/m0-v43/down/guardian-35.webp",
   "sourceSha256": "6d45bd37fc9a1bce02404d594bbaa484b43432102538ec1ca8ce2f2051ffd3c8",
-  "stamp": "1fa88c26985484dc",
+  "stamp": "a4589378711ec9f6",
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_kair_guardian_37.webp": {
-  "bytes": 55206,
+  "bytes": 48922,
   "cell": [
    124,
-   135
+   110
   ],
   "fps": 8,
   "frames": 8,
   "group": "mobs",
   "size": [
    992,
-   135
+   110
   ],
   "source": "media/m0-v43/down/guardian-37.webp",
   "sourceSha256": "12d27c8f1e44bf0ba557d5627b71a3c6384848bfa3542bddf0aa4a380d48e3b0",
-  "stamp": "89d20a545cc49914",
+  "stamp": "6dc37a539d10a75c",
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_kair_guardian_37_r167.webp": {
@@ -10411,39 +10414,39 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_kair_guardian_42.webp": {
-  "bytes": 54622,
+  "bytes": 46286,
   "cell": [
    114,
-   135
+   110
   ],
   "fps": 8,
   "frames": 8,
   "group": "mobs",
   "size": [
    912,
-   135
+   110
   ],
   "source": "media/m0-v43/down/guardian-42.webp",
   "sourceSha256": "30390cbabf51bff8fe868ffa4d275dd5190b409eb6f9bd53eea076e5a43ddbba",
-  "stamp": "adfe0866fed7a534",
+  "stamp": "8dbfc78e9f06c236",
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_kair_guardian_43.webp": {
-  "bytes": 65830,
+  "bytes": 45732,
   "cell": [
-   123,
-   135
+   150,
+   133
   ],
   "fps": 8,
-  "frames": 8,
+  "frames": 4,
   "group": "mobs",
   "size": [
-   984,
-   135
+   600,
+   133
   ],
-  "source": "media/m0-v43/down/guardian-43.webp",
-  "sourceSha256": "13ad3b57fc624ce45e6d589c3da64b604bf8593aa2fef1bd563bfe1971454e15",
-  "stamp": "01d03a824fe6450b",
+  "source": "media/m0-v43/down/guardian-43-walk.webp",
+  "sourceSha256": "961228d97cdb158ca855afd6902c2bde1e78813bea8c8cb08a8343fa9e7e1da1",
+  "stamp": "28824d2e5e433022",
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_kair_guardian_43_r175.webp": {
@@ -15027,15 +15030,15 @@
   "table": "tools/arcade-art-v43/p1.json"
  },
  "p1_syringe.webp": {
-  "bytes": 752,
+  "bytes": 7904,
   "group": "props",
   "size": [
-   73,
-   19
+   240,
+   51
   ],
-  "source": "media/projectiles-drive-v10/false_angel_needle_edictfeather.png",
-  "sourceSha256": "d04e9be769b6d88c4469c8fe938086c7b56e4fd743fcb2bee73f644d3454edb9",
-  "stamp": "e8eb5b618f402693",
+  "source": "media/weapon-v13/syringe.webp",
+  "sourceSha256": "fec9f04f5a7d70b2eaaaff72ff7b13d3d0da45b01504d4525f1b667db43c6196",
+  "stamp": "9685b3f812116a83",
   "table": "tools/arcade-art-v43/p1.json"
  },
  "p1_tree.webp": {
@@ -15585,15 +15588,15 @@
   "table": "tools/arcade-art-v43/p2.json"
  },
  "p2_electrode.webp": {
-  "bytes": 752,
+  "bytes": 6976,
   "group": "props",
   "size": [
-   73,
-   19
+   167,
+   146
   ],
-  "source": "media/projectiles-drive-v10/false_angel_needle_edictfeather.png",
-  "sourceSha256": "d04e9be769b6d88c4469c8fe938086c7b56e4fd743fcb2bee73f644d3454edb9",
-  "stamp": "31be87692eb470aa",
+  "source": "media/weapon-v13/electrode.webp",
+  "sourceSha256": "dfd3fc971762668b9f47802f2016358edc54935505b1ae65f33d57d51cd8c6eb",
+  "stamp": "31d268912874d75a",
   "table": "tools/arcade-art-v43/p2.json"
  },
  "p2_flame.webp": {
@@ -16085,7 +16088,7 @@
   "table": "tools/arcade-art-v43/p2.json"
  },
  "p3_body.webp": {
-  "bytes": 36100,
+  "bytes": 35834,
   "cell": [
    184,
    125
@@ -16102,13 +16105,13 @@
    736,
    125
   ],
-  "source": "media/boss-art-v43/p3_body-down.webp",
-  "sourceSha256": "1a80d3915334af79b7acb8a11ce3a26759d21a4ee7aded43acefed58602b9dbc",
-  "stamp": "3957af0147f6f59c",
+  "source": "media/boss-art-v43/p3_body-slit-down.webp",
+  "sourceSha256": "c793aac594150d8b1b1d1344d421efc409e772ba9e7f2c7907c01deb2db4a55f",
+  "stamp": "ffb2c34e4dd6dc80",
   "table": "tools/arcade-art-v43/p3.json"
  },
  "p3_body@attack.webp": {
-  "bytes": 33286,
+  "bytes": 32746,
   "cell": [
    184,
    119
@@ -16125,13 +16128,13 @@
    736,
    119
   ],
-  "source": "media/boss-art-v43/p3_body-attack.webp",
-  "sourceSha256": "721ad9b86f8410c140e090688b44cce2ee4c701e21a05c23706afcaa276db8af",
-  "stamp": "d63ff827bc855f56",
+  "source": "media/boss-art-v43/p3_body-slit-attack.webp",
+  "sourceSha256": "77043d27a83b109764d13afb23f8f06bff838eaad7f37315b2f8203b01df67ed",
+  "stamp": "387e71221f0dc0ba",
   "table": "tools/arcade-art-v43/p3.json"
  },
  "p3_body@death.webp": {
-  "bytes": 48348,
+  "bytes": 47696,
   "cell": [
    184,
    162
@@ -16148,13 +16151,13 @@
    1472,
    162
   ],
-  "source": "media/drive-v43/cx0190/p3_body-death.webp",
-  "sourceSha256": "eefec63b7bab4bb22aab8002330572a30070e5351b2302c8c2cd085b791076a7",
-  "stamp": "8184aa5c6716dc0c",
+  "source": "media/boss-art-v43/p3_body-slit-death.webp",
+  "sourceSha256": "c3e5513c8bc16349db5bed6e51911686c16a1c7c7adf58a78e3e14e4f1c526de",
+  "stamp": "173e2572da60872e",
   "table": "tools/arcade-art-v43/p3.json"
  },
  "p3_body@hit.webp": {
-  "bytes": 49030,
+  "bytes": 47752,
   "cell": [
    181,
    184
@@ -16171,9 +16174,9 @@
    724,
    184
   ],
-  "source": "media/drive-v43/cx0190/p3_body-hit.webp",
-  "sourceSha256": "7d134f8085bdccd5af383aa1435d9f553acda72bd37f5974f557dd0a97224dd2",
-  "stamp": "94befb50118453e7",
+  "source": "media/boss-art-v43/p3_body-slit-hit.webp",
+  "sourceSha256": "c43280bf17d0cc9376117c5cdcda142bc048a9d5b04609f9d65ad13299b7eee7",
+  "stamp": "6266afabd5d5a8f3",
   "table": "tools/arcade-art-v43/p3.json"
  },
  "p3_bomber.webp": {
@@ -16190,15 +16193,15 @@
   "table": "tools/arcade-art-v43/p3.json"
  },
  "p3_casing.webp": {
-  "bytes": 752,
+  "bytes": 6346,
   "group": "props",
   "size": [
-   73,
-   19
+   200,
+   57
   ],
-  "source": "media/projectiles-drive-v10/false_angel_needle_edictfeather.png",
-  "sourceSha256": "d04e9be769b6d88c4469c8fe938086c7b56e4fd743fcb2bee73f644d3454edb9",
-  "stamp": "1225fa4d7ab590c4",
+  "source": "media/weapon-v13/casing.webp",
+  "sourceSha256": "479057e1049cfa382a7bec5ebd4ed029137f2385d06c6b3d0f32faa8446a7043",
+  "stamp": "a15869a4e427707a",
   "table": "tools/arcade-art-v43/p3.json"
  },
  "p3_core.webp": {
@@ -17434,15 +17437,15 @@
   "table": "tools/arcade-art-v43/p5.json"
  },
  "p5_ring.webp": {
-  "bytes": 14408,
+  "bytes": 17652,
   "group": "props",
   "size": [
-   140,
-   160
+   160,
+   157
   ],
   "source": "media/story-v19/command-ring.webp",
   "sourceSha256": "337c866b9cb64eae70701c21fd87353f111be7ed9bf9f126ba60571ae0603eab",
-  "stamp": "5c4612bcf3dec062",
+  "stamp": "bc41a7583b3ff767",
   "table": "tools/arcade-art-v43/p5.json"
  },
  "p5_rings.webp": {
@@ -18079,15 +18082,15 @@
   "table": "tools/arcade-art-v43/p7.json"
  },
  "p7_sedan.webp": {
-  "bytes": 2096,
+  "bytes": 16580,
   "group": "props",
   "size": [
-   70,
-   55
+   240,
+   233
   ],
-  "source": "media/story-v19/executor-prism.webp",
-  "sourceSha256": "6fd6c4d2f0e3915bb315873a70c7e9f09975c8fd1b7816f2ee184b594f12341a",
-  "stamp": "5df0e5dd5409b098",
+  "source": "media/weapon-v13/sedan.webp",
+  "sourceSha256": "e6694ff9c40d98328d1b8d911f952cd08551949a1014d0279739d31a9c20d75d",
+  "stamp": "4265abf5c1e5cda6",
   "table": "tools/arcade-art-v43/p7.json"
  },
  "p7_shade.webp": {
@@ -18201,15 +18204,15 @@
   "table": "tools/arcade-art-v43/p7.json"
  },
  "p7_signal.webp": {
-  "bytes": 3380,
+  "bytes": 12060,
   "group": "props",
   "size": [
-   80,
-   137
+   185,
+   240
   ],
-  "source": "media/story-v19/executor-prism.webp",
-  "sourceSha256": "6fd6c4d2f0e3915bb315873a70c7e9f09975c8fd1b7816f2ee184b594f12341a",
-  "stamp": "5acdf06e445cf3a6",
+  "source": "media/weapon-v13/signal.webp",
+  "sourceSha256": "a0ee2f7a310edd35fe60e7bdeb604a4d75b44591f225ccf90e9711c0b33e3118",
+  "stamp": "e8f0c51fcb3568f8",
   "table": "tools/arcade-art-v43/p7.json"
  },
  "p8_believer.webp": {
@@ -18528,7 +18531,7 @@
   "table": "tools/arcade-art-v43/p8.json"
  },
  "p8_ion@attack.webp": {
-  "bytes": 57322,
+  "bytes": 56390,
   "cell": [
    163,
    184
@@ -18538,8 +18541,8 @@
   "group": "actors",
   "poseFit": [
    0.959,
-   -0.002,
-   -0.017
+   -0.026,
+   -0.012
   ],
   "size": [
    652,
@@ -18547,7 +18550,7 @@
   ],
   "source": "media/boss-art-v43/p8_ion-attack.webp",
   "sourceSha256": "9ab4edbc36f5f6fbdaa99f102f517ba765b09b906ffc26c6fdef017e78ed6777",
-  "stamp": "a9ade2c0026fafaa",
+  "stamp": "e991d38fc15e1a3d",
   "table": "tools/arcade-art-v43/p8.json"
  },
  "p8_lauren.webp": {
@@ -19605,15 +19608,16 @@
   "table": "tools/arcade-art-v43/base.json"
  },
  "skull.webp": {
-  "bytes": 2936,
+  "bytes": 15898,
   "group": "props",
   "size": [
-   96,
-   96
+   240,
+   161
   ],
-  "source": "code:HapilArcadeApp.drawPropArt",
-  "sourceSha256": "efc85133d54703e93a24fa758f2e535f6f3cabbfe5f5a5f809a656075611ad03",
-  "table": "tools/build-drawn-props-v43.cjs"
+  "source": "media/weapon-v13/skull.webp",
+  "sourceSha256": "2f34634c0f5bcbc8c42e02230dff4d001275c8e639d943d61928c8bce71ec6cd",
+  "stamp": "7a196a87493e684a",
+  "table": "tools/arcade-art-v43/base.json"
  },
  "slime.webp": {
   "bytes": 6130,
@@ -19647,15 +19651,15 @@
   "table": "tools/arcade-art-v43/base.json"
  },
  "spire.webp": {
-  "bytes": 9070,
+  "bytes": 10228,
   "group": "props",
   "size": [
-   139,
+   155,
    200
   ],
   "source": "media/story-v19/neural-obelisk.webp",
   "sourceSha256": "18ef070275d6cc287a8088e9dd6b92fcf4453013cc41feb336f8a2548078006f",
-  "stamp": "f34098b49c0b306a",
+  "stamp": "eeb1455625eb5d79",
   "table": "tools/arcade-art-v43/base.json"
  },
  "sword-balrog.webp": {

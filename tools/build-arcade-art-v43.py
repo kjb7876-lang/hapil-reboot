@@ -7,11 +7,14 @@
                "frames":[그림 항목, …] 을 주면 낱장 여러 개를 차례로 잇는다. "fps":초당 장수(기본 6).
                결과는 가로로 이어 붙인 한 장이고 manifest에 frames·cell·fps가 적힌다(화면 쪽이 돌려 가며 그린다).
   동작 그림: 인물·몹 항목에 "motions":{"side":{그림 항목},"attack":{…}} → <키>@side.webp (옆 걷기는 오른쪽을 보게, 필요하면 "flip":true).
+  "clearBelow":true 를 적으면 칸마다 발밑에 따로 떠 있는 조각을 지운다(여러 몹을 모은 큰 시트를 자를 때 아랫줄 몹의 머리끝이 딸려 온 그림).
+  "fadeBelow":[줄,줄] 을 적으면 칸마다 첫 줄부터 옅어져 둘째 줄 아래는 비운다(딸려 온 조각이 몸의 안개와 붙어 있을 때).
   옆모습 그림: "facing":"right" 를 적으면 화면 쪽이 가는 방향에 맞춰 좌우를 뒤집는다.
   아이템: "items":{"heart":{…}} → heart.webp. "turn":90 은 칸마다 시계 방향으로 돌린다.
   배경 항목: {"src": 원화 경로, "focus":[0~1,0~1](자를 때 중심, 기본 0.5,0.5)}
 결과: media/arcade-v43/<키>.webp, bg-<키>.jpg, reward-<키>.webp, manifest.json(원본 경로·해시).
-실행: python3 tools/build-arcade-art-v43.py  (저장소 루트에서). 문제가 있으면 목록을 찍고 1로 끝난다."""
+실행: python3 tools/build-arcade-art-v43.py  (저장소 루트에서). 문제가 있으면 목록을 찍고 1로 끝난다.
+     --only 이름,이름 (파일 이름에서 확장자를 뺀 것)을 주면 그 그림만 다시 만들고 나머지 파일과 manifest 항목은 그대로 둔다(다른 도구가 바꿔 둔 그림을 되돌리지 않는다)."""
 import glob, hashlib, json, os, sys
 from PIL import Image
 from arcade_enemy_framing_v43 import update_framing
@@ -51,6 +54,25 @@ def raw(spec):
         im = im.crop((x, y, x + w, y + h))
     return im
 
+def clear_below(cell):
+    """몸 아래 빈 줄을 사이에 두고 떠 있는 조각을 지운다. 몸(가장 큰 덩이)보다 아래만 본다."""
+    rows = [cell.crop((0, y, cell.width, y + 1)).getchannel('A').getextrema()[1] > 24 for y in range(cell.height)]
+    gap = 0
+    for y in range(round(cell.height * .6), cell.height):
+        gap = 0 if rows[y] else gap + 1
+        if gap >= 1 and any(rows[y:]):
+            cell = cell.copy(); cell.paste((0, 0, 0, 0), (0, y, cell.width, cell.height)); break
+    return cell
+
+def fade_below(cell, top, end):
+    """top 줄부터 옅어져 end 줄 아래는 비운다. 딸려 온 조각이 몸의 안개와 맞닿아 있어 빈 줄로는 못 나누는 그림에 쓴다."""
+    alpha = cell.getchannel('A')
+    for y in range(top, cell.height):
+        k = max(0, 1 - (y - top) / (end - top))
+        alpha.paste(alpha.crop((0, y, cell.width, y + 1)).point(lambda a: round(a * k)), (0, y))
+    cell = cell.copy(); cell.putalpha(alpha)
+    return cell
+
 def frames_of(spec):
     """움직이는 그림의 칸들. 모든 칸을 같은 테두리로 잘라 흔들리지 않게 한다."""
     if 'frames' in spec:
@@ -64,6 +86,8 @@ def frames_of(spec):
         sheet, n = raw(spec), spec['strip']
         w = sheet.width // n
         cells = [sheet.crop((i * w, 0, i * w + w, sheet.height)) for i in range(n)]
+    if spec.get('clearBelow'): cells = [clear_below(c) for c in cells]
+    if spec.get('fadeBelow'): cells = [fade_below(c, *spec['fadeBelow']) for c in cells]
     if spec.get('turn'): cells = [c.rotate(-spec['turn'], expand=True) for c in cells]  # 시계 방향으로 돌린다(오른쪽으로 나는 그림을 아래로 떨어지게)
     union = None
     for c in cells:
@@ -77,6 +101,7 @@ def frames_of(spec):
 def main():
     os.makedirs(OUT, exist_ok=True)
     manifest, problems, seen = {}, [], {}
+    only = set(sys.argv[sys.argv.index('--only') + 1].split(',')) if '--only' in sys.argv else None
     try: old = json.load(open(f'{OUT}/manifest.json'))
     except Exception: old = {}
     for path in sorted(glob.glob('tools/arcade-art-v43/*.json')):
@@ -93,6 +118,7 @@ def main():
                     todo.append((key + '@' + mname, extra_spec))
             for key, spec in todo:
                 name = ('bg-' + key + '.jpg') if group == 'bgs' else ('reward-' + key + '.webp') if group == 'rewards' else key + '.webp'
+                if only is not None and name.rsplit('.', 1)[0] not in only: continue
                 if name in seen:
                     problems.append(f'{path}: {name} already given by {seen[name]}'); continue
                 seen[name] = path
@@ -146,6 +172,14 @@ def main():
                     if spec.get('facing'): manifest[name]['facing'] = spec['facing']  # 옆모습 그림이 보는 쪽(화면 쪽이 가는 방향에 맞춰 뒤집는다)
                 except Exception as e:
                     problems.append(f'{path}: {key}: {e}')
+    if only is not None:
+        manifest = dict(old, **manifest)
+        # 동작 그림의 자리 맞춤(poseFit)도 다시 잰다. 안 그러면 새로 구운 그림만 맞춤값이 빠진다.
+        touched = {name.rsplit('.', 1)[0].split('@')[0] for name in seen}
+        update_framing(manifest, sorted(k for k in touched if manifest.get(k + '.webp', {}).get('group') in ('actors', 'mobs')))
+        json.dump(manifest, open(f'{OUT}/manifest.json', 'w'), indent=1, ensure_ascii=False, sort_keys=True)
+        for p in problems: print('PROBLEM', p)
+        sys.exit(1 if problems else 0)
     # Other builders own the loop backgrounds and the hand-drawn prop sprites.
     for name, entry in old.items():
         if entry.get('table') in {'docs/v43/vmaps.json', 'tools/build-drawn-props-v43.cjs'}:

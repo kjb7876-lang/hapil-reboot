@@ -10,14 +10,15 @@ function bullet(s,x,y,size=1,color=0){
 
 test('visibility helper loads independently in Node and browser with immutable constants',()=>{
  const context={};vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../src/arcade-hero-visibility-v43.js'),'utf8'),context);
- assert.equal(context.HapilHeroVisibility.MIN_OPACITY,.34);assert(Object.isFrozen(V));assert.equal(V.target(null,A),1);
+ assert.equal(context.HapilHeroVisibility.MIN_OPACITY,.8);assert.equal(context.HapilHeroVisibility.BULLET_OPACITY,.88);assert(Object.isFrozen(V));assert.equal(V.target(null,A),1);
 });
 
-test('both heroes fade near a hostile edge and remain solid away from it',()=>{
+/* 12-24: 탄은 영웅 위에 한 번 더 그려지므로 탄 때문에 영웅이 사라지지 않는다(전에는 .34까지 옅어져 탄막 속에서 영웅을 놓쳤다). 영웅 아래에 그려지는 광선·켜진 도형 앞에서만 더 옅어진다. */
+test('both heroes stay readable next to a bullet: only a slight dim, solid again away from it',()=>{
  for(const hero of ['memory','seoha']){
   const s=run(hero);assert.equal(V.target(s,A),1);const i=bullet(s,s.player.x+20,s.player.y);
-  assert.equal(V.target(s,A),V.MIN_OPACITY,hero);
-  s.bx[i]=s.player.x+65;const middle=V.target(s,A);assert(middle>V.MIN_OPACITY&&middle<1,hero+' gradual distance band');
+  assert.equal(V.target(s,A),V.BULLET_OPACITY,hero);assert(V.BULLET_OPACITY>=.8,'a bullet never hides the hero');
+  s.bx[i]=s.player.x+65;const middle=V.target(s,A);assert(middle>V.BULLET_OPACITY&&middle<1,hero+' gradual distance band');
   s.bx[i]=s.player.x+200;assert.equal(V.target(s,A),1);
  }
 });
@@ -26,14 +27,14 @@ test('large bubbles and enlarged props trigger by their rendered edge, not their
  const s=run();s.sizeScale=2.4;const i=bullet(s,s.player.x+70,s.player.y,0);
  const small=V.target(s,A);s.bsize[i]=4;const bubble=V.target(s,A);assert(bubble<small,'bubble perimeter reaches the hero earlier');
  const prop=A.PROPS.findIndex(p=>p.key==='sword-violet');s.bsize[i]=A.SHAPE_PROP;s.bcolor[i]=prop;s.bx[i]=s.player.x+100;
- assert.equal(V.target(s,A),V.MIN_OPACITY,'the enlarged sword already overlaps the reveal margin');
- s.sizeScale=1;assert(V.target(s,A)>V.MIN_OPACITY,'small version is further from the hero');
+ assert.equal(V.target(s,A),V.BULLET_OPACITY,'the enlarged sword already overlaps the reveal margin');
+ s.sizeScale=1;assert(V.target(s,A)>V.BULLET_OPACITY,'small version is further from the hero');
 });
 
 test('harmless birth and broken-fragment grace do not cause threat fading',()=>{
  const s=run(),i=bullet(s,s.player.x,s.player.y);s.bage[i]=A.BLOOM_TICKS-1;assert.equal(V.target(s,A),1);
  s.bfragment[i]=1;s.bage[i]=A.BLOOM_TICKS+1;s.bgrace[i]=s.bage[i]+1;assert.equal(V.target(s,A),1);
- s.bage[i]=s.bgrace[i];assert.equal(V.target(s,A),V.MIN_OPACITY);
+ s.bage[i]=s.bgrace[i];assert.equal(V.target(s,A),V.BULLET_OPACITY);
  s.bexit[i]=1;assert.equal(V.target(s,A),1,'harmless retiring bullets never hide the hero');s.bexit[i]=0;
  s.bx[i]=NaN;assert.equal(V.target(s,A),1,'invalid coordinates do not poison opacity');
 });
@@ -51,12 +52,23 @@ test('only live laser geometry fades the hero; warnings, off phases and afterglo
  s.tick=A.FIGURE_ON_TICKS+A.FIGURE_OFF_TICKS-5;assert.equal(A.figurePhase(f,s.tick),'charge');assert.equal(V.target(s,A),1);
 });
 
+test('a beam through the hero wins over a nearby bullet: the hero lies on top of beams, so it must go more translucent',()=>{
+ const s=run();bullet(s,s.player.x+20,s.player.y);assert.equal(V.target(s,A),V.BULLET_OPACITY);
+ s.lasers.push({x:0,y:s.player.y,angle:0,width:18,warn:1,active:100,age:20});assert.equal(V.target(s,A),V.MIN_OPACITY);
+});
+
+test('bullets close to the hero are drawn again above the hero, and the hit point above both',()=>{
+ const app=fs.readFileSync(path.join(__dirname,'../src/arcade-app-v43.js'),'utf8'),body=/function drawPlayer\(s\)\{[\s\S]*?\n  \}/.exec(app)[0],order=/^    drawBackground\(s\);.*$/m.exec(app)[0];
+ assert(body.lastIndexOf('drawBulletsOver(s)')>body.indexOf('drawHeroSheet('),'bullets come after the hero picture');
+ assert(order.indexOf('drawPlayer(s)')<order.indexOf('drawHitbox(s)'),'the hit point is drawn last');
+});
+
 test('opacity changes quickly near danger, recovers smoothly, and is frame-rate independent',()=>{
  function advance(start,wanted,hz,seconds){let current=start;for(let i=0;i<hz*seconds;i++)current=V.smooth(current,wanted,1/hz);return current;}
  const near60=advance(1,V.MIN_OPACITY,60,.5),near120=advance(1,V.MIN_OPACITY,120,.5);
- assert(near60<.35&&near60>=V.MIN_OPACITY);assert(Math.abs(near60-near120)<1e-12);
+ assert(near60<V.MIN_OPACITY+.01&&near60>=V.MIN_OPACITY);assert(Math.abs(near60-near120)<1e-12);
  const nearFrame=V.smooth(1,V.MIN_OPACITY,1/60);assert(nearFrame<1&&nearFrame>V.MIN_OPACITY,'no abrupt alpha jump');
- const recover=advance(near60,1,60,1);assert(recover>.99&&recover<1);assert(V.smooth(.5,1,0)===.5,'paused time does not advance opacity');
+ const recover=advance(near60,1,60,1);assert(recover>.99&&recover<1);assert(V.smooth(.9,1,0)===.9,'paused time does not advance opacity');
  assert.equal(V.smooth(NaN,NaN,0),1);assert(V.smooth(1,-5,1)>=V.MIN_OPACITY);
 });
 

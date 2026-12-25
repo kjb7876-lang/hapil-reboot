@@ -125,7 +125,18 @@
     function load(d){
       if(!d||!/^media\/(?:phase2-v43|phase2-extra|phase2-p1|phase2-sheets)\/[A-Za-z0-9._-]+\.webp\?v=[a-f0-9]{12}$/.test(d.url))return null;
       const image=new Image();
-      image.decoding='async';image.addEventListener('load',()=>{void Source?.prepare(image);const ink=globalThis.HapilInk;if(ink&&ink.prepare)void ink.prepare(image);},{once:true});image.src=d.url; // actual HTMLImageElement is required by the native Ink wrapper. 12-22: 투명도 읽기와 먹 굽기를 워커에 차례로 맡긴다(투명도 먼저: 준비 시간은 예전과 비슷, 굽기는 보통 보스 카드 전에 끝나 첫 프레임이 멈추지 않는다).
+      image.decoding='async';image.addEventListener('load',()=>{
+        // 먹으로 굽는 쪽에 칸 크기를 알려 준다(칸 자리가 따로 적힌 시트는 통째로).
+        image.inkCell=!d.cells&&d.columns*d.cellWidth===image.naturalWidth?[d.cellWidth,d.cellHeight]:[image.naturalWidth,image.naturalHeight];
+        if(d.url.includes('/phase2-sheets/'))image.inkLane=[108/256,148/256]; // 전면 스킬 시트가 늘 비워 두는 가운데 길: 양옆의 곧은 단면을 붓 끝처럼 뜯어 굽는다
+        if(d.url.includes('/phase2-sheets/'))image.inkShow=[344,610]; // 한 칸이 화면에 놓이는 너비·높이: 그 비율로 굽고, 뿌연 농담을 붓결로 바꾼다
+        if(/-expanded-seg10[35]\./.test(d.url))image.inkShow=[360,640]; // 9스테이지의 큰 돌 판도 화면 전체로 늘어난다: 뭉개진 면을 바위결로
+        if(/-24f\.|\/siren-/.test(d.url))image.inkShow=[344,586]; // 입맞춤·깃털·고리 시트도 세로로 1.7배 늘어난다
+        if(d.url.includes('/s22-p3_rampart.'))image.inkPlain=true; // 탑의 작은 둥근 창이 늘어나면 숫자처럼 뭉개진다
+        if(d.url.includes('/s23-controller.'))image.inkCalm=true; // 명찰: 작은 칸에 뭉개진 글씨 대신 글줄을 새로 새긴다
+        if(d.url.includes('/s36-p5_keeper.'))image.inkJoin=true; // 돌조각 베기: 조각 사이 틈을 옅은 먹으로 이어 한 획으로 읽히게 한다
+        void Source?.prepare(image);const ink=globalThis.HapilInk;if(ink&&ink.prepare)void ink.prepare(image);
+      },{once:true});image.src=d.url; // actual HTMLImageElement is required by the native Ink wrapper. 12-22: 투명도 읽기와 먹 굽기를 워커에 차례로 맡긴다(투명도 먼저: 준비 시간은 예전과 비슷, 굽기는 보통 보스 카드 전에 끝나 첫 프레임이 멈추지 않는다).
       const spec={...d,image};
       if(d.alternateSpec){spec.alternateSpec=load(d.alternateSpec);if(!spec.alternateSpec)return null;}
       return spec;
@@ -227,10 +238,10 @@
   const impactRows=Object.freeze({
     'flame-cone':606,'machine-tentacles':546,'giant-kiss':470,'broken-heart':466,
     'meteor':446,'spatial-slash':446,'time-acceleration':406,'gravity':406,'falling-vehicles':507,
-    'split-fire-corridor':454,'asymmetric-memory-gates':494,'return-coordinate-grid':394,
-    'asymmetric-noiron-cables':422,'reversing-rooftop-route':474,'cause-lock-shutters':454,
+    'split-fire-corridor':454,'asymmetric-memory-gates':544,'return-coordinate-grid':420,
+    'asymmetric-noiron-cables':520,'reversing-rooftop-route':495,'cause-lock-shutters':478,
     'root-tracer':406,'sequential-rootlets':538,'single-heavy-root':502,
-    'feather-erasure':498,'inscription-collapse':482,'hope-mask-peel':422
+    'feather-erasure':542,'inscription-collapse':530,'hope-mask-peel':498
   });
   function bottomProjection(e){
     const floor=native().HEIGHT-14,row=impactRows[e.plan.theme];
@@ -267,10 +278,11 @@
     'flame-cone':.28,'machine-tentacles':.26,'return-coordinate-grid':.67,
     'asymmetric-noiron-cables':.33
   });
+  // 12-24 심사("어디가 위험한지 끝까지 안 보인다"): 발밑 띠만 비추던 것을, 다 자란 공격 전체의 옅은 먹 그림자로. 첫 순간부터 맞는 자리가 모두 보인다.
   function floorHint(ctx,rec,s){
     const e=rec.event,beat=hintBeat[e.plan.theme],age=s.tick-e.start,[warn,activeTicks]=e.plan.timing;
     if(beat===undefined||age<0||age>=warn)return;
-    const arena=native(),height=56,top=arena.HEIGHT-height;
+    const arena=native(),height=arena.HEIGHT,top=0;
     function draw(c){
       const future=Object.create(s);future.tick=e.start+warn+Math.round((activeTicks-1)*beat);
       c.save();
@@ -284,15 +296,12 @@
       const c=strip.getContext('2d');
       if(c){
         c.save();c.translate(0,-top);draw(c);c.restore();
-        const fade=c.createLinearGradient(0,0,0,height);
-        fade.addColorStop(0,'transparent');fade.addColorStop(.55,'black');
-        c.globalCompositeOperation='destination-in';c.fillStyle=fade;c.fillRect(0,0,strip.width,height);
         rec.hintStrip=strip;
       }
     }
     ctx.save();
     try{
-      ctx.globalAlpha*=Math.min(1,(age+1)/12)*(.28+.16*age/warn);
+      ctx.globalAlpha*=Math.min(1,(age+1)/12)*(.26+.16*age/warn);
       if(rec.hintStrip)ctx.drawImage(rec.hintStrip,0,top);
       else{
         ctx.beginPath();ctx.rect(0,top,arena.WIDTH,height);ctx.clip();
@@ -300,17 +309,95 @@
       }
     }finally{ctx.restore();}
   }
+  /* 위험한 자리(12-25 두 번째 심사: 예고 그림이 공격만큼 검어 언제 맞는지, 어디로 비킬지 헷갈렸다). 공격이 지나갈 자리 전체에 붉은 물이 들고,
+     같은 붉은 물이 위에서부터 한 겹 더 차 내려온다. 아래 끝에 닿는 순간 먹이 되어 맞는다. 비켜설 길에는 아무것도 들지 않는다.
+     공격마다 한 번, 처음 몇 프레임에 나눠 작은 그림으로 구워 두고 그 뒤로는 붙이기만 한다. 붓 도구가 없으면(검사·그림 못 받음) false → 예전 먹 그림자. */
+  const dangerBeats=Object.freeze([.05,.95,.5,.27,.73,.38,.62,.84]),SOFT=9;
+  function dangerWash(ctx,rec,s){
+    const e=rec.event,[warn,activeTicks]=e.plan.timing,age=s.tick-e.start,doc=ctx.canvas?.ownerDocument,ink=globalThis.HapilInk,brush=globalThis.HapilInkBrush;
+    if(age<0||age>=warn||!doc||!ink?.on||!ink.raw||!brush?.ready?.())return false;
+    const arena=native(),W=arena.WIDTH,H=arena.HEIGHT,hot=brush.omen();
+    let d=rec.danger;
+    if(!d||d.event!==e){
+      const spare=d?.image||doc.createElement('canvas');spare.width=W;spare.height=H;
+      d=rec.danger={event:e,image:spare,c:spare.getContext('2d'),beats:0,strokes:d?.strokes||null};
+    }
+    if(!d.c)return false;
+    if(d.beats<dangerBeats.length){
+      const future=Object.create(s),c=d.c;future.tick=e.start+warn+Math.round((activeTicks-1)*dangerBeats[d.beats]);
+      let drawn=false;c.save();
+      try{project(c,rec);drawn=eventPainter(e)(c,e,future)!==false;}finally{c.restore();}
+      if(!drawn&&!d.beats)return false;
+      d.beats++;ink.raw(1);
+      try{
+        c.globalAlpha=1;
+        if(d.beats===dangerBeats.length)c.drawImage(d.image,0,0); // 성긴 붓결을 메워 고르게
+        c.globalCompositeOperation='source-in';c.fillStyle=brush.TONES[hot];c.fillRect(0,0,W,H);
+        c.globalCompositeOperation='source-over';
+        if(d.beats===dangerBeats.length){ // 위에서 차 내려오는 겹은 같은 자리의 세로 붓 획(빈틈이 희끗한 갈필)
+          const m=d.strokes||doc.createElement('canvas');m.width=W;m.height=H;const g=m.getContext('2d');
+          if(g){brush.area(g,0,0,W,H,{tone:hot,base:.45,reveal:1,along:'y',brush:46,seed:e.start%7});g.globalCompositeOperation='destination-in';g.drawImage(d.image,0,0);d.strokes=m;}
+        }
+      }finally{ink.raw(-1);}
+    }
+    const u=age/Math.max(1,warn-1),edge=H*u,step=SOFT;
+    ink.raw(1);ctx.save();
+    try{
+      const a=ctx.globalAlpha*Math.min(1,(age+1)/8);
+      ctx.globalAlpha=a*.27;ctx.drawImage(d.image,0,0);
+      if(d.beats<dangerBeats.length)return true;
+      const solid=Math.max(0,Math.floor(edge-step*8)),deep=a*(.42+.2*u);
+      if(solid>0){ctx.globalAlpha=deep;ctx.drawImage(d.strokes||d.image,0,0,W,solid,0,0,W,solid);}
+      for(let i=0;i<8;i++){const y=solid+i*step;if(y>=H)break;ctx.globalAlpha=deep*(1-(i+.5)/8);ctx.drawImage(d.strokes||d.image,0,y,W,Math.min(step,H-y),0,y,W,Math.min(step,H-y));}
+    }finally{ctx.restore();ink.raw(-1);}
+    return true;
+  }
   function paint(ctx,s){
     const rec=encounters.get(s),e=rec?.event;
     if(!e)return false;
-    ctx.save();
-    try{
-      project(ctx,rec);
-      if(!eventPainter(e)(ctx,e,s))return false;
-      if(P.paintApproach&&!e.sheetSource)P.paintApproach(ctx,e,s);
-    }finally{ctx.restore();}
-    floorHint(ctx,rec,s);
+    let painted=false;
+    const marked=dangerWash(ctx,rec,s);
+    const whole=c=>{
+      c.save();
+      try{
+        project(c,rec);
+        painted=eventPainter(e)(c,e,s)!==false;
+        if(painted&&P.paintApproach&&!e.sheetSource)P.paintApproach(c,e,s);
+      }finally{c.restore();}
+    };
+    whole(ctx);
+    if(!painted)return false;
+    if(topCut.has(e.plan.theme))frayTop(ctx,rec,whole);
+    if(!marked)floorHint(ctx,rec,s);
     return true;
+  }
+  /* 판 윗변에서 그림이 칼로 자른 듯 끝나는 공격(12-24): 잘린 자리 위로 붓 끝 같은 털을 덧그린다.
+     윗변 바로 아래 띠를 위로 접어 뜯어낸 것이라 획이 그대로 이어져 보인다. 맞는 그림은 한 점도 지우지 않는다(맞는데 안 보이는 자리 금지). */
+  const topCut=new Set(['machine-tentacles','single-heavy-root','injection-still-glass','injection-warm-delusion']);
+  const FRAY=38;let strip=null,stripMask=null;
+  function frayMask(doc,width){
+    const c=doc.createElement('canvas');c.width=width;c.height=FRAY;
+    const g=c.getContext('2d');if(!g||!g.createImageData)return null;
+    const im=g.createImageData(width,FRAY),hash=n=>{const v=Math.sin(n*127.1+11.7)*43758.5453;return v-Math.floor(v);};
+    const soft=(x,p)=>{const i=Math.floor(x/p),t=x/p-i,u=t*t*(3-2*t);return hash(i+p*31)*(1-u)+hash(i+1+p*31)*u;};
+    for(let x=0;x<width;x++){
+      const start=3+20*soft(x,17)+9*soft(x,3); // 넓은 붓 자락 위에 가는 털 자국
+      for(let y=0;y<FRAY;y++)im.data[(y*width+x)*4+3]=255*Math.max(0,Math.min(1,(y-start)/4));
+    }
+    g.putImageData(im,0,0);return c;
+  }
+  function frayTop(ctx,rec,draw){
+    const doc=ctx.canvas?.ownerDocument;if(!doc||!ctx.getTransform)return;
+    const W=native().WIDTH,y=rec.event.plan.area.y0,top=rec.reach?y*rec.reach.scale+rec.reach.dy:y,k=Math.max(1,Math.min(2,ctx.getTransform().a||1));
+    if(!stripMask&&!(stripMask=frayMask(doc,W)))return;
+    if(!strip)strip=doc.createElement('canvas');
+    const w=Math.round(W*k),h=Math.round(FRAY*k);
+    if(strip.width!==w||strip.height!==h){strip.width=w;strip.height=h;}
+    const c=strip.getContext('2d');if(!c)return;
+    c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='source-over';c.globalAlpha=1;c.clearRect(0,0,w,h);
+    c.save();c.setTransform(k,0,0,-k,0,(top+FRAY)*k);c.globalAlpha=ctx.globalAlpha;draw(c);c.restore();
+    c.globalCompositeOperation='destination-in';c.drawImage(stripMask,0,0,w,h);c.globalCompositeOperation='source-over';
+    ctx.save();ctx.globalAlpha=1;ctx.drawImage(strip,0,top-FRAY,W,FRAY);ctx.restore();
   }
   // Read-only projection of the first actual contact beat.
   function firstContactAt(s,x,y){

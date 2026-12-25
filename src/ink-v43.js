@@ -87,7 +87,7 @@
     for(i=0;i<n;i++)A[i]=p[i*4+3];
     for(i=0;i<p.length;i+=4){if(!p[i+3])continue;r=p[i];gg=p[i+1];b=p[i+2];y=r*.299+gg*.587+b*.114;
       v=y/255;v=v<.5?2*v*v:1-2*(1-v)*(1-v);v=Math.pow(v,hero?1.05:.78);var qb=v*5,qf=Math.floor(qb),qr=qb-qf;qr=qr<.25?0:qr>.75?1:(qr-.25)*2;v=(qf+qr)/5; // 농담을 다섯 단으로 묶는다(붓으로 겹쳐 칠한 면)
-      if(v>.72&&((i>>2)*2654435761>>>0)%100<10)v=1; // 밝은 면의 비백(마른 붓이 남긴 흰 자리)
+      if(v>.72){k=Math.imul(i>>2^i>>13,2654435761);k=Math.imul(k^k>>>15,1597334677);if((k^k>>>14)>>>0<429496730)v=1;} // 밝은 면의 비백(마른 붓이 남긴 흰 자리). 규칙적인 점 격자로 보이지 않게 섞는다
       var ir=INK[0]+(PAPER[0]-INK[0])*v,ig=INK[1]+(PAPER[1]-INK[1])*v,ib=INK[2]+(PAPER[2]-INK[2])*v,lift=y?v*255/y:1;
       p[i]=Math.min(255,ir*(1-keep)+r*lift*keep);p[i+1]=Math.min(255,ig*(1-keep)+gg*lift*keep);p[i+2]=Math.min(255,ib*(1-keep)+b*lift*keep);}
     // 윤곽 붓선: 투명한 곳과 맞닿은 살을 먹으로 누른다(굵기는 그림 크기에 맞춘다)
@@ -102,37 +102,58 @@
     spritePx(data.data,w,h,/gunner/.test(img.src));
     g.putImageData(data,0,0);return c;
   }
-  /* 배경: 한지 위 먹 번짐. 밝기 순위로 대부분을 옅게 풀고, 가장 어두운 곳만 먹으로, 윤곽에는 붓선을 얹는다. 위아래는 이어진다. */
+  /* 배경: 한지 위 채색 수묵(12-24). 가운데 통로는 비우고(탄이 읽힌다) 양옆으로 갈수록 농묵·담채가 깊어진다. 위아래는 이어진다.
+     예전 굽기는 모든 장소가 같은 잿빛 연필 선화로 보였다: 이제 원화의 자리마다 색(넓은 번짐)을 담채로 남기고, 먹의 짙은 단계를 끝까지 쓴다. */
   function paperPx(p,w,h,seed){ // 배경 한지 번짐의 픽셀 계산(워커에서도 같은 글로 돈다)
     var rnd=function(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
-    var n=w*h,L=new Float32Array(n),B=new Float32Array(n),T=new Float32Array(n),hist=new Uint32Array(256),i,x,y;
-    for(i=0;i<n;i++){L[i]=p[i*4]*.299+p[i*4+1]*.587+p[i*4+2]*.114;}
-    // 번짐: 가로·세로 상자 흐림 두 번(세로는 위아래를 감아 이음매를 지킨다)
+    var n=w*h,L=new Float32Array(n),T=new Float32Array(n),hist=new Uint32Array(256),i,x,y,k,ml=0,u=Math.max(1,w/480);
+    for(i=0;i<n;i++){L[i]=p[i*4]*.299+p[i*4+1]*.587+p[i*4+2]*.114;ml+=L[i];}ml/=n;
+    // 양옆 농묵의 안쪽 가장자리: 곧은 띠로 보이지 않게 위아래로 이어지는 물결로 들쭉날쭉하게(왼쪽·오른쪽 따로)
+    var EL=new Float32Array(h),ER=new Float32Array(h),f=[];for(i=0;i<8;i++)f.push(rnd()*6.283);
+    for(y=0;y<h;y++){var a=y/h*6.2832;EL[y]=Math.sin(a*2+f[0])*.10+Math.sin(a*5+f[1])*.06+Math.sin(a*11+f[2])*.035+Math.sin(a*23+f[3])*.018;ER[y]=Math.sin(a*2+f[4])*.10+Math.sin(a*5+f[5])*.06+Math.sin(a*11+f[6])*.035+Math.sin(a*23+f[7])*.018;}
+    if(ml>165){ // 이미 한지에 그린 밝은 그림(검은장미 성채 bg-p8-r2): 종이 색만 맞추고 붓 자국을 짙게 살린다
+      for(i=0;i<n;i++)hist[Math.min(255,L[i]|0)]++;for(k=255,i=0;k>0&&i<n*.3;k--)i+=hist[k];
+      var pr=0,pg=0,pb=0,pc=0;for(i=0;i<n;i+=5)if(L[i]>=k){pr+=p[i*4];pg+=p[i*4+1];pb+=p[i*4+2];pc++;}pc=pc||1;pr/=pc;pg/=pc;pb/=pc;
+      for(y=0;y<h;y++)for(x=0;x<w;x++){i=(y*w+x)*4;var sd=Math.abs(x/w-.5)*2,dp=Math.max(0,Math.min(1,(sd-.6-(x<w/2?EL[y]:ER[y]))/.42)),mul=1-.2*dp*dp+(rnd()-.5)*.02;
+        p[i]=PAPER[0]*Math.pow(Math.min(1,p[i]/pr),2.1)*mul;p[i+1]=PAPER[1]*Math.pow(Math.min(1,p[i+1]/pg),2.1)*mul;p[i+2]=PAPER[2]*Math.pow(Math.min(1,p[i+2]/pb),2)*mul;p[i+3]=255;}
+      return;
+    }
+    // 번짐: 가로·세로 상자 흐림(세로는 위아래를 감아 이음매를 지킨다)
     function blur(src,dst,rad){var acc,k;for(y=0;y<h;y++){acc=0;for(k=-rad;k<=rad;k++)acc+=src[y*w+Math.min(w-1,Math.max(0,k))];for(x=0;x<w;x++){T[y*w+x]=acc/(rad*2+1);acc+=src[y*w+Math.min(w-1,x+rad+1)]-src[y*w+Math.max(0,x-rad)];}}
       for(x=0;x<w;x++){acc=0;for(k=-rad;k<=rad;k++)acc+=T[((k+h)%h)*w+x];for(y=0;y<h;y++){dst[y*w+x]=acc/(rad*2+1);acc+=T[((y+rad+1)%h)*w+x]-T[((y-rad+h)%h)*w+x];}}}
-    /* 12-06 판매 품질 심사(환경 4.6: "뭉개진 얼룩이라 장소가 안 읽힌다"): 넓게 풀어 6단으로 묶던 번짐을 버리고 원화의 윤곽을 가는 붓선으로 살린다.
-       가운데 통로는 한지 여백으로 비우고(탄이 읽힌다) 양옆에만 그림이 선다. 옅은 담묵 면은 넓은 번짐에서만 얻는다. */
     var D=new Float32Array(n),W6=new Float32Array(n);
-    blur(L,D,1);blur(L,W6,7);blur(W6,W6,7);
-    var mr=0,mg=0,mb=0;for(i=0;i<n;i+=7){mr+=p[i*4];mg+=p[i*4+1];mb+=p[i*4+2];}
-    var mM=Math.max(mr,mg,mb)||1,T=mono?[.64+.36*mr/mM,.64+.36*mg/mM,.64+.36*mb/mM]:[.70+.30*mr/mM,.70+.30*mg/mM,.70+.30*mb/mM];
-    if(mono){var T0=[.72+.28*mr/mM,.72+.28*mg/mM,.72+.28*mb/mM],lum=function(t){return .2126*t[0]+.7152*t[1]+.0722*t[2];},T1=[.5+.5*mr/mM,.5+.5*mg/mM,.5+.5*mb/mM],tk=lum(T0)/lum(T1);T=[T1[0]*tk,T1[1]*tk,T1[2]*tk];} // 12-07: 색 기운은 더 뚜렷하게(.5+.5), 밝기는 예전(.72+.28)과 같게 맞춘다. 어둡게만 하면 가장자리 선화 위 보스 장판 대비가 20 아래로 떨어졌다(9스테이지 318,414) // 지역 담채: 원화의 주된 색 기운을 옅게 곱한다(먹 화면에서도 스테이지마다 종이 기운이 조금 다르게)
+    blur(L,D,1);blur(L,W6,Math.round(7*u));blur(W6,W6,Math.round(7*u));
+    // 넓은 색 기운: 원화를 성긴 칸(가로 30칸)으로 모아 번지게 한 뒤 부드럽게 되읽는다 = 그 자리의 담채. 칸으로 하면 여섯 번 흐리는 것보다 훨씬 빠르다
+    var cw=30,ch=Math.max(4,Math.round(h/w*cw)),C=new Float32Array(cw*ch*3),N=new Float32Array(cw*ch),mr=0,mg=0,mb=0,c,q;
+    for(y=0;y<h;y+=2)for(x=0;x<w;x+=2){i=(y*w+x)*4;c=Math.min(ch-1,y*ch/h|0)*cw+Math.min(cw-1,x*cw/w|0);C[c*3]+=p[i];C[c*3+1]+=p[i+1];C[c*3+2]+=p[i+2];N[c]++;mr+=p[i];mg+=p[i+1];mb+=p[i+2];}
+    for(c=0;c<cw*ch;c++)for(k=0;k<3;k++)C[c*3+k]/=N[c]||1;
+    var mM=Math.max(mr,mg,mb)||1;mr/=mM;mg/=mM;mb/=mM;
+    for(q=0;q<2;q++){var S=C.slice();for(y=0;y<ch;y++)for(x=0;x<cw;x++)for(k=0;k<3;k++){var sum=0;for(var yy=-1;yy<=1;yy++)for(var xx=-1;xx<=1;xx++)sum+=S[(((y+yy+ch)%ch)*cw+Math.max(0,Math.min(cw-1,x+xx)))*3+k];C[(y*cw+x)*3+k]=sum/9;}}
+    // 칸마다 담채 물감: 자리의 색 7 + 그림 전체의 색 3, 밝기는 같게(어둡기는 먹이 맡는다). 인주색(하트·예고)과 다투지 않게 붉은 기운은 흙빛으로 누른다
+    for(c=0;c<cw*ch;c++){var m=Math.max(C[c*3],C[c*3+1],C[c*3+2],1),cr=C[c*3]/m*.7+mr*.3,cg=C[c*3+1]/m*.7+mg*.3,cb=C[c*3+2]/m*.7+mb*.3,red=Math.max(0,cr-Math.max(cg,cb)*1.05);cg+=red*.34;cb+=red*.26;C[c*3]=cr;C[c*3+1]=cg;C[c*3+2]=cb;}
     for(i=0;i<n;i++)hist[Math.min(255,D[i]|0)]++;
     var rank=new Float32Array(256),acc=0;for(i=0;i<256;i++){acc+=hist[i];rank[i]=acc/n;}
-    for(y=0;y<h;y++)for(x=0;x<w;x++){i=y*w+x;
-      var up=((y-1+h)%h)*w,dn=((y+1)%h)*w,xl=Math.max(0,x-1),xr=Math.min(w-1,x+1);
-      var gx=D[y*w+xr]-D[y*w+xl],gy=D[dn+x]-D[up+x],norm=W6[i]*.5+18;
-      var line=Math.max(0,Math.min(1,(Math.sqrt(gx*gx+gy*gy)/norm-.10)/.45)),dark=Math.max(0,Math.min(1,((W6[i]-D[i])/norm-.06)*1.6));
-      var lane=Math.max(0,Math.min(1,(Math.abs(x/w-.5)*2-.48)/.40));lane=lane*lane*(3-2*lane); // 0 가운데 통로 → 1 양옆
-      var tone=1-(.20*(1-rank[Math.min(255,W6[i]|0)])+.16*(1-rank[Math.min(255,D[i]|0)]))*(.5+.5*lane);
-      tone-=(line*.5+dark*.42)*(.3+.7*lane);
-      tone+=(rnd()-.5)*.02;                       // 먹 입자
-      tone=Math.max(.12,Math.min(1,tone));
-      var o=i*4,sh=.25+.9*(1-tone);              // 담채는 짙은 곳에 더 밴다
-      p[o]=(INK[0]+(PAPER[0]-INK[0])*tone)*(1-sh*(1-T[0]));p[o+1]=(INK[1]+(PAPER[1]-INK[1])*tone)*(1-sh*(1-T[1]));p[o+2]=(INK[2]+(PAPER[2]-INK[2])*tone)*(1-sh*(1-T[2]));p[o+3]=255;}
+    for(y=0;y<h;y++){var gy0=y/h*ch-.5,cy=Math.floor(gy0),fy=gy0-cy,r0=((cy+ch)%ch)*cw,r1=((cy+1+ch)%ch)*cw,up=((y-1+h)%h)*w,dn=((y+1)%h)*w;
+      for(x=0;x<w;x++){i=y*w+x;
+        var xl=Math.max(0,x-1),xr=Math.min(w-1,x+1),gx=(D[y*w+xr]-D[y*w+xl])*u,gy=(D[dn+x]-D[up+x])*u,norm=W6[i]*.5+18;
+        var line=Math.max(0,Math.min(1,(Math.sqrt(gx*gx+gy*gy)/norm-.10)/.45)),dark=Math.max(0,Math.min(1,((W6[i]-D[i])/norm-.06)*1.6));
+        var side=Math.abs(x/w-.5)*2,wob=x<w/2?EL[y]:ER[y],lane=Math.max(0,Math.min(1,(side-.44-wob*.5)/.42));lane=lane*lane*(3-2*lane); // 0 가운데 통로 → 1 양옆
+        var deep=Math.max(0,Math.min(1,(side-.62-wob)/.38));deep*=deep;                                                                 // 맨 가장자리로 갈수록 농묵
+        var a6=1-rank[Math.min(255,W6[i]|0)],a1=1-rank[Math.min(255,D[i]|0)];
+        var tone=1-(.20*a6+.16*a1)*(.46+.54*lane)-(.26*a6+.20*a1)*lane-.17*deep*(.2+.8*a6);
+        tone-=(line*.52+dark*.44)*(.27+.73*lane);
+        tone+=(rnd()-.5)*.02;                        // 먹 입자
+        tone=Math.max(.1,Math.min(1,tone));
+        var gx0=x/w*cw-.5,cx=Math.floor(gx0),fx=gx0-cx,c0=Math.max(0,cx),c1=Math.min(cw-1,cx+1),w00=(1-fx)*(1-fy),w10=fx*(1-fy),w01=(1-fx)*fy,w11=fx*fy;
+        var A0=(r0+c0)*3,A1=(r0+c1)*3,A2=(r1+c0)*3,A3=(r1+c1)*3,kk=.47+.24*lane;
+        var ta=1-kk+kk*(C[A0]*w00+C[A1]*w10+C[A2]*w01+C[A3]*w11),tb=1-kk+kk*(C[A0+1]*w00+C[A1+1]*w10+C[A2+1]*w01+C[A3+1]*w11),tc=1-kk+kk*(C[A0+2]*w00+C[A1+2]*w10+C[A2+2]*w01+C[A3+2]*w11);
+        var tl=.90/(.2126*ta+.7152*tb+.0722*tc);ta*=tl;tb*=tl;tc*=tl;
+        var o=i*4,sh=Math.min(1.05,.30+.95*(1-tone));   // 담채는 짙은 곳에 더 밴다
+        p[o]=(INK[0]+(PAPER[0]-INK[0])*tone)*(1-sh*(1-ta));p[o+1]=(INK[1]+(PAPER[1]-INK[1])*tone)*(1-sh*(1-tb));p[o+2]=(INK[2]+(PAPER[2]-INK[2])*tone)*(1-sh*(1-tc));p[o+3]=255;}}
   }
+  function paperWide(img){return slow?Math.min(480,img.naturalWidth):720;} // 두 배 화면(휴대폰·PC)에서 1:1 로 찍히는 폭. 가벼운 화면은 원래 폭까지만
   function washPaper(img){
-    var w=Math.min(480,img.naturalWidth),h=Math.round(img.naturalHeight*w/img.naturalWidth),c=canvasOf(w,h),g=c.getContext('2d',{willReadFrequently:true});rawDraw.call(g,img,0,0,w,h);
+    var w=paperWide(img),h=Math.round(img.naturalHeight*w/img.naturalWidth),c=canvasOf(w,h),g=c.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';rawDraw.call(g,img,0,0,w,h);
     var data;try{data=g.getImageData(0,0,w,h);}catch(e){return img;}
     paperPx(data.data,w,h,rnd()*4294967296>>>0);
     g.putImageData(data,0,0);return c;
@@ -150,6 +171,112 @@
     glowPx(data.data);
     g.putImageData(data,0,0);return c;
   }
+  /* 보스의 그림 공격 판(media/phase2-*): 192px 칸 하나를 화면 가득 늘려 그린다. 인물처럼 구우면 가장자리가 계단이 되고
+     밝은 원화(금빛 날개, 얼음 깃)는 한지처럼 희어져 위험물로 읽히지 않았다(12-24). 여기서는 늘린 크기에서 굽는다:
+     윤곽을 둥글게 다듬고, 원화의 밝기 결은 농묵 안쪽의 농담으로만 남기고, 가장자리에 먹을 고이게 하고, 바깥에 한지 테를 두른다. */
+  /* 두 걸음으로 굽는다(바깥 이름은 INK·PAPER 만 쓴다. 워커에서도 같은 글로 돈다).
+     1) 원본 크기에서 R=다듬은 윤곽, G=넓은 번짐(가장자리·테), B=밝기 결을 만들고 2) 매끄럽게 늘린 뒤 먹으로 옮긴다. */
+  function panelMap(p,w,h,cw,ch,lane,calm,join,plain){
+    var n=w*h,i,x,y,k,A=new Float32Array(n),B=new Float32Array(n),C=new Float32Array(n),F=new Float32Array(n),V=calm?new Float32Array(n):null,J=join?new Float32Array(n):null,J11=plain?new Float32Array(n):null,L=new Uint8Array(n),T=new Float32Array(Math.max(cw,ch)),hist=new Uint32Array(256),cnt=0,lo=0,hi=255,acc=0;
+    for(i=0;i<n;i++){k=p[i*4+3];if(!k)continue;A[i]=k/255;L[i]=p[i*4]*.299+p[i*4+1]*.587+p[i*4+2]*.114;if(k>127){hist[L[i]]++;cnt++;}}
+    // 원화가 칼로 자른 듯 끝나는 곳(비워 둔 길 양옆, 칸 맨 위)을 붓 끝처럼 뜯는다. 결은 자리에만 달려 있어 프레임이 넘어가도 떨리지 않는다
+    function hair(i,seed){var a=i*.37+seed,b=Math.sin(Math.floor(i/2)*12.9898+seed*78.233)*43758.5453;b-=Math.floor(b);return .34+.33*Math.sin(a)*Math.sin(a*.31+seed)+.5*b*b;}
+    function fray(at,dx,len,x0,y0,down){if(!len)return;for(var j=0,m=down?cw:ch;j<m;j++){var q0=down?y0*w+x0+j:(y0+j)*w+at;if(A[q0]<.35)continue;var n0=Math.min(len,Math.round(len*hair(j,down?3:dx>0?1:2)));for(k=0;k<n0;k++)A[q0+k*(down?w:dx)]*=k<n0-1?0:.45;}}
+    function cutRow(x0,y0){ // 빈 줄 바로 아래에서 칸 너비의 1/4 넘게 한꺼번에 시작하는 줄 = 원화가 잘린 자리
+      for(var r=0,run,m,j,was=0;r<ch*.4;r++){for(j=0,run=0,m=0;j<cw;j++){run=A[(y0+r)*w+x0+j]>.35?run+1:0;if(run>m)m=run;}if(m)return (r===0||!was)&&m>=cw*.25?r:-1;was=m;}return -1;}
+    function rise(x0,y0,top){ // 잘린 윗변에서 위로 붓 털이 올라간다. 위에 자리가 없으면(칸 맨 위 = 체력 줄 밑) 영웅이 못 가는 높이까지만 깎는다
+      if(top<0)return;if(top<3){fray(0,0,Math.max(0,Math.round(ch*.04)-top),x0,y0+top,true);return;}
+      for(var j=0,len=Math.min(top,Math.round(ch*.05));j<cw;j++){var q0=(y0+top)*w+x0+j;if(A[q0]<.35)continue;for(var n0=Math.min(len,Math.round(len*hair(j,3))),k=1;k<=n0;k++){A[q0-k*w]=A[q0]*(k<n0?1:.45);L[q0-k*w]=L[q0];}}}
+    for(y=0;y+ch<=h;y+=ch)for(x=0;x+cw<=w;x+=cw){if(cw<w||ch<h)rise(x,y,cutRow(x,y));if(lane){var len=Math.max(3,Math.round(cw*.03));fray(x+Math.floor(cw*lane[0])-1,-1,len,x,y);fray(x+Math.ceil(cw*lane[1]),1,len,x,y);}}
+    // 원화의 밝기 폭을 편다. 가장 밝은 결도 한지까지 가지 않아 맞는 그림은 바탕보다 늘 짙다
+    for(;lo<185&&acc<cnt*.04;lo++)acc+=hist[lo];for(acc=0;hi>lo+70&&acc<cnt*.03;hi--)acc+=hist[hi];
+    function ramp(a,b,v){v=(v-a)/(b-a);v=v<0?0:v>1?1:v;return v*v*(3-2*v);}
+    function spread(src,dst,r,x0,y0,soft){ // 칸 하나 안에서만 번진다(옆 프레임이 묻지 않는다). soft 면 1:2:1 로 한 번
+      var X=x0+cw-1,Y=y0+ch-1,a,d=r*2+1,q,u,v;
+      for(y=y0;y<=Y;y++){q=y*w;if(soft){for(x=x0;x<=X;x++){u=src[q+(x>x0?x-1:x)];v=src[q+(x<X?x+1:x)];T[x-x0]=(u+v)*.25+src[q+x]*.5;}}
+        else{a=0;for(k=-r;k<=r;k++)a+=src[q+Math.min(X,Math.max(x0,x0+k))];for(x=x0;x<=X;x++){T[x-x0]=a/d;a+=src[q+Math.min(X,x+r+1)]-src[q+Math.max(x0,x-r)];}}
+        for(x=x0;x<=X;x++)dst[q+x]=T[x-x0];}
+      for(x=x0;x<=X;x++){if(soft){for(y=y0;y<=Y;y++){u=dst[(y>y0?y-1:y)*w+x];v=dst[(y<Y?y+1:y)*w+x];T[y-y0]=(u+v)*.25+dst[y*w+x]*.5;}}
+        else{a=0;for(k=-r;k<=r;k++)a+=dst[Math.min(Y,Math.max(y0,y0+k))*w+x];for(y=y0;y<=Y;y++){T[y-y0]=a/d;a+=dst[Math.min(Y,y+r+1)*w+x]-dst[Math.max(y0,y-r)*w+x];}}
+        for(y=y0;y<=Y;y++)dst[y*w+x]=T[y-y0];}
+    }
+    for(var cy=0;cy+ch<=h;cy+=ch)for(var cx=0;cx+cw<=w;cx+=cw){
+      spread(A,B,1,cx,cy,true);if(cw<=200)spread(B,B,1,cx,cy,true); // 크게 늘려 쓰는 작은 칸은 두 번 다듬는다
+      spread(B,F,2,cx,cy);
+      for(y=cy;y<cy+ch;y++)for(x=cx,i=y*w+cx;x<cx+cw;x++,i++)C[i]=ramp(.26,.54,B[i]); // 한지 테는 획의 몸통에만 두른다. 둘레의 옅은 얼룩까지 두르면 네 배로 늘렸을 때 각진 종이 조각이 떠 보였다
+      spread(C,C,2,cx,cy);spread(C,C,2,cx,cy);
+      if(J){spread(A,J,6,cx,cy);spread(J,J,4,cx,cy);} // 조각들이 모인 자리(넓게 번진 짙기): 틈까지 한 획의 몸으로 본다
+    }
+    // 글씨가 뭉개져 물결로 보이던 납작한 판(23스테이지 명찰): 판마다 제 왼쪽 위를 기준으로 글줄을 새로 새긴다. 판이 떨어져도 글줄이 함께 움직인다
+    if(V)for(var seen=new Uint8Array(n),Q=new Int32Array(n),s0=0;s0<n;s0++)if(!seen[s0]&&C[s0]>.7){
+      var qa=0,qb=1,bx=s0%w,by=s0/w|0,q1,nb;Q[0]=s0;seen[s0]=1;
+      while(qa<qb){q1=Q[qa++];x=q1%w;y=q1/w|0;if(x<bx)bx=x;for(k=0;k<4;k++){nb=k===0?(x%cw?q1-1:-1):k===1?((x+1)%cw?q1+1:-1):k===2?(y%ch?q1-w:-1):((y+1)%ch?q1+w:-1);if(nb>=0&&nb<n&&!seen[nb]&&C[nb]>.7){seen[nb]=1;Q[qb++]=nb;}}}
+      for(k=1;k<qb-1;k++){q1=Q[k];x=q1%w-bx;y=(q1/w|0)-by;if(C[q1]>.9)V[q1]=(.5+.5*Math.sin((y-2+.7*Math.sin(x*.5)+.35*Math.sin(x*1.3))*1.05))*(Math.sin(x*.37+Math.floor(y/6)*2.4)+.5*Math.sin(x*.83+Math.floor(y/6))>-.7?1:.2);}}
+    if(plain){ // 크게 늘리면 뭉개진 글자처럼 보이는 잔무늬(22스테이지 탑의 둥근 창)는 둘레 밝기로 눌러 붓 자국만 남긴다
+      for(i=0;i<n;i++)J11[i]=L[i];for(cy=0;cy+ch<=h;cy+=ch)for(cx=0;cx+cw<=w;cx+=cw){spread(J11,J11,5,cx,cy);spread(J11,J11,3,cx,cy);}
+      for(i=0;i<n;i++)L[i]=Math.min(L[i],J11[i]+3);}
+    for(i=0;i<n;i++){
+      var c=C[i],thin=Math.max(0,Math.min(1,(A[i]-F[i]*1.15)*1.7))*ramp(.5,.2,F[i])*.95,v=V?V[i]:(L[i]-lo)/(hi-lo);v=v<0?0:v>1?1:v; // 가는 실은 다듬다 사라지지 않게 원래 진하기로 남긴다
+      thin=Math.max(thin,ramp(.2,.5,A[i])*.75*(1-.5*C[i])); // 몸통에서 떨어진 작은 조각도 맞는 자리면 반드시 보이게 남긴다(안 보이는 판정 1.3%→0.4%)
+      p[i*4]=255*Math.max(B[i],thin>.02?.28+.24*(.5-Math.sin(Math.asin(1-2*thin)/3)):0);p[i*4+1]=255*c;p[i*4+2]=255*(V?v:Math.pow(v,1.35));p[i*4+3]=255;
+      if(J)p[i*4]=Math.max(p[i*4],255*.27*ramp(.06,.5,J[i])); // 조각 사이에 번진 옅은 먹(몸으로 치는 .28 아래 값에 싣는다. panelInk 의 join)
+    }
+  }
+  /* 붓결의 방향(12-25 두 번째 심사: 192px 칸을 화면 가득 늘려 획 속이 뿌옇게 뭉개졌다). 4px 마다 밝기가 가장 덜 변하는 쪽을 16방향으로 적는다. panelInk 가 이 쪽으로 누운 붓털 무늬로 뿌연 농담을 또렷한 갈필로 바꾼다. */
+  function panelGrain(p,w,h,cw,ch){
+    var B=4,bw=Math.floor(w/B),bh=Math.floor(h/B),n=bw*bh,xx=new Float32Array(n),yy=new Float32Array(n),xy=new Float32Array(n),out=new Uint8Array(n),cb=Math.floor(cw/B),hb=Math.floor(ch/B),x,y,i,o,a,b,u,v,q,X0,Y0;
+    function lum(o){var k=p[o+3]/255;return k*(60+p[o]*.299+p[o+1]*.587+p[o+2]*.114);}
+    for(y=0;y<bh*B;y+=2)for(x=0;x<bw*B;x+=2){if(!(x%cw)||x%cw>=cw-1||!(y%ch)||y%ch>=ch-1)continue;o=(y*w+x)*4;a=lum(o+4)-lum(o-4);b=lum(o+w*4)-lum(o-w*4);i=(y/B|0)*bw+(x/B|0);xx[i]+=a*a;yy[i]+=b*b;xy[i]+=a*b;}
+    for(y=0;y<bh;y++)for(x=0;x<bw;x++){X0=x-x%cb;Y0=y-y%hb;a=b=q=0; // 칸 안에서만 둘레와 섞어 고르게
+      for(v=Math.max(Y0,y-3);v<=Math.min(Y0+hb-1,bh-1,y+3);v++)for(u=Math.max(X0,x-3);u<=Math.min(X0+cb-1,bw-1,x+3);u++){i=v*bw+u;a+=xx[i];b+=yy[i];q+=xy[i];}
+      out[y*bw+x]=(Math.round((Math.atan2(2*q,a-b)*.5+Math.PI*.5)/Math.PI*16)+32)%16;}
+    return {d:out,w:bw,h:bh,B:B};
+  }
+  // 붓털 무늬 16장(방향마다 128×128, 이어 붙는다): 흩뿌린 점을 한 방향으로 길게 끌어 만든다. 고른 분포 0..1 이라 문턱값으로 바로 쓴다
+  function panelFiber(){
+    if(panelFiber.tiles)return panelFiber.tiles; // 한 번만 만든다(워커 안에서도 제 이름에 달아 둔다)
+    var N=128,M=N-1,src=new Float32Array(N*N),out=[],x,y,i,k,d,s;
+    for(i=0;i<N*N;i++){s=Math.sin(i*12.9898+4.1)*43758.5453;src[i]=s-Math.floor(s);}
+    function at(u,v){var a=Math.floor(u),b=Math.floor(v),p=u-a,q=v-b,r0=(b&M)*N,r1=(b+1&M)*N,c0=a&M,c1=a+1&M;return (src[r0+c0]*(1-p)+src[r0+c1]*p)*(1-q)+(src[r1+c0]*(1-p)+src[r1+c1]*p)*q;}
+    for(d=0;d<16;d++){var c=Math.cos(d/16*Math.PI),e=Math.sin(d/16*Math.PI),t=new Float32Array(N*N),r=new Uint32Array(1024),m=new Float32Array(1024),lo=1e9,hi=-1e9;
+      for(y=0;y<N;y++)for(x=0;x<N;x++){for(k=-21,s=0;k<=21;k+=1.75){var g=22-Math.abs(k);s+=(at(x+c*k,y+e*k)+.35*(at(x+c*k-e*.8,y+e*k+c*.8)+at(x+c*k+e*.8,y+e*k-c*.8)))*g;}t[y*N+x]=s;if(s<lo)lo=s;if(s>hi)hi=s;}
+      for(i=0;i<N*N;i++)r[t[i]=Math.min(1023,(t[i]-lo)/(hi-lo)*1024|0)]++;for(i=0,s=0;i<1024;i++){s+=r[i];m[i]=s/(N*N);}for(i=0;i<N*N;i++)t[i]=m[t[i]];out.push(t);}
+    return panelFiber.tiles=out;
+  }
+  function panelInk(p,w,h,S,calm,join,grain){
+    var N=256,D=new Float32Array(N*N),Z=new Int8Array(N*N),x,y,i,o,k,u,q,g,R=new Float32Array(256),E=new Float32Array(256),K=new Float32Array(256),v,m;
+    function step(a,b,v){v=(v-a)/(b-a);v=v<0?0:v>1?1:v;return v*v*(3-2*v);}
+    for(i=0;i<256;i++){R[i]=step(.28,.52,i/255);E[i]=step(.1,.34,i/255);K[i]=.45+.55*step(.62,.98,i/255);}
+    for(y=0;y<N;y++)for(x=0;x<N;x++){u=(x*.5-y*.86)/S;q=(x*.86+y*.5)/S;g=Math.sin(u*1.7+Math.sin(q*.06+u*.05)*2.6);k=Math.sin(q*.045+u*.021)+Math.sin(u*.037-q*.017+2);D[y*N+x]=g>.55&&k>.35?(g-.55)*.045*(k-.35):0; // 갈필: 군데군데 마른 붓이 스친 결
+      k=Math.sin(x*12.9898+y*78.233)*43758.5453;k-=Math.floor(k);Z[y*N+x]=26*(k-.5)+20*Math.sin(u*1.3+Math.sin(q*.5)*1.7)*Math.sin(q*.9+u*.4);} // 획의 가장자리: 가위로 오린 듯 매끈하지 않게 붓 끝처럼 거칠게
+    var hair=grain?panelFiber():null,f=.5,gx=grain?grain.w/w:0,gy=grain?grain.h/h:0;
+    for(y=0,o=0;y<h;y++)for(x=0;x<w;x++,o+=4){
+      if(hair){if(!p[o]&&!p[o+1])f=.5;else{q=5*Math.sin(x*.19+Math.sin(y*.11)*2)*Math.sin(y*.17+Math.sin(x*.07)*2);f=hair[grain.d[Math.min(grain.h-1,Math.max(0,(y+q)*gy|0))*grain.w+Math.min(grain.w-1,Math.max(0,(x-q)*gx|0))]][(y&127)*128+(x&127)];}}
+      k=p[o];if(k>40){u=Math.abs((x+1<w?p[o+4]:k)-k)+Math.abs((y+1<h?p[o+w*4]:k)-k);k+=(hair?(f-.5)*92:Z[(y&255)*N+(x&255)])*(u>14?1:u/14)|0;} /* 짙기가 바뀌는 가장자리에서만 거칠게(옅은 예고 칸이 점박이가 되지 않게) */var a=p[o]?R[k<0?0:k>255?255:k]:0,rim=E[hair&&p[o+1]?Math.max(0,Math.min(255,p[o+1]+(f-.5)*30|0)):p[o+1]]*(1-a),sum=a+rim,wet=join?Math.min(1,p[o]/68):0;
+      if(hair){v=p[o+2]/255;u=step(f-.27,f+.27,v*1.12-.07);p[o+2]=255*Math.min(1,v*.3+u*.7+.16*step(.88,1,f));} // 뿌연 농담 → 붓털 굵기의 또렷한 흑백. 짙은 자리에도 마른 털 몇 가닥
+      if(wet>0&&a<.98){ // 번진 먹 위에 한지 테, 그 위에 몸
+        wet*=.5*wet;rim*=.7;u=wet*(1-rim)+rim;m=u*(1-a)+a;v=(.05+p[o+2]*.00235294)*K[p[o+1]];
+        for(k=0;k<3;k++)p[o+k]=(((INK[k]*.62+PAPER[k]*.38)*wet*(1-rim)+PAPER[k]*rim)*(1-a)+(INK[k]+(PAPER[k]-INK[k])*v)*a)/Math.max(.001,m);
+        p[o+3]=255*m;continue;}
+      if(sum<.004){p[o+3]=0;continue;}
+      v=(calm?.12+.4*step(.7,.84,p[o+2]/255)+D[(y&255)*N+(x&255)]*3:.05+p[o+2]*.00235294+D[(y&255)*N+(x&255)])*K[p[o+1]];m=a/sum; // 가장자리로 갈수록 먹이 고인다
+      for(k=0;k<3;k++)p[o+k]=(INK[k]+(PAPER[k]-INK[k])*v)*m+PAPER[k]*(1-m);
+      p[o+3]=Math.min(255,(a+rim*.82)*255);
+    }
+  }
+  function panelBake(bmp,z,make){
+    var a=make(z.sw,z.sh),g=a.getContext('2d',{willReadFrequently:true}),b=make(z.w,z.h),q=b.getContext('2d',{willReadFrequently:true}),im;
+    g.drawImage(bmp,0,0,z.sw,z.sh);im=g.getImageData(0,0,z.sw,z.sh);var grain=z.fiber?panelGrain(im.data,z.sw,z.sh,z.scw,z.sch):null;panelMap(im.data,z.sw,z.sh,z.scw,z.sch,z.lane,z.calm,z.join,z.plain);g.putImageData(im,0,0);
+    q.imageSmoothingQuality='high';q.drawImage(a,0,0,z.w,z.h);im=q.getImageData(0,0,z.w,z.h);panelInk(im.data,z.w,z.h,z.w/z.sw,z.calm,z.join,grain);q.putImageData(im,0,0);return b;
+  }
+  // 굽는 크기: 칸 크기가 정수로 떨어지게 두 배까지(큰 원화와 가벼운 화면은 메모리에 맞춰 덜) 늘린다. 칸 크기는 불러오는 쪽이 img.inkCell=[너비,높이] 로, 늘 비워 두는 가운데 길은 img.inkLane=[왼쪽,오른쪽](칸 너비 비율)으로 알려 준다.
+  function panelSize(img){
+    var W=img.naturalWidth,H=img.naturalHeight,q=img.inkCell||[W,H],show=!slow&&img.inkShow,S=slow?1:show?Math.min(2.2,Math.sqrt(4.4e6/(W*H))):Math.min(2,Math.sqrt(3.6e6/(W*H)));if(S<1.35)S=1; // 조금만 늘리면 또렷해지지 않고 가는 끝만 흐려진다
+    var tall=show?Math.sqrt(show[1]/show[0]*q[0]/q[1]):1,cw=Math.round(q[0]*S/tall),ch=Math.round(q[1]*S*tall); // 화면에서 세로로 더 늘어나는 판(inkShow=[너비,높이])은 세로를 더 촘촘히 구워 가로세로가 똑같이 또렷하다
+    return {w:Math.round(W/q[0])*cw,h:Math.round(H/q[1])*ch,sw:W,sh:H,scw:q[0],sch:q[1],lane:img.inkLane||null,calm:!!img.inkCalm,join:!!img.inkJoin,plain:!!img.inkPlain,fiber:!!show};
+  }
+  function washPanel(img){try{var z=panelSize(img);z.fiber=false;return panelBake(img,z,canvasOf);}catch(e){return img;}} // 워커가 없는 기기: 그 자리에서 굽느라 화면이 멈추니 붓결 계산은 뺀다
+  function isPanel(img){return !!img.inkCell&&/\/phase2-/.test(img.src);}
   var washed=typeof WeakMap==='function'?new WeakMap():null;
   /* 가벼운 화면(느린 폰): 인물·몹·광선 그림은 화면에 그릴 크기에 맞춰 줄여서 굽는다(최소 절반 = 굽는 시간·메모리 1/4).
      raw = 그릴 높이 / 그림 원본 칸 높이(0 = 원래 크기로 그림). 줄여 구운 그림을 더 크게 그리거나 보통 화면으로 돌아오면 다시 굽는다. */
@@ -163,8 +290,8 @@
     if(!washed||!img.complete||!img.naturalWidth)return img;
     var c=washed.get(img),f;
     if(c&&c.inkScale<1&&(!slow||!raw||raw>c.inkRaw*LITE_GROW)){f=liteScale(img,raw,g);if(f>c.inkScale*1.05)c=null;else c.inkRaw=raw;}
-    if(!c){var bg=/\/bg-[^\/]*$/.test(img.src),glow=!bg&&/\/arcade-v43-laser\//.test(img.src);f=bg?1:f||liteScale(img,raw,g);
-      hold++;try{c=bg?washPaper(img):glow?washGlow(img,f):washSprite(img,f);}catch(e){c=img;}hold--;
+    if(!c){var bg=/\/bg-[^\/]*$/.test(img.src),glow=!bg&&/\/arcade-v43-laser\//.test(img.src),panel=!bg&&!glow&&isPanel(img);f=bg||panel?1:f||liteScale(img,raw,g);
+      hold++;try{c=bg?washPaper(img):glow?washGlow(img,f):panel&&!(pending&&pending.has(img))?washPanel(img):washSprite(img,f);if(panel&&pending&&pending.has(img))c.inkTemp=true;}catch(e){c=img;}hold--; // 워커가 아직 굽는 공격 판은 가벼운 판을 잠깐 쓰고, 다 구워지면 갈아 끼운다
       if(c!==img&&!bg){c.inkScale=f;c.inkRaw=raw||0;}washed.set(img,c);}
     return c;
   }
@@ -173,9 +300,9 @@
      워커·OffscreenCanvas·createImageBitmap 이 없는 옛 웹뷰나 가벼운 화면에서는 바로 끝내고, 예전처럼 처음 그릴 때 굽는다. */
   var worker=null,workerDead=false,jobs={},jobSeq=0,queue=[],busy=0,pending=typeof WeakMap==='function'?new WeakMap():null;
   function workerSource(){
-    return 'var mono='+mono+',INK='+JSON.stringify(INK)+',PAPER='+JSON.stringify(PAPER)+';\n'+toInk+'\n'+spritePx+'\n'+paperPx+'\n'+glowPx+'\n'+
+    return 'var mono='+mono+',INK='+JSON.stringify(INK)+',PAPER='+JSON.stringify(PAPER)+';\n'+toInk+'\n'+spritePx+'\n'+paperPx+'\n'+glowPx+'\n'+panelMap+'\n'+panelGrain+'\n'+panelFiber+'\n'+panelInk+'\n'+panelBake+'\n'+
       // 그림 풀기(디코딩)도 워커에서: 주 스레드의 createImageBitmap(img) 는 풀기를 그 자리에서 해 0.5초 멈췄다(12-22 측정). 받기가 안 되면(file:// 등) 주 스레드가 넘긴 bmp 를 쓴다.
-      'function work(d,bmp){var c=new OffscreenCanvas(d.w,d.h),g=c.getContext("2d",{willReadFrequently:true});g.drawImage(bmp,0,0,d.w,d.h);if(bmp.close)bmp.close();'+
+      'function work(d,bmp){if(d.kind==="panel"){var b=panelBake(bmp,d.z,function(w,h){return new OffscreenCanvas(w,h);}).transferToImageBitmap();if(bmp.close)bmp.close();postMessage({id:d.id,bmp:b},[b]);return;}var c=new OffscreenCanvas(d.w,d.h),g=c.getContext("2d",{willReadFrequently:true});g.imageSmoothingQuality="high";g.drawImage(bmp,0,0,d.w,d.h);if(bmp.close)bmp.close();'+
       'var im=g.getImageData(0,0,d.w,d.h);if(d.kind==="alpha"){var A=new Uint8Array(d.w*d.h);for(var i=0;i<A.length;i++)A[i]=im.data[i*4+3];postMessage({id:d.id,alpha:A},[A.buffer]);return;}if(d.kind==="bg")paperPx(im.data,d.w,d.h,d.seed);else if(d.kind==="glow")glowPx(im.data);else spritePx(im.data,d.w,d.h,d.hero);'+
       'g.putImageData(im,0,0);var out=c.transferToImageBitmap();postMessage({id:d.id,bmp:out},[out]);}'+
       'onmessage=function(e){var d=e.data,fail=function(err){postMessage({id:d.id,err:String(err),retry:!d.bmp});};try{if(d.bmp){work(d,d.bmp);return;}'+
@@ -193,22 +320,24 @@
     return worker;
   }
   /* 워커에는 한 번에 하나만 보낸다: 받은 차례대로 쌓이면 급한 일(2막 투명도)이 미리 굽기 뒤에 밀린다. 급한 일은 줄 앞에 선다. */
-  function post(m,t,urgent){return new Promise(function(done){m.id=++jobSeq;jobs[m.id]=done;var item={m:m,t:t||[]};if(urgent)queue.unshift(item);else queue.push(item);pump();});}
+  function post(m,t,urgent){return new Promise(function(done){m.id=++jobSeq;jobs[m.id]=done;var item={m:m,t:t||[]};var at=queue.length;if(urgent)at=0;else if(m.kind!=='panel')while(at&&queue[at-1].m.kind==='panel')at--;queue.splice(at,0,item);pump();});} // 큰 공격 판은 보스가 나올 때나 쓰니 배경·인물 뒤로 미룬다
   function pump(){if(busy||!worker||!queue.length)return;var it=queue.shift();busy=1;try{worker.postMessage(it.m,it.t);}catch(e){busy=0;var j=jobs[it.m.id];delete jobs[it.m.id];if(j)j({err:String(e)});pump();}}
-  function kindOf(img){var bg=/\/bg-[^\/]*$/.test(img.src);return bg?'bg':/\/arcade-v43-laser\//.test(img.src)?'glow':'sprite';}
+  function kindOf(img){var bg=/\/bg-[^\/]*$/.test(img.src);return bg?'bg':/\/arcade-v43-laser\//.test(img.src)?'glow':isPanel(img)?'panel':'sprite';}
+  function baked(img){var c=washed.get(img);return !!c&&!c.inkTemp;}
   function prepare(img){
-    if(!washed||!pending||!img||!img.complete||!img.naturalWidth||washed.has(img))return Promise.resolve(img);
-    var kind=kindOf(img);if(slow&&kind!=='bg')return Promise.resolve(img); // 가벼운 화면은 그릴 크기에 맞춰 줄여 굽는다(liteScale): 미리 원래 크기로 굽지 않는다
+    if(!washed||!pending||!img||!img.complete||!img.naturalWidth||baked(img))return Promise.resolve(img);
+    var kind=kindOf(img);if(slow&&kind!=='bg'&&kind!=='panel')return Promise.resolve(img); // 가벼운 화면은 그릴 크기에 맞춰 줄여 굽는다(liteScale): 미리 원래 크기로 굽지 않는다
     var hit=pending.get(img);if(hit)return hit;
     var wk=getWorker();if(!wk)return Promise.resolve(img);
-    var w=kind==='bg'?Math.min(480,img.naturalWidth):img.naturalWidth,h=kind==='bg'?Math.round(img.naturalHeight*w/img.naturalWidth):img.naturalHeight,seed=rnd()*4294967296>>>0;
-    var msg={w:w,h:h,kind:kind,seed:seed,hero:/gunner/.test(img.src),url:img.src};
+    var w=kind==='bg'?paperWide(img):img.naturalWidth,h=kind==='bg'?Math.round(img.naturalHeight*w/img.naturalWidth):img.naturalHeight,seed=rnd()*4294967296>>>0,z=kind==='panel'?panelSize(img):null;
+    if(z){w=z.w;h=z.h;}
+    var msg={w:w,h:h,kind:kind,seed:seed,z:z,hero:/gunner/.test(img.src),url:img.src};
     function send(m,t){return post(m,t);}
     var job=send(msg).then(function(r){ // 워커가 주소로 못 받으면 한 번만 주 스레드에서 풀어 넘긴다
-        if(!r||!r.retry||washed.has(img))return r;
+        if(!r||!r.retry||baked(img))return r;
         return createImageBitmap(img).then(function(bmp){var m={};for(var k in msg)m[k]=msg[k];m.bmp=bmp;return send(m,[bmp]);});})
       .then(function(r){
-        if(!r||r.err||!r.bmp||washed.has(img))return img;
+        if(!r||r.err||!r.bmp||baked(img))return img;
         var c=canvasOf(r.bmp.width,r.bmp.height);hold++;try{rawDraw.call(c.getContext('2d'),r.bmp,0,0);}finally{hold--;}if(r.bmp.close)r.bmp.close();
         if(kind!=='bg'){c.inkScale=1;c.inkRaw=0;}c.inkSrc=img.src;washed.set(img,c);return img;
       },function(){return img;});
@@ -222,6 +351,8 @@
   };
   global.HapilInk.wash=function(img){return washed&&washed.get(img)||inkOf(img,0);}; // 플레이 칸 밖 여백(arcade-bleed)에도 같은 먹그림을 깐다
   var paperBg=false; // 배경 그림을 구운 뒤에 덮는 어두운 막(탄 읽히라고 누르던 것)은 한지에서는 필요 없다
+  // 먹 변환을 꺼 둔 채(raw) 그리는 곳에서 그림 한 장만 먹으로 바꿔 쓰고 싶을 때: 구운 캔버스를 돌려준다(아직이면 원래 그림).
+  global.HapilInk.picture=function(img,ratio,g){return global.HTMLImageElement&&img instanceof global.HTMLImageElement?inkOf(img,ratio||0,g):img;};
   proto.drawImage=function(src){
     if(!hold&&global.HTMLImageElement&&src instanceof global.HTMLImageElement){
       var n=arguments.length,c=inkOf(src,n===9?arguments[8]/Math.max(1,arguments[4]):n===5?arguments[4]/Math.max(1,src.naturalHeight):0,this);
@@ -352,7 +483,8 @@
     function spikes(L,u,lean){var t=0,j;for(j=0;j<L.length;j++){var c=L[j],du=u-c[0]-(lean?c[3]*(lean):0);du-=Math.round(du);t=Math.max(t,c[2]*Math.exp(-du*du/(2*c[1]*c[1])));}return t;}
     for(x=0;x<Wd;x++){var u=x/Wd,tongue=spikes(TG,u,0),drip=spikes(DR,u,0), // tongue: 지움이 위로 치솟는 혀, drip: 몸이 아래로 늘어진 먹 가닥
         edge=.1+.42*nz(A,u)+.2*nz(B,u)-tongue+drip*.35,soft=.16+.14*nz(B,u+.37);
-      for(y=0;y<Hd;y++){var v=y/Hd,m=nz2(u,v),e2=edge+(m-.5)*.22,a=ss(e2,e2+soft,v);a=Math.min(1,a*(.75+.5*m));if(v>.9)a=Math.max(a,ss(.9,1,v));p[(y*Wd+x)*4+3]=Math.round(255*a);}}
+      for(y=0;y<Hd;y++){var v=y/Hd,m=nz2(u,v),e2=edge+(m-.5)*.22,a=ss(e2,e2+soft,v);a=Math.min(1,a*(.75+.5*m));if(v>.9)a=Math.max(a,ss(.9,1,v));a*=ss(0,.2+.16*m,v); // 맨 윗줄은 늘 0: 혀가 높이 솟은 자리에서 지움판의 윗변이 몸을 자로 자른 듯 끊었다(12-24, 7스테이지 보스의 팔)
+        p[(y*Wd+x)*4+3]=Math.round(255*a);}}
     g.putImageData(d,0,0);hold--;return c;
   }
   function melt(g,x,y,tall,time){
@@ -393,11 +525,12 @@
     g.lineCap='round';
     for(i=0;i<420;i++){var fx=rnd()*W,fy=rnd()*H,ang=rnd()*Math.PI,len=4+rnd()*16,bend=(rnd()-.5)*6;g.strokeStyle=rnd()<.7?'rgba(120,98,70,'+(.05+rnd()*.09)+')':'rgba(255,252,240,'+(.25+rnd()*.3)+')';g.lineWidth=.4+rnd()*.7;
       g.beginPath();g.moveTo(fx,fy);g.quadraticCurveTo(fx+Math.cos(ang)*len/2+bend,fy+Math.sin(ang)*len/2+bend,fx+Math.cos(ang)*len,fy+Math.sin(ang)*len);g.stroke();}
-    // 가장자리 먹 번짐: 고르지 않게 번진 테두리
-    for(i=0;i<70;i++){var t=rnd(),side=i%4,ex=side===0?rnd()*W:side===1?rnd()*W:side===2?-8+rnd()*14:W+8-rnd()*14,ey=side===0?-8+rnd()*14:side===1?H+8-rnd()*14:rnd()*H,er=26+t*60,eg=g.createRadialGradient(ex,ey,0,ex,ey,er),ea=.06+rnd()*.1;
+    // 가장자리 먹 번짐: 고르지 않게 번진 테두리. 위아래는 더 옅게(아래 가운데 얼룩이 영웅 자리에서 그림자나 장판처럼 보였다)
+    for(i=0;i<70;i++){var t=rnd(),side=i%4,ex=side===0?rnd()*W:side===1?rnd()*W:side===2?-8+rnd()*14:W+8-rnd()*14,ey=side===0?-8+rnd()*14:side===1?H+8-rnd()*14:rnd()*H,er=26+t*60,eg=g.createRadialGradient(ex,ey,0,ex,ey,er),ea=(.06+rnd()*.1)*(side<2?.42:.8);
       eg.addColorStop(0,'rgba(52,44,38,'+ea+')');eg.addColorStop(.6,'rgba(52,44,38,'+ea*.45+')');eg.addColorStop(1,'rgba(52,44,38,0)');g.fillStyle=eg;g.fillRect(ex-er,ey-er,er*2,er*2);}
     hold--;return c;
   }
+  global.HapilInk.sheet=function(){return slow?null:sheet;}; // 판 위아래 이음매(앱 buildSeams)가 이 결만큼 미리 밝혀 두려고 본다
   var canvas=null;
   function finish(){
     if(slow||still)return;canvas=canvas||document.getElementById('arcade-canvas');if(!canvas)return;
