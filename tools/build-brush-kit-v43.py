@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""붓 도구 한 벌(brush-kit.webp)을 굽는다: 평붓 획·가는 획·끊긴 획·일원상(붓으로 그린 고리)·먹 얼룩·결 무늬·빛줄기.
+"""붓 도구 한 벌(brush-kit.webp)을 굽는다: 평붓 획·가는 획·끊긴 획·일원상(붓으로 그린 고리)·먹 얼룩·결 무늬·빛줄기·번진 띠.
 
 공격 예고와 판정 도형이 점선 상자처럼 보이던 것(12-24 AAA 점검)을 붓 자국으로 바꾸는 재료다.
 난수 씨앗이 고정되어 있어 다시 구워도 같은 그림이 나온다. 외부 그림은 쓰지 않는다.
@@ -15,7 +15,7 @@ from PIL import Image
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'media', 'arcade-v43-ink', 'brush-kit.webp')
 INK = (29, 26, 32)
-SIZE = (1024, 896)
+SIZE = (1024, 1284)
 LAYOUT = {
     'flat': [[2, 2, 156, 636], [162, 2, 156, 636], [322, 2, 156, 636]],
     'line': [[484, 2, 508, 26], [484, 30, 508, 26], [484, 58, 508, 26]],
@@ -26,8 +26,11 @@ LAYOUT = {
     'grain': [[454, 640, 128, 128]],
     'beam': [[588, 640, 434, 124]],
     'fleck': [[588, 768, 434, 124]],
+    'wet': [[2, 898, 38, 384], [44, 898, 68, 384], [116, 898, 132, 384], [252, 898, 252, 384]],
+    'cap': [[514, 898, 38, 128], [556, 898, 68, 128], [628, 898, 132, 128], [764, 898, 252, 128]],
 }
 BEAM = .6  # 빛줄기 몸통(꽉 찬 먹) 두께 ÷ 칸 높이. 나머지는 밖으로 나간 붓털 자리다
+RIM = 8  # 번진 띠(wet)의 물 자국이 평균으로 맺히는 자리(칸 가장자리에서 px). src/ink-brush-v43.js 의 RIM 과 같다
 
 
 def smooth(a, b, x):
@@ -217,6 +220,46 @@ def fleck(w, h, seed):
     return np.clip(bend(a * (.5 + .5 * patch), wave), 0, 1)
 
 
+def wet(w, h, tail, seed):
+    """번진 띠: 물을 많이 머금은 붓이 지나간 자리. 몸은 얼룩덜룩 옅고, 물이 마르며 밀려난 색이 양 가장자리에 고인다.
+    세로로 이어 붙는다. 끝(cap)은 이어지는 그림의 다음 토막이고, 끝에도 같은 물 자국이 맺힌다.
+    폭이 다른 네 벌을 굽는다: 한 벌을 크게 늘이거나 가운데를 덜어 내면 물 자국이 뭉개지거나 이음매가 보인다."""
+    r = np.random.default_rng(seed)
+    wide = w - 2 * RIM
+
+    def cols(px):
+        return max(2, int(round(w / px)))
+
+    def edge():
+        return RIM - 3.2 + 3.6 * tile(r, 1, h, 1, 5) + 2 * tile(r, 1, h, 1, 17) + 1.2 * tile(r, 1, h, 1, 61)
+
+    x = np.mgrid[0:h, 0:w][1].astype(np.float32)
+    left, right = edge(), edge()
+    d = np.minimum(x - left, w - 1 - right - x)
+    pool = .35 + .65 * spread(.6 * tile(r, 1, h, 1, 9) + .4 * tile(r, 1, h, 1, 31))
+    mottle = spread(.5 * tile(r, w, h, cols(84), 4) + .3 * tile(r, w, h, cols(36), 9) + .2 * tile(r, w, h, cols(15), 15))
+    hair = spread(.6 * tile(r, w, h, cols(5.7), 3) + .4 * tile(r, w, h, cols(2.8), 5))
+    salt = tile(r, w, h, cols(4.8), 83)
+    back = tile(r, w, h, cols(84), 4) - .52  # 물이 되밀린 자국: 한쪽은 또렷하고 다른 쪽으로 풀린다
+    bloom = np.where(back > 0, np.exp(-back / .06), 0) * smooth(-.006, .006, back) * smooth(.3, .8, tile(r, w, h, cols(50), 6))
+    body = .13 + .68 * (.30 + .32 * (mottle - .5) + .15 * (hair - .5) + .10 * (salt - .5)) + .11 * bloom  # 가장 옅은 데도 .14 는 물든다: 밝은 배경에서 띠 한가운데가 맨 종이로 비지 않는다
+
+    def tint(body, d, pool):
+        n = np.clip(d, 0, None)
+        rim = .62 * np.exp(-(n / 2.7) ** 2) + .15 * np.exp(-(n / 11) ** 2)
+        return smooth(-.9, 1.3, d) * np.clip(body + rim * pool, 0, 1)
+
+    long = tint(body, d, pool)
+    rows = np.arange(tail) % h
+    y = np.mgrid[0:tail, 0:w][0].astype(np.float32)
+    # 끝: 붓을 뗀 자리. 가운데가 조금 더 나가고 붓털 몇 가닥이 삐져나간다
+    u = np.linspace(-1, 1, w, dtype=np.float32)[None, :]
+    lip = tail - 7 - min(18, wide * .22) * np.abs(u) ** 3 - min(15, wide * .2) * noise(r, w, 1, 31, 1) - min(12, wide * .16) * noise(r, w, 1, 12, 1) - 3 * noise(r, w, 1, 5, 1)
+    e = np.minimum(d[rows], (lip - y) * .8)
+    end = tint(body[rows], e, .55 + .45 * noise(r, w, tail, 30, 30))
+    return long, end
+
+
 def build():
     sheet = np.zeros((SIZE[1], SIZE[0]), np.float32)
 
@@ -243,6 +286,11 @@ def build():
     put(c, beam(c[2], c[3], 8101))
     c = LAYOUT['fleck'][0]
     put(c, fleck(c[2], c[3], 8203))
+    for i, c in enumerate(LAYOUT['wet']):
+        q = LAYOUT['cap'][i]
+        long, end = wet(c[2], c[3], q[3], 9101 + i * 13)
+        put(c, long)
+        put(q, end)
     alpha = (sheet * 255).round().astype(np.uint8)
     rgba = np.zeros((SIZE[1], SIZE[0], 4), np.uint8)
     rgba[..., :3] = INK

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "command": "node tools/audit-boss-rhythm-v43.cjs --output docs/v43/boss-rhythm-audit.json",
   "sourceHashes": {
-    "src/arcade-v43.js": "848d1629ed23273cf04bb89b226f1c26355404065dd71b408e29c8bad5033c37",
+    "src/arcade-v43.js": "d756f1795d9795f9799db8278d9df1c2fcfdda6ccfeda7f43fdb5556bd59671f",
     "src/arcade-boss-rhythm-v43.js": "72e86ce49ed9cd922c7328036d63e8445604cbe484d328ee9b9bf62f454e160a",
     "src/arcade-boss-intros-v43.js": "9240b3eeb23668663010e66676318b6468f32782a97febd4d6812f93e47fde46",
     "src/arcade-heroes-v43.js": "02bdf28bcf320a5e80036877a5f8db313f7caed63f2c5d8d3d3a47ea5bda9620",
@@ -10,9 +10,9 @@
     "src/arcade-parts-v43/p2.js": "8171bd458baaa3d43fc27be90fa873fe1609494a4d7a468d125163d0b72384af",
     "src/arcade-parts-v43/p3.js": "d439727f802e9d9e4cdc5beff82ed5da145b48a4edaaec94b2c655c7f7ffb133",
     "src/arcade-parts-v43/p4.js": "081c54b3d87d2189c0172cf1183306dcef38fe954674f12b18d6969b78fcdf5a",
-    "src/arcade-parts-v43/p5.js": "628129fd78c7f5673d690361877da6de224f694e6f12657d176c1870ee59911e",
+    "src/arcade-parts-v43/p5.js": "d40f000569901299bc7440aa0d5f958a27a19dacdcd404160ac963f4d027e027",
     "src/arcade-parts-v43/p6.js": "a866bff039dabe47c2188f1ebd728948ed43bd0d769fd6fd3b81f2c585f89f0e",
-    "src/arcade-parts-v43/p7.js": "104ac14d09db6a140b9a9759982b5900b0dcbbe1cfad640dffe459e8677ef5b8",
+    "src/arcade-parts-v43/p7.js": "60eff0ffaf21add41c533909fa0ee0745294cafdda4577b06f79db4fbccb5456",
     "src/arcade-parts-v43/p8.js": "81cb6d1d319b4f538d817847090a0d03848767257445e0d9b41cba89b192947d"
   },
   "scope": "Actual paced first ordinary rhythm card for every listed cinematic boss encounter, including repeat visits, from the real bottom-centre spawn through native timeout. This does not cover named spells, complete stages, every seed, prior combat history or human reaction limits.",

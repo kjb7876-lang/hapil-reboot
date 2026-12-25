@@ -191,3 +191,51 @@ test('마지막 한 방의 붓 획: 자리 표가 굽는 도구와 같고, 마�
   }
   assert.equal(require('../src/ink-fx-v43.js').finish(g,'bolt',0,0,100,100,{}),false);
 });
+
+test('탄 그림판: 차례가 굽는 도구와 같고, 모든 문양 탄이 판정점에 짙은 몸을 둔다',async()=>{
+  const A=require('../src/arcade-v43.js'),K=require('../src/ink-bullets-v43.js').ART,py=read('tools/build-shot-art-v43.py');
+  const order=plain(table(py,/\nORDER = (\[[^\]]*\])/)),app=read('src/arcade-app-v43.js');
+  assert.deepEqual(plain(K.order),order);assert.equal(new Set(order).size,order.length);
+  assert.deepEqual([+/CELL, U, SS, COLS = (\d+)/.exec(py)[1],+/CELL, U, SS, COLS = \d+, (\d+)/.exec(py)[1],+/CELL, U, SS, COLS = \d+, \d+, \d+, (\d+)/.exec(py)[1]],[K.cell,K.unit,K.cols]);
+  // 엔진이 부르는 문양과 앱의 스테이지 겉모양·되겨눔·꺾임·갈라짐 탄까지 하나도 빠지지 않는다(빠지면 납작한 도형으로 그려진다)
+  const skins=vm.runInNewContext(/var STAGE_BULLET_SKINS=(\[[^\]]*\])/.exec(app)[1]);
+  for(const kind of [...A.SHOT_KINDS,...skins.filter(Boolean),'nib','hook','split','facet'])assert(order.includes(kind),kind+' 그림이 없다');
+  const kit=await pixels(INK_DIR+'shot-art.webp');assert.deepEqual([kit.w,kit.h],[K.cols*K.cell,Math.ceil(order.length/K.cols)*K.cell]);
+  order.forEach((name,i)=>{
+    const x0=i%K.cols*K.cell,y0=Math.floor(i/K.cols)*K.cell,mid=K.cell/2;let hit=0,seen=0,sum=0,n=0;
+    for(let y=0;y<K.cell;y++)for(let x=0;x<K.cell;x++){const k=((y0+y)*kit.w+x0+x)*4,a=kit.d[k+3];
+      if(a>127){sum+=kit.d[k]*.3+kit.d[k+1]*.59+kit.d[k+2]*.11;n++;}
+      if(Math.hypot(x-mid,y-mid)<K.unit*.5){seen++;if(a>127)hit++;}
+      if(a>90)assert(x>1&&y>1&&x<K.cell-2&&y<K.cell-2,name+' 그림이 칸 끝에서 잘렸다');}
+    assert(hit/seen>(['sword','pennon','needle','key','dagger'].includes(name)?.22:.5),name+' 의 판정 자리가 비어 보인다 '+(hit/seen).toFixed(2));
+    assert(sum/n/255<.42,name+' 이 옅다(가장 검은 것이 위험이다) '+(sum/n/255).toFixed(2));
+  });
+});
+
+test('먹돌: 떨어지는 블록과 쌓인 더미는 판정 칸 안에서만 깎이고, 왼쪽 위가 밝으며, 더미는 모양이 바뀔 때만 다시 굽는다',async()=>{
+  const js=read('src/ink-hazards-v43.js'),img=await loadImage(path.join(ROOT,INK_DIR+'stone.webp')),C=30,S=2,PAD=12;let made=0,ready=false;
+  assert.equal(img.width,img.height);
+  const root={Image:function(){Object.defineProperty(this,'src',{set(v){assert(v.startsWith(INK_DIR+'stone.webp'),v);}});this.stone=true;Object.defineProperty(this,'naturalWidth',{get:()=>ready?img.width:0});},document:{createElement(){made++;return wrap(createCanvas(8,8));}}};
+  function wrap(c){const get=c.getContext.bind(c);c.getContext=()=>{const g=get('2d');if(!g.stoned){const draw=g.drawImage.bind(g);g.drawImage=(im,...a)=>draw(im.stone?img:im,...a);g.stoned=true;}return g;};return c;}
+  const H=vm.runInNewContext('(function(window,module){'+js+';return window.HapilInkHazards;})')(root,undefined),B={put(){},stroke(){},pattern(){return null;},ready:()=>true};
+  const pieces=vm.runInNewContext(/var FLOOR_PIECES=(\[[^;]*\]);/.exec(read('src/arcade-v43.js'))[1]);assert.equal(pieces.length,7);
+  const has=(list,x,y)=>list.some(u=>u[0]===x&&u[1]===y),flags=(p,x,y)=>[has(p,x-1,y),has(p,x+1,y),has(p,x,y-1),has(p,x,y+1)];
+  assert.equal(H.block(createCanvas(8,8).getContext('2d'),B,[[0,0,false,false,false,false]],C),false,'돌 겉면을 못 받았으면 false 라서 부르는 쪽이 그 그림을 남겨 두지 않는다');
+  ready=true;
+  for(const p of pieces){
+    const c=wrap(createCanvas((4*C+PAD*2)*S,(4*C+PAD*2)*S)),g=c.getContext('2d');g.scale(S,S);g.translate(PAD,PAD);
+    assert.equal(H.block(g,B,p.map(([x,y])=>[x*C,y*C,...flags(p,x,y)]),C),true);
+    const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data,lum=(x,y)=>{const k=(Math.round((y+PAD)*S)*c.width+Math.round((x+PAD)*S))*4;return d[k+3]<128?-1:d[k]*.3+d[k+1]*.59+d[k+2]*.11;};
+    let out=0,full=0,all=0,sum=0,lit=0,shade=0,n=0;
+    for(let y=-PAD+1;y<4*C+PAD-1;y+=.5)for(let x=-PAD+1;x<4*C+PAD-1;x+=.5){
+      const v=lum(x,y),inside=has(p,Math.floor(x/C),Math.floor(y/C)),near=[-1.6,1.6].some(e=>has(p,Math.floor((x+e)/C),Math.floor(y/C))||has(p,Math.floor(x/C),Math.floor((y+e)/C)));
+      if(inside){all++;if(v>=0&&v<200)full++;if(v>=0)sum+=v;}else if(!near&&v>=0&&v<120)out++;}
+    for(const [x,y] of p){const f=flags(p,x,y);for(let t=6;t<C-6;t++){if(!f[2]&&!f[3]){lit+=lum(x*C+t,y*C+5);shade+=lum(x*C+t,y*C+C-5);n++;}}}
+    assert.equal(out,0,'돌이 판정 칸 밖으로 나갔다');assert(full/all>.9,'돌이 판정 칸을 다 채우지 않는다 '+(full/all).toFixed(2));assert(sum/all<115,'떨어지는 돌이 옅다 '+(sum/all).toFixed(0));
+    if(n)assert(lit/n>shade/n+12,'왼쪽 위에서 오는 빛이 없다 '+(lit/n).toFixed(0)+'/'+(shade/n).toFixed(0));
+  }
+  const heap=[[0,610,true,false,false,true],[30,610,false,false,false,true],[30,580,false,false,false,false]],o={scale:2,width:360,bottom:640},field=wrap(createCanvas(720,1280)).getContext('2d');
+  made=0;H.stones(field,B,heap,C,o);H.stones(field,B,heap,C,o);assert.equal(made,1);
+  let drawn=0;const spy=wrap(createCanvas(720,1280)).getContext('2d'),draw=spy.drawImage;spy.drawImage=(...a)=>{drawn++;return draw(...a);};
+  H.stones(spy,B,heap,C,o);assert.equal(drawn,1,'모양이 그대로인데 다시 구웠다');
+});

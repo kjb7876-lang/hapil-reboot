@@ -9,7 +9,7 @@
   else root.HapilInkBrush=api;
 })(typeof window!=='undefined'?window:typeof globalThis!=='undefined'?globalThis:this,function(root){
   'use strict';
-  var SRC='media/arcade-v43-ink/brush-kit.webp',W=360,H=640,TAU=Math.PI*2,SIZE=[1024,896];
+  var SRC='media/arcade-v43-ink/brush-kit.webp?v=20261225',W=360,H=640,TAU=Math.PI*2,SIZE=[1024,1284];
   // [x,y,너비,높이] — tools/build-brush-kit-v43.py 의 LAYOUT 과 같다.
   var CELLS={
     flat:[[2,2,156,636],[162,2,156,636],[322,2,156,636]],
@@ -20,17 +20,19 @@
     wash:[[194,640,256,256]],
     grain:[[454,640,128,128]],
     beam:[[588,640,434,124]],
-    fleck:[[588,768,434,124]]
+    fleck:[[588,768,434,124]],
+    wet:[[2,898,38,384],[44,898,68,384],[116,898,132,384],[252,898,252,384]],
+    cap:[[514,898,38,128],[556,898,68,128],[628,898,132,128],[764,898,252,128]]
   };
   var TONES={ink:'#1d1a20',paper:'#fff3dc',red:'#b8392d'};
-  var RING=.43,BLOT=.42,BEAM=.6,START=-Math.PI/2-.12; // 고리·얼룩의 바깥 반지름(칸 너비 비율), 빛줄기 몸통 두께(칸 높이 비율), 고리를 그리기 시작하는 각
+  var RING=.43,BLOT=.42,BEAM=.6,START=-Math.PI/2-.12,RIM=8,FINE=2; // 고리·얼룩의 바깥 반지름(칸 너비 비율), 빛줄기 몸통 두께(칸 높이 비율), 고리를 그리기 시작하는 각, 번진 띠의 물 자국 자리와 촘촘함(칸 px ÷ 화면 단위)
   var NONE={},img=null,sheets={},cuts={},patterns={};
   function raw(n){var ink=root.HapilInk;if(ink&&ink.raw)ink.raw(n);}
   function load(){
     if(img||typeof root.Image!=='function'||typeof root.document==='undefined')return;
     img=new root.Image();img.decoding='async';img.src=SRC;
   }
-  function ready(){return !!(img&&img.complete&&img.naturalWidth>=SIZE[0]);}
+  function ready(){return !!(img&&img.complete&&img.naturalHeight>=SIZE[1]);} // 예전 판(높이 896)이 캐시에 남아 있으면 번진 띠 칸이 없다
   function canvas(w,h){var c=root.document.createElement('canvas');c.width=w;c.height=h;return c;}
   // 색을 입힌 판. 색마다 한 번만 만든다.
   function sheet(tone){
@@ -56,6 +58,33 @@
     c.drawImage(S,q[0],q[1],part?q[2]*part:q[2],q[3],x,y,w,h);
   }
   function opt(o,k,d){return o&&o[k]!=null?o[k]:d;}
+  /* 나란히 긋는 평붓. 이웃한 획이 닿는 옆은 서로 풀어 섞는다(겹친 자리가 두 겹으로 짙어지면 띠 여러 장을 이어 붙인 티가 난다, 12-25 3차 심사).
+     l·r = 왼쪽·오른쪽에 이웃이 있는가. 옆을 푼 자국은 처음 쓸 때 한 번만 만든다. */
+  var MELT=44,SOFT=40,melted={};
+  function strip(tone,i,l,r){
+    var q=CELLS.flat[((i%3)+3)%3],S=sheet(tone),key=tone+q[0]+(l?'l':'')+(r?'r':''),cut=melted[key],g,m;
+    if(!S||!(l||r))return S&&{image:S,x:q[0],y:q[1],w:q[2],h:q[3]};
+    if(!cut){
+      cut=canvas(q[2],q[3]);g=cut.getContext('2d');raw(1);
+      try{
+        g.drawImage(S,q[0],q[1],q[2],q[3],0,0,q[2],q[3]);g.globalCompositeOperation='destination-in';m=g.createLinearGradient(0,0,q[2],0);
+        m.addColorStop(0,l?'rgba(0,0,0,0)':'#000');if(l)m.addColorStop(MELT/q[2],'#000');if(r)m.addColorStop(1-MELT/q[2],'#000');m.addColorStop(1,r?'rgba(0,0,0,0)':'#000');
+        g.fillStyle=m;g.fillRect(0,0,q[2],q[3]);
+      }finally{raw(-1);}
+      melted[key]=cut;
+    }
+    return {image:cut,x:0,y:0,w:q[2],h:q[3]};
+  }
+  function combs(c,tone,short,n,o){ // 너비 short 를 획 n 개로. o: seed, y·h(획의 처음과 길이), join [왼쪽, 오른쪽 이웃], ragged(앞머리가 들쭉날쭉한 정도)
+    var step=short/n,join=o.join||NONE,i,l,r,flip,q,w,x,lap;
+    for(i=0;i<n;i++){
+      l=!!(i>0||join[0]);r=!!(i<n-1||join[1]);flip=(o.seed+i)&1;q=strip(tone,o.seed+i*2,flip?r:l,flip?l:r);if(!q)return;
+      lap=MELT/q.w;w=l&&r?step/(1-lap):l||r?step*1.05/(1-lap/2):step*1.1;x=i*step-(l?w*lap/2:step*.05);
+      if(flip)c.transform(-1,0,0,1,2*x+w,0);
+      c.drawImage(q.image,q.x,q.y,q.w,q.h,x,o.y,w,o.h*(1-(o.ragged||0)*((o.seed+i*2)%3)));
+      if(flip)c.transform(-1,0,0,1,2*x+w,0);
+    }
+  }
 
   /* 네모난 면: 밑에 옅은 번짐을 고르게 깔고(판정 면 전체가 보인다) 그 위를 평붓으로 여러 번 내리긋는다.
      reveal 0~1 = 획이 그어진 만큼. 1 보다 작으면 갈라진 붓 끝이 앞머리에 온다(예고 시계). from<0 이면 반대쪽에서 긋는다. */
@@ -66,15 +95,10 @@
     c.save();c.beginPath();c.rect(x0-.5,y0-.5,w+1,h+1);c.clip();
     if(base>0){c.globalAlpha=a*base;c.fillStyle=pattern(c,tone,'wash')||TONES[tone];c.fillRect(x0,y0,w,h);}
     if(reveal>0){
-      var n=Math.max(1,Math.round(short/opt(o,'brush',56))),step=short/n,sw=step*1.14,L=reveal<1?long*reveal+4:long*1.1+10;
+      var n=Math.max(1,Math.round(short/opt(o,'brush',56))),L=reveal<1?long*reveal+4:long*1.1+10;
       c.globalAlpha=a;
       if(vertical)c.transform(1,0,0,back?-1:1,x0,back?y1:y0);else c.transform(0,1,back?-1:1,0,back?x1:x0,y0);
-      for(var i=0;i<n;i++){
-        var u=(i+.5)*step,flip=(seed+i)&1;
-        if(flip)c.transform(-1,0,0,1,2*u,0);
-        put(c,tone,'flat',seed+i*2,u-sw/2,-5,sw,L);
-        if(flip)c.transform(-1,0,0,1,2*u,0);
-      }
+      combs(c,tone,short,n,{seed:seed,y:-5,h:L});
     }
     c.restore();
   }
@@ -117,39 +141,82 @@
     }
     c.restore();
   }
-  /* 위험 예고 띠: 첫 순간부터 맞을 자리 전체가 인주 물로 물들고(12-24 1차 심사: 시작할 때 거의 안 보였다), 그 위를 붓이 from 쪽에서 끝까지 내려긋는다. 붓이 끝에 닿는 순간이 판정이다.
-     넓은 띠는 면을 풀어 탄과 영웅이 붉은 판에 묻히지 않게 하고, 폭은 양 가장자리 획이 알린다. edge 면 가장자리만 긋는다(탄 위에 한 번 더 얹는 차례). */
+  /* 번진 띠: 물을 많이 머금은 붓이 폭 w 로 지나간 자리(+y 쪽으로 L 만큼). 몸은 얼룩지고 양 가장자리에 색이 고인다. 폭이 다른 네 벌 가운데 가장 가까운 것을 골라
+     옆으로만 조금 맞추고, 길이는 늘이지 않고 이어 붙인다 → 가장자리 물 자국의 굵기가 늘 비슷하다. 끝(L)은 붓을 뗀 자리로 맺힌다. head 면 시작 자리도 맺힌다.
+     rim 이면 양 가장자리 물 자국만 찍는다. */
+  function stain(c,tone,w,L,seed,head){
+    if(!sheet(tone)||!(w>2&&L>2))return;
+    var i=0,q,k,n;while(i<CELLS.wet.length-1&&w*FINE>(CELLS.wet[i][2]-2*RIM)*1.45)i++;q=CELLS.wet[i];k=w/(q[2]-2*RIM);n=Math.min(ROLL,L*FINE);
+    if(seed&1)c.transform(-1,0,0,1,w,0);
+    if(head){n=Math.max(16,Math.round(n/4)*4);c.drawImage(bolt(tone,i,n),0,0,q[2],n,-RIM*k,0,q[2]*k,L);}
+    else c.drawImage(roll(tone,i),0,ROLL-n,q[2],n,-RIM*k,0,q[2]*k,L);
+    if(seed&1)c.transform(-1,0,0,1,w,0);
+  }
+  /* 번진 띠의 두루마리: 맨 아래가 붓을 뗀 끝이고 위로 몸이 이어진다. 화면에 토막토막 얹으면 맞닿은 줄마다 가로금이 비쳤다(12-25)
+     → 칸 px 그대로 한 번만 이어 두고 띠의 길이만큼 아래에서 잘라 쓴다. 길이가 줄어드는 길도 결이 제자리에 남는다. */
+  var ROLL=1680,BOLTS=8,rolls={},bolts=[];
+  function roll(tone,i){
+    var key=tone+i,cut=rolls[key],q=CELLS.wet[i],e=CELLS.cap[i],S=sheet(tone),g,y,h;if(cut)return cut;
+    cut=canvas(q[2],ROLL);g=cut.getContext('2d');raw(1);
+    try{
+      g.drawImage(S,e[0],e[1],e[2],e[3],0,ROLL-e[3],e[2],e[3]);
+      for(y=ROLL-e[3];y>0;y-=h){h=Math.min(q[3],y);g.drawImage(S,q[0],q[1]+q[3]-h,q[2],h,0,y-h,q[2],h);}
+    }finally{raw(-1);}
+    return rolls[key]=cut;
+  }
+  // 양 끝이 다 맺히는 띠(길이 n px). 돌려 얹은 앞머리와 몸은 결이 이어지지 않는다 → 만나는 자리를 서로 풀어 더한다(맞대면 길을 가로지르는 곧은 금이 보였다). 최근 것 몇 장만 둔다.
+  function bolt(tone,i,n){
+    var q=CELLS.wet[i],e=CELLS.cap[i],key=tone+i+':'+n,k,hit,g,m,top;
+    for(k=0;k<bolts.length;k++)if(bolts[k].key===key){hit=bolts.splice(k,1)[0];bolts.push(hit);return hit.image;}
+    hit=bolts.length<BOLTS?{image:canvas(q[2],n)}:bolts.shift();hit.key=key;hit.image.width=q[2];hit.image.height=n;bolts.push(hit);
+    top=Math.min(e[3],(n+SOFT)>>1);g=hit.image.getContext('2d');raw(1);
+    try{
+      g.globalCompositeOperation='source-over';g.drawImage(roll(tone,i),0,ROLL-n,q[2],n,0,0,q[2],n);
+      g.globalCompositeOperation='destination-in';m=g.createLinearGradient(0,top-SOFT,0,top);m.addColorStop(0,'rgba(0,0,0,0)');m.addColorStop(1,'#000');g.fillStyle=m;g.fillRect(0,0,q[2],n);
+      g.globalCompositeOperation='lighter';g.transform(-1,0,0,-1,q[2],top);g.drawImage(thaw(tone,e),0,0,e[2],e[3],0,0,e[2],top);
+    }finally{raw(-1);}
+    return hit.image;
+  }
+  function thaw(tone,q){ // 위쪽 SOFT px 를 물에 푼 조각. 처음 쓸 때 한 번만 만든다
+    var key=tone+q[0]+'t',cut=melted[key],g,m;if(cut)return cut;
+    cut=canvas(q[2],q[3]);g=cut.getContext('2d');raw(1);
+    try{
+      g.drawImage(sheet(tone),q[0],q[1],q[2],q[3],0,0,q[2],q[3]);g.globalCompositeOperation='destination-in';
+      m=g.createLinearGradient(0,0,0,SOFT);m.addColorStop(0,'rgba(0,0,0,0)');m.addColorStop(1,'#000');g.fillStyle=m;g.fillRect(0,0,q[2],q[3]);
+    }finally{raw(-1);}
+    return melted[key]=cut;
+  }
+  /* 위험 예고 띠: 첫 순간부터 맞을 자리 전체가 옅은 인주 물로 번지고(12-24 1차 심사: 시작할 때 거의 안 보였다), 그 위를 짙게 적신 붓이 from 쪽에서 끝까지 내려긋는다. 갈라진 붓 끝이 끝에 닿는 순간이 판정이다.
+     고른 색판에 반듯한 테를 두르면 화면 위에 얹은 네모 상자로 읽혔다(12-25) → 테는 물이 마르며 고인 자국이고, 앞머리는 붓털이 알린다.
+     넓은 띠는 면을 풀어 탄과 영웅이 붉은 판에 묻히지 않게 한다. head 면 시작 자리도 둥글게 맺힌다.
+     맞붙어 차례로 켜지는 띠들은 wash 로 물만 한 번에 깔고, 띠마다 brushOnly 와 join(왼쪽·오른쪽 이웃)으로 붓만 얹는다. */
   function lane(c,x0,y0,x1,y1,o){
     var w=x1-x0,h=y1-y0;if(!(w>1&&h>1)||!ready())return;
-    var vertical=opt(o,'along',h>=w?'y':'x')==='y',short=vertical?w:h,t=opt(o,'t',0),seed=opt(o,'seed',0)|0,calm=short>40?Math.max(.62,40/short):1,a=opt(o,'alpha',1),k,q;
-    c.save();c.globalAlpha*=a;
-    if(!opt(o,'edge',false)){
-      q={along:vertical?'y':'x',tone:'paper',reveal:0,base:1,alpha:.3};area(c,x0,y0,x1,y1,q);
-      var keep=c.globalAlpha;c.globalAlpha=keep*(.2+.06*t)*calm;c.fillStyle=TONES.red;c.fillRect(x0,y0,w,h);c.globalAlpha=keep;
-      q.tone='red';q.base=.3;q.alpha=(.27+.21*t)*calm;q.reveal=Math.max(.06,t);q.seed=seed;q.from=opt(o,'from',1);q.brush=opt(o,'brush',54);area(c,x0,y0,x1,y1,q);
+    var vertical=opt(o,'along',h>=w?'y':'x')==='y',short=vertical?w:h,long=vertical?h:w,t=Math.max(0,Math.min(1,opt(o,'t',0))),seed=opt(o,'seed',0)|0,calm=short>40?Math.max(.72,40/short):1,back=opt(o,'from',1)<0,head=opt(o,'head',false),hot=omen();
+    c.save();var a=c.globalAlpha*opt(o,'alpha',1);
+    if(vertical)c.transform(1,0,0,back?-1:1,x0,back?y1:y0);else c.transform(0,1,back?-1:1,0,back?x1:x0,y0);
+    if(!opt(o,'brushOnly',false)){
+      c.globalAlpha=a*.5;stain(c,'paper',short,long,seed+1,head);
+      c.globalAlpha=a*(.68+.22*t);stain(c,hot,short,long,seed,head);
     }
-    // 가장자리: 옅은 획이 처음부터 끝까지 자리를 알리고, 그 위로 짙은 획이 t 만큼 내려온다(끊긴 점선은 알약을 줄지어 놓은 것처럼 보였다)
-    var back=opt(o,'from',1)<0,L=vertical?h:w,g0=back?L*(1-t):0,g1=back?L:L*t;
-    for(k=0;k<2;k++){
-      q={tone:'red',alpha:.4+.2*t,under:.5,seed:seed+k*2};if(vertical)seg(c,k?x1:x0,y0,k?x1:x0,y1,1.9+.7*t,q);else seg(c,x0,k?y1:y0,x1,k?y1:y0,1.9+.7*t,q);
-      q.alpha=.95;q.under=.3;q.seed++;if(t>.03){if(vertical)seg(c,k?x1:x0,y0+g0,k?x1:x0,y0+g1,2.7+1.5*t,q);else seg(c,x0+g0,k?y1:y0,x0+g1,k?y1:y0,2.7+1.5*t,q);}
+    if(t>.02&&!opt(o,'wash',false)){
+      c.globalAlpha=a*(.42+.18*t)*calm;
+      var n=Math.max(1,Math.round(short/opt(o,'brush',54)));combs(c,hot,short,n,{seed:seed,y:-4,h:Math.min(long,long*t+6)+4,join:opt(o,'join',null),ragged:n>1?.05:0});
     }
     c.restore();
   }
   /* 보스 고유 공격·돌진·장판의 예고(12-25 두 번째 심사: 이 자리들만 옅은 먹이라 배경에 묻혔다). lane 과 같은 말을 쓴다:
      첫 순간부터 맞을 자리 전체에 붉은 물이 들고, 같은 붉은 붓이 t 만큼 자란다. 다 자라는 순간 먹으로 바뀌며 판정이 켜진다. 흑백 화면(mono 1)에서는 먹으로 그린다. */
   function omen(){var ink=root.HapilInk;return ink&&ink.mono===1?'ink':'red';}
+  // 시작 자리가 판 안에 있으면 그 끝도 물 자국으로 맺고, 판 끝에서 시작하면 밖에서 그어 들어온 획으로 둔다.
   function omenArea(c,x0,y0,x1,y1,t,o){
-    var hot=omen(),a=opt(o,'alpha',1);
-    area(c,x0,y0,x1,y1,{tone:'paper',base:1,reveal:0,alpha:.3*a});
-    area(c,x0,y0,x1,y1,{tone:hot,base:1,reveal:0,alpha:(.24+.06*t)*a});
-    area(c,x0,y0,x1,y1,{tone:hot,base:0,reveal:Math.max(.06,t),alpha:(.3+.2*t)*a,seed:opt(o,'seed',0),from:opt(o,'from',1),along:opt(o,'along',y1-y0>=x1-x0?'y':'x'),brush:opt(o,'brush',56)});
+    var vertical=opt(o,'along',y1-y0>=x1-x0?'y':'x')==='y',back=opt(o,'from',1)<0,at=vertical?(back?y1:y0):(back?x1:x0);
+    lane(c,x0,y0,x1,y1,{along:vertical?'y':'x',from:back?-1:1,t:Math.max(.06,t),seed:opt(o,'seed',0),brush:opt(o,'brush',56),alpha:opt(o,'alpha',1),wash:opt(o,'wash',false),head:at>3&&at<(vertical?H:W)-3});
   }
   function omenBar(c,x0,y0,x1,y1,w,t,o){
-    var hot=omen(),a=opt(o,'alpha',1);
-    bar(c,x0,y0,x1,y1,w,{tone:'paper',base:1,reveal:0,alpha:.3*a});
-    bar(c,x0,y0,x1,y1,w,{tone:hot,base:1,reveal:0,alpha:(.24+.06*t)*a});
-    bar(c,x0,y0,x1,y1,w,{tone:hot,base:0,reveal:Math.max(.06,t),alpha:(.3+.2*t)*a,seed:opt(o,'seed',0),from:opt(o,'from',1),brush:opt(o,'brush',90)});
+    var dx=x1-x0,dy=y1-y0,L=Math.sqrt(dx*dx+dy*dy);if(!(L>0))return;
+    dx/=L;dy/=L;c.save();c.transform(-dy,dx,dx,dy,x0,y0);
+    lane(c,-w/2,-w/2,w/2,L+w/2,{along:'y',from:opt(o,'from',1),t:Math.max(.06,t),seed:opt(o,'seed',0),brush:opt(o,'brush',90),alpha:opt(o,'alpha',1),wash:opt(o,'wash',false),head:x0>3&&x0<W-3&&y0>3&&y0<H-3});c.restore();
   }
   function omenDisc(c,x,y,r,t,o){
     var hot=omen(),a=opt(o,'alpha',1),seed=opt(o,'seed',0)|0,spin=opt(o,'spin',seed);

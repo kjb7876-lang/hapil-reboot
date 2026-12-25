@@ -33,7 +33,7 @@
         // 물에 번지는 글자: 느린 거품
         p7ink:function(s,m){K.fan(s,m.x,m.y,K.pick(s,2,3,3),K.aim(s,m.x,m.y),1.4,46,{color:K.CYAN,size:4});},
         // 떨어지는 사람: 곧게 떨어지며 빨라지는 탄 한 줄
-        p7fall:function(s,m){for(var k=0,n=K.pick(s,2,3,4);k<n;k++)K.spawn(s,m.x,m.y+k*10,PI/2,30,{color:K.PURPLE,size:1,accel:110,max:150});},
+        p7fall:function(s,m){for(var k=0,n=K.pick(s,2,3,4);k<n;k++)K.spawn(s,m.x,m.y+k*10,PI/2,30+36*k,{color:K.PURPLE,size:1,accel:110,max:132+14*k});}, // 한 움큼이 떨어지며 줄로 풀린다: 같은 빠르기로 떨구면 큰 탄이 끝까지 겹쳐 있었다(12-25)
         // 7층 출입구 표지: 초록 종 모양 부채
         p7exit:function(s,m){K.bell(s,m.x,m.y,K.count(s,7),K.aim(s,m.x,m.y),1.2,88,.45,{color:K.GREEN,size:0});},
         // 번갈아 울리는 경보: 빨강·청록 부채
