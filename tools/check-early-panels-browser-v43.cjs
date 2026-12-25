@@ -1,16 +1,16 @@
 'use strict';
-/* 2~9스테이지의 큰 조각 공격 16개(src/arcade-phase2-early-v43.js)를 진짜 브라우저의 캔버스와 <img> 로 확인한다.
+/* 큰 조각 공격(2~9스테이지 src/arcade-phase2-early-v43.js 16개, 11~25스테이지 src/arcade-phase2-late-v43.js 13개)을 진짜 브라우저의 캔버스와 <img> 로 확인한다.
    ready 는 엔진과 그리기, composite 는 실제 게임 화면(배경·보스까지 다 그린 판), missing·delayed 는 그림이 없거나 늦을 때.
    씨앗을 고정한 폰 크기 크로뮴(DPR 2)이다. 사람이 하는 플레이나 실제 휴대폰은 아니다. */
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
-const ART=require('../src/arcade-phase2-early-art-v43.js'),E=require('../src/arcade-phase2-early-v43.js')(require('../src/arcade-v43.js'));
+const ART={...require('../src/arcade-phase2-early-art-v43.js'),...require('../src/arcade-phase2-late-art-v43.js')},E=require('../src/arcade-phase2-early-v43.js')(require('../src/arcade-v43.js'),{more:[require('../src/arcade-phase2-late-v43.js')]});
 const PHONE={viewport:{width:390,height:844},deviceScaleFactor:2,isMobile:true,hasTouch:true};
 module.exports=async function earlyPanels(browser,uri,out,only){
  const list=Object.values(E.specs).filter(q=>!only||only.includes(q.seg)).map(q=>({seg:q.seg,stage:q.stage,scene:q.scene,theme:q.theme,file:ART[q.theme].path.split('/').pop()})),report={scope:'폰 크기 크로뮴 DPR 2, 씨앗 고정',ready:[],composite:[],late:[]};
  async function open(errors,gate){
   const page=await browser.newPage(PHONE);page.on('pageerror',e=>errors.push(e.message));
   await page.addInitScript(()=>{const made=window.__made=[];window.Image=new Proxy(window.Image,{construct(T,a){const im=Reflect.construct(T,a);made.push(im);return im;}});});
-  if(gate)await page.route('**/media/phase2-early/**',gate);
+  if(gate)await page.route(/\/media\/phase2-(early|late)\//,gate);
   await page.goto(uri+'/arcade.html?mono=2&eyes=0',{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>window.HapilArcade?.createRun&&window.HapilPhase2Native?.preload&&window.HapilInk?.mono===2&&window.HapilInkBrush?.ready()&&document.getElementById('arcade-start')&&!document.getElementById('arcade-start').disabled);
   return page;
@@ -38,7 +38,8 @@ module.exports=async function earlyPanels(browser,uri,out,only){
         if(t<warn)out.early++;else if(t>=warn+live)out.late++;out.hits++;const i=at(x,y);
         if(d[i+3]<98)out.weak++;else if(.2126*d[i]+.7152*d[i+1]+.0722*d[i+2]>150)out.bright++;
         let warned=false;for(const [dx,dy] of [[0,0],[-6,0],[6,0],[0,-6],[0,6],[-3,-3],[3,3]]){const u=x+dx,w=y+dy;if(u>=0&&u<W&&w>=0&&w<H&&t-seen[w*W+u]<=60)warned=true;}
-        if(!warned)out.unseen++;if(t>warn+3&&!out.point&&x>30&&x<330&&y>100)out.point=[x+.75,y+.75,t];
+        if(warned)seen[y*W+x]=t;else out.unseen++; // 떨어져 쌓인 채 남는 것은 그 자리에 계속 보인다
+        if(t>warn+3&&!out.point&&x>30&&x<330&&y>100)out.point=[x+.75,y+.75,t];
        }
        [s.player.x,s.player.y]=home;
       }

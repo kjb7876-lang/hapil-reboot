@@ -7,14 +7,17 @@ const Native = require('../src/arcade-phase2-native-v43.js');
 const sheets = require('../src/arcade-phase2-sheets-art-v43.js');
 const {prepareAtlas, contact} = require('./helpers/phase2-source-image.cjs');
 const {put} = require('./helpers/arcade-v43.cjs');
+const Early = require('./helpers/early-panels.cjs');
 
 const sheet = sheets['sheet-11-p2_demons'];
 const primarySlots = Object.entries(Native.slots);
 const slots = Arcade.SEGMENTS.map((segment, i) => Native.slotFor(i)).filter(Boolean);
-const stageCards = slots.filter(slot => slot.theme === sheet.theme);
-let image;
+// A boss performs two big attacks in one fight: its own large pieces on one card, the sheet on another.
+const stageCards = slots.filter(slot => slot.stage === sheet.stage && !slot.mid);
+let image, own;
 
-test.before(async () => { image = await prepareAtlas(sheet); });
+test.before(async () => { image = await prepareAtlas(sheet); own = await Early.prepare(); });
+const fixture = theme => theme === sheet.theme ? image : own.get(theme) || null;
 
 test('the priority bosses reprise their original attack on another spell of the same form', () => {
   for (const [actor, original] of primarySlots) {
@@ -38,6 +41,15 @@ function runCard(segment, difficulty) {
   });
 }
 
+// Is there any place on the field where a hero would be hit at this tick?
+function touchable(s) {
+  const {x, y} = s.player;
+  const point = contact((px, py) => { s.player.x = px; s.player.y = py; return Native.hit(s); });
+  s.player.x = x;
+  s.player.y = y;
+  return point;
+}
+
 function followBoss(s) {
   // Isolate incoming player damage. Player shots, boss HP, stage clocks and enemy attacks all run normally.
   s.player.invulnerableUntil = s.tick + 2;
@@ -45,29 +57,34 @@ function followBoss(s) {
   Arcade.step(s, {dx});
 }
 
-test('the stage 11 sheet really attacks twice in a mobile fight, with ordinary volleys in between', () => {
+test('the stage 11 boss makes both of its big attacks in a mobile fight, with ordinary volleys in between', () => {
+  assert.equal(stageCards.length, 2);
+  assert.deepEqual(stageCards.map(slot => !!slot.sheet).sort(), [false, true]);
   const first = Arcade.SEGMENTS.findIndex(card => card.kind === 'card' && !card.mid && card.stage === sheet.stage - 1);
   for (const difficulty of ['gentle', 'normal', 'hell']) {
     const s = runCard(first, difficulty);
-    Native.fixtureAtlas(s, theme => theme === sheet.theme ? image : null);
+    Native.fixtureAtlas(s, fixture);
     const attacks = [];
     let ordinaryShots = false;
     while (s.tick < 20000 && s.stage !== 'won' && s.stage !== 'lost' && s.stageIndex === sheet.stage - 1) {
       const before = s.enemyShotsBorn;
       followBoss(s);
       const fx = Native.inspect(s);
-      if (fx?.theme === sheet.theme && fx.phase === 'telegraph' && fx.local === 0) {
-        attacks.push({segment: s.seg, phases: new Set(), at: s.tick});
-        assert.ok(contact((x, y) => Native.firstContactAt(s, x, y)), 'the warning previews a real attack');
+      if (stageCards.some(slot => slot.themes.includes(fx?.theme)) && fx.phase === 'telegraph' && fx.local === 0) {
+        attacks.push({segment: s.seg, theme: fx.theme, phases: new Set(), at: s.tick});
       }
       if (fx?.phase && attacks.length) attacks[attacks.length - 1].phases.add(fx.phase);
+      if (fx?.phase === 'active' && fx.local % 12 === 6) attacks[attacks.length - 1].touch ||= !!touchable(s);
       if (attacks.length === 1 && !fx?.phase && s.enemyShotsBorn > before) ordinaryShots = true;
     }
     assert.equal(s.stage, 'won', difficulty + ' fight finishes with normal boss health');
     assert.deepEqual(attacks.map(cast => cast.segment), stageCards.map(slot => slot.segment), difficulty);
-    assert.equal(attacks.length, 2, difficulty);
-    for (const cast of attacks) assert.deepEqual([...cast.phases], ['telegraph', 'active', 'decay']);
-    assert.ok(ordinaryShots, difficulty + ' has a separate ordinary attack between sheet casts');
+    assert.deepEqual(attacks.map(cast => cast.theme), stageCards.map(slot => slot.themes[0]), difficulty);
+    for (const cast of attacks) {
+      assert.deepEqual([...cast.phases], ['telegraph', 'active', 'decay']);
+      assert.ok(cast.touch, cast.theme + ' really reaches the field');
+    }
+    assert.ok(ordinaryShots, difficulty + ' has a separate ordinary attack between the two');
   }
 });
 
@@ -79,8 +96,8 @@ function atOpening(slot) {
   return s;
 }
 
-test('a repeat lets an old projectile travel out of the arena, then telegraphs before doing damage', () => {
-  const slot = stageCards.find(entry => entry.encore);
+test('the second big attack lets an old projectile travel out of the arena, then telegraphs before doing damage', () => {
+  const slot = stageCards.find(entry => entry.sheet);
   assert.ok(slot);
   const s = atOpening(slot);
   Native.fixtureAtlas(s, theme => theme === sheet.theme ? image : null);
@@ -107,8 +124,8 @@ test('a repeat lets an old projectile travel out of the arena, then telegraphs b
   assert.equal(Native.hit(s), false);
 });
 
-test('an unavailable sheet or a departing actor never starts a hidden reprise', () => {
-  const slot = stageCards.find(entry => entry.encore);
+test('an unavailable sheet or a departing actor never starts a hidden attack', () => {
+  const slot = stageCards.find(entry => entry.sheet);
   assert.ok(slot);
   const s = atOpening(slot);
   Native.fixtureAtlas(s, () => null);
@@ -133,7 +150,7 @@ test('an unavailable sheet or a departing actor never starts a hidden reprise', 
 });
 
 test('a lethal hit during the repeat finishes the visible attack and never starts another cast on that card', () => {
-  const slot = stageCards.find(entry => entry.encore);
+  const slot = stageCards.find(entry => entry.sheet);
   assert.ok(slot);
   const s = runCard(slot.segment, 'normal');
   Native.fixtureAtlas(s, theme => theme === sheet.theme ? image : null);

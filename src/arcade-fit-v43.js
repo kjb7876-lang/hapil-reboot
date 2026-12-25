@@ -62,7 +62,9 @@
     function count() { return body.clientWidth ? Math.max(1, Math.round((body.scrollWidth + step() - body.clientWidth) / step())) : 1; }
     function go(n) {
       var max = count(); page = Math.max(0, Math.min(max - 1, n)); body.scrollLeft = (rtl() ? -1 : 1) * page * step();
-      num.textContent = (page + 1) + ' / ' + max; prev.textContent = rtl() ? '›' : '‹'; next.textContent = rtl() ? '‹' : '›'; prev.dir = next.dir = 'ltr'; // 아랍어: 오른쪽 '이전'은 ›, 왼쪽 '다음'은 ‹ (바깥을 가리킨다) prev.disabled = page === 0; next.disabled = page === max - 1;
+      num.textContent = (page + 1) + ' / ' + max; prev.textContent = rtl() ? '›' : '‹'; next.textContent = rtl() ? '‹' : '›'; prev.dir = next.dir = 'ltr'; // 아랍어: 오른쪽 '이전'은 ›, 왼쪽 '다음'은 ‹ (바깥을 가리킨다)
+      var at = doc.activeElement; prev.disabled = page === 0; next.disabled = page === max - 1; // 12-25: 앞 줄 주석에 묻혀 안 돌던 것
+      if (at === prev && prev.disabled && max > 1) next.focus(); else if (at === next && next.disabled && max > 1) prev.focus(); // 꺼진 단추에서 초점이 사라지면 화살표 키가 안 먹는다
     }
     prev.addEventListener('click', function () { go(page - 1); }); next.addEventListener('click', function () { go(page + 1); });
     root.addEventListener('keydown', function (e) {
@@ -87,10 +89,12 @@
         for (var i = out.length - 1; i > 0; i--) p.parentNode.insertBefore(out[i], p.nextSibling);
       });
     }
-    chunk();
+    // 그림 규칙(12-25, arcade-rule-cards-v43.js): 글 앞에 그림 두 쪽. 글이 새로 채워지면(언어 바꿈) 다시 끼운다.
+    function cards() { if (global.HapilRuleCards) global.HapilRuleCards.insert(body); }
+    cards(); chunk();
     if (global.ResizeObserver) new global.ResizeObserver(function () { go(page); }).observe(body);
     if (global.MutationObserver) {
-      new global.MutationObserver(function () { chunk(); go(page); }).observe(body, { childList: true });
+      new global.MutationObserver(function () { cards(); chunk(); go(page); }).observe(body, { childList: true });
       new global.MutationObserver(function () { if (!root.hidden) go(0); }).observe(root, { attributes: true, attributeFilter: ['hidden'] }); // 열 때마다 첫 쪽
     }
   }

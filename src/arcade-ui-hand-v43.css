@@ -244,6 +244,15 @@ html.ink .fit-foot>*{background:transparent!important;border:0!important;border-
 html.ink .fit-pager button{background:transparent;border:1px solid rgba(58,49,42,.6);border-radius:3px;color:#1e1a18}
 .fit-pager span{min-width:4.5em}
 @media (prefers-reduced-motion:reduce){.fit #arcade-rules .rules-copy{scroll-behavior:auto}}
+/* 그림 규칙(12-25): 규칙 첫 두 쪽. 그림 한 칸과 한 줄이 짝, 한 쪽에 여섯 칸(폰·PC 2×3, 눕힌 폰 3×2). 같은 줄의 그림은 설명 줄 수가 달라도 크기가 같다 */
+html.fit #arcade-rules{padding-inline:clamp(18px,5%,34px)}
+.fit #arcade-rules .rules-copy{max-width:480px}
+.rule-page{display:grid;grid-template:repeat(3,minmax(0,1fr) auto)/repeat(2,minmax(0,1fr));gap:5px 18px;height:100%;break-after:column;break-inside:avoid;text-align:center}
+.rule-page figure{display:contents}
+.rule-page svg{grid-area:var(--art2);width:100%;height:100%;min-height:0}
+.rule-page figcaption{grid-area:var(--cap2);justify-self:center;max-width:15.5em;padding-bottom:20px;font-size:14px;font-weight:600;line-height:1.4;color:#2a2420;word-break:keep-all;overflow-wrap:anywhere;text-wrap:balance}
+:is(:lang(ja),:lang(zh)) .rule-page figcaption{word-break:normal;line-break:strict}:lang(ja) .rule-page figcaption{word-break:auto-phrase}
+@media (max-width:380px){.rule-page{gap:4px 14px}.rule-page figcaption{font-size:13px;padding-bottom:12px}}
 /* 챕터: 한 부만 펼친다 */
 .fit #arcade-chapter-screen{gap:8px;padding-block:14px max(10px,env(safe-area-inset-bottom))}
 .fit .ch-list{gap:0}
@@ -325,6 +334,10 @@ html.ink.fit #arcade-title::before,html.ink.fit #arcade-title::after{display:non
 .fit #arcade-pause:not([hidden]){display:grid;grid-template-columns:170px minmax(0,460px);grid-auto-flow:row dense;justify-content:center;align-content:center;gap:8px 20px}
 .fit #arcade-pause>*{grid-column:1;min-width:0!important;width:100%;max-width:none}.fit #arcade-pause>:is(.fit-tabs,.pause-settings){grid-column:2}.fit #arcade-pause>.kicker{display:none}
 .fit #arcade-pause>.pause-settings{grid-row:2/span 6;display:block;columns:2;column-gap:22px;min-height:236px}.fit .pause-settings>*{break-inside:avoid}.fit #arcade-pause>.fit-tabs{grid-row:1}
+html.ink.fit #arcade-rules{padding:8px 20px max(8px,env(safe-area-inset-bottom))}
+.fit #arcade-rules:not([hidden]){display:grid;grid-template:auto minmax(0,1fr) 44px/minmax(0,1fr) auto auto minmax(0,1fr);gap:4px 20px;align-items:center}.fit #arcade-rules>:is(h2,.rules-copy){grid-column:1/-1;max-width:none}.fit #arcade-rules>h2{font-size:20px;justify-self:center}.fit #arcade-rules>.rules-copy{height:100%}.fit #arcade-rules>.kicker{display:none}
+.fit #arcade-rules>.fit-pager{grid-column:2}html.fit #arcade-rules>#arcade-rules-back{grid-column:3;margin:0}
+.rule-page{grid-template:repeat(2,minmax(0,1fr) auto)/repeat(3,minmax(0,1fr));gap:3px 16px}.rule-page svg{grid-area:var(--art3)}.rule-page figcaption{grid-area:var(--cap3);max-width:none;padding-bottom:4px;font-size:12.5px;line-height:1.32}
 .fit #arcade-rules .fit-foot,.fit .grove-how{display:none}.fit .ch-actions{flex-wrap:nowrap}.fit .ch-actions button{flex:1 1 0;font-size:12px;min-height:38px;padding:4px}.fit .ch-row.locked .ch-meta{white-space:nowrap}.fit #arcade-pause .fit-foot{flex-direction:column}
 .fit .keepsakes{grid-template-columns:repeat(13,1fr)!important;max-width:640px!important}
 .fit #arcade-chapter-screen{gap:4px;padding-block:6px}.fit #arcade-chapter-screen .ch-list{max-width:680px;display:grid;grid-template-columns:1fr 1fr;gap:0 16px;grid-auto-flow:row dense}.fit .ch-row.expanded{grid-row:span 3;margin:2px 0}
@@ -368,6 +381,41 @@ html.fit #arcade-title:has(>#arcade-party-settings:not([hidden]))>.title-grid{ma
 @media (min-aspect-ratio:1/1) and (max-height:780px){.fit #party-mode-note,.fit #handicap-speed-note{display:none!important}}
 
 /* 아랍어(12-22): 쪽 넘김 ‹ › 는 브라우저가 RTL 에서 스스로 좌우를 바꿔 그린다(따로 뒤집지 않는다) */
+
+/* ── 보스 도록(12-25): 보스 체험 화면 ── 부마다 보스 초상을 걸어 두고 고른다. 짜임은 arcade-bossbook-v43.js */
+html.ink #arcade-boss-screen,#arcade-boss-screen{justify-content:flex-start;gap:8px;padding:14px 14px 8px;--bb:min(100%,53dvh,520px)}
+.bb-plate{position:relative;flex:none;width:var(--bb);--bbf:min(100vw - 28px,53dvh,520px);--tall:clamp(calc(var(--bb)*.709),calc(100dvh - 408px),calc(var(--bb)*.94));height:var(--tall);box-sizing:border-box;overflow:hidden;color:#1e1a18;border:1.5px solid #3a312a;border-radius:2px;
+  background:radial-gradient(70% 62% at 40% 44%,#f8f1e2 0,rgba(248,241,226,0) 100%),#ebe0c8;box-shadow:inset 0 0 0 4px #ebe0c8,inset 0 0 0 5px rgba(58,49,42,.35),0 3px 0 rgba(42,36,32,.5)}
+.bb-plate::before{content:"";position:absolute;inset:auto 5px 5px;height:46%;background:var(--land) 50% 100%/108% auto no-repeat;opacity:.36;pointer-events:none;-webkit-mask-image:linear-gradient(0deg,#000 40%,transparent 88%);mask-image:linear-gradient(0deg,#000 40%,transparent 88%)} /* 그 부의 풍경 */
+.bb-plate::after{content:"";position:absolute;left:5px;bottom:5px;width:200%;height:44%;background:linear-gradient(0deg,rgba(235,224,200,.94) 20%,rgba(235,224,200,0) 86%),url("../media/arcade-v43-ink/title-mist.webp") 0 50%/50% 130% repeat-x;opacity:.92;animation:title-mist 52s linear infinite;pointer-events:none;-webkit-mask-image:linear-gradient(0deg,#000 45%,transparent);mask-image:linear-gradient(0deg,#000 45%,transparent)} /* 발치의 안개는 표지와 같은 그림이 천천히 흐른다 */
+.bb-figure{position:absolute;left:41%;bottom:3%;height:95%;width:auto;max-width:80%;object-fit:contain;object-position:50% 74%;transform:translateX(-50%);pointer-events:none}
+.bb-figure.in{animation:bb-in .5s cubic-bezier(.2,.7,.3,1) both}
+@keyframes bb-in{from{opacity:0;filter:blur(7px);transform:translateX(-50%) translateY(5px) scale(1.03)}}
+.bb-plate.locked .bb-figure{filter:brightness(0) blur(1.1px) drop-shadow(0 0 7px rgba(30,26,24,.5));opacity:.62;animation:none;-webkit-mask-image:linear-gradient(180deg,#000 6%,rgba(0,0,0,.44) 58%,rgba(0,0,0,.08) 96%);mask-image:linear-gradient(180deg,#000 6%,rgba(0,0,0,.44) 58%,rgba(0,0,0,.08) 96%)} /* 아직 못 만난 보스: 위는 진하고 아래로 풀리는 먹 그림자 */
+.bb-words{position:absolute;z-index:1;inset-block:6.5% 31%;inset-inline-end:5%;max-width:46%;text-align:end}
+.bb-words b{display:block;font:700 clamp(17px,2.9dvh,26px)/1.2 "Noto Serif KR","Nanum Myeongjo","AppleMyungjo","Batang",serif;text-shadow:0 0 3px #ebe0c8,0 0 7px #ebe0c8,0 0 11px #ebe0c8;word-break:keep-all;overflow-wrap:anywhere}
+.bb-words b.down{display:flex;flex-direction:row-reverse;gap:5px;height:100%;font-size:min(clamp(23px,4.1dvh,36px),calc(clamp(var(--bbf)*.709,100dvh - 408px,var(--bbf)*.94)*.52/var(--n,5)));line-height:1.12;text-align:center}.bb-words b.down>span{display:flex;flex-direction:column}.bb-words b.down i{font-style:normal} /* --bbf: 글자 크기 계산에서는 % 가 글꼴 크기를 뜻해 폭을 따로 적는다. 족자의 화제처럼 세로로. 세로쓰기 기능은 글꼴에 따라 글자가 겹쳐 한 글자씩 쌓는다 */
+.bb-foot{position:absolute;z-index:1;inset:auto 5% 6.5%;display:flex;align-items:flex-end;justify-content:space-between;gap:10px}
+.bb-foot p{margin:0;min-width:0;display:grid;gap:1px;font-size:12px;line-height:1.35;text-align:start;text-shadow:0 0 3px #ebe0c8,0 0 6px #ebe0c8,0 0 9px #ebe0c8}
+.bb-foot #boss-stage{font-weight:700;font-size:14px}.bb-foot #boss-stars{letter-spacing:.12em;color:#7a5a1e}.bb-foot span:empty{display:none}
+#arcade-boss-screen #arcade-boss-start{min-width:112px;min-height:46px;padding:8px 18px;font-size:17px;flex:none}#arcade-boss-screen #arcade-boss-start[hidden]{display:none}
+.bb-parts{display:flex;width:var(--bb);gap:0;border-block:1px solid rgba(58,49,42,.45)}
+html.ink .bb-parts button,.bb-parts button{position:relative;display:grid;align-content:center;justify-items:center;gap:3px;flex:1 1 0;min-width:0;min-height:44px;padding:0;border:0;border-radius:0;background:transparent;color:rgba(42,36,32,.62);font:700 20px/1 "Noto Serif KR","Nanum Myeongjo","AppleMyungjo","Batang",serif}
+.bb-parts small{font:600 10.5px/1 "Noto Serif KR","Nanum Myeongjo",serif}
+html.ink .bb-parts button.open,.bb-parts button.open{color:#1e1a18}html.ink .bb-parts button[aria-pressed="true"],.bb-parts button[aria-pressed="true"]{background:#2a2420;color:#f2e9d6}
+html.ink .bb-parts .done small,.bb-parts .done small{padding:1px 5px;margin-bottom:-1px;border-radius:1.5px;background:#a8321f;color:#f7efe0;transform:rotate(-3deg)} /* 그 부의 보스를 모두 쓰러뜨리면 번호가 인주 도장으로 찍힌다 */
+.bb-grid{--cols:5;--cell:calc((100% - 20px)/5);display:grid;grid-template-columns:repeat(var(--cols),var(--cell));grid-auto-rows:min-content;justify-content:center;align-content:center;gap:5px;width:var(--bb);min-height:calc(var(--bb)*.444 - 4px)} /* 보스가 셋뿐인 부에서도 아래 단추가 움직이지 않게 두 줄 자리를 지킨다 */
+.bb-grid.few{--cell:calc((100% - 5px*(var(--cols) - 1))/var(--cols))}
+html.ink .bb-cell,.bb-cell{position:relative;display:block;min-width:0;min-height:0;width:100%;aspect-ratio:.9;padding:0;overflow:hidden;color:#1e1a18;background:#efe5cf;border:1px solid rgba(58,49,42,.5);border-radius:2px}
+html.ink .bb-cell[aria-pressed="true"],.bb-cell[aria-pressed="true"]{background:#f8f1e2;border-color:#1e1a18;box-shadow:0 0 0 1.5px #1e1a18,0 3px 0 1px rgba(42,36,32,.5)}
+.bb-face{position:absolute;inset:0;background-repeat:no-repeat}.bb-cell.locked .bb-face{inset:8% 7% 3%;background-size:contain;background-position:50% 60%;filter:brightness(0) blur(.5px) drop-shadow(0 0 3px rgba(30,26,24,.5));opacity:.56;-webkit-mask-image:linear-gradient(180deg,#000 10%,rgba(0,0,0,.46) 62%,rgba(0,0,0,.1) 97%);mask-image:linear-gradient(180deg,#000 10%,rgba(0,0,0,.46) 62%,rgba(0,0,0,.1) 97%)}
+.bb-no{position:absolute;top:1px;inset-inline-start:4px;font:700 11px/1.3 "Noto Serif KR","Nanum Myeongjo",serif;text-shadow:0 0 2px #efe5cf,0 0 4px #efe5cf,0 0 5px #efe5cf}.bb-cell.locked .bb-no{opacity:.8}
+@media (prefers-reduced-motion:reduce){.bb-figure.in,.bb-plate::after{animation:none}}
+@media (max-height:500px) and (orientation:landscape){
+html.ink #arcade-boss-screen:not([hidden]),#arcade-boss-screen:not([hidden]){display:grid;grid-template-columns:minmax(0,330px) minmax(0,360px);grid-template-rows:auto auto auto;justify-content:center;align-content:center;justify-items:center;align-items:center;gap:6px 22px;padding:8px 16px;--bb:100%}
+.bb-plate{--tall:234px;height:auto;aspect-ratio:344/244}.bb-words b.down{font-size:min(23px,calc(122px/var(--n,5)))}
+#arcade-boss-screen>h2{grid-area:1/1;margin:0;font-size:20px}#arcade-boss-screen>.bb-plate{grid-area:2/1/4/2}#arcade-boss-screen>.bb-parts{grid-area:1/2}#arcade-boss-screen>.bb-grid{grid-area:2/2}#arcade-boss-screen>.note{display:none}#arcade-boss-screen>#arcade-boss-back{grid-area:3/2;min-height:44px}
+}
 
 /* ── 전투 화면 표시(12-24 AAA 점검) ──
    전투 장면은 수묵인데 표시만 둥근 웹 단추와 막대라 붙여 온 것처럼 보였다. 자리·크기·누르는 칸은 그대로 두고 칠만 먹 자국으로 바꾼다.

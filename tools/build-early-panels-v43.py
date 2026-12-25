@@ -16,12 +16,13 @@ import numpy as np
 from PIL import Image, ImageFilter, ImageOps
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-OUT = os.path.join(ROOT, 'media', 'phase2-early')
+FOLDER, EXPORT = 'phase2-early', 'HapilPhase2EarlyArt'  # 뒤 스테이지의 그림은 build-late-panels-v43.py 가 이 셋을 바꿔 끼운다
 K = 2            # 논리 1px 을 그림 몇 px 로 굽는가
 PAD = 7          # 조각 둘레의 빈자리(논리 px): 테와 붉은 예고가 번질 자리
 INK = np.array([17, 14, 16], np.float32)
 WASH = np.array([140, 131, 119], np.float32)
 PAPER = (251, 246, 232)
+SOLID = False    # 참이면 옅은 살도 불투명하게 굽는다: 밑의 붉은 예고가 비쳐 갈색으로 보이지 않게(뒤 스테이지의 그림)
 RED = np.array([184, 57, 45], np.float32)
 
 
@@ -150,18 +151,27 @@ def hug(a, r, soft=2.2, out=0):
     return np.maximum(a, smooth(.3, .6, blur(full, soft)))
 
 
+def bleed(rng, a, most=8):
+    """종이에 먹이 번지듯 가장자리를 0~most 만큼 들쭉날쭉하게 넓힌다. 곧은 변을 가진 것도 자로 그은 네모로 보이지 않는다. 안쪽으로 줄어드는 곳은 없다"""
+    h, w = a.shape
+    n = .55 * noise(rng, w, h, 20, 20) + .3 * noise(rng, w, h, 9, 9) + .15 * noise(rng, w, h, 4, 4)
+    line = .5 - .47 * smooth(.08, .92, n)  # 문턱이 가파르면 성가퀴처럼 네모난 이가 선다
+    return np.maximum(a, smooth(-.05, .05, blur(a, most / 1.6) - line))
+
+
 def room(red_as):
     """조각 둘레의 빈자리(논리 px). 넓게 감싸는 예고는 그만큼 더 둔다"""
-    return 20 if red_as in ('hug', 'rise') else PAD
+    return {'hug': 20, 'rise': 20, 'bleed': 15, 'seep': 12}.get(red_as, PAD)
 
 
 def layers(d, a, along, red_as=None, also=None):
-    """먹 몸·한지 테·붉은 예고. along 은 붓결의 방향('x'·'y'). red_as: 'blob' 뾰족한 조각을 둥글게 메운 웅덩이, 'ink' 먹 획의 붓결을 그대로 따른다,
+    """먹 몸·한지 테·붉은 예고. along 은 붓결의 방향('x'·'y'). red_as: 'blob' 뾰족한 조각을 둥글게 메운 웅덩이, 'bleed' 는 그 웅덩이가 들쭉날쭉 번진 것, 'seep' 는 뾰족한 모양을 메우지 않고 조금만 번진 것, 'ink' 먹 획의 붓결을 그대로 따른다,
     'hug' 잔털이 많은 몸을 매끄럽게 감싼다, 'rise' 는 'hug' 에 더해 솟는 것의 밑동을 넓힌다, 'none' 은 예고가 없다(다른 조각의 예고가 덮는다).
     also = (모양, x, y): 이 조각이 움직이며 지나거나 다른 조각이 덮는 자리. 붉은 예고가 거기까지 감싼다"""
     n = room(red_as) * K
     d, a = pad(d, n), pad(a, n)
-    ink = np.dstack([WASH + (INK - WASH) * d[..., None], a * (.66 + .34 * d) * 255])
+    thick = (.66 + .34 * d)[..., None]
+    ink = np.dstack([(WASH + (INK - WASH) * d[..., None]) * thick + np.array(PAPER, np.float32) * (1 - thick), a * 255]) if SOLID else np.dstack([WASH + (INK - WASH) * d[..., None], a * (.66 + .34 * d) * 255])
     hard = Image.fromarray((a * smooth(.48, .56, a) * 255).astype(np.uint8))  # 옅은 꼬리는 몸이 아니다: 테도 예고도 없다
     wide = np.asarray(hard.filter(ImageFilter.MaxFilter(7)).filter(ImageFilter.GaussianBlur(1.3)), np.float32) / 255
     rim = np.clip(wide * 1.5 - .12, 0, 1) * (1 - a) * .94
@@ -179,8 +189,10 @@ def layers(d, a, along, red_as=None, also=None):
     half = grow(np.asarray(hard.resize((W, H), Image.BOX), np.float32) / 255, 3)  # 둥글게 번진다(네모로 넓히면 뾰족한 끝이 뭉툭한 토막이 된다)
     if red_as in ('hug', 'rise'):
         half = hug(half, 15, 5, 3) if red_as == 'hug' else hug(half, 8)
-    if red_as == 'blob':
+    if red_as in ('blob', 'bleed'):
         half = np.maximum(half, smooth(.2, .32, blur(half, 11)))
+    if red_as in ('bleed', 'seep'):
+        half = bleed(np.random.default_rng(H * 7 + W), half, 8 if red_as == 'bleed' else 5)
     if red_as == 'rise':  # 땅에서 솟는 것은 밑동 자리를 가장 넓은 어깨가 지나간다 → 땅에 닿는 띠를 그만큼 넓힌다
         base = np.nonzero(half.max(1) > .5)[0][-1]
         torn = noise(np.random.default_rng(H), W, 1, 7, 1)[0]
@@ -671,12 +683,13 @@ def bake(name):
             more_mid = {}
         more[part] = {**more_mid, 'pivot': [round(px * w / K + gap, 2), round(py * h / K + gap, 2)], 'axis': along}
     sheet, table = pack(cells)
-    os.makedirs(OUT, exist_ok=True)
-    file = os.path.join(OUT, name + '.webp')
+    out = os.path.join(ROOT, 'media', FOLDER)
+    os.makedirs(out, exist_ok=True)
+    file = os.path.join(out, name + '.webp')
     sheet.save(file, quality=80, alpha_quality=88, method=6)
     data = open(file, 'rb').read()
     sha = hashlib.sha256(data).hexdigest()
-    entry = {'style': 'pieces', 'theme': theme, 'artId': name, 'path': 'media/phase2-early/%s.webp' % name, 'sha256': sha, 'url': 'media/phase2-early/%s.webp?v=%s' % (name, sha[:12]),
+    entry = {'style': 'pieces', 'theme': theme, 'artId': name, 'path': 'media/%s/%s.webp' % (FOLDER, name), 'sha256': sha, 'url': 'media/%s/%s.webp?v=%s' % (FOLDER, name, sha[:12]),
              'width': sheet.width, 'height': sheet.height, 'scale': K, 'pieces': {k: {**table[k], **more[k]} for k in more}}
     print('%-26s seg %-3d %4dx%-4d %3d KB  %s' % (name, seg, sheet.width, sheet.height, len(data) // 1024, ' '.join('%s %dx%d' % (k, *(n // K for n in v.get('ink', v['rim'])[2:])) for k, v in table.items())))
     return seg, entry, sheet
@@ -684,7 +697,7 @@ def bake(name):
 
 def write_js(entries, path):
     """그림 자리 표. 다시 구운 것만 바꿔 넣고 나머지는 그대로 둔다"""
-    head, tail = '(function(root,art){\n  if(typeof module==="object"&&module.exports)module.exports=art;else root.HapilPhase2EarlyArt=art;\n})(typeof globalThis==="undefined"?this:globalThis,Object.freeze({\n', '\n}));\n'
+    head, tail = '(function(root,art){\n  if(typeof module==="object"&&module.exports)module.exports=art;else root.%s=art;\n})(typeof globalThis==="undefined"?this:globalThis,Object.freeze({\n' % EXPORT, '\n}));\n'
     table = {}
     if os.path.exists(path):
         table = json.loads('{' + open(path, encoding='utf8').read()[len(head):-len(tail)] + '}')

@@ -1,7 +1,7 @@
 (function(root,factory){
-  if(typeof module==='object'&&module.exports)module.exports=factory(require('./arcade-phase2-signatures-v43.js'),null,require('./arcade-phase2-extra-v43.js'),require('./arcade-phase2-extra-art-v43.js'),()=>require('./arcade-v43.js'),require('./arcade-phase2-source-ink-v43.js'),require('./arcade-phase2-p1-v43.js'),require('./arcade-phase2-p1-art-v43.js'),require('./arcade-phase2-sheets-v43.js'),require('./arcade-phase2-sheets-art-v43.js'),require('./arcade-phase2-early-v43.js'),require('./arcade-phase2-early-art-v43.js'));
-  else root.HapilPhase2Native=factory(root.HapilPhase2Local,root.HapilPhase2Art,root.HapilPhase2Extension,root.HapilPhase2ExtraArt,()=>root.HapilArcade,root.HapilPhase2Source,root.HapilPhase2P1,root.HapilPhase2P1Art,root.HapilPhase2Sheets,root.HapilPhase2SheetsArt,root.HapilPhase2Early,root.HapilPhase2EarlyArt);
-})(typeof globalThis==='undefined'?this:globalThis,function(P,art,bindExtra,extraArt,native,Source,bindP1,p1Art,bindSheets,sheetsArt,bindEarly,earlyArt){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./arcade-phase2-signatures-v43.js'),null,require('./arcade-phase2-extra-v43.js'),require('./arcade-phase2-extra-art-v43.js'),()=>require('./arcade-v43.js'),require('./arcade-phase2-source-ink-v43.js'),require('./arcade-phase2-p1-v43.js'),require('./arcade-phase2-p1-art-v43.js'),require('./arcade-phase2-sheets-v43.js'),require('./arcade-phase2-sheets-art-v43.js'),require('./arcade-phase2-early-v43.js'),require('./arcade-phase2-early-art-v43.js'),require('./arcade-phase2-late-v43.js'),require('./arcade-phase2-late-art-v43.js'));
+  else root.HapilPhase2Native=factory(root.HapilPhase2Local,root.HapilPhase2Art,root.HapilPhase2Extension,root.HapilPhase2ExtraArt,()=>root.HapilArcade,root.HapilPhase2Source,root.HapilPhase2P1,root.HapilPhase2P1Art,root.HapilPhase2Sheets,root.HapilPhase2SheetsArt,root.HapilPhase2Early,root.HapilPhase2EarlyArt,root.HapilPhase2Late,root.HapilPhase2LateArt);
+})(typeof globalThis==='undefined'?this:globalThis,function(P,art,bindExtra,extraArt,native,Source,bindP1,p1Art,bindSheets,sheetsArt,bindEarly,earlyArt,late,lateArt){
   'use strict';
   // Exact scene and native card, not art-source scene labels or a global phase heuristic.
   const slots=Object.freeze({
@@ -58,18 +58,19 @@
     }
     return p1;
   }
-  // 2~9스테이지의 큰 먹 조각 공격(12-25): 시작하는 때와 기다리는 규칙은 1부 공격과 같고(p1), 그림과 판정만 제 모듈이 맡는다.
+  // 큰 먹 조각 공격(12-25): 그림과 판정은 제 모듈이 맡는다. 2~9스테이지는 시작하는 때가 1부 공격과 같고(p1), 11스테이지부터(late)는 스킬 시트처럼 남은 탄이 다 나간 뒤에 시작한다.
+  const panels={...earlyArt,...lateArt};
   let early,earlySlots;
   function earlyBundle(){
     if(!early&&bindEarly&&earlyArt&&native()?.SEGMENTS){
       p1Bundle();
-      early=bindEarly(native(),{source:Source,soak,pour});
-      earlySlots=Object.values(early.specs).filter(e=>earlyArt[e.theme]).map(e=>Object.freeze({...e,segment:e.seg,role:e.role==='mid'?'midboss':e.role,mid:e.role==='mid',themes:Object.freeze([e.theme]),p1:true,early:true}));
+      early=bindEarly(native(),{source:Source,soak,pour,more:late?[late]:[]});
+      earlySlots=Object.values(early.specs).filter(e=>panels[e.theme]).map(e=>Object.freeze({...e,segment:e.seg,role:e.role==='mid'?'midboss':e.role,mid:e.role==='mid',themes:Object.freeze([e.theme]),p1:true,early:true}));
       const counts=new Map();
       for(const e of [...bySegment.values(),...(extraSlots||[]),...(p1Slots||[]),...earlySlots]){
-        const n=(counts.get(e.actor)||0)+e.themes.length;
+        const who=e.actor+'|'+e.stage,n=(counts.get(who)||0)+e.themes.length; // 통제자처럼 두 스테이지에 나오는 보스가 있다
         if(n>({midboss:1,main:2,episode:3}[e.role]||0))throw Error('early attacks exceed actor signature budget');
-        counts.set(e.actor,n);
+        counts.set(who,n);
       }
     }
     return early;
@@ -79,15 +80,15 @@
   function sheetBundle(){
     if(!sheets&&bindSheets&&sheetsArt&&native()?.SEGMENTS){
       earlyBundle();
-      const counts=new Map(),taken=new Set();
-      for(const e of [...bySegment.values(),...(extraSlots||[]),...(p1Slots||[]),...(earlySlots||[])]){counts.set(e.actor,(counts.get(e.actor)||0)+e.themes.length);taken.add(e.segment);}
-      sheets=bindSheets(native(),sheetsArt,{taken,source:Source});
+      const counts=new Map(),taken=new Set(),booked=new Set(),who=e=>e.actor+'|'+e.stage;
+      for(const e of [...bySegment.values(),...(extraSlots||[]),...(p1Slots||[]),...(earlySlots||[])]){counts.set(who(e),(counts.get(who(e))||0)+e.themes.length);(e.late?booked:taken).add(e.segment);}
+      sheets=bindSheets(native(),sheetsArt,{taken,booked,source:Source});
       const allowed=new Set();
       for(const e of Object.values(sheets.specs)){
         if(e.encore)continue;
-        const count=(counts.get(e.actor)||0)+1;
+        const count=(counts.get(who(e))||0)+1;
         if(count<=({midboss:1,main:2,episode:3}[e.role]||0)){
-          counts.set(e.actor,count);allowed.add(e.theme);
+          counts.set(who(e),count);allowed.add(e.theme);
         }
       }
       sheetSlots=Object.values(sheets.specs).filter(e=>allowed.has(e.theme))
@@ -140,7 +141,7 @@
     const planned=[...bySegment.values(),...(extraSlots||[]),...(p1Slots||[]),...(earlySlots||[]),...(sheetSlots||[])].filter(s=>s.stage===stage&&s.scene===scene);
     if(!planned.length)return;
     function load(d){
-      if(!d||!/^media\/(?:phase2-v43|phase2-extra|phase2-p1|phase2-early|phase2-sheets)\/[A-Za-z0-9._-]+\.webp\?v=[a-f0-9]{12}$/.test(d.url))return null;
+      if(!d||!/^media\/(?:phase2-v43|phase2-extra|phase2-p1|phase2-early|phase2-late|phase2-sheets)\/[A-Za-z0-9._-]+\.webp\?v=[a-f0-9]{12}$/.test(d.url))return null;
       const image=new Image();
       image.decoding='async';image.addEventListener('load',()=>{
         if(d.style==='pieces'){void Source?.prepare(image);return;} // 이미 먹으로 구운 조각이라 투명도만 읽어 둔다
@@ -160,7 +161,7 @@
       return spec;
     }
     for(const theme of new Set(planned.flatMap(slot=>slot.themes))){
-      const spec=load(art[theme]||extraArt?.[theme]||p1Art?.[theme]||earlyArt?.[theme]||sheetsArt?.[theme]);if(spec)assets.set(theme,spec);
+      const spec=load(art[theme]||extraArt?.[theme]||p1Art?.[theme]||panels[theme]||sheetsArt?.[theme]);if(spec)assets.set(theme,spec);
     }
   }
   function exact(s,c){
@@ -198,11 +199,12 @@
     if(!theme)return false;
     const residual=s.n>0||s.mobs?.length||s.floor?.pieces?.length||s.floor?.warns?.length||s.ripples?.length||s.brood||s.bossVolley?.queue?.length;
     // Let already-launched attacks complete before taking the field. Unloaded art never reserves a turn.
-    const reserve=slot.sheet||slot.encore||rec.repeated;
+    const reserve=slot.sheet||slot.late||slot.encore||rec.repeated;
     if(reserve){
-      if(!visualReady((overrides.get(s)||getSpec)(theme),theme))return false;
+      if(!visualReady((overrides.get(s)||getSpec)(theme),theme)){rec.tardy=true;return false;} // 그림이 늦는 사이 보통 공격이 시작된다
       if(s.sp?.cur||s.formHold>s.tick||s.wrathTraverse&&!s.wrathTraverse.done)return false;
       if(c.legacyBusy||residual||s.figPend||s.calm){
+        if(rec.tardy&&!rec.repeated)return false; // 뒤늦게 온 그림 때문에 보스가 5초나 손을 놓지 않게: 판이 저절로 빌 때만 들어간다
         if(rec.waitSince===undefined)rec.waitSince=s.tick;
         if(s.tick-rec.waitSince>=DRAIN_LIMIT){
           rec.skipped.push(theme);rec.index++;delete rec.waitSince;
