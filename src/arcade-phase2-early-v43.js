@@ -58,8 +58,8 @@
   return at.sort((a,b)=>b[2]-a[2]||a[3]-b[3]).slice(q.easy?-3:-4).map(([x,yy,far])=>({r:Math.atan2(yy-by,x-bx)/RAD,far}));};
  const attacks={
   // 여덟 다리: 양옆에서 거미 다리가 한 쌍씩 내려와 찍는다. 다리와 다리 사이 길이 옆으로 옮겨 가고, 마지막 쌍은 영웅이 서 있던 자리를 찍는다
-  18:{gap:15,live:11,thud:1,strikes:q=>[0,1,2,3].flatMap(i=>{const y=[212,330,448,566][i],m=i<3?[168,128,164][i]:q.x>=120?q.x-58:q.x+66,l=Math.min(m-206,-10),r=Math.max(m+212,W+12);return [ // 뿌리는 늘 화면 밖, 모자라면 다리가 길어진다
-    {p:'leg',b:i,x:l,y:y+16,r:-4+i%2*7,k:(m-45-l)/212,ky:.76,off:[-26,-34,-30,0],go:5,at:[m-40,y+12],hit:['splash',m-45,y+14,0,74]},
+  18:{gap:15,live:11,thud:1,strikes:q=>[0,1,2,3].flatMap(i=>{const y=[212,330,448,566][i],m=i<3?[168,128,164][i]:q.x>=120?q.x-58:q.x+66,l=Math.min(m-206,-10),r=Math.max(m+212,W+12),dip=i<3?16:66;return [ // 뿌리는 늘 화면 밖, 모자라면 다리가 길어진다. 마지막 왼 다리는 바닥을 긁는다
+    {p:'leg',b:i,x:l,y:y+dip,r:-4+i%2*7,k:(m-45-l)/212,ky:.76,off:[-26,-34,-30,0],go:5,at:[m-40,y+dip-4],hit:['splash',m-45,y+dip-2,0,74]},
     {p:'leg',b:i,x:r,y:y-4,r:4-i%2*7,k:(r-m-34)/212,ky:.84,flip:true,off:[26,-34,30,0],go:5,at:[m+34,y],hit:['splash',m+36,y+2,0,82]}];})},
   // 무너지는 성: 성탑이 하늘에서 하나씩 떨어져 박힌다. 마지막 하나는 피해 선 가장자리로 떨어진다
   44:{gap:13,live:12,thud:2,strikes:q=>[[280,232,0],[168,330,1],[292,396,2],[186,496,3],[294,580,4],[66,512,6.4,46]].filter((v,i)=>!q.easy||i&&i<5).map(([x,y,b,lead],i)=>
@@ -70,7 +70,7 @@
   49:{gap:15,live:15,thud:1,strikes:q=>rows49(q).map((x,i)=>
     {const phase=.9+i*.12,foot=x+30*Math.sin((H-34)*.0118+phase);return {how:'strand',p:'ring',b:[1,0,2,1][i],x,bend:30,phase,run:7,live:22,k:1,at:[foot,H-20,1],hit:['spray',foot,H-30,0,132]};})},
   // 솟는 묘비: 묘비가 영웅 쪽으로 차례로 솟아오른다. 마지막은 피해 선 가장자리
-  53:{gap:14,live:13,thud:2,strikes:q=>[[278,250,0],[160,330,1],[292,420,1],[cap(q.x+6,58,186),cap(q.y+34,500,592),2],[292,612,3],[66,604,5.2,46]].filter((v,i)=>!q.easy||i&&i<5).map(([x,y,b,lead],i)=>
+  53:{gap:14,live:13,thud:2,strikes:q=>[[278,250,0],[160,330,1],[292,420,1],[cap(q.x+6,58,186),cap(q.y+34,500,592),2],[292,628,3],[66,630,5.2,46]].filter((v,i)=>!q.easy||i&&i<5).map(([x,y,b,lead],i)=>
     ({how:'rise',p:'grave',b,lead,x,y,r:[-6,5,-4,6,4,-5][i],k:[.92,.9,1,.98,1.08,1][i],run:4,foot:'soil',at:[x,y-14,1.1],hit:['spray',x,y-22,0,124]}))},
   // 시체 언덕: 오른쪽 바닥에서 두개골 언덕이 밀려 올라오고, 그것이 꺼질 무렵 왼쪽에서 작은 언덕이 솟는다
   56:{gap:15,live:0,thud:2,strikes:q=>[{how:'rise',p:'hill',b:0,x:-20,y:H+16,r:0,k:1.12,run:24,live:42,step:3,at:[270,H-4,1.5]},
@@ -79,10 +79,10 @@
   58:{gap:64,live:0,thud:1,strikes:q=>[[135,4,0],[225,0,0],[315,8,0],[45,6,1],[225,0,1],[315,8,1]].map(([x,late,b],i)=>
     ({how:'run',p:['mate','mate3','mate2','mate3','mate2','mate'][i],b,late,lead:b?48:0,x,y:-40,to:[x,H+320],r:0,k:[.9,.94,.88,.94,.9,.92][i],flip:i%3===2,run:26,live:26,peek:.18,trot:1.15}))},
   // 깃펜: 커다란 깃펜 두 자루가 양쪽에서 마주 가로줄을 긋는다. 마지막 한 줄은 영웅이 서 있던 높이. 줄과 줄 사이에 선다
-  62:{gap:24,live:22,thud:0,strikes:q=>{const y=cap(q.y,470,548);return [[-196,0,1],[92,0,0],[-98,1,0],[-294,1,1],[0,2.1,1]].map(([d,...v])=>[Math.min(d,H-36-y),...v]).filter(([d],i)=>(d<=0||d>54)&&(!q.easy||i!==3)).map(([d,b,right],i)=>
+  62:{gap:24,live:22,thud:0,strikes:q=>{const y=cap(q.y,470,548);return [[-196,0,1],[92,0,0],[-98,1,0],[-294,1,1],[0,2.1,1]].map(([d,...v])=>[d>0?H-20-y:d,...v]).filter((v,i)=>!q.easy||i!==3).map(([d,b,right],i)=>
     ({how:'grow',p:'line',b,x:right?370:-10,y:y+d,r:[-2,2,-1,1,-1][i],k:1,ky:d?1:1.24,flip:!right,run:12,from:'end',pen:'quill',hit:['spray',right?64:W-64,y+d,right?-90:90,96]}));}},
   // 불씨가 남은 기둥: 벽에 선 기둥이 좌우에서 번갈아 넘어진다
-  65:{gap:18,live:13,thud:2,strikes:q=>[[1,250],[-1,356],[1,462],[-1,570]].filter((v,i)=>!q.easy||i).map(([d,y],i)=>
+  65:{gap:18,live:13,thud:2,strikes:q=>[[1,250],[-1,358],[1,468],[-1,588]].filter((v,i)=>!q.easy||i).map(([d,y],i)=>
     ({p:'pillar',b:i,x:d>0?W+14:-14,y,r:d>0?-90:90,k:1,off:[0,0,d>0?84:-84,0],go:15,fall:2.6,stay:true,crumble:true,at:[d>0?W-132:132,y+22,1.35]}))},
   // 채찍 자국: 보스의 손에서 나온 채찍이 좌우로 번갈아 후려친다. 마지막 한 줄은 영웅이 서 있던 자리. 자국과 자국 사이로 비켜난다
   67:{gap:13,live:15,thud:1,strikes:q=>rows67(q).map(({r,far},i,all)=>{const c=Math.cos(r*RAD),n=Math.sin(r*RAD),side=r>90?1:-1;return (
@@ -94,7 +94,7 @@
   89:{gap:76,live:0,thud:1,strikes:q=>[0,1,2].slice(0,q.easy?2:3).map(b=>{const far=b===1,x=far?262:98;return (
     {how:'run',p:'ghost',b,lead:b?60:0,x:x+(far?74:-74),y:-130,to:[x+(far?-52:52),H+170],r:far?-118:118,k:.94,flip:far,run:30,live:30,peek:.2});})},
   // 가느다란 전자음: 심전도가 영웅의 높이를 겨눠 가로로 달린다
-  92:{gap:18,live:20,thud:0,strikes:q=>{const y=cap(q.y,430,560);return [[y-232,'pulse2'],[y-116,'pulse'],[y,'pulse2']].map(([h,p],i)=>
+  92:{gap:18,live:20,thud:0,strikes:q=>{const y=cap(q.y,430,592);return [[y-232,'pulse2'],[y-116,'pulse'],[y,'pulse2']].map(([h,p],i)=>
     ({how:'grow',p,b:i,x:-2,y:h,r:0,k:1,run:13,from:'start'}));}},
   // 붉은 글씨: 위에 쓰인 붉은 글씨가 검게 번져 줄기로 흘러내린다. 줄기 사이에 선다
   94:{gap:13,live:22,thud:0,strikes:q=>rows94(q).flatMap((x,i)=>{const b=[1,0,2,1,0,2][i];return [
@@ -104,7 +104,7 @@
   100:{gap:13,live:12,thud:2,strikes:q=>[[262,248,0],[150,312,1],[300,392,1],[184,444,2],[286,528,3],[164,582,3.4],[58,540,5.8,46]].filter((v,i)=>!q.easy||i!==2&&i!==6).map(([x,y,b,lead],i)=>
     ({p:'burst',pre:'vial',after:'pool',b,lead,x,y,r:i*53,k:1.06,off:[0,-380,-30+i*17,.1],go:16,pop:3,at:[x,y,1]}))},
   // 주사실: 바늘 다섯이 영웅이 선 자리를 겨눠 모여든다. 마지막 바늘은 한 박자 쉬고 곧게 꽂힌다. 옆으로 비켜난다
-  103:{gap:9,live:12,thud:1,strikes:q=>{const x=cap(q.x,44,180),y=cap(q.y,380,566);return [-52,-26,0,26,52].filter((a,i)=>!q.easy||i%2===0||i===1).map(a=>{const s=Math.sin(a*RAD),c=Math.cos(a*RAD);
+  103:{gap:9,live:12,thud:1,strikes:q=>{const x=cap(q.x,44,180),y=cap(q.y,380,600);return [-52,-26,0,26,52].filter((a,i)=>!q.easy||i%2===0||i===1).map(a=>{const s=Math.sin(a*RAD),c=Math.cos(a*RAD);
     return {p:'needle',b:[2,0,5.2,1,3][(a+52)/26]*(q.easy?.8:1),x:x-s*30,y:y+c*30,r:a,k:1,off:[s*250,-c*250,0,0],go:6,at:[x-s*24,y+c*24,.8],hit:['splash',x-s*30,y+c*30,a,96]};});}}
  };
  const has=seg=>Object.hasOwn(attacks,seg);
