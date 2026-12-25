@@ -62,7 +62,7 @@
    return free({b,lead,ahead:b?46:104,live:P,echo:.7,snd:'lamp',marks:[[Math.round(P/2),W/2,Math.min(FLOOR,L+140),.6,1]],parts:at,
     wait:n=>n<-34?null:at(-6+3*Math.sin(n*.2)),gone:()=>null});
   };
-  const low=cap(q.y-60,440,476),mid=low-196;
+  const low=cap(q.y-60,440,476)+cap(q.y-575,0,45),mid=low-196; // 맨 아랫줄에 붙어 서면 사슬이 그만큼 길어진다
   return [swing(low,-1,0,0),swing(mid,1,1,48),swing(low,1,2,48),swing(mid,-1,3,48)].slice(0,q.easy?3:4);
  };
 
@@ -96,7 +96,7 @@
   const lanes=[62,180,298],mine=q.x<121?0:1,at_=i=>lanes[(mine+i)%3],pull=.86/q.pace,live=Math.ceil(Math.sqrt(2*(H+60)/pull));
   const list=[[0,0],[1,1],[2,2],[0,3.2],[1,3.2],[2,4.7],[0,4.7]].filter((v,i)=>!q.easy||i<5);
   return list.map(([lane,b],i)=>{
-   const x0=at_(lane),big=i%2?'watch2':'watch',flip=i%4===2,hook=big==='watch'?x0+(flip?-34:34):x0,top=H-124,at=(n,shake=0)=>{const y=top-pull*n*n/2,r=shake*3.4+3*Math.sin(n*.5+i);return [...chain(hook,-24,hook,y+3,.42,1.3),{p:big,x:hook,y,r,k:.9,flip}];};
+   const x0=at_(lane),big=i%2?'watch2':'watch',flip=i%4===2,hook=big==='watch'?x0+(flip?-34:34):x0,top=H-108,at=(n,shake=0)=>{const y=top-pull*n*n/2,r=shake*3.4+3*Math.sin(n*.5+i);return [...chain(hook,-24,hook,y+3,.42,1.3),{p:big,x:hook,y,r,k:.9,flip}];};
    return free({b,lead:i?50:0,live,ebb:6,echo:.5,snd:'strand',marks:[[0,x0,FLOOR,.9,i%2?1:2]],front:[[0,x0,FLOOR+3,.8]],hits:[[1,'spray',x0,H-30,0,140]],
     wait:n=>{const u=fit01((n+30)/30);return n<-30?null:at(0,n>-24?Math.sin(n*1.7)*(n+24)/24:0).map(v=>v.pale?{...v,a:1.3*u}:v);},parts:n=>at(n),gone:()=>null});
   });
