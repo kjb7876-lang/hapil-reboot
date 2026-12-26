@@ -88,7 +88,7 @@
   /* ── 화면 ── on: {T, text, lang(), Arcade, now():세이브, canSave():bool, load(세이브):bool, code():string, decode(text):세이브|null, merge(text):string|null, paused():bool} */
   var NUMERALS=['壹','貳','參'];
   function mount(doc,body,on){
-    var store=root.localStorage,slots=null,pending=null,armed=-1,armTimer=0,message='',tr=on.text;
+    var store=root.localStorage,slots=null,pending=null,armed=-1,fresh=-1,armTimer=0,message='',tr=on.text;
     var $=function(id){return doc.getElementById(id);},picker=$('save-file'),codeBox=$('save-code');
     function el(tag,cls,label){var e=doc.createElement(tag);if(cls)e.className=cls;if(label!=null)e.textContent=label;return e;}
     function button(label,act,cls){var b=el('button',cls||'',label);b.type='button';b.addEventListener('click',act);return b;}
@@ -113,9 +113,9 @@
     function saveTo(i){
       if(slots.slots[i]&&armed!==i){disarm();armed=i;armTimer=setTimeout(function(){disarm();say('');paint();},4000);say(tr('한 번 더 누르면 이 칸에 덮어씁니다.'));paint();focusSlot(i);return;}
       disarm();var before=slots.slots[i];slots.slots[i]=on.now();
-      if(on.canSave()&&writeSlots(store,slots))say(tr('{n}번 칸에 저장했습니다.',{n:i+1})+(on.paused()?' '+tr('불러오면 지금 구간의 처음부터 이어집니다.'):''));
+      if(on.canSave()&&writeSlots(store,slots)){fresh=i;say(tr('{n}번 칸에 저장했습니다.',{n:i+1})+(on.paused()?' '+tr('불러오면 지금 구간의 처음부터 이어집니다.'):''));}
       else{slots.slots[i]=before;say(on.T('noSave'));}
-      paint();focusSlot(i);
+      paint();fresh=-1;focusSlot(i);
     }
     function focusSlot(i){var b=body.querySelector('[data-slot="'+i+'"]');if(b)b.focus({preventScroll:true});}
     function confirmLoad(){
@@ -128,7 +128,7 @@
         body.appendChild(row('今',tr('지금 기록'),current(),null,'past'));
         body.appendChild(el('div','sv-arrow','↓'));
         body.appendChild(row('續',tr('불러올 기록'),pending,null,'now'));
-        body.appendChild(el('p','note',tr('지금 기록은 ‘불러오기 전 기록’으로 남아 언제든 되돌릴 수 있습니다.').replace(/’(?=[가-힣])/g,'’\u2060')));
+        body.appendChild(el('p','note',tr('지금 기록은 ‘불러오기 전 기록’으로 남아 다음에 불러올 때까지 되돌릴 수 있습니다.').replace(/’(?=[가-힣])/g,'’\u2060')));
         body.appendChild(button(tr('이 기록으로 이어하기'),confirmLoad,'primary'));
         body.appendChild(button(tr('취소'),cancel));
         return;
@@ -137,7 +137,7 @@
       slots.slots.forEach(function(b,i){
         var s=button(armed===i?tr('덮어쓰기'):tr('저장하기'),function(){saveTo(i);},armed===i?'armed':'');s.dataset.slot=String(i);s.setAttribute('aria-label',tr('{n}번 칸',{n:i+1})+' · '+s.textContent);
         var l=b&&button(tr('불러오기'),function(){ask(b);});if(l)l.setAttribute('aria-label',tr('{n}번 칸',{n:i+1})+' · '+l.textContent);
-        body.appendChild(row(NUMERALS[i],'',b,[s,l]));
+        if(l)l.className='load';body.appendChild(row(NUMERALS[i],'',b,[s,l],fresh===i?'fresh':'')); // 방금 저장한 칸은 도장을 찍듯 잠깐 진해진다
       });
       if(slots.undo)body.appendChild(row('前',tr('불러오기 전 기록'),slots.undo,[button(tr('되돌리기'),function(){ask(slots.undo);})],'undo'));
       var files=el('div','row sv-files');files.appendChild(button(tr('세이브 파일로 저장'),exportFile));files.appendChild(button(tr('세이브 파일 불러오기'),function(){picker.value='';picker.click();}));body.appendChild(files);
