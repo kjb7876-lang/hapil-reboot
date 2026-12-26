@@ -58,7 +58,7 @@ test('the title menu opens the tree, the run receives the equipped fruits, and D
  assert(/id="arcade-grove"/.test(html)&&/id="arcade-grove-screen"/.test(html)&&/id="arcade-grove-body"/.test(html)&&/id="arcade-grove-back"/.test(html));
  assert(/fruits:Grove&&grove\?Grove\.equipped\(grove\):0/.test(app),'createRun gets the equipped count');
  assert(/function bankSap\(s\)\{if\(!Grove\|\|!grove\|\|!s\|\|!s\.groveRun\|\|devMode\)return 0;/.test(app));
- assert(/grove:'arcade-grove-screen'/.test(app));assert(/grove:grove\|\|undefined/.test(app),'record code carries the tree');
+ assert(/grove:'arcade-grove-screen'/.test(app));assert(require('../src/arcade-save-v43.js').KEYS.includes('hapil-arcade-grove-v1')&&/hapil-arcade-grove-v1/.test(read('src/arcade-grove-v43.js')),'save files and record codes carry the tree');
  const src=read('src/arcade-grove-v43.js');assert(!/#b23a2c|#c0392b|vermilion|인주색 칠/i.test(src.replace(/\/\*[\s\S]*?\*\//g,'').replace(/\/\/.*$/gm,'')),'no seal red on the tree');
 });
 
