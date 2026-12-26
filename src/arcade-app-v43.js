@@ -986,8 +986,33 @@
     b.cleared.forEach(function(c){r=Progress.record(r,{stage:c,stars:b.stars[c]||1,score:b.best[c]||0},null);});
     return r;
   }
-  /* 기록 코드: 진행·챕터 기록·최고점을 한 줄로. 불러오기는 지금 기록과 합친다(덮어써서 잃지 않는다). */
-  function exportCode(){return Chapters?Chapters.encode({v:1,at:Date.now(),progress:progress,chapters:chapterLog,best:best,bests:bests,grove:grove||undefined}):'';}
+  /* ── 저장·불러오기 화면(src/arcade-save-v43.js) ── 싸우는 중이면 지금 구간의 첫머리까지 적고 나서 저장값을 뜬다. */
+  var Save=global.HapilSave||null,saveView=null,saveReturn='title',LOADED_KEY='hapil-arcade-loaded';
+  function currentSave(){if(state){bankSap(state);saveExpedition(state,true);}saveProgress();
+    var memory={};memory[SAVE_KEY]=JSON.stringify(progress);if(best>0)memory[BEST_KEY]=String(best);if(Object.keys(bests).length)memory[BESTS_KEY]=JSON.stringify(bests);
+    if(Chapters&&chapterLog)memory[Chapters.LOG_KEY]=JSON.stringify(chapterLog);if(Grove&&grove)memory[Grove.KEY]=JSON.stringify(grove);
+    return Save.capture(Save.storage(),Date.now(),memory);}
+  function loadSave(bundle){
+    if(!Save.apply(Save.storage(),bundle,Date.now()))return false;
+    state=null; // 나가면서 지금 판을 다시 적어 불러온 기록을 덮지 않게
+    try{global.sessionStorage.setItem(LOADED_KEY,'1');}catch(e){}
+    global.location.reload();return true;
+  }
+  function openSave(){
+    if(!Save)return;saveReturn=mode==='paused'||mode==='chapters'?mode:'title';
+    if(!saveView)saveView=Save.mount(document,$('arcade-save-body'),{T:T,text:localText,lang:function(){return I18n.lang||'ko';},Arcade:Arcade,now:currentSave,canSave:function(){return saveOk;},load:loadSave,code:exportCode,
+      paused:function(){return !!state;},decode:function(t){return Save.clean(Chapters&&Chapters.decode(t));},
+      merge:function(t){var v=importCode(t);return v?localText('불러왔습니다 · 새로 더한 스테이지 {added} · 깬 스테이지 모두 {total}',{added:v.added,total:v.total}):null;}});
+    saveView.open();setMode('save');
+  }
+  function closeSave(){if(saveView&&saveView.back())return;if(saveReturn==='paused'&&state)setMode('paused');else if(saveReturn==='chapters')openChapters();else{refreshTitle();setMode('title');}}
+  // 불러온 뒤 첫 화면: '이어하기' 바로 아래 스테이지 이름 자리에 잠깐 알린다
+  function noteLoaded(){
+    var e=$('continue-note'),on=false;try{on=global.sessionStorage.getItem(LOADED_KEY)==='1';global.sessionStorage.removeItem(LOADED_KEY);}catch(x){}
+    if(!e||!on)return;e.textContent=localText('기록을 불러왔습니다.');e.hidden=false;setTimeout(function(){if(mode==='title')refreshTitle();},5000);
+  }
+  /* 기록 코드: 세이브 한 벌을 한 줄로(파일을 못 쓰는 곳에서). importCode 는 12-26 전에 만든 코드(진행 기록만 있음)를 지금 기록과 합친다. */
+  function exportCode(){return Chapters&&Save?Chapters.encode(currentSave()):'';}
   function importCode(text){
     var v=Chapters&&Chapters.decode(text);if(!v||!v.progress)return null;
     var before=progress.cleared.length;progress=mergeProgress(progress,v.progress);if(Chapters)chapterLog=Chapters.mergeLog(chapterLog,v.chapters,Arcade.STAGES);
@@ -3279,8 +3304,8 @@
 
   /* ── 메뉴 ── */
   function show(id,on){var el=$(id);if(el)el.hidden=!on;}
-  var SCREENS={title:'arcade-title',paused:'arcade-pause',result:'arcade-result',revive:'arcade-revive',keepsakes:'arcade-keepsake-screen',boss:'arcade-boss-screen',story:'arcade-story',rules:'arcade-rules',hero:'arcade-hero-select',chapters:'arcade-chapter-screen',chapter:'arcade-chapter-card',grove:'arcade-grove-screen'};
-  function musicMode(){return mode==='partyRest'?'paused':mode==='story'||mode==='chapter'?'playing':mode==='rules'&&rulesReturn!=='title'?'paused':mode;}
+  var SCREENS={title:'arcade-title',paused:'arcade-pause',result:'arcade-result',revive:'arcade-revive',keepsakes:'arcade-keepsake-screen',boss:'arcade-boss-screen',story:'arcade-story',rules:'arcade-rules',hero:'arcade-hero-select',chapters:'arcade-chapter-screen',chapter:'arcade-chapter-card',grove:'arcade-grove-screen',save:'arcade-save-screen'};
+  function musicMode(){return mode==='partyRest'?'paused':mode==='story'||mode==='chapter'?'playing':(mode==='rules'&&rulesReturn!=='title')||(mode==='save'&&state)?'paused':mode;}
   function syncStoryFx(){var el=$('arcade-story');if(!el)return;el.dataset.paused=String(mode!=='story');el.dataset.lite=String(settings.lowQuality);el.dataset.shake=String(settings.screenShake);}
   function revealStory(){if(!story||story.phase!=='impact')return;story.phase='memory';story.elapsed=0;$('arcade-story').dataset.phase='memory';if(fx&&fx.suspend)fx.suspend(true);}
   function paintStory(){
@@ -3455,7 +3480,7 @@
     var hh=$('arcade-hud-high'),hl=$('arcade-hud-low');if(hh&&hl){if(next==='playing'&&state)domHud(state);else hh.hidden=hl.hidden=true;}
     if(next!=='playing')clearInput();
     else if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
-    syncStoryFx();if(fx&&fx.suspend)fx.suspend(next==='partyRest'||next==='paused'||next==='rules'||(next==='story'&&(!story||story.phase!=='impact')));
+    syncStoryFx();if(fx&&fx.suspend)fx.suspend(next==='partyRest'||next==='paused'||next==='rules'||(next==='save'&&!!state)||(next==='story'&&(!story||story.phase!=='impact')));
     if(next==='paused'){syncSettings();var resume=$('arcade-resume');if(resume&&resume.focus)resume.focus({preventScroll:true});}
     if(next!=='keepsakes')clearKeepsakes();
     if(global.HapilMusic)global.HapilMusic.update(musicMode(),state,settings.music); // 구간별 곡(arcade-music-v43.js). 없으면 예전 한 곡
@@ -3737,13 +3762,13 @@
   }
   function openChapters(){
     if(!Chapters)return;drawChapters();
-    paintSaveState();$('chapter-code').hidden=true;$('chapter-import-go').hidden=true;
+    paintSaveState();
     setMode('chapters');
   }
-  function paintSaveState(msg){
-    var el=$('chapter-save-state');if(!el)return;if(msg){el.textContent=localText(msg);return;}
+  function paintSaveState(){
+    var el=$('chapter-save-state');if(!el)return;
     var t=lastSaveAt?new Date(lastSaveAt).toLocaleString(I18n.lang||'ko',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'';
-    el.textContent=!saveOk?localText('이 브라우저에는 저장되지 않습니다. 기록 코드를 복사해 두면 다른 곳에서 불러올 수 있습니다.'):localText('스테이지를 깨거나 보스를 쓰러뜨리면 자동 저장됩니다. 기록 코드로 다른 기기에 옮길 수 있습니다.')+(t?' · '+localText('마지막 저장 {time}',{time:t}):'');
+    el.textContent=saveOk?localText('스테이지를 깨거나 보스를 쓰러뜨리면 자동 저장됩니다. 세이브 파일로 다른 기기에 옮길 수 있습니다.')+(t?' · '+localText('마지막 저장 {time}',{time:t}):''):T('noSave');
   }
   function goTitle(){bankSap(state);saveExpedition(state,true);if(mode==='partyRest'&&global.HapilPartyStop)global.HapilPartyStop.close();castBeat=null;casts.length=emblems.length=0;wantFx('');story=null;storyArrivalActor='';if(global.HapilEyes)global.HapilEyes.clear();if(loadedStage>=0)releaseStage(loadedStage,-1);state=null;toast=null;refreshTitle();setMode('title');}
   /* 보스 도록(arcade-bossbook-v43.js): 쓰러뜨린 보스라면 어느 스테이지든 다시 싸운다. 예전에는 52곳 가운데 26곳만 골랐는데, 모든 스테이지에 본보스가 생긴 뒤에도 그대로였다(12-25). */
@@ -3871,8 +3896,8 @@
     syncSettings();syncStoryFx();
   }
   /* 메뉴 소리(12-24): 책장이 넘어가는 곳은 종이, 출격과 확정은 도장, 나머지 단추는 작은 붓 두드림. 전투 중의 단추(필살·초능력·일시정지)는 제 소리가 있어 뺀다. */
-  var STAMP_KEYS='#hero-select-confirm,#arcade-continue,#arcade-boss-start,#arcade-retry,#arcade-spell-retry,#arcade-revive-go,#grove-feed,#grove-feed-all',
-    PAGE_KEYS='#arcade-start,#arcade-stage-go,#story-next,#story-skip,#story-replay,#arcade-boss-open,#boss-parts button,#arcade-chapters,#arcade-keepsakes,#arcade-grove,#arcade-party-prepare,#arcade-home,#arcade-quit,#hero-select-cancel,[id^="arcade-rules"],[id$="-back"],[id$="-close"],summary,a[href]';
+  var STAMP_KEYS='#hero-select-confirm,[data-slot],.sv-body .primary,#arcade-continue,#arcade-boss-start,#arcade-retry,#arcade-spell-retry,#arcade-revive-go,#grove-feed,#grove-feed-all',
+    PAGE_KEYS='#arcade-start,#arcade-stage-go,#story-next,#story-skip,#story-replay,#arcade-boss-open,#boss-parts button,#arcade-chapters,#arcade-save-open,#arcade-save-pause,#chapter-save-open,#arcade-keepsakes,#arcade-grove,#arcade-party-prepare,#arcade-home,#arcade-quit,#hero-select-cancel,[id^="arcade-rules"],[id$="-back"],[id$="-close"],summary,a[href]';
   function menuSound(e){
     if(mode==='playing'||!e.isTrusted)return;var b=e.target&&e.target.closest&&e.target.closest('button,summary,a[href],input[type=checkbox]');if(!b||b.disabled)return;
     unlockAudio();play(b.matches(STAMP_KEYS)?'uiStamp':b.matches(PAGE_KEYS)?'uiPage':'uiTap');
@@ -3995,11 +4020,8 @@
     if($('arcade-chapter-back'))$('arcade-chapter-back').addEventListener('click',function(){setMode('title');});
     if($('arcade-grove'))$('arcade-grove').addEventListener('click',openGrove);
     if($('arcade-grove-back'))$('arcade-grove-back').addEventListener('click',function(){refreshTitle();setMode('title');});
-    if($('chapter-export'))$('chapter-export').addEventListener('click',function(){var code=exportCode(),box=$('chapter-code');box.hidden=false;box.value=code;$('chapter-import-go').hidden=true;try{box.select();}catch(e){}
-      var done=function(ok){paintSaveState(ok?'기록 코드를 복사했습니다. 메모 앱 등에 붙여 두면 다른 기기에서 [기록 코드 불러오기]로 이어 할 수 있습니다.':'아래 기록 코드를 길게 눌러 복사해 두세요.');};
-      try{if(global.navigator&&global.navigator.clipboard&&global.navigator.clipboard.writeText)global.navigator.clipboard.writeText(code).then(function(){done(true);},function(){done(false);});else done(false);}catch(e){done(false);}});
-    if($('chapter-import'))$('chapter-import').addEventListener('click',function(){var box=$('chapter-code');box.hidden=false;box.value='';box.placeholder=localText('HAPIL43- 로 시작하는 기록 코드를 붙여 넣으세요');$('chapter-import-go').hidden=false;paintSaveState('기록 코드를 붙여 넣고 [이 코드로 불러오기]를 누르세요. 지금 기록은 지워지지 않고 합쳐집니다.');try{box.focus();}catch(e){}});
-    if($('chapter-import-go'))$('chapter-import-go').addEventListener('click',function(){var r=importCode($('chapter-code').value);if(!r){paintSaveState('코드를 읽지 못했습니다. HAPIL43- 부터 끝까지 빠짐없이 붙여 넣었는지 확인해 주세요.');return;}refreshTitle();openChapters();paintSaveState(localText('불러왔습니다 · 새로 더한 스테이지 {added} · 깬 스테이지 모두 {total}',{added:r.added,total:r.total}));});
+    ['arcade-save-open','arcade-save-pause','chapter-save-open'].forEach(function(id){var b=$(id);if(b)b.addEventListener('click',openSave);});
+    if($('arcade-save-back'))$('arcade-save-back').addEventListener('click',closeSave);
     $('arcade-home').addEventListener('click',goTitle);
     $('arcade-resume').addEventListener('click',resume);
     ['arcade-rules-title','arcade-rules-pause'].forEach(function(id){var b=$(id);if(b)b.addEventListener('click',openRules);});
@@ -4069,6 +4091,7 @@
     });
     ['pointerup','pointercancel','lostpointercapture'].forEach(function(type){stage.addEventListener(type,function(e){if(e.pointerId===finger.id){finger.active=false;finger.id=null;}});});
     document.addEventListener('keydown',function(e){var key=e.key.length===1?e.key.toLowerCase():e.key,form=e.target&&e.target.closest&&e.target.closest('input,select,textarea,button');
+      if(mode==='save'&&key==='Escape'){e.preventDefault();if(!e.repeat)closeSave();return;}
       if(mode==='rules'&&key==='Escape'){e.preventDefault();if(!e.repeat)closeRules();return;}
       if(mode==='playing'&&!form&&(key==='Enter')&&state&&Arcade.entrancePhase&&Arcade.entrancePhase(state)){e.preventDefault();if(!e.repeat)Arcade.skipEntrance(state);return;}
       if(mode==='chapter'&&chapterCard){e.preventDefault();if(e.repeat)return;if(key==='Escape')chapterCard.skip();else if(key==='Enter'||key===' '||key==='z')chapterCard.next();return;}
@@ -4099,6 +4122,7 @@
     }
     if(mode==='partyRest'&&state&&(!$('arcade-party-dialog')||!$('arcade-party-dialog').open))openPartyRest(state);
     if(mode==='chapters'){drawChapters();paintSaveState();}
+    if(mode==='save'&&saveView)saveView.refresh();
     if(mode==='grove'&&groveView){groveView.stop();openGrove();}
     if(mode==='keepsakes')openKeepsakes();
     if(mode==='result'&&state)paintResult(state,state.stage==='won');
@@ -4114,7 +4138,7 @@
     try{fx=global.HapilAudio&&global.HapilAudio.create?global.HapilAudio.create():null;}catch(e){fx=null;}
     if(!global.HapilMusic)try{music=new Audio('media/bgm/field.mp3');music.loop=true;music.volume=.2;music.preload='none';}catch(e){music=null;}
     if(global.HapilStore)global.HapilStore.init(); // 스토어 교체층(src/store-v43.js): 웹·시험판은 아무것도 안 하고, 앱판은 광고 제거 구매를 복원한다
-    bind();applySettings(false);fit();refreshTitle();global.addEventListener('hapil-languagechange',refreshLanguage);requestAnimationFrame(frame);
+    bind();applySettings(false);fit();refreshTitle();noteLoaded();global.addEventListener('hapil-languagechange',refreshLanguage);requestAnimationFrame(frame);
     // 그림 목록을 먼저 읽는다(없는 그림을 요청하지 않으려고). 못 읽어도 3초 뒤에는 시작할 수 있다.
     var done=function(){loadImage('gunner');loadDots();if(manifest&&manifest['heart.webp']){want.heart=true;loadImage('heart');}ready();warmStage(0);};
     try{
@@ -4129,7 +4153,7 @@
   /* 디버그 훅(헤드리스 검증용): 상태를 읽고, 스테이지·구간으로 건너뛰고, 진행 기록을 본다. */
   global.HapilArcadeApp={
     getState:snapshot,devDiag:devDiag,drawPropArt:drawPropArt, // tools/build-drawn-props-v43.cjs가 그림 파일을 구울 때 쓴다
-    pause:pause,back:function(){if($('arcade-party-dialog')&&$('arcade-party-dialog').open){$('arcade-party-dialog').close();return;}if(global.HapilFit&&global.HapilFit.closeMore())return;if(mode==='chapter'&&chapterCard)chapterCard.skip();else if(mode==='story')pause();else if(mode==='rules')closeRules();else if(mode==='paused')$('arcade-resume').click();else if(mode!=='title'&&mode!=='playing')goTitle();}, // 앱의 뒤로가기(arcade-mobile-v43.js)
+    pause:pause,back:function(){if($('arcade-party-dialog')&&$('arcade-party-dialog').open){$('arcade-party-dialog').close();return;}if(global.HapilFit&&global.HapilFit.closeMore())return;if(mode==='chapter'&&chapterCard)chapterCard.skip();else if(mode==='story')pause();else if(mode==='rules')closeRules();else if(mode==='save')closeSave();else if(mode==='paused')$('arcade-resume').click();else if(mode!=='title'&&mode!=='playing')goTitle();}, // 앱의 뒤로가기(arcade-mobile-v43.js)
     drill:function(){return drill?JSON.parse(JSON.stringify(drill)):null;},skipDrill:function(){if(drill)endDrill();},
     debugState:function(){
       return {state:state,app:snapshot(),signature:Phase2&&state?Phase2.inspect(state):null,progress:JSON.parse(JSON.stringify(progress)),saved:(function(){try{return global.localStorage.getItem(SAVE_KEY);}catch(e){return null;}})(),

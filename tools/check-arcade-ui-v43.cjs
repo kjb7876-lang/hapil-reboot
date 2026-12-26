@@ -130,7 +130,8 @@ async function setup(browser,viewport,mobile,name){
       return drawImage.apply(this,args);
     };
   });
-  await page.locator('#arcade-rules-title').click();assert.equal((await state(page)).mode,'rules');
+  // 12-26: 규칙은 '설정·더 보기' 창 안으로 옮겼다(시작 화면 자리는 저장·불러오기가 쓴다).
+  await page.locator('#arcade-more-open').click();await page.locator('#arcade-rules-title').click();assert.equal((await state(page)).mode,'rules');
   await page.locator('#arcade-rules-back').click();assert.equal((await state(page)).mode,'title');
   try{await heroSelection(page,name,mobile);}catch(e){await page.screenshot({path:path.join(out,name+'-hero-failure.png'),fullPage:true});await context.close();throw e;}
   return {context,page,errors,badRequests};
@@ -607,7 +608,8 @@ async function checkOneScreen(browser, baseURL){
       for(const d of ['normal','hell','handicap','gentle']){ // 난이도에 따라 편대·탄속 줄이 나타나도 넘치지 않고 시작 단추가 제자리에 있다
         await page.locator(`[data-difficulty=${d}]`).tap();await fits('arcade-title');assert(Math.abs(await top()-at)<=1,`${locale} ${d} moved the start button`);
       }
-      for(const [open,id] of [['#arcade-chapters','arcade-chapter-screen'],['#arcade-grove','arcade-grove-screen'],['#arcade-rules-title','arcade-rules']]){
+      for(const [open,id] of [['#arcade-chapters','arcade-chapter-screen'],['#arcade-grove','arcade-grove-screen'],['#arcade-save-open','arcade-save-screen'],['#arcade-rules-title','arcade-rules']]){
+        if(id==='arcade-rules')await page.locator('#arcade-more-open').tap();
         await page.locator(open).tap();await page.locator('#'+id).waitFor();await fits(id);
         if(id==='arcade-rules'){
           await page.locator('#rules-next').tap();assert.match(await page.locator('.fit-pager span').textContent(),/^2 \//);

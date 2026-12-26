@@ -186,7 +186,6 @@
     '@media (min-width:900px){.ch-veil{height:1.45em}}',
     '#arcade-chapter-screen .kicker{color:#9a7a44}html.ink #arcade-chapter-screen .kicker{color:#6b5636}',
     '#chapter-summary{word-break:keep-all;max-width:520px}',
-    '.ch-save textarea::selection{background:rgba(168,140,90,.45);color:inherit}',
     '.ch-stars{letter-spacing:1px;color:#d8c49a}html.ink .ch-stars{color:#6b5636}',
     '.ch-row.current{border-width:2px;border-color:#d8c49a;box-shadow:0 4px 14px rgba(0,0,0,.25)}html.ink .ch-row.current{border-color:#2a2420;box-shadow:0 4px 14px rgba(60,44,30,.18)}',
     '.ch-num{grid-row:1/4;font:700 38px/1 "Noto Serif KR","Nanum Myeongjo",serif;text-align:center;color:#d8c49a}html.ink .ch-num{color:#2a2420}',
@@ -197,9 +196,7 @@
     '.ch-badge{display:inline-block;margin-left:6px;padding:0 7px;border:1px solid #a8352a;border-radius:4px;color:#a8352a;font-size:11px;font-weight:700;letter-spacing:.06em}',
     '.ch-actions{grid-column:1/3;display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}.ch-actions button{flex:1 1 130px;min-height:42px;padding:8px 10px;font-size:13px;min-width:0}',
     '.ch-save{width:100%;max-width:520px;display:flex;flex-direction:column;gap:8px;align-items:stretch;padding:10px 12px;border:1px dashed #6b6480;border-radius:10px;font-size:12.5px;text-align:start}html.ink .ch-save{border-color:#8a7c68}',
-    '.ch-save .row{display:flex;gap:8px;flex-wrap:wrap}.ch-save .row button{flex:1 1 120px;min-height:42px;font-size:13px;min-width:0;padding:8px 10px}',
-    '.ch-save textarea{width:100%;box-sizing:border-box;min-height:64px;font:12px/1.4 ui-monospace,Menlo,monospace;border-radius:8px;border:1px solid #6b6480;background:rgba(0,0,0,.2);color:inherit;padding:8px;resize:vertical}html.ink .ch-save textarea{background:#f6efdf;border-color:#8a7c68}',
-    '.ch-save textarea[hidden]{display:none}'
+    '.ch-save .row{display:flex;gap:8px;flex-wrap:wrap}.ch-save .row button{flex:1 1 120px;min-height:42px;font-size:13px;min-width:0;padding:8px 10px}'
   ].join('\n');
   function injectCss(doc){if(!doc||doc.getElementById('arcade-chapters-css')||!doc.head)return;var st=doc.createElement('style');st.id='arcade-chapters-css';st.textContent=CSS;doc.head.appendChild(st);}
 
@@ -234,7 +231,7 @@
       if(e.stats)box.appendChild(el(doc,'p','cc-stats',e.stats));
       if(e.refill){var rf=el(doc,'p','cc-refill');var hs=el(doc,'span','cc-hearts');for(var hi=0;hi<Math.max(0,Math.min(12,e.refill.max|0));hi++){var hh=el(doc,'i','','♥');hh.style.animationDelay=(1+hi*.12).toFixed(2)+'s';hs.appendChild(hh);}rf.appendChild(hs);rf.appendChild(doc.createTextNode(' '+tr('목숨이 모두 회복되었습니다')));rf.setAttribute('aria-label',tr('목숨 {hp}/{max} 모두 회복',{hp:e.refill.hp,max:e.refill.max}));box.appendChild(rf);
         if(e.refill.power){var lv=el(doc,'p','cc-level',tr('영웅 레벨 이어짐 · 공격')+' ');lv.appendChild(el(doc,'b','','Lv.'+e.refill.power));lv.appendChild(doc.createTextNode(' · '+tr('필살')+' '));lv.appendChild(el(doc,'b','','Lv.'+(e.refill.bomb||e.refill.power)));box.appendChild(lv);}}
-      box.appendChild(el(doc,'p','cc-saved',tr(e.saved===false?'이 브라우저에 기록을 남기지 못했습니다 — 챕터 기록 화면에서 기록 코드를 복사해 두세요':'✓ 진행이 저장되었습니다')));
+      box.appendChild(el(doc,'p','cc-saved',tr(e.saved===false?'이 브라우저에 기록을 남기지 못했습니다 — 저장·불러오기 화면에서 세이브 파일을 만들어 두세요':'✓ 진행이 저장되었습니다')));
       host.setAttribute('aria-label',tr('제{n}부 {title} 끝',{n:e.part,title:tr(e.title)}));
     }
     function paintBegin(b){

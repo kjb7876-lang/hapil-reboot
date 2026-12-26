@@ -22,6 +22,7 @@ public class MainActivity extends BridgeActivity {
             } catch (ClassNotFoundException ignored) {
             }
         }
+        registerPlugin(HapilFilesPlugin.class); // 세이브 파일 내보내기
         super.onCreate(savedInstanceState);
         // 편대 자동 회피나 이야기 읽기처럼 한동안 손을 떼도 화면이 꺼지지 않게 한다(앱이 앞에 있을 때만 듣는다).
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);

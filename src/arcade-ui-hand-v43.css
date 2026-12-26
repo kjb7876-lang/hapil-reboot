@@ -174,14 +174,14 @@ html.ink #arcade-chapter-screen .ch-bar i:not(.on){background:#efe5cf;box-shadow
 html.ink #arcade-chapter-screen .ch-row.locked::before{opacity:.34}
 html.ink #arcade-chapter-screen .ch-row.locked .ch-veil{display:none}
 html.ink #arcade-chapter-screen .ch-row.locked{min-height:58px}
-html.ink .ch-row[data-part="1"]{--ch-art:url(../media/arcade-v43-ink/chapters/ch-1.webp)}
-html.ink .ch-row[data-part="2"]{--ch-art:url(../media/arcade-v43-ink/chapters/ch-2.webp)}
-html.ink .ch-row[data-part="3"]{--ch-art:url(../media/arcade-v43-ink/chapters/ch-3.webp)}
-html.ink .ch-row[data-part="4"]{--ch-art:url(../media/arcade-v43-ink/chapters/ch-4.webp)}
-html.ink .ch-row[data-part="5"]{--ch-art:url(../media/arcade-v43-ink/chapters/ch-5.webp)}
-html.ink .ch-row[data-part="6"]{--ch-art:url(../media/arcade-v43-ink/chapters/ch-6.webp)}
-html.ink .ch-row[data-part="7"]{--ch-art:url(../media/arcade-v43-ink/chapters/ch-7.webp)}
-html.ink .ch-row[data-part="8"]{--ch-art:url(../media/arcade-v43-ink/chapters/ch-8.webp)}
+html.ink :is(.ch-row,.sv-row)[data-part="1"]{--ch-art:url(../media/arcade-v43-ink/chapters/ch-1.webp)}
+html.ink :is(.ch-row,.sv-row)[data-part="2"]{--ch-art:url(../media/arcade-v43-ink/chapters/ch-2.webp)}
+html.ink :is(.ch-row,.sv-row)[data-part="3"]{--ch-art:url(../media/arcade-v43-ink/chapters/ch-3.webp)}
+html.ink :is(.ch-row,.sv-row)[data-part="4"]{--ch-art:url(../media/arcade-v43-ink/chapters/ch-4.webp)}
+html.ink :is(.ch-row,.sv-row)[data-part="5"]{--ch-art:url(../media/arcade-v43-ink/chapters/ch-5.webp)}
+html.ink :is(.ch-row,.sv-row)[data-part="6"]{--ch-art:url(../media/arcade-v43-ink/chapters/ch-6.webp)}
+html.ink :is(.ch-row,.sv-row)[data-part="7"]{--ch-art:url(../media/arcade-v43-ink/chapters/ch-7.webp)}
+html.ink :is(.ch-row,.sv-row)[data-part="8"]{--ch-art:url(../media/arcade-v43-ink/chapters/ch-8.webp)}
 /* 게임 오버: 나뭇결처럼 보이던 바탕 대신, 꽂힌 소총에 찢긴 망토가 걸린 먹 그림 */
 html.ink #arcade-result.fallen{background:linear-gradient(180deg,rgba(14,12,10,.5),rgba(14,12,10,.12) 62%,rgba(14,12,10,.3)),url(../media/arcade-v43-ink/over-ink.webp) center bottom/cover no-repeat #14110f}
 @media (min-aspect-ratio:1/3) and (max-aspect-ratio:1/1){html.ink #arcade-result.fallen{padding-bottom:max(30dvh,60px)}}
@@ -217,7 +217,7 @@ html.ink .more-sheet{background:#f2e9d6;color:#2a2420;border:1px solid #3a312a;b
 .more-body>*{order:0!important;margin:0!important;padding-block:0!important;background:none!important;box-shadow:none!important}
 .more-body .language-row{display:flex;align-items:center;justify-content:space-between;width:100%;font-size:15px!important}
 .more-body .row.pick{display:flex;width:100%;max-width:none!important;flex-wrap:nowrap!important}.more-body .row.pick select{flex:1 1 auto;min-width:0}
-.more-body #arcade-sound{width:100%;min-height:44px}
+.more-body :is(#arcade-sound,#arcade-rules-title){width:100%;min-height:44px}
 html.ink .more-body #arcade-sound{border:1px solid rgba(58,49,42,.5);border-radius:2px;color:#2a2420}
 .more-body .more-dev:not(:has(>:not([hidden]))){display:none!important}
 .more-sheet h2:focus{outline:none}.more-close{min-height:44px}
@@ -264,9 +264,45 @@ html.fit #arcade-chapter-screen .ch-row:not(.expanded){min-height:46px!important
 html.ink.fit #arcade-chapter-screen .ch-row.locked .ch-meta{grid-column:2/4;font-size:11.5px;margin-top:-6px}
 .fit .ch-row.expanded{margin:6px 0}
 html.fit #arcade-chapter-screen .ch-save{border:0;padding:0}
-.fit .ch-save .row{flex-wrap:nowrap}
 .fit .ch-save #chapter-save-state{text-align:center;font-size:11.5px}
-.fit #arcade-chapter-screen:has(#chapter-code:not([hidden])) .ch-list{display:none}
+/* 저장·불러오기(12-26, 짝: arcade-save-v43.js). 챕터 줄과 같은 결: 왼쪽 큰 숫자, 오른쪽에서 번지는 그 부의 풍경 */
+.fit #arcade-save-screen{gap:8px;padding-block:14px max(10px,env(safe-area-inset-bottom));justify-content:flex-start}
+.sv-body,.sv-code{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%;max-width:520px}
+.sv-row{position:relative;overflow:hidden;display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:0 10px;align-items:center;width:100%;min-height:58px;padding:3px 8px;border-bottom:1px solid rgba(138,124,104,.7);text-align:start}
+html.ink .sv-row::before{content:"";position:absolute;inset:0;pointer-events:none;background:var(--ch-art) right center/auto 100% no-repeat;opacity:.34;-webkit-mask-image:linear-gradient(90deg,transparent 40%,#000 90%);mask-image:linear-gradient(90deg,transparent 40%,#000 90%)}
+html[dir=rtl].ink .sv-row::before{transform:scaleX(-1)}
+.sv-row>*{position:relative}
+.sv-mark{font:700 30px/1 "Noto Serif KR","Nanum Myeongjo",serif;text-align:center}
+.sv-text{display:flex;flex-direction:column;min-width:0;line-height:1.38}.sv-text small{font-size:11.5px}.sv-text b{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sv-text span{font-size:12px}
+html.ink .sv-text{color:#1e1a18;text-shadow:0 0 3px #f2e9d6,0 0 6px #f2e9d6}html.ink .sv-text :is(small,span){color:#4c423a}
+.sv-row.empty .sv-mark{opacity:.4}
+html.ink .sv-row:has(.sv-actions)::before{opacity:.17}html.ink .sv-row:has(.sv-actions button+button)::before{display:none} /* 단추 둘이 그림을 덮으면 얼룩처럼 보인다 */
+.sv-text :is(small,span){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sv-row.now{border:1.5px solid #2a2420;background:rgba(235,224,200,.8);padding:8px}
+.sv-actions{display:flex;gap:6px}
+.sv-actions button{min-width:58px;min-height:44px;padding:4px 8px;font-size:13px;line-height:1.2;word-break:keep-all}
+html.ink .sv-actions button{background:#f2e9d6;border:1px solid #6b5e50;color:#1e1a18}
+html.ink .sv-actions button.load{background:#e6d9ba;border-color:#3a312a;font-weight:600}html.ink .sv-actions button+button:not(.load){background:transparent}
+.sv-row.fresh{animation:sv-ink 2.4s ease-out}.sv-row.fresh .sv-mark{animation:sv-stamp .28s cubic-bezier(.2,.8,.3,1)}#save-message{font-weight:600;color:#1e1a18}
+@keyframes sv-ink{0%,45%{background:#d8c9a6}to{background:transparent}}@keyframes sv-stamp{0%{transform:scale(1.7);opacity:0}60%{transform:scale(.94);opacity:1}to{transform:none}}
+@media (prefers-reduced-motion:reduce){.sv-row.fresh .sv-mark{animation:none}}
+html.ink .sv-actions button.armed{background:#1e1a18;border-color:#1e1a18;color:#f2e9d6}
+.sv-files{width:100%;margin-top:4px}.sv-files button{flex:1 1 0;min-width:0;min-height:48px;padding:6px 8px;font-size:14px;line-height:1.25;word-break:keep-all}
+.sv-code[hidden]{display:none}.sv-code .row{width:100%;gap:18px;justify-content:center}
+.sv-code .row button{min-width:0;min-height:44px;padding:4px 2px;font-size:12.5px;line-height:1.2;border:0;background:transparent;text-decoration:underline;text-underline-offset:4px}
+html.ink .sv-code .row button{color:#4c423a}
+.sv-code textarea{width:100%;height:87px;box-sizing:border-box;padding:8px;font:12px/1.4 ui-monospace,Menlo,monospace;border:1px solid #8a7c68;background:#f6efdf;color:#2a2420;resize:none}
+#arcade-save-screen:has(.sv-code.open) .sv-body{display:none}#arcade-save-screen:has(.sv-code.open) h2{order:-2}#arcade-save-screen:has(.sv-code.open) #save-message{order:-1}.sv-code textarea::selection{background:#cdbb95;color:#1e1a18}
+@media (max-width:480px){.sv-row:has(.sv-actions) .sv-text span{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.25;word-break:keep-all}}
+@media (max-width:400px){.sv-row{grid-template-columns:36px minmax(0,1fr) auto;gap:0 8px}.sv-actions button{min-width:54px;padding-inline:6px}}
+.fit #arcade-save-screen:has(.sv-arrow){justify-content:center;gap:14px}.fit #arcade-save-screen:has(.sv-arrow) :is(.sv-body){gap:12px}#arcade-save-screen:has(.sv-arrow) #save-message:empty{display:none}
+.fit-foot>:nth-child(3),.fit-foot:has(>:nth-child(3))>*{font-size:13px!important;padding:6px 3px!important}
+#save-message{min-height:2.9em;max-width:340px;line-height:1.45;word-break:keep-all;text-wrap:balance}html.ink #save-message{color:#2a2420}
+.sv-arrow{font-size:20px;line-height:1}.sv-body>.note{max-width:340px;margin:6px 0;line-height:1.5;word-break:keep-all;text-wrap:balance}
+.sv-body>button{min-width:220px}
+@media (min-height:800px){.sv-body,.sv-code{gap:12px}.sv-row{min-height:78px}.sv-row.now{min-height:92px}.sv-mark{font-size:36px}.sv-text small{font-size:12.5px}.sv-text b{font-size:17px}.sv-text span{font-size:13.5px}.sv-files{margin-top:10px}.sv-files button{min-height:54px}}
+@media (min-height:880px){.sv-row{min-height:88px}.sv-row.now{min-height:102px}.sv-body{gap:14px}}
+@media (max-height:700px){.fit #arcade-save-screen{gap:5px}.sv-body{gap:6px}.sv-files button{font-size:13px}#save-message{font-size:12px}}
 /* 성장나무: 단추는 나란히, 알림은 그림 위에 */
 .fit #arcade-grove-screen{gap:6px;padding-block:12px max(8px,env(safe-area-inset-bottom))}
 .fit .grove{gap:6px;position:relative}
@@ -342,6 +378,8 @@ html.ink.fit #arcade-rules{padding:8px 20px max(8px,env(safe-area-inset-bottom))
 .fit .keepsakes{grid-template-columns:repeat(13,1fr)!important;max-width:640px!important}
 .fit #arcade-chapter-screen{gap:4px;padding-block:6px}.fit #arcade-chapter-screen .ch-list{max-width:680px;display:grid;grid-template-columns:1fr 1fr;gap:0 16px;grid-auto-flow:row dense}.fit .ch-row.expanded{grid-row:span 3;margin:2px 0}
 .fit #arcade-chapter-screen .ch-save{max-width:420px}
+html.ink.fit #arcade-save-screen{padding:5px max(20px,env(safe-area-inset-right)) 5px max(20px,env(safe-area-inset-left));gap:3px}.fit #arcade-save-screen h2{font-size:18px;margin:0;padding-bottom:4px}
+#arcade-save-screen .sv-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);max-width:720px!important;gap:5px 18px;align-items:center;justify-items:center}#arcade-save-screen .sv-row,#arcade-save-screen .sv-row.now{min-height:54px;padding-block:2px}.sv-body>.sv-arrow{display:none}.sv-body>.note{grid-column:1/-1}.sv-files{margin:0}.sv-files button{min-height:44px}#save-message{min-height:1.4em;max-width:720px}.sv-code textarea{height:56px}
 .fit #arcade-grove-screen{padding-block:6px;gap:2px}.fit #arcade-grove-screen .grove{display:grid;grid-template-columns:minmax(0,300px) minmax(0,320px);grid-auto-flow:row dense;justify-content:center;max-width:660px;gap:4px 20px;align-items:center;justify-items:center}
 .fit .grove>*{grid-column:2}.fit .grove>:is(.grove-tree,.grove-pct,.grove-info){grid-column:1}.fit .grove>.grove-tree{grid-row:1/span 4;height:170px!important}
 }
