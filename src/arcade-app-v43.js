@@ -988,9 +988,12 @@
   }
   /* ── 저장·불러오기 화면(src/arcade-save-v43.js) ── 싸우는 중이면 지금 구간의 첫머리까지 적고 나서 저장값을 뜬다. */
   var Save=global.HapilSave||null,saveView=null,saveReturn='title',LOADED_KEY='hapil-arcade-loaded';
-  function currentSave(){if(state){bankSap(state);saveExpedition(state,true);}saveProgress();return Save.capture(global.localStorage,Date.now());}
+  function currentSave(){if(state){bankSap(state);saveExpedition(state,true);}saveProgress();
+    var memory={};memory[SAVE_KEY]=JSON.stringify(progress);if(best>0)memory[BEST_KEY]=String(best);if(Object.keys(bests).length)memory[BESTS_KEY]=JSON.stringify(bests);
+    if(Chapters&&chapterLog)memory[Chapters.LOG_KEY]=JSON.stringify(chapterLog);if(Grove&&grove)memory[Grove.KEY]=JSON.stringify(grove);
+    return Save.capture(Save.storage(),Date.now(),memory);}
   function loadSave(bundle){
-    if(!Save.apply(global.localStorage,bundle,Date.now()))return false;
+    if(!Save.apply(Save.storage(),bundle,Date.now()))return false;
     state=null; // 나가면서 지금 판을 다시 적어 불러온 기록을 덮지 않게
     try{global.sessionStorage.setItem(LOADED_KEY,'1');}catch(e){}
     global.location.reload();return true;

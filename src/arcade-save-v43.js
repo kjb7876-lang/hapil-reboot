@@ -15,8 +15,14 @@
 
   function hash(s){var h=0x811c9dc5;for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,0x01000193);}return ('0000000'+(h>>>0).toString(16)).slice(-8);}
   function parse(text){try{var v=JSON.parse(text);return v&&typeof v==='object'&&!Array.isArray(v)?v:null;}catch(e){return null;}}
-  function capture(store,now){
-    var keys={},v;KEYS.concat(SETTINGS).forEach(function(k){v=store.getItem(k);if(typeof v==='string')keys[k]=v;});
+  /* 저장소를 막아 둔 브라우저에서도 화면은 열리고 파일은 만들 수 있게 한다(쓰기는 실패로 돌아온다). */
+  function storage(){
+    try{root.localStorage.getItem(SAVE);return root.localStorage;}
+    catch(e){return {getItem:function(){return null;},setItem:function(){throw e;},removeItem:function(){}};}
+  }
+  /* memory: 앱이 들고 있는 지금 값(키→글자). 저장 공간이 모자라 자동 저장이 실패했을 때도 옛 저장값이 아니라 지금 기록이 나가게 이것이 우선한다. */
+  function capture(store,now,memory){
+    var keys={},v;KEYS.concat(SETTINGS).forEach(function(k){v=memory&&typeof memory[k]==='string'?memory[k]:store.getItem(k);if(typeof v==='string')keys[k]=v;});
     return {game:'HAPIL',kind:'save',v:1,at:now,keys:keys};
   }
   /* 밖에서 온 값: 아는 키의 글자만 남긴다. 값의 속은 게임이 읽을 때마다 하던 검사(Progress.sanitize 등)가 다시 본다. */
@@ -88,7 +94,7 @@
   /* ── 화면 ── on: {T, text, lang(), Arcade, now():세이브, canSave():bool, load(세이브):bool, code():string, decode(text):세이브|null, merge(text):string|null, paused():bool} */
   var NUMERALS=['壹','貳','參'];
   function mount(doc,body,on){
-    var store=root.localStorage,slots=null,pending=null,armed=-1,fresh=-1,armTimer=0,message='',tr=on.text;
+    var store=storage(),slots=null,pending=null,armed=-1,fresh=-1,armTimer=0,message='',tr=on.text;
     var $=function(id){return doc.getElementById(id);},picker=$('save-file'),codeBox=$('save-code');
     function el(tag,cls,label){var e=doc.createElement(tag);if(cls)e.className=cls;if(label!=null)e.textContent=label;return e;}
     function button(label,act,cls){var b=el('button',cls||'',label);b.type='button';b.addEventListener('click',act);return b;}
@@ -172,5 +178,5 @@
       back:function(){if(pending){cancel();return true;}if(codeBox.classList.contains('open')){closeCode();say('');return true;}return false;}
     };
   }
-  return {KEYS:KEYS,SLOTS_KEY:SLOTS_KEY,SLOTS:SLOTS,capture:capture,clean:clean,pack:pack,unpack:unpack,apply:apply,readSlots:readSlots,writeSlots:writeSlots,describe:describe,fileName:fileName,mount:mount};
+  return {KEYS:KEYS,storage:storage,SLOTS_KEY:SLOTS_KEY,SLOTS:SLOTS,capture:capture,clean:clean,pack:pack,unpack:unpack,apply:apply,readSlots:readSlots,writeSlots:writeSlots,describe:describe,fileName:fileName,mount:mount};
 });

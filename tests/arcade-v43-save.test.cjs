@@ -37,6 +37,12 @@ test('a load that does not fit puts everything back',()=>{
  assert.equal(S.apply(d,{junk:1},2),false);assert.deepEqual(Object.fromEntries(d.m),mine);
 });
 
+test('when the browser refuses to write, the file still carries the current progress',()=>{
+ const stale=store({[SAVE]:cleared(3),'hapil-arcade-grove-v1':'{"fed":1}'}),b=S.capture(stale,1,{[SAVE]:cleared(9),'not-a-save-key':'x'});
+ assert.equal(b.keys[SAVE],cleared(9));assert.equal(b.keys['hapil-arcade-grove-v1'],'{"fed":1}');assert(!('not-a-save-key' in b.keys));
+ assert(S.unpack(S.pack(S.capture(store(),1,{[SAVE]:cleared(2)}))),'loadable even if nothing was ever stored');
+});
+
 test('sound and control settings only fill an empty device',()=>{
  const b=S.capture(store({[SAVE]:cleared(1),[SETTINGS]:'{"music":0}'}),1),fresh=store(),used=store({[SETTINGS]:'{"music":1}'});
  S.apply(fresh,b,2);S.apply(used,b,2);assert.equal(fresh.getItem(SETTINGS),'{"music":0}');assert.equal(used.getItem(SETTINGS),'{"music":1}');
