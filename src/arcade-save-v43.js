@@ -100,9 +100,9 @@
       if(!info)t.appendChild(el('span','',tr('빈 칸')));
       else{ // 단추가 있는 줄은 좁다 → 별은 빼고 자리·난이도·이름만
         var name=tr(info.name),slim=!!actions,time=when(info.at);r.dataset.part=String(info.part);
-        if(label||time)t.appendChild(el('small','',label+(label&&time?' · ':'')+time));
+        if(label||time)t.appendChild(el('small','',label+(label&&time&&!slim?' · ':'')+(label&&slim?'':time)));
         t.appendChild(el('b','','STAGE '+(info.stage+1)+(slim?'':' · '+name)));
-        t.appendChild(el('span','',on.T(info.difficulty)+' · '+(slim?name:tr('별 {stars} / {max}',{stars:info.stars,max:info.total*3}))));
+        t.appendChild(el('span','',on.T(info.difficulty)+' · '+(slim?(label&&time?time:name):tr('별 {stars} / {max}',{stars:info.stars,max:info.total*3}))));
       }
       if(actions){var a=el('div','sv-actions');actions.forEach(function(x){if(x)a.appendChild(x);});r.appendChild(a);}
       return r;
@@ -128,7 +128,7 @@
         body.appendChild(row('今',tr('지금 기록'),current(),null,'past'));
         body.appendChild(el('div','sv-arrow','↓'));
         body.appendChild(row('續',tr('불러올 기록'),pending,null,'now'));
-        body.appendChild(el('p','note',tr('지금 기록은 ‘불러오기 전 기록’으로 남아 언제든 되돌릴 수 있습니다.')));
+        body.appendChild(el('p','note',tr('지금 기록은 ‘불러오기 전 기록’으로 남아 언제든 되돌릴 수 있습니다.').replace(/’(?=[가-힣])/g,'’\u2060')));
         body.appendChild(button(tr('이 기록으로 이어하기'),confirmLoad,'primary'));
         body.appendChild(button(tr('취소'),cancel));
         return;

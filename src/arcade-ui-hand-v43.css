@@ -217,7 +217,7 @@ html.ink .more-sheet{background:#f2e9d6;color:#2a2420;border:1px solid #3a312a;b
 .more-body>*{order:0!important;margin:0!important;padding-block:0!important;background:none!important;box-shadow:none!important}
 .more-body .language-row{display:flex;align-items:center;justify-content:space-between;width:100%;font-size:15px!important}
 .more-body .row.pick{display:flex;width:100%;max-width:none!important;flex-wrap:nowrap!important}.more-body .row.pick select{flex:1 1 auto;min-width:0}
-.more-body #arcade-sound{width:100%;min-height:44px}
+.more-body :is(#arcade-sound,#arcade-rules-title){width:100%;min-height:44px}
 html.ink .more-body #arcade-sound{border:1px solid rgba(58,49,42,.5);border-radius:2px;color:#2a2420}
 .more-body .more-dev:not(:has(>:not([hidden]))){display:none!important}
 .more-sheet h2:focus{outline:none}.more-close{min-height:44px}
@@ -288,7 +288,9 @@ html.ink .sv-actions button.armed{background:#1e1a18;border-color:#1e1a18;color:
 .sv-code .row button{min-width:0;min-height:44px;padding:4px 2px;font-size:12.5px;line-height:1.2;border:0;background:transparent;text-decoration:underline;text-underline-offset:4px}
 html.ink .sv-code .row button{color:#4c423a}
 .sv-code textarea{width:100%;height:72px;box-sizing:border-box;padding:8px;font:12px/1.4 ui-monospace,Menlo,monospace;border:1px solid #8a7c68;background:#f6efdf;color:#2a2420;resize:none}
-#arcade-save-screen:has(.sv-code.open) .sv-body{display:none}
+#arcade-save-screen:has(.sv-code.open) .sv-body{display:none}#arcade-save-screen:has(.sv-code.open) h2{order:-2}#arcade-save-screen:has(.sv-code.open) #save-message{order:-1}.sv-code textarea::selection{background:#cdbb95;color:#1e1a18}
+@media (max-width:480px){.sv-row:has(.sv-actions) .sv-text span{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.25;word-break:keep-all}}
+@media (max-width:400px){.sv-row{grid-template-columns:36px minmax(0,1fr) auto;gap:0 8px}.sv-actions button{min-width:54px;padding-inline:6px}}
 .fit #arcade-save-screen:has(.sv-arrow){justify-content:center;gap:14px}.fit #arcade-save-screen:has(.sv-arrow) :is(.sv-body){gap:12px}#arcade-save-screen:has(.sv-arrow) #save-message:empty{display:none}
 .fit-foot>:nth-child(3),.fit-foot:has(>:nth-child(3))>*{font-size:13px!important;padding:6px 3px!important}
 #save-message{min-height:2.9em;max-width:340px;line-height:1.45;word-break:keep-all;text-wrap:balance}html.ink #save-message{color:#2a2420}
