@@ -1,5 +1,5 @@
 /* 12-22 사용자 "휠등최소화하고": 메뉴를 한 화면에 담는다(스타일은 arcade-ui-hand-v43.css 끝 '한 화면' 묶음).
-   - 시작 화면: 자주 쓰는 여섯만 남기고 언어·소리·구간 연습·안내·저작권 줄은 '설정·더 보기' 창으로 옮긴다.
+   - 시작 화면: 자주 쓰는 여섯만 남기고 언어·소리·규칙·구간 연습·안내·저작권 줄은 '설정·더 보기' 창으로 옮긴다.
    - 일시정지: 소리·화면 / 능력·조작 두 쪽으로 나눈다.  - 규칙: 책처럼 쪽을 넘긴다(단추·밀기·휠·방향키).
    요소는 만들지 않고 옮기기만 하므로 id·이벤트·번역 표시는 그대로다. 이 파일이 없으면 예전처럼 긴 화면으로 선다. */
 (function (global) {
@@ -21,12 +21,12 @@
     var head = el('h2', '', '설정·더 보기'); head.id = 'more-title'; head.tabIndex = -1; box.appendChild(head); box.appendChild(body);
     grid.insertBefore($('arcade-grove'), grid.firstChild); grid.insertBefore($('arcade-chapters'), grid.firstChild);
     var dev = $('arcade-dev').parentElement; dev.classList.add('more-dev');
-    [root.querySelector('.language-row'), sound, root.querySelector('.row.pick'), root.querySelector('[data-i18n-html="controls"]'), dev,
+    [root.querySelector('.language-row'), sound, rules, root.querySelector('.row.pick'), root.querySelector('[data-i18n-html="controls"]'), dev,
       root.querySelector('[data-i18n-html="starsBest"]'), $('arcade-credit'), $('arcade-privacy-line')].forEach(function (n) { if (n) body.appendChild(n); });
     var close = el('button', 'more-close', '돌아가기'); box.appendChild(close); grid.appendChild(more); root.appendChild(box);
     more.addEventListener('click', function () { box.showModal(); head.focus(); }); close.addEventListener('click', function () { box.close(); });
     box.addEventListener('click', function (e) { if (e.target === box) box.close(); }); // 창 밖(어두운 곳)
-    $('arcade-stage-go').addEventListener('click', function () { if (box.open) box.close(); });
+    [$('arcade-stage-go'), rules].forEach(function (b) { b.addEventListener('click', function () { if (box.open) box.close(); }); });
   }
 
   /* ── 일시정지 ── */
@@ -47,7 +47,7 @@
       b.addEventListener('keydown', function (e) { var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (d) { e.preventDefault(); pick(tabs[(i + d + 2) % 2][0], true); } });
     });
     root.insertBefore(bar, panel); pick('sound');
-    var foot = el('div', 'row fit-foot'); foot.appendChild($('arcade-rules-pause')); foot.appendChild($('arcade-quit')); root.appendChild(foot);
+    var foot = el('div', 'row fit-foot'); foot.appendChild($('arcade-rules-pause')); foot.appendChild($('arcade-save-pause')); foot.appendChild($('arcade-quit')); root.appendChild(foot);
   }
 
   /* ── 규칙: 여러 단으로 흘려 놓고 한 단씩 보여 준다. 쪽수는 글자 크기·언어·화면에 맞춰 저절로 정해진다 ── */

@@ -87,7 +87,7 @@ module.exports=function(lang,o){
 <p>The points you score become nutrients for the growth tree. As the tree grows it bears spacetime fruit, and each fruit you equip raises the chance that time slows around you in a dangerous moment. It starts at 7 percent and adds 7 percent per fruit, up to 77 percent with all ten.</p>
 <p>Higher fruit are rarer, but after a set number of failed blossoms the next one is guaranteed. On Normal you will usually get your first fruit after about four stages. Handicap does not use fruit.</p>`)],
       ['faq',t('자주 묻는 것','Common questions'),(ko?[
-        ['기록은 어디에 저장되나요?','지금 쓰는 브라우저 안에만 저장됩니다. 다른 기기로 옮기려면 챕터 기록 화면에서 ‘기록 코드 복사’를 누르고, 새 기기에서 ‘기록 코드 불러오기’에 붙여 넣으세요. 방문 기록을 지우면 게임 기록도 함께 지워집니다.'],
+        ['기록은 어디에 저장되나요?','지금 쓰는 브라우저 안에만 저장됩니다. 다른 기기로 옮기려면 시작 화면의 ‘저장·불러오기’에서 ‘세이브 파일로 저장’을 누르고, 새 기기의 같은 화면에서 ‘세이브 파일 불러오기’로 그 파일을 고르세요. 멈춘 자리부터 이어집니다. 방문 기록을 지우면 게임 기록도 함께 지워지니, 그 전에 세이브 파일을 만들어 두세요.'],
         ['인스타그램이나 카카오톡 안에서 열어도 되나요?','열리지만, 앱을 닫으면 기록이 사라질 수 있습니다. 위쪽 안내에 따라 크롬이나 사파리로 여는 편이 안전합니다.'],
         ['소리가 안 나요.','휴대폰의 무음 스위치를 먼저 확인하고, 시작 화면의 ‘설정·더 보기’에서 소리가 켜져 있는지 보세요. 음악과 효과음 크기는 일시정지 화면에서 따로 조절합니다.'],
         ['화면이 끊겨요.','일시정지 설정에서 ‘절전 그래픽’을 켜 보세요. 배경 효과를 줄여 오래된 휴대폰에서도 부드러워집니다.'],
@@ -95,7 +95,7 @@ module.exports=function(lang,o){
         ['다른 말로도 할 수 있나요?','한국어, 영어, 일본어, 중국어 간체와 번체, 스페인어, 포르투갈어, 힌디어를 지원합니다. 이야기 정본은 한국어입니다.'],
         ['광고가 있나요?',o.ads?'있습니다. 쓰러졌을 때 광고를 보고 그 자리에서 부활할지는 직접 고르며, 싸우는 도중에는 광고가 나오지 않습니다.':'지금 웹판에는 광고가 없습니다.']
       ]:[
-        ['Where is my progress saved?','Only in the browser you are using. To move it to another device, choose “Copy save code” on the chapter screen and paste it on the new device. Clearing your browsing data also clears your progress.'],
+        ['Where is my progress saved?','Only in the browser you are using. To move it to another device, open “Save / Load” on the title screen, choose “Export save file”, then pick that file with “Load save file” on the same screen of the new device. You continue from where you stopped. Clearing your browsing data also clears your progress, so export a save file first.'],
         ['Can I play inside Instagram or another app?','Yes, but your progress may disappear when the app closes. Opening the game in Chrome or Safari is safer.'],
         ['There is no sound.','Check the silent switch on your phone first, then look at the sound option under the settings on the title screen. Music and effects have separate volume sliders on the pause screen.'],
         ['The game stutters.','Turn on power-saving graphics in the pause settings. It reduces background effects and runs more smoothly on older phones.'],

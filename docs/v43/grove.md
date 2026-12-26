@@ -41,7 +41,7 @@
 ## 저장
 
 - `localStorage['hapil-arcade-grove-v1']` = `{v, sap, total, fruits, grow, tries, blooms, on[]}`. 읽을 때 `clean()` 으로 범위를 바로잡는다.
-- 챕터 기록 화면의 기록 코드(HAPIL43-)에 `grove` 를 함께 싣는다. 불러올 때 누적 양분이 큰 쪽을 남긴다.
+- 세이브 파일·기록 코드에 성장나무도 함께 실린다(docs/v43/save-files.md). 12-26 전에 만든 기록 코드는 누적 양분이 큰 쪽을 남기며 합친다.
 
 ## 그림
 

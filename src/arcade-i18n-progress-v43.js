@@ -6,7 +6,6 @@
     ["목숨이 모두 회복되었습니다", "All lives restored", "残機がすべて回復しました", "残机已全部恢复", "殘機已全部恢復", "Has recuperado todas las vidas", "Todas as vidas foram recuperadas"],
     ["목숨 {hp}/{max} 모두 회복", "Lives fully restored: {hp}/{max}", "残機全回復：{hp}/{max}", "残机全部恢复：{hp}/{max}", "殘機全部恢復：{hp}/{max}", "Vidas recuperadas: {hp}/{max}", "Vidas recuperadas: {hp}/{max}"],
     ["영웅 레벨 이어짐 · 공격", "Levels carried over · Attack", "レベル引き継ぎ・攻撃", "等级已继承 · 攻击", "等級已繼承 · 攻擊", "Niveles conservados · Ataque", "Níveis mantidos · Ataque"],
-    ["이 브라우저에 기록을 남기지 못했습니다 — 챕터 기록 화면에서 기록 코드를 복사해 두세요", "Couldn’t save in this browser. Copy your save code from Chapter Records.", "このブラウザーでは保存できません。章の記録画面でセーブコードをコピーしてください。", "此浏览器无法保存进度。请到章节记录中复制存档码。", "此瀏覽器無法儲存進度。請到章節紀錄複製存檔碼。", "No se ha podido guardar. Copia el código de guardado del registro de capítulos.", "Não foi possível salvar neste navegador. Copie seu código no registro de capítulos."],
     ["✓ 진행이 저장되었습니다", "✓ Progress saved", "✓ 進行状況を保存しました", "✓ 进度已保存", "✓ 進度已儲存", "✓ Progreso guardado", "✓ Progresso salvo"],
     ["제{n}부 {title} 끝", "End of Part {n}: {title}", "第{n}部「{title}」終", "第{n}部《{title}》完", "第{n}部《{title}》完", "Fin de la parte {n}: {title}", "Fim da parte {n}: {title}"],
     ["첫 무대 · {name}", "First stage · {name}", "最初のステージ・{name}", "起始关卡 · {name}", "起始關卡 · {name}", "Primera fase · {name}", "Primeira fase · {name}"],
