@@ -626,6 +626,27 @@ async function checkOneScreen(browser, baseURL){
     }finally{await context.close();}
   }
 }
+// 12-30: 줄이 가장 많은 게임 오버(깬 스테이지·만개·이 판의 그림·스펠 연습)에서도 제목이 화면 위로 잘리지 않는다. 가운데 맞춤이라 위로 넘친 줄은 내려도 볼 수 없었다.
+async function checkDefeatFits(browser, baseURL){
+  for(const locale of ['ko-KR','ru-RU']){
+    const context=await browser.newContext({locale,viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+    try{
+      const page=await context.newPage();await page.goto(baseURL+'/arcade.html?drill=0');
+      await page.waitForFunction(()=>window.HapilArcadeApp&&!document.querySelector('#arcade-start').disabled);
+      await page.evaluate(()=>HapilArcadeApp.debugState().jumpStage(1));await page.waitForFunction(()=>HapilScroll.record()&&HapilScroll.record().run===HapilArcadeApp.debugState().state);
+      await page.evaluate(()=>{const s=HapilArcadeApp.debugState().state,r=HapilScroll.record();
+        r.x=Array.from({length:400},(_,i)=>180+90*Math.sin(i/30));r.lv=r.x.map((_,i)=>i%5);s.score=1159970;s.graze=128;s.hits=15;if(s.hue){s.hue.fulls=3;s.hue.bestChain=24;}
+        s.results.push({stage:0,ticks:7000,score:115000,hits:5,bombs:1,captures:2,spells:4,stars:1,graze:12,bonus:0});HapilArcadeApp.debugState().lose();});
+      await page.waitForFunction(()=>{const no=document.getElementById('arcade-revive-no');if(no&&no.offsetParent)no.click();return HapilArcadeApp.getState().mode==='result'&&!document.getElementById('result-scroll').hidden;});
+      await page.evaluate(()=>{const e=document.getElementById('arcade-spell-retry');e.hidden=false;e.innerHTML='<span>'+HapilI18n.t('spellRetry')+'</span><small>「가장 굵은 뿌리」</small>';});
+      for(const [width,height] of [[390,844],[360,740],[390,664],[320,568],[1366,768],[844,390]]){
+        await page.setViewportSize({width,height});
+        const r=await page.evaluate(()=>{const box=document.getElementById('arcade-result').getBoundingClientRect(),at=i=>document.getElementById(i).getBoundingClientRect();return {top:at('result-title').top-box.top,bottom:box.bottom-at('arcade-home').bottom,cells:document.querySelectorAll('#result-cells>span').length};});
+        assert.equal(r.cells,5);assert(r.top>=8&&r.bottom>=4,`${locale} ${width}x${height} defeat screen is cut: ${JSON.stringify(r)}`);
+      }
+    }finally{await context.close();}
+  }
+}
 // 12-22: 그리다 오류가 한 번 나도 다음 프레임부터는 먹 변환과 그리기 상태가 제자리로 돌아와야 한다(예전에는 새로고침 전까지 원색으로 보였다).
 async function checkDrawRecovery(browser, baseURL){
   const context=await browser.newContext({locale:'ko-KR',viewport:{width:360,height:640},isMobile:true,hasTouch:true});
@@ -697,6 +718,7 @@ async function checkLanguageSwitch(browser, baseURL){
     if(part!=='panels'){
     await checkDrawRecovery(browser,'http://127.0.0.1:'+server.address().port);
     await checkOneScreen(browser,'http://127.0.0.1:'+server.address().port);
+    await checkDefeatFits(browser,'http://127.0.0.1:'+server.address().port);
     await checkLanguageSwitch(browser,'http://127.0.0.1:'+server.address().port);
     reports.push({seohaAwakenedAbility:await seohaAwakenedAbility(browser,'http://127.0.0.1:'+server.address().port)});
     await desktop(browser);for(const size of [[390,844],[360,640],[844,390]])await mobile(browser,...size);
