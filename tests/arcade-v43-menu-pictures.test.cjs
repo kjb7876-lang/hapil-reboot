@@ -66,7 +66,7 @@ test('with nothing beaten the book still shows the first page, all of it locked'
 test('the rules open with two pages of six pictures, once, before the text',()=>{
   const p=page(),w=load('src/arcade-rule-cards-v43.js',{document:p.document}),body=new p.Node('div'),text=new p.Node('p');body.appendChild(text);
   w.HapilRuleCards.insert(body);w.HapilRuleCards.insert(body);
-  assert.deepEqual(body.children.map(c=>c.className||c.tag),['rule-page','rule-page','p']);
+  assert.deepEqual(body.children.map(c=>c.className||c.tag),['rule-page','rule-page','rule-hue','p']);
   const figs=body.children.slice(0,2).flatMap(c=>c.children);assert.equal(figs.length,12);
   figs.forEach((f,n)=>{assert.match(f.innerHTML,new RegExp('viewBox="'+n%4*360+' '+Math.floor(n/4)*232+' 360 232"'));assert.equal(f.children[0].textContent,w.HapilRuleCards.CARDS[n]);});
   // 여섯 칸의 그림 자리와 글 자리가 서로 겹치지 않는다(두 칸 배치·세 칸 배치)
@@ -75,7 +75,7 @@ test('the rules open with two pages of six pictures, once, before the text',()=>
 
 test('every caption is translated into every language',()=>{
   const w={document:undefined};
-  for(const f of ['ui','story','world','combat','menus','progress','hi','fr','id','vi','th','tr','ru','ar'].map(k=>'src/arcade-i18n-'+k+'-v43.js').filter(f=>fs.existsSync(path.join(ROOT,f))))load(f,w);
+  for(const f of ['ui','story','world','combat','menus','progress','hi','fr','id','vi','th','tr','ru','ar','hue'].map(k=>'src/arcade-i18n-'+k+'-v43.js').filter(f=>fs.existsSync(path.join(ROOT,f))))load(f,w);
   load('src/arcade-i18n-v43.js',w);load('src/arcade-rule-cards-v43.js',w);
   const {CARDS,KEYS}=w.HapilRuleCards;
   for(const lang of LANGS){

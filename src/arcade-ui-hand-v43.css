@@ -507,7 +507,29 @@ html.ink #arcade-stage.compact-combat #arcade-bomb .pad-label::before{background
 html.ink #arcade-stage.compact-combat .pad:is(:active,[aria-pressed="true"]){background:none;box-shadow:none;border:0}
 html.ink #arcade-stage.compact-combat .pad:is(:active,[aria-pressed="true"]) .pad-label{background:none;color:#ffe9b8}
 html.ink #arcade-stage.compact-combat .pad:is(:active,[aria-pressed="true"]) .pad-label::before{background:#141116}
-html.ink #arcade-stage.compact-combat #arcade-bomb.empty .pad-label::before{background:rgba(70,66,64,.55)}
+/* 채색: 필살 단추의 붓 획이 그 부의 꽃 색으로 왼쪽부터 차오른다. 세 모습이 한눈에 갈린다
+   차는 중 = 색이 오르는 획 / 다 참 = 꽃 도장이 찍히고 한지빛 테를 두른 채 크게 숨 쉰다(필살 수는 숨긴다: 만개는 필살을 쓰지 않는다) / 만개 중 = 꽃 도장이 떨어지고 남은 시간만큼 색이 줄어든다 */
+html.ink #arcade-stage.compact-combat #arcade-bomb .pad-label{font-family:"HapilSerif","Noto Serif KR","Nanum Myeongjo","AppleMyungjo","Batang",serif}
+html.ink #arcade-stage.compact-combat #arcade-bomb .pad-label::before{background:linear-gradient(90deg,var(--hue-ink,#184031) var(--hue-fill,0%),rgba(24,62,49,.92) calc(var(--hue-fill,0%) + 5%))}
+html.ink #arcade-stage.compact-combat #arcade-bomb.empty .pad-label::before{background:linear-gradient(90deg,var(--hue-ink,#46423f) var(--hue-fill,0%),rgba(70,66,64,.55) calc(var(--hue-fill,0%) + 5%))}
+html.ink #arcade-stage.compact-combat #arcade-bomb.hue-ready .pad-label::before{background:var(--hue-ink)}
+html.ink #arcade-stage.compact-combat #arcade-bomb.hue-on .pad-label::before{background:linear-gradient(90deg,var(--hue-ink) var(--hue-fill,100%),rgba(29,26,32,.7) calc(var(--hue-fill,100%) + 2%))}
+html.ink #arcade-stage.compact-combat #arcade-bomb.hue-ready .bcnt{opacity:0}
+html.ink #arcade-stage.compact-combat #arcade-bomb.hue-ready .pad-label::after{content:"";position:absolute;left:-25px;top:50%;width:48px;height:48px;margin-top:-24px;background:url("../media/arcade-v43-hue/bloom.webp?v=20270106-bloom") var(--hue-face,0% 0%)/400% 200% no-repeat}
+html.ink #arcade-stage.compact-combat #arcade-bomb.hue-ready .pad-label{animation:hueBreath .62s ease-in-out infinite alternate;color:#fffaf0;font-size:17px;filter:drop-shadow(0 0 1px #fff7e4) drop-shadow(0 0 1px #fff7e4) drop-shadow(0 0 5px #fff3d2)}
+html.ink #arcade-stage.compact-combat #arcade-bomb.hue-on .pad-label{color:#fffaf0;filter:drop-shadow(0 0 1px #fff7e4)}
+@keyframes hueBreath{from{transform:scale(1.02)}to{transform:scale(1.2)}}
+@media(prefers-reduced-motion:reduce){html.ink #arcade-stage.compact-combat #arcade-bomb.hue-ready .pad-label{animation:none;transform:scale(1.1)}}
+/* PC·태블릿: 꽃 한 송이가 게이지다. 먹빛 꽃 위로 물든 꽃이 아래부터 차오른다 */
+html.ink .minimal-hud .hud-hue{position:relative;display:inline-flex;align-items:center;min-width:66px;height:66px;margin:-20px 0 -20px 10px;color:var(--hue-ink)}
+html.ink .minimal-hud .hud-hue i{position:absolute;left:0;top:0;width:66px;height:66px;background:url("../media/arcade-v43-hue/bloom.webp?v=20270106-bloom") var(--hue-face,0% 0%)/400% 200% no-repeat}
+html.ink .minimal-hud .hud-hue i:first-child{filter:grayscale(1) brightness(1.35) contrast(1.15);opacity:.5}
+html.ink .minimal-hud .hud-hue i:last-of-type{clip-path:inset(calc(92% - var(--hue-fill,0%)*.84) 0 0 0)}
+html.ink .minimal-hud .hud-hue b{padding-left:68px;font:800 20px/1 "HapilSerif","Noto Serif KR","Nanum Myeongjo",serif;white-space:nowrap}
+html.ink .minimal-hud .hud-hue kbd{display:inline-block;margin-left:3px;padding:2px 6px 3px;border-radius:4px;background:var(--hue-ink);color:#fffaf0;font:800 16px/1 system-ui,sans-serif}
+html.ink .minimal-hud .hud-hue.ready{animation:hueBreath .62s ease-in-out infinite alternate;transform-origin:0 50%}
+html.ink .minimal-hud .hud-hue.ready i:last-of-type{clip-path:none}
+@media(prefers-reduced-motion:reduce){html.ink .minimal-hud .hud-hue.ready{animation:none}}
 /* 폭탄 개수: 획 끝에 붙인 작은 종이 도장 */
 html.ink #arcade-stage.compact-combat .bcnt{bottom:19px;right:-7px;min-width:25px;width:25px;height:25px;padding:0;border:0;border-radius:0;color:#1d4d3b;isolation:isolate;background:#f6eedc;font:800 16px/25px "Noto Serif KR","Nanum Myeongjo",serif;
   -webkit-mask:url("../media/arcade-v43-ink/hud/paper.webp") 50%/100% 100% no-repeat;mask:url("../media/arcade-v43-ink/hud/paper.webp") 50%/100% 100% no-repeat}

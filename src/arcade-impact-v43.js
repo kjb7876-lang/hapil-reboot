@@ -19,6 +19,8 @@
     piece:{hold:.028,slow:0,from:1,kick:5,zoom:0,buzz:[12],rank:1,rest:.35},
     bigMob:{hold:.03,slow:.1,from:.6,kick:6,zoom:0,buzz:[14],rank:1,rest:.35},
     bomb:{hold:.035,slow:.12,from:.6,kick:9,zoom:.01,buzz:[20],dip:[.4,.35,.9],rank:2,rest:.2},
+    bloom:{hold:.06,slow:.24,from:.4,kick:9,zoom:.02,buzz:[16,26,34],dip:[.45,.2,.8],rank:3,rest:.2}, // 만개(12-30)
+    petalGuard:{hold:.05,slow:.14,from:.5,kick:7,zoom:0,buzz:[30],rank:3,rest:.2},
     finish:{hold:.075,slow:.2,from:.4,kick:12,zoom:.026,buzz:[22,24,64],dip:[.5,.3,.9],rank:3,rest:.2},
     phase:{hold:.085,slow:.26,from:.4,kick:7,zoom:.022,buzz:[26],dip:[.35,.2,.7],rank:3,rest:.2},
     hurt:{hold:.11,slow:.34,from:.32,kick:15,zoom:.03,buzz:[52],dip:[.6,.25,.9],rank:4,rest:0},

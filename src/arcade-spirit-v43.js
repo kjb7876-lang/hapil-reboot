@@ -47,7 +47,7 @@
     var g=s.gets;if(!g||!g.length)return;
     // 한 틱에 여럿을 거두면 한 줄로 묶는다(영웅 자리에 숫자가 겹쳐 쌓이지 않게): 합계와 개수.
     var sum=0,n=0,top=true,x=0,y=0;for(var i=0;i+3<g.length;i+=4){sum+=g[i+2];n++;x+=g[i];y+=g[i+1];if(!g[i+3])top=false;}
-    g.length=0;if(!n)return;if(top)lineGlow=1;
+    g.length=0;if(!n)return;if(top)lineGlow=1;if(s.hue&&s.hue.until&&s.tick<s.hue.until)return; // 만개 중에는 꽃송이 수만 센다(점수는 그대로 오른다): 영웅 머리 위에서 숫자 둘이 다투지 않게
     var last=popups[popups.length-1];if(last&&last.t<24&&last.top===top){last.v+=sum;last.n+=n;last.t=Math.min(last.t,6);return;} // 줄줄이 빨려 오는 하트는 같은 숫자에 더한다
     if(popups.length>=POPUP_CAP)popups.shift();popups.push({x:x/n,y:y/n,v:sum,n:n,top:top,t:0});
   }

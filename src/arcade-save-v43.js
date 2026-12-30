@@ -9,7 +9,7 @@
   'use strict';
   var SAVE='hapil-arcade-save-v43',CHECK='hapil-arcade-checkpoint-v43',RUN='hapil.ai-party.expedition.campaign.v1',PARTY='hapil.arcade.party-controls.v1',SETTINGS='hapil-arcade-settings-v43';
   var KEYS=[SAVE,'hapil-arcade-save-v43-bak','hapil-arcade-chapters-v43',CHECK,'hapil-arcade-best-v43','hapil-arcade-bests-v43','hapil-arcade-grove-v1',
-    'hapil-arcade-hero-v43','hapil-arcade-journey-hero-v43','hapil-arcade-boss-seen-v4','hapil-arcade-v43-drill','hapil-arcade-v43-spellbook',
+    'hapil-arcade-hero-v43','hapil-arcade-journey-hero-v43','hapil-arcade-boss-seen-v4','hapil-arcade-v43-drill','hapil-arcade-v43-spellbook','hapil-arcade-v43-hue',
     RUN,'hapil.ai-party.campaign.v1','hapil.ai-party.forge.v1',PARTY];
   var SLOTS_KEY='hapil-arcade-slots-v1',SLOTS=3,MAX_TEXT=2000000;
 
