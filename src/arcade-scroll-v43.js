@@ -28,18 +28,20 @@
   function clamp(v,a,b){return v<a?a:v>b?b:v;}
 
   /* ── 기록에서 가지의 뼈대를 뽑는다(그림 없이도 검사할 수 있게 따로 둔다) ── */
-  function skeleton(r,grown){
-    var n=r.x.length,out={trunk:[],twigs:[],blooms:[],hits:[],home:W*(.4+.05*(r.stage*3%5))};if(n<8)return out;
+  // 스테이지마다 다른 짜임: 곧게 선 나무, 왼쪽 구석에서 기운 나무, 큰 달 아래 낮은 나무, 오른쪽 구석에서 기운 나무
+  var PLAN=[[.46,0,0],[.29,.34,0],[.55,-.05,90],[.7,-.33,0]];
+  function skeleton(r,grown,ceil){
+    var n=r.x.length,L=PLAN[r.stage%4],out={trunk:[],twigs:[],blooms:[],hits:[],home:W*(L[0]+.03*(r.stage*3%3-1))};if(n<8)return out;
     var win=Math.max(3,Math.round(n/26)),xs=[],i,j,sum,w;
     for(i=0;i<=80;i++){var c=i/80*(n-1);sum=w=0;for(j=Math.max(0,Math.floor(c-win*2));j<=Math.min(n-1,c+win*2);j++){var q=Math.exp(-(j-c)*(j-c)/(2*win*win));sum+=r.x[j]*q;w+=q;}xs.push(sum/w);}
-    var lo=Math.min.apply(null,xs),hi=Math.max.apply(null,xs),mid=(lo+hi)/2,span=Math.max(70,hi-lo),top=lerp(H-190,235,clamp(grown,.12,1));
+    var lo=Math.min.apply(null,xs),hi=Math.max.apply(null,xs),mid=(lo+hi)/2,span=Math.max(70,hi-lo),top=lerp(H-190,Math.max(ceil||0,235+L[2]),clamp(grown,.12,1));
     // 자취의 폭을 종이에 맞춰 편다: 조금만 움직인 판도 곧은 막대가 아니라 굽은 가지가 되게
-    for(i=0;i<=80;i++){var t=i/80,lean=Math.sin(t*2.6+(r.stage%7))*70;out.trunk.push({x:out.home+(xs[i]-mid)/span*W*.42*(.25+.75*Math.min(1,t*2.2))+lean*(1-t*.4),y:lerp(H-190,top,t),t:t});}
+    for(i=0;i<=80;i++){var t=i/80,lean=Math.sin(t*2.6+(r.stage%7))*70;out.trunk.push({x:out.home+L[1]*W*Math.pow(t,1.15)*clamp(grown,.4,1)+(xs[i]-mid)/span*W*(L[1]>.1||L[1]<-.1?.3:.42)*(.25+.75*Math.min(1,t*2.2))+lean*(1-t*.4),y:lerp(H-190,top,t),t:t});}
     // 너무 눕지 않게: 가로로 간 만큼이 올라간 만큼의 1.15배를 넘으면 전체 폭을 줄인다
     var T=out.trunk,steep=0;for(i=8;i<=80;i++)steep=Math.max(steep,Math.abs(T[i].x-T[i-8].x)/Math.max(1,T[i-8].y-T[i].y));
     if(steep>1.15){var cx=T.reduce(function(a,b){return a+b.x;},0)/T.length;T.forEach(function(q){q.x=out.home+(cx-out.home)*.5+(q.x-cx)*1.15/steep;});}
     T.forEach(function(q){q.x=clamp(q.x,96,W-96);});out.trunk=round(bend(T,9));
-    var CL=22,g=new Array(CL).fill(0),lv=new Array(CL).fill(0);
+    var CL=Math.max(9,Math.round(22*clamp(grown,.3,1))),g=new Array(CL).fill(0),lv=new Array(CL).fill(0);
     r.marks.forEach(function(m){var u=m.at/Math.max(1,n-1),k=Math.min(CL-1,Math.floor(u*CL));if(m.k==='g'){g[k]+=m.n;lv[k]=Math.max(lv[k],r.lv[m.at]||0);}else if(m.k==='b')out.blooms.push({t:u,n:m.n});else out.hits.push({t:u});});
     for(i=0;i<CL;i++)if(g[i]||i>2&&i%3===r.stage%3)out.twigs.push({t:clamp((i+.5)/CL,.08,.97),n:g[i],lv:lv[i],side:(xs[Math.min(80,Math.round((i+1)/CL*80))]>=xs[Math.round(i/CL*80)]?1:-1)*(i%3===2?-1:1)});
     return out;
@@ -54,32 +56,33 @@
   function along(p,t){for(var i=1;i<p.length;i++)if(p[i].t>=t){var a=p[i-1],b=p[i],u=(t-a.t)/Math.max(1e-6,b.t-a.t);return {x:lerp(a.x,b.x,u),y:lerp(a.y,b.y,u),a:Math.atan2(b.y-a.y,b.x-a.x)};}var e=p[p.length-1],q=p[p.length-2]||e;return {x:e.x,y:e.y,a:Math.atan2(e.y-q.y,e.x-q.x)};}
 
   /* ── 붓: 갈라진 붓털 여러 올로 긋는다. 가장자리는 짙고 가운데는 비백(날아간 흰 자리)이 남는다 ── */
-  function stroke(g,p,w0,w1,r,dry,tone){
+  function stroke(g,p,w0,w1,r,dry,tone,blunt){
     if(p.length<2)return;var len=0,i,k,pts=[];
     for(i=1;i<p.length;i++){var a=p[i-1],b=p[i],L=Math.hypot(b.x-a.x,b.y-a.y),c=Math.max(2,Math.round(L/9));for(k=0;k<c;k++){var u=k/c;pts.push({x:lerp(a.x,b.x,u)+(r()-.5)*2.2,y:lerp(a.y,b.y,u)+(r()-.5)*2.2,a:Math.atan2(b.y-a.y,b.x-a.x),s:len+L*u,knee:Math.min(u,1-u)*L});}len+=L;}
     pts.push({x:p[p.length-1].x,y:p[p.length-1].y,a:pts[pts.length-1].a,s:len,knee:0});
     for(i=1;i<pts.length-1;i++){var d=pts[i+1].a-pts[i-1].a;pts[i].n=pts[i-1].a+Math.atan2(Math.sin(d),Math.cos(d))/2;}pts[0].n=pts[0].a;pts[pts.length-1].n=pts[pts.length-1].a;
-    function width(q){var t=q.s/len;return lerp(w0,w1,Math.pow(t,.72))*(1+.26*Math.exp(-q.knee/12))*(t>.96?.5+.5*(1-t)/.04:1);}
+    function width(q){var t=q.s/len;return lerp(w0,w1,Math.pow(t,.72))*(1+.26*Math.exp(-q.knee/12))*(t>.96&&!blunt?.5+.5*(1-t)/.04:1);}
     var hairs=Math.max(4,Math.round(w0*.62));g.lineCap='round';g.lineJoin='round';
     g.beginPath();for(i=0;i<pts.length;i++){var h=width(pts[i])*.5;g.lineTo(pts[i].x-Math.sin(pts[i].n)*h,pts[i].y+Math.cos(pts[i].n)*h);}for(i=pts.length-1;i>=0;i--){h=width(pts[i])*.5;g.lineTo(pts[i].x+Math.sin(pts[i].n)*h,pts[i].y-Math.cos(pts[i].n)*h);}g.closePath();if(dry>.5){g.globalAlpha=1;g.fillStyle='#e9dcc4';g.fill();}g.globalAlpha=.5*tone;g.fillStyle='#4a403a';g.fill(); // 줄기는 종이빛을 먼저 깔아 뒤의 곁가지가 비치지 않게
     g.strokeStyle=INK;
-    for(k=0;k<hairs;k++){var o=hairs>1?k/(hairs-1)*2-1:0,edge=Math.abs(o),wet=(.34+.62*edge*edge)*tone*(.75+r()*.4),phase=r()*40,gap=dry*(1.15-edge*.75),open=false;
-      for(i=0;i<pts.length;i++){var q=pts[i],hw=width(q)*.5,z=Math.sin(q.s*.021+phase)+Math.sin(q.s*.053+phase*2.3)*.7+(r()-.5)*.5,off=z>1.35-gap*1.5&&q.s>w0*.5,x=q.x-Math.sin(q.n)*hw*o,y=q.y+Math.cos(q.n)*hw*o;
+    for(k=0;k<hairs;k++){var o=hairs>1?k/(hairs-1)*2-1:0,edge=Math.abs(o),wet=(.34+.62*edge*edge)*tone*(.75+r()*.4),phase=r()*40,gap=dry*(1.15-edge*.75),from=w0*(.3+r()*3.2),open=false;
+      for(i=0;i<pts.length;i++){var q=pts[i],hw=width(q)*.5,z=Math.sin(q.s*.021+phase)+Math.sin(q.s*.053+phase*2.3)*.7+(r()-.5)*.5,off=z>1.35-gap*1.5&&q.s>from,x=q.x-Math.sin(q.n)*hw*o,y=q.y+Math.cos(q.n)*hw*o;
         if(off){if(open){g.stroke();open=false;}continue;}
         if(!open){g.beginPath();g.moveTo(x,y);open=true;g.globalAlpha=clamp(wet,0,1);g.lineWidth=Math.max(.8,hw*2/hairs*1.5);}else{g.lineTo(x,y);if((i+k*5)%14===13){g.stroke();g.beginPath();g.moveTo(x,y);g.lineWidth=Math.max(.8,hw*2/hairs*1.5);}}}
       if(open)g.stroke();}
     g.globalAlpha=1;
   }
   function paper(g,r,won){
-    var a=g.createLinearGradient(0,0,0,H);a.addColorStop(0,won?'#efe4cc':'#c9c0b2');a.addColorStop(.5,won?'#f5ecd8':'#dcd2bf');a.addColorStop(1,won?'#eadcc0':'#d6c8ae');g.fillStyle=a;g.fillRect(0,0,W,H);
+    var a=g.createLinearGradient(0,0,0,H);(won?[[0,'#efe4cc'],[.5,'#f5ecd8'],[1,'#eadcc0']]:[[0,'#9d95a0'],[.34,'#bfb0ab'],[.66,'#dcbf9f'],[.8,'#e6c29a'],[.88,'#cdb193'],[1,'#b9a48a']]).forEach(function(q){a.addColorStop(q[0],q[1]);});g.fillStyle=a;g.fillRect(0,0,W,H);
     g.lineCap='round';for(var i=0;i<520;i++){var x=r()*W,y=r()*H,l=8+r()*34,t=r()*TAU;g.globalAlpha=.05+r()*.07;g.strokeStyle=r()<.6?'#b9a47e':'#fffaf0';g.lineWidth=.6+r();g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x+Math.cos(t)*l*.5+(r()-.5)*9,y+Math.sin(t)*l*.5+(r()-.5)*9,x+Math.cos(t)*l,y+Math.sin(t)*l);g.stroke();}
     g.globalAlpha=1;
   }
   /* 먼 풍경: 부마다 다른 실루엣 두 겹. 작은 판에 그려 크게 늘리면 가장자리가 물에 풀린 듯 부드러워진다 */
   var FAR=['ruin','roof','tower','peak','gate','ruin','city','dream'];
   function far(g,kind,R,color){
-    var S=5,w=Math.ceil(W/S),h=Math.ceil(H/S),d=document.createElement('canvas');d.width=w;d.height=h;var c=d.getContext('2d');
+    var S=5,w=Math.ceil(W/S),h=Math.ceil(H/S);
     for(var k=0;k<2;k++){
+      var d=document.createElement('canvas');d.width=w;d.height=h;var c=d.getContext('2d');
       var base=h*(k?.79:.7),tall=h*(k?.15:.2),x=-8,p=[],s=R()*9,i;
       if(kind==='peak'||kind==='dream')for(i=0;i<=w+8;i+=2){var v=kind==='peak'?Math.pow(Math.abs(Math.sin(i*.034+s)),2.2)*.75+Math.abs(Math.sin(i*.093+s*2))*.25:.42+.3*Math.sin(i*.03+s)+.12*Math.sin(i*.071+s*3);p.push([i,base-tall*v*(kind==='dream'?.8:1.15)]);}
       else while(x<w+10){var z=kind==='roof'?26+R()*18:kind==='city'?9+R()*12:kind==='tower'?4+R()*7:kind==='gate'?16+R()*14:10+R()*16,u=base-tall*(.25+R()*.75),gap=2+R()*(kind==='city'?3:kind==='roof'?6:14);
@@ -90,11 +93,13 @@
         x+=z+gap;}
       c.beginPath();c.moveTo(-10,h);p.forEach(function(q){c.lineTo(q[0],q[1]);});c.lineTo(w+10,h);c.closePath();
       var m=c.createLinearGradient(0,base-tall*1.2,0,base+h*.03);m.addColorStop(0,k?'rgba(74,66,60,.24)':'rgba(96,90,86,.15)');m.addColorStop(.75,k?'rgba(74,66,60,.08)':'rgba(96,90,86,.04)');m.addColorStop(1,'rgba(96,90,86,0)');c.fillStyle=m;c.fill();
+      c.globalCompositeOperation='destination-out';for(i=0;i<13;i++){var fx=(i+R()*.8-.4)/12*w,fz=tall*(.42+R()*.5),fy=base-tall*(R()*.3-.12),e=c.createRadialGradient(fx,fy,0,fx,fy,fz);e.addColorStop(0,'rgba(0,0,0,.95)');e.addColorStop(.45,'rgba(0,0,0,.6)');e.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=e;c.fillRect(fx-fz,fy-fz,fz*2,fz*2);}
+      c.clearRect(0,base+tall*.02,w,h);
+      g.drawImage(d,0,0,w*S,h*S);
     }
-    g.drawImage(d,0,0,w*S,h*S);
   }
   // 홍운탁월: 달은 그리지 않고 둘레의 구름을 칠해 드러낸다. 크기·높이·차고 기움은 스테이지마다 다르다
-  function moonOf(r,right){var k=r.stage*7+3,z=[92,120,76,138,104][k%5];return {x:right?W*(.74-.06*(k%3)/2):W*(.26+.06*(k%3)/2),y:[270,330,240,380,300,350,255][k%7],z:z,phase:[0,0,.34,0,-.3,0,.6][r.stage%7]};}
+  function moonOf(r,right,row){var k=r.stage*7+3,z=r.stage%4===2?172:[92,120,76,138,104][k%5],y=[270,330,240,380,300,350,255][k%7],x=Math.min(W*(.74-.06*(k%3)/2),W-178-z);return {x:right?x:W-x,y:Math.max(y,z+(row?232:96)),z:z,phase:[0,0,.34,0,-.3,0,.6][r.stage%7]};}
   function moon(g,m,color,R,art){
     var ring=document.createElement('canvas');ring.width=W;ring.height=700;var c=ring.getContext('2d'),i;
     for(i=0;i<7;i++){var a=i/7*TAU+R()*.5;art.wash(c,m.x+Math.cos(a)*m.z*.55,m.y+Math.sin(a)*m.z*.4,R()*TAU,m.z*(3.1+R()*1.2),i%3?'#7d756d':color,.2);}
@@ -106,21 +111,41 @@
     var glow=g.createRadialGradient(m.x,m.y,0,m.x,m.y,m.z);glow.addColorStop(0,'rgba(255,251,241,.62)');glow.addColorStop(.93,'rgba(255,250,240,.55)');glow.addColorStop(1,'rgba(255,250,240,0)');g.fillStyle=glow;g.beginPath();g.arc(m.x,m.y,m.z,0,TAU);g.fill();
     for(i=0;i<3;i++)art.wash(g,m.x+(R()-.5)*m.z*.9,m.y+(R()-.5)*m.z*.9,R()*TAU,m.z*(.5+R()*.4),'#b9ae9c',.12); // 달 속의 옅은 그늘
   }
+  // 저무는 해: 쓰러진 판의 지평선에 반쯤 걸린다
+  function dusk(g,sun){var x=sun.x,y=sun.y,z=sun.z,e=g.createRadialGradient(x,y,z*.6,x,y,430);e.addColorStop(0,'rgba(255,224,178,.7)');e.addColorStop(1,'rgba(255,214,164,0)');g.fillStyle=e;g.fillRect(x-430,y-430,860,860);e=g.createRadialGradient(x,y,z*.9,x,y,z*1.03);e.addColorStop(0,'rgba(255,236,204,.95)');e.addColorStop(1,'rgba(255,236,204,0)');g.fillStyle=e;g.beginPath();g.arc(x,y,z*1.05,0,TAU);g.fill();}
+  // 부러진 끝: 찢긴 속살이 드러나고, 꺾인 윗동은 껍질 한 줄에 매달린다
+  function snapped(g,tip,w,wind,R,art){
+    var x=tip.x+wind*w*.34,y=tip.y,j,p=[{x:x-wind*w*.2,y:y+6},{x:x+wind*w*.75,y:y-w*.12},{x:x+wind*(w*1.35+16),y:y+w*.9},{x:x+wind*(w*1.5+26),y:y+w*1.5+66},{x:x+wind*(w*1.3+48),y:y+w*1.5+150}];
+    p.forEach(function(q){q.x=clamp(q.x,40,W-40);});
+    [[.46,1,74],[.66,-1,62],[.84,1,54]].forEach(function(v){var s=Math.min(3,Math.floor(v[0]*4)),f=v[0]*4-s,A=p[s],B=p[s+1],bx=lerp(A.x,B.x,f),by=lerp(A.y,B.y,f),q=[{x:bx,y:by},{x:bx+v[1]*wind*v[2]*.5,y:by+v[2]*.28},{x:bx+v[1]*wind*v[2]*.7,y:by+v[2]*.85}];stroke(g,q,7,1.6,R,.3,.9);art.side(g,q[2].x,q[2].y,Math.PI+(R()-.5)*.8,50,0);art.side(g,q[1].x,q[1].y,Math.PI*.8,42,0);});
+    stroke(g,p,w*.74,4,R,.45,1);
+    g.save();g.translate(tip.x,tip.y);g.rotate(tip.a+Math.PI/2);var n=11,h=[];for(j=0;j<=n;j++){var u=j/n,side=wind>0?1-u:u;h.push([(u-.5)*w*.94+(j%n?(R()-.5)*w*.07:0),-w*(.02+Math.pow(side,1.5)*.95)*(j%2?.35+R()*.4:.75+R()*.6)]);}
+    g.beginPath();g.moveTo(-w*.5,w*.26);h.forEach(function(q){g.lineTo(q[0],q[1]);});g.lineTo(w*.5,w*.26);g.quadraticCurveTo(0,w*.62,-w*.5,w*.26);g.closePath();var e=g.createLinearGradient(0,-w,0,w*.5);e.addColorStop(0,'#efe0c6');e.addColorStop(.55,'#cbb08c');e.addColorStop(1,'#5b483a');g.fillStyle=e;g.fill();g.strokeStyle=INK;g.lineJoin='round';g.lineWidth=1.8;g.globalAlpha=.85;g.stroke();
+    g.lineWidth=1.3;g.globalAlpha=.55;g.strokeStyle='#5f432c';for(j=1;j<n;j++){g.beginPath();g.moveTo(h[j][0],h[j][1]+5);g.lineTo(h[j][0]*.94,w*.28);g.stroke();}
+    g.restore();g.globalAlpha=1;
+  }
+  // 달을 보는 쪽 줄기에 옅은 달빛, 등진 쪽에 그늘
+  function rim(g,p,w0,mo,R){var i,a,b,hw,s;g.lineCap='round';for(i=16;i<97;i++){a=along(p,i/100);b=along(p,(i+1.1)/100);hw=lerp(w0,8,Math.pow(i/100,.72))*.5;s=(-Math.sin(a.a)*(mo.x-a.x)+Math.cos(a.a)*(mo.y-a.y))>0?1:-1;var near=Math.exp(-Math.hypot(mo.x-a.x,mo.y-a.y)/430);
+    g.strokeStyle='#120e0d';g.globalAlpha=.2;g.lineWidth=hw*.62;g.beginPath();g.moveTo(a.x+Math.sin(a.a)*hw*s*.62,a.y-Math.cos(a.a)*hw*s*.62);g.lineTo(b.x+Math.sin(b.a)*hw*s*.62,b.y-Math.cos(b.a)*hw*s*.62);g.stroke();
+    if(R()<.14)continue;g.strokeStyle='#fff1d2';g.globalAlpha=.1+.75*near;g.lineWidth=1.4+hw*.16;g.beginPath();g.moveTo(a.x-Math.sin(a.a)*hw*s*.8,a.y+Math.cos(a.a)*hw*s*.8);g.lineTo(b.x-Math.sin(b.a)*hw*s*.8,b.y+Math.cos(b.a)*hw*s*.8);g.stroke();}g.globalAlpha=1;}
   /* 그림 한 장. art: {flower(g,x,y,rot,size,alpha,tilt), side(g,x,y,rot,size,step), petal(g,x,y,rot,size,step,alpha), splash(g,x,y,rot,size,alpha,big), wash(g,x,y,rot,size,color,alpha)}, o: {part, tint, tint2, won, grown, small, title, lines[], cjk, font(px), rtl} */
   function paint(cv,r,art,o){
-    cv.width=W;cv.height=H;var g=cv.getContext('2d'),k=skeleton(r,o.won?1:o.grown),R=seeded(r.stage*131+r.x.length*7+r.grazes*3+1),i,j;
+    cv.width=W;cv.height=H;var g=cv.getContext('2d'),k=skeleton(r,o.won?1:o.grown,o.cjk?0:300),R=seeded(r.stage*131+r.x.length*7+r.grazes*3+1),i,j;
     g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';paper(g,R,o.won);if(k.trunk.length<2)return k;
-    var tip=k.trunk[k.trunk.length-1],right=tip.x<W/2,wind=right?1:-1,mo=o.won?moonOf(r,right):null;
-    function clear(x,y,m){return !mo||Math.hypot(x-mo.x,y-mo.y)>mo.z+m;} // 달 위에는 먹도 짙은 색도 올리지 않는다
+    var tip=k.trunk[k.trunk.length-1],right=tip.x<W/2,wind=right?1:-1,mo=o.won?moonOf(r,right,!o.cjk):null;
+    var sun=mo||{x:right?W*.78:W*.22,y:H*.735,z:88};
+    function clear(x,y,m){return Math.hypot(x-sun.x,y-sun.y)>sun.z+m;} // 달 위에는 먹도 짙은 색도 올리지 않는다
+    if(!mo)dusk(g,sun);
     far(g,FAR[(o.part|0)%8],R,o.tint);
     // 색 바람: 색이 올랐던 만큼 뒤에 담채가 깔린다
     var tone=r.lv.reduce(function(a,b){return a+Math.min(4,b);},0)/Math.max(1,r.lv.length)/4;
     if(mo)moon(g,mo,o.tint2,R,art);
     for(i=0;i<9;i++){var q=along(k.trunk,.08+R()*.86),z=380+R()*340,wx=clamp(q.x+(R()-.5)*430,70,W-70),wy=q.y+(R()-.5)*150;if(clear(wx,wy,z*.2))art.wash(g,wx,wy,R()*TAU,z,i%3===1?o.tint2:o.tint,(.15+.3*tone)*(.55+R()*.6));}
     // 만개한 꽃은 줄기를 가리지 않게 옆으로 비켜 짧은 가지에 단다
-    var big=k.blooms.map(function(b){var a=along(k.trunk,b.t),z=clamp(140+Math.sqrt(b.n)*13,140,280),next=along(k.trunk,Math.min(1,b.t+.08)),s=next.x>a.x?-1:1;if(a.x+s*z*.8<40||a.x+s*z*.8>W-40)s=-s;var x=a.x+s*z*.56,y=a.y-z*(.1+R()*.14);if(mo&&!clear(x,y,z*.3)){s=-s;x=a.x+s*z*.56;}return {a:a,x:clamp(x,z*.45,W-z*.45),y:y,z:z,s:s,rot:s*(.26+R()*.35)};});
+    var big=k.blooms.map(function(b){var a=along(k.trunk,b.t),z=clamp(140+Math.sqrt(b.n)*13,140,280)*(o.won?1:.78),next=along(k.trunk,Math.min(1,b.t+.08)),s=next.x>a.x?-1:1;if(a.x+s*z*.8<40||a.x+s*z*.8>W-40)s=-s;var x=a.x+s*z*.56,y=a.y-z*(.1+R()*.14);if(!clear(x,y,z*.3)){s=-s;x=a.x+s*z*.56;}return {a:a,x:clamp(x,z*.45,W-z*.45),y:y,z:z,s:s,rot:s*(.26+R()*.35)};});
     big.forEach(function(b){for(var i=0;i<3;i++)art.wash(g,b.x+(R()-.5)*90,b.y+(R()-.5)*90,R()*TAU,b.z*(1.9+R()*.8),i===1?o.tint2:o.tint,.32);});
     function flat(x,y,z,squash,color,a){g.save();g.translate(x,y);g.scale(1,squash);art.wash(g,0,0,R()*TAU,z,color,a);g.restore();} // 땅에 누운 먹 자국
+    for(i=0;i<4;i++)flat(W*(.05+.9*i/3),H-196+R()*44,520+R()*240,.2,'#6d635a',.1); // 먼 풍경과 발밑 사이의 낮은 둔덕
     for(i=0;i<7;i++)flat(W*(.02+.96*i/6),H-112+R()*24,460+R()*260,.17,'#5d534b',.17); // 옅게 가로로 퍼진 땅
     // 곁가지(줄기보다 먼저) → 줄기 → 꽃
     var buds=[];
@@ -132,29 +157,32 @@
       for(j=0;j<n;j++){dir+=(j%2?-1:1)*side*(.16+R()*.3);x+=Math.cos(dir)*L/n+wind*j*2.2;y+=Math.sin(dir)*L/n;p.push({x:clamp(x,34,W-34),y:Math.max(70,y)});}
       var w=lerp(17,7,t.t);stroke(g,p,w,2.2,R,.35,.92);
       if(t.n>4){var s=p[1+(n>3?1:0)],d2=dir-side*(1.1+R()*.4),e=L*.42,p2=[s,{x:s.x+Math.cos(d2)*e*.5,y:s.y+Math.sin(d2)*e*.5},{x:s.x+Math.cos(d2+.3*side)*e,y:s.y+Math.sin(d2+.3*side)*e}];stroke(g,p2,w*.6,1.6,R,.3,.88);for(j=0;j<Math.min(4,t.n/5);j++)buds.push({p:p2,u:.45+.55*(j+.5)/4,lv:t.lv,ix:ix+j});}
-      if(!t.n){for(j=1;j<p.length;j++)buds.push({p:p,u:j/(p.length-1),lv:0,ix:2,bud:true});return;}
-      var c=Math.min(8,2+Math.round(Math.sqrt(t.n)*1.4));for(j=0;j<c;j++)buds.push({p:p,u:.42+.58*(j+.3+R()*.4)/c,lv:t.lv,ix:ix+j});
+      var pale=!o.won&&t.t>.55;if(!t.n||pale&&ix%2){for(j=1;j<p.length;j++)buds.push({p:p,u:j/(p.length-1),lv:0,ix:2,bud:true});return;}
+      var c=Math.min(pale?3:8,2+Math.round(Math.sqrt(t.n)*1.4));for(j=0;j<c;j++)buds.push({p:p,u:.42+.58*(j+.3+R()*.4)/c,lv:pale?Math.min(1,t.lv):t.lv,ix:ix+j});
     });
     big.forEach(function(b){stroke(g,[{x:b.a.x,y:b.a.y+18},{x:lerp(b.a.x,b.x,.45),y:lerp(b.a.y+18,b.y,.3)},{x:b.x,y:b.y}],13,6,R,.3,.95);}); // 큰 꽃의 꽃자루
     var w0=46+Math.min(24,r.x.length/7),root=k.trunk[0],foot=[{x:root.x-(k.trunk[1].x-root.x)*.18,y:H-124}].concat(k.trunk);
     [[-1,1],[1,.86],[-.34,.6],[.45,.5]].forEach(function(v){var s=v[0],l=w0*(1.05+R()*.5);stroke(g,[{x:root.x+s*w0*.12,y:H-176-14*v[1]},{x:root.x+s*w0*.52,y:H-136},{x:root.x+s*(w0*.5+l*.62),y:H-117+R()*9}],w0*.6*v[1],3,R,.4,.95);}); // 땅을 움켜쥔 뿌리
-    stroke(g,foot,w0*1.2,8,R,.62,1);
-    for(i=0;i<8;i++)flat(root.x+(R()-.5)*190,H-120+R()*16,230+R()*220,.17,'#3a322d',.33); // 뿌리를 덮는 땅
+    var wt=w0*.62;if(!o.won){tip.a=along(k.trunk,1).a;art.wash(g,tip.x,tip.y-10,R()*TAU,300,'#5a4d48',.3);}
+    stroke(g,foot,w0*1.2,o.won?8:wt,R,.62,1,!o.won);if(mo)rim(g,k.trunk,w0*1.2,mo,R);else snapped(g,tip,wt,wind,R,art);
+    for(i=0;i<8;i++)flat(root.x+(R()-.5)*190+(mo?(mo.x<root.x?46:-46):0),H-120+R()*16,230+R()*220,.17,'#3a322d',.33); // 뿌리를 덮는 땅
     for(i=0;i<9;i++){var tx=i<4?root.x+(R()-.5)*w0*4.6:R()*W,ty=H-114+R()*20,tn=3+Math.floor(R()*4);for(j=0;j<tn;j++){var gh=(i<4?20:14)+R()*30,gl=wind*(8+R()*20)+(j-tn/2)*7,gx=tx+(j-tn/2)*4;g.globalAlpha=i<4?.78:.4;g.strokeStyle=INK;g.lineWidth=1.3+R()*1.5;g.lineCap='round';g.beginPath();g.moveTo(gx,ty);g.quadraticCurveTo(gx+gl*.15,ty-gh*.65,gx+gl,ty-gh);g.stroke();}}g.globalAlpha=1; // 바람에 누운 풀포기
     for(i=0;i<14;i++){var mt=along(k.trunk,Math.pow(R(),1.4)*.92),mz=3+R()*5;g.globalAlpha=.7;g.fillStyle=INK;g.beginPath();g.ellipse(mt.x+(R()<.5?-1:1)*w0*.5*(1-mt.y/H*.1),mt.y,mz,mz*(.55+R()*.4),R()*3,0,TAU);g.fill();}g.globalAlpha=1; // 태점: 줄기 가장자리에만
     // 맞은 자리: 옆에서 날아와 부딪힌 먹. 가까운 상처는 한 자리로 모으고 여섯 곳까지만 짙게
     var wounds=[];k.hits.forEach(function(h){var l=wounds[wounds.length-1];if(l&&h.t-l.t<.11)l.n++;else wounds.push({t:h.t,n:1});});
-    wounds.forEach(function(h,ix){var a=along(k.trunk,h.t),s=ix%2?1:-1,z=78+Math.min(4,h.n)*16,x=a.x+s*z*.5,y=a.y+(R()-.5)*24;if(!clear(x,y,z*.5)){s=-s;x=a.x+s*z*.5;}
-      if(clear(x,y,z*.4)){art.wash(g,x+s*16,y,R()*TAU,z*1.9,'#4a423c',.2);if(h.n>1)art.splash(g,x+s*z*.3,y-6,R()*TAU,z*1.5,.15,true);art.splash(g,x,y,R()*TAU,z*.8,[.8,.5,.34][ix%3],false);if(h.n>1)art.splash(g,x+s*z*.62,y+z*.3,R()*TAU,z*.34,.5,false);}
+    var worst=wounds.reduce(function(a,b){return b.n>a.n?b:a;},{n:0});if(!o.won)wounds=wounds.filter(function(h){return h.t<.84;}); // 부러진 끝은 먹으로 덮지 않는다
+    function spot(x,y,z,a,big,st){g.save();g.translate(x,y);g.rotate((R()-.5)*1.2);g.scale(st,1/st);art.splash(g,0,0,R()*TAU,z,a,big);g.restore();}
+    wounds.forEach(function(h,ix){var a=along(k.trunk,h.t),s=ix%2?1:-1,z=(78+Math.min(4,h.n)*16)*(h===worst?1.3:.5+R()*.4),x=a.x+s*z*.5,y=a.y+(R()-.5)*24;if(!clear(x,y,z*1.35)){s=-s;x=a.x+s*z*.5;if(!clear(x,y,z*1.35))z*=.5;}
+      if(clear(x,y,z*.4)){art.wash(g,x+s*16,y,R()*TAU,z*1.9,'#4a423c',.2);if(h===worst)spot(x+s*z*.3,y-6,z*1.5,.17,true,1.15+R()*.3);spot(x,y,z*.8,h===worst?.82:.3+R()*.35,false,1.1+R()*.45);if(h.n>1)spot(x+s*z*.7,y+z*.35,z*.3,.5,false,1.2);}
       for(var i=0;i<6;i++){var d=R();art.petal(g,clamp(a.x+wind*(30+d*260)+(R()-.5)*90,30,W-30),Math.min(H-128,a.y+50+d*230+R()*40),R()*TAU,24-d*9,i,.95-d*.35);}});
     // 꽃 없는 가지에는 봉오리만
     buds.forEach(function(b){var u=clamp(b.u,0,1)*(b.p.length-1),s=Math.min(b.p.length-2,Math.floor(u)),f=u-s,A=b.p[s],B=b.p[s+1],x=lerp(A.x,B.x,f)+(R()-.5)*14,y=lerp(A.y,B.y,f)+(R()-.5)*14,z=[34,44,54,62,72,82][b.lv]*(.82+R()*.36);if(b.bud)art.side(g,x,y,(R()-.5)*1.4,52,0);else if(b.ix%3===2)art.side(g,x,y,(R()-.5)*1.2,z*1.75,b.lv);else art.flower(g,x,y,R()*TAU,z,1,b.ix%3?.78:1);});
     // 만개: 비스듬히 핀 큰 꽃에서 꽃잎이 바람을 타고 휘돌아 나간다
-    big.forEach(function(b){art.flower(g,b.x,b.y,b.rot,b.z,1,.88);for(var i=0;i<13;i++){var u=(i+R())/13,t=-Math.PI*.35+wind*u*2.4+(wind<0?Math.PI*1.7:0),d=b.z*(.55+u*1.25);art.petal(g,clamp(b.x+Math.cos(t)*d+wind*u*70,26,W-26),Math.min(H-128,b.y+Math.sin(t)*d*.8),t+R(),32-u*15,i,1-u*.45);}});
+    big.forEach(function(b){art.flower(g,b.x,b.y,b.rot,b.z,1,.88);for(var i=0;i<13;i++){var u=(i+R())/13,t=-Math.PI*.35+wind*u*2.4+(wind<0?Math.PI*1.7:0),d=b.z*(.55+u*1.25);art.petal(g,clamp(b.x+Math.cos(t)*d+wind*u*70,26,W-26),Math.min(H-128,b.y+Math.sin(t)*d*.8),t+R(),32-u*15,i,1-u*.45);}for(i=0;i<3;i++)art.petal(g,clamp(b.x+wind*(b.z*(.7+i*.42)+R()*40),40,W-40),Math.min(H-150,b.y+b.z*(.5+R()*.5)-i*30),R()*TAU,50+R()*16,i+2,.5);});
     var falls=Math.min(24,Math.round(r.grazes/3));for(i=0;i<falls;i++){var fu=(i+R())/falls,fx=root.x+wind*(fu*W*.62-60)+(R()-.5)*90;art.petal(g,(fx%W+W)%W,H*(.86-.3*Math.sin(fu*2.6)*R())-34,R()*TAU,17+R()*11,i,.9);}
-    if(!o.won){art.wash(g,tip.x,tip.y,R()*TAU,190,'#3a322d',.5);art.splash(g,tip.x+wind*8,tip.y-6,R()*TAU,74,.8,false);for(i=0;i<4;i++)art.petal(g,clamp(tip.x+wind*(40+i*58),30,W-30),tip.y+24+i*i*22,R()*TAU,30-i*3,i,1-i*.14);} // 멈춘 가지 끝: 번진 먹과 마지막 꽃잎
+    if(!o.won){for(i=0;i<4;i++)art.petal(g,clamp(tip.x-wind*(20+i*18)+wind*i*70,30,W-30),tip.y+40+i*i*30,R()*TAU,30-i*3,i,1-i*.14);for(i=0;i<34;i++){g.save();g.translate(clamp(root.x+(R()-.5)*(R()+.25)*760,20,W-20),H-120+R()*26);g.scale(1,.45);art.petal(g,0,0,R()*TAU,20+R()*13,i,.9);g.restore();}} // 땅에 쌓인 꽃잎
     k.root=root;k.top=Math.min.apply(null,k.trunk.map(function(q){return q.y;}));
-    sign(g,o,right,R);return k;
+    k.tip=tip;if(!o.bare)sign(g,o,right,R);return k;
   }
   // 글과 낙관. 한·중·일은 세로로, 나머지는 가로로 쓴다
   function sign(g,o,right,R){

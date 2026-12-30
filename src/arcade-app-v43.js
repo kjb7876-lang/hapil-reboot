@@ -3613,7 +3613,7 @@
   function scrollArt(r,cv,won,grown,score,small){
     var g=Arcade.STAGES[r.stage],part=Math.max(0,Math.min(7,(g&&g.part||1)-1)),P=Hue.PARTS[part],code=I18n.lang||'ko',name=localText(g?g.name:''),cjk=/^(ko|ja|zh)/.test(code);
     if(Ink&&Ink.raw)Ink.raw(1);
-    try{return Scroll.paint(cv,r,Hue.easel(part),{part:part,small:!!small,won:won,grown:grown,tint:P.c[0],tint2:P.c[1],title:name,cjk:cjk,rtl:I18n.rtl,seal:'합일몽세',lines:[pad(score),localText('스침 {n}',{n:r.grazes}),localText('만개 {n}',{n:r.blooms})],font:function(px){return '700 '+px+'px '+INK_SERIF;}});}
+    try{return Scroll.paint(cv,r,Hue.easel(part),{part:part,small:!!small,bare:!!small&&!won,won:won,grown:grown,tint:P.c[0],tint2:P.c[1],title:name,cjk:cjk,rtl:I18n.rtl,seal:'합일몽세',lines:[pad(score),localText('스침 {n}',{n:r.grazes}),localText('만개 {n}',{n:r.blooms})],font:function(px){return '700 '+px+'px '+INK_SERIF;}});}
     finally{if(Ink&&Ink.raw)Ink.raw(-1);}
   }
   function grownOf(s){var a=Arcade.STAGES[s.stageIndex],b=Arcade.STAGES[s.stageIndex+1],n=(b?b.first:Arcade.SEGMENTS.length)-a.first;return .3+.7*Math.max(0,Math.min(1,(s.seg-a.first+(s.stage==='won'?1:.5))/Math.max(1,n)));}
@@ -3624,7 +3624,7 @@
     scrollView={r:r,won:won,grown:won?1:grownOf(s),score:s.score,from:'result'};$('result-scroll-text').textContent=localText('이 판의 그림');$('result-scroll-kept').textContent=won&&live.kept?localText('화첩에 걸림'):'';$('result-scroll-kept').hidden=!(won&&live.kept);
     var view=scrollView;setTimeout(function(){ // 결과 화면이 먼저 뜨고 나서 그린다
       if(scrollView!==view||mode!=='result'&&mode!=='playing')return;var big=document.createElement('canvas'),t=$('result-scroll-thumb');
-      try{var k=scrollArt(r,big,view.won,view.grown,view.score,true),c=t.getContext('2d'),x=0,y=0,w=Scroll.W,h=Scroll.H;if(!won&&k&&k.root){h=Math.min(h,Math.max(500,Scroll.H-k.top+40));w=h*2/3;x=Math.max(0,Math.min(Scroll.W-w,k.root.x-w/2));y=Scroll.H-h;} // 쓰러진 판의 작은 그림은 나무가 선 자리만
+      try{var k=scrollArt(r,big,view.won,view.grown,view.score,true),c=t.getContext('2d'),x=0,y=0,w=Scroll.W,h=Scroll.H;if(!won&&k&&k.root){h=Math.min(h-60,Math.max(560,(h-60-k.top)/.8));w=h*2/3;x=Math.max(0,Math.min(Scroll.W-w,(k.root.x+k.tip.x)/2-w/2));y=Scroll.H-60-h;} // 쓰러진 판의 작은 그림: 부러진 끝 위로 하늘이 조금 남게 나무만
         c.imageSmoothingQuality='high';if(Ink&&Ink.raw)Ink.raw(1);c.drawImage(big,x,y,w,h,0,0,t.width,t.height);if(Ink&&Ink.raw)Ink.raw(-1);}catch(e){button.hidden=true;}
     },60);
   }
