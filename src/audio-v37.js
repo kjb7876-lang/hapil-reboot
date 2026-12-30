@@ -346,6 +346,7 @@
     // 가야금 한 음(지금 음계의 i 번째, 다섯을 넘으면 한 옥타브 위). hold 를 주면 그만큼만 울리고 거둔다.
     function pluck(d,l,i,delay,hold){
       var m=strings[i%5]+12*Math.floor(i/5),base=m<68?64:70,name='string'+base,b=jangguBuf[name],bank=root.HapilJanggu,rate=Math.pow(2,(m-base)/12);
+      if(!bank){var f=440*Math.pow(2,(m-69)/12);tone(d,'triangle',f,f,Math.min(hold||.6,.6),l*.5,delay,.003);return;} // 가야금 원음을 못 받았으면 합성음으로
       if(!b){var dec=bank.decode(name);b=jangguBuf[name]=ctx.createBuffer(1,dec.samples.length,dec.rate);b.getChannelData(0).set(dec.samples);}
       var s=ctx.createBufferSource(),g=ctx.createGain(),at=ctx.currentTime+(delay||0),length=Math.min(hold||9,b.length/b.sampleRate/rate);s.buffer=b;s.playbackRate.value=rate;
       g.gain.setValueAtTime(l,at);if(hold){g.gain.setValueAtTime(l,at+length*.3);g.gain.exponentialRampToValueAtTime(.0001,at+length);}
