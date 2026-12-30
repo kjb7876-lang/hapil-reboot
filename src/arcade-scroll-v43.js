@@ -106,11 +106,11 @@
     for(i=0;i<8;i++)flat(root.x+(R()-.5)*170,H-126+R()*20,190+R()*200,.24,'#3a322d',.4); // 뿌리를 덮는 땅
     for(i=0;i<22;i++){var gx=root.x+(R()-.5)*(i<13?150:620),gy=H-122+R()*22,gh=16+R()*34,gl=(R()-.5)*30;g.globalAlpha=i<13?.8:.42;g.strokeStyle=INK;g.lineWidth=1.4+R()*1.6;g.lineCap='round';g.beginPath();g.moveTo(gx,gy);g.quadraticCurveTo(gx+gl*.2,gy-gh*.6,gx+gl,gy-gh);g.stroke();}g.globalAlpha=1; // 밑동의 풀
     for(i=0;i<26;i++){var m=along(k.trunk,Math.pow(R(),1.4)*.92),mz=3+R()*7;g.globalAlpha=.75;g.fillStyle=INK;g.beginPath();g.ellipse(m.x+(R()-.5)*w0*1.1,m.y,mz,mz*(.55+R()*.4),R()*3,0,TAU);g.fill();}g.globalAlpha=1; // 태점
-    k.hits.forEach(function(h){var a=along(k.trunk,h.t);art.splash(g,a.x+(R()-.5)*60,a.y+(R()-.5)*30,R()*TAU,96+R()*50,.8);g.fillStyle=INK;for(var q=0;q<14;q++){var qa=R()*TAU,qd=46+R()*R()*110,qz=1.5+R()*R()*8;g.globalAlpha=.85;g.beginPath();g.ellipse(a.x+Math.cos(qa)*qd,a.y+Math.sin(qa)*qd,qz*(1+R()*.8),qz,qa,0,TAU);g.fill();}g.globalAlpha=1;for(var i=0;i<7;i++)art.petal(g,clamp(a.x+(R()-.5)*330,30,W-30),a.y+60+R()*220,R()*TAU,20+R()*12,i);});
+    k.hits.forEach(function(h){var a=along(k.trunk,h.t);art.splash(g,a.x+(R()-.5)*60,a.y+(R()-.5)*30,R()*TAU,96+R()*50,.8);g.fillStyle=INK;for(var q=0;q<14;q++){var qa=R()*TAU,qd=46+R()*R()*110,qz=1.5+R()*R()*8;g.globalAlpha=.85;g.beginPath();g.ellipse(a.x+Math.cos(qa)*qd,a.y+Math.sin(qa)*qd,qz*(1+R()*.8),qz,qa,0,TAU);g.fill();}g.globalAlpha=1;for(var i=0;i<7;i++)art.petal(g,clamp(a.x+(R()-.5)*330,30,W-30),Math.min(H-104,a.y+60+R()*220),R()*TAU,20+R()*12,i);});
     // 꽃 없는 가지에는 봉오리만
     buds.forEach(function(b){var u=clamp(b.u,0,1)*(b.p.length-1),s=Math.min(b.p.length-2,Math.floor(u)),f=u-s,A=b.p[s],B=b.p[s+1],x=lerp(A.x,B.x,f)+(R()-.5)*20,y=lerp(A.y,B.y,f)+(R()-.5)*20,z=[34,44,54,62,72,82][b.lv]*(.82+R()*.36);if(b.bud)art.side(g,x,y,(R()-.5)*1.4,52,0);else if(b.ix%3===2)art.side(g,x,y,(R()-.5)*1.2,z*1.75,b.lv);else art.flower(g,x,y,R()*TAU,z,1);});
-    k.blooms.forEach(function(b){var a=along(k.trunk,b.t),z=clamp(140+Math.sqrt(b.n)*13,140,290);art.flower(g,a.x+(R()<.5?-1:1)*z*.2,a.y,R()*TAU,z,1);for(var i=0;i<6;i++){var t=R()*TAU,d=z*(.62+R()*.5);art.petal(g,a.x+Math.cos(t)*d,a.y+Math.sin(t)*d,t,22+R()*14,i);}});
-    var falls=Math.min(26,Math.round(r.grazes/9));for(i=0;i<falls;i++)art.petal(g,30+R()*(W-60),H*(.52+R()*.4),R()*TAU,16+R()*12,i);
+    k.blooms.forEach(function(b){var a=along(k.trunk,b.t),z=clamp(140+Math.sqrt(b.n)*13,140,290);art.flower(g,a.x+(R()<.5?-1:1)*z*.2,a.y,R()*TAU,z,1);for(var i=0;i<6;i++){var t=R()*TAU,d=z*(.62+R()*.5);art.petal(g,a.x+Math.cos(t)*d,Math.min(H-104,a.y+Math.sin(t)*d),t,22+R()*14,i);}});
+    var falls=Math.min(26,Math.round(r.grazes/9));for(i=0;i<falls;i++)art.petal(g,30+R()*(W-60),H*(.52+R()*.39),R()*TAU,16+R()*12,i);
     sign(g,o,right,R);return k;
   }
   // 글과 낙관. 한·중·일은 세로로, 나머지는 가로로 쓴다

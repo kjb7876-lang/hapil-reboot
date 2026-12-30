@@ -579,7 +579,12 @@ html.ink #arcade-stage.compact-combat #arcade-bomb.empty .bcnt{color:#6d655c;bac
 
 /* 한 폭의 그림(src/arcade-scroll-v43.js): 결과 화면의 작은 족자, 크게 보는 화면, 기념물 화면의 화첩 */
 #result-scroll{display:flex;align-items:center;justify-content:center;gap:12px;padding:6px 18px 6px 8px}#result-scroll[hidden]{display:none}
-#result-scroll canvas{display:block;width:34px;height:51px;background:#f2e9d6;box-shadow:0 1px 4px rgba(30,26,24,.4)}
+#result-scroll canvas{display:block;width:36px;height:54px;background:#f2e9d6;box-shadow:0 1px 4px rgba(30,26,24,.4)}
+@media (min-height:801px){ /* 깬 판: 빈 자리에 족자로 크게 건다 */
+html.ink #arcade-result:not(.fallen)>#result-scroll:not([hidden]){flex-direction:column;gap:14px;margin-block:auto;padding:8px 14px 4px;border:0;background:none;flex:0 0 auto;font-size:14px;color:#5a5048}
+#arcade-result:not(.fallen)>#result-scroll canvas{width:auto;height:clamp(96px,17.5dvh,230px);aspect-ratio:2/3;box-shadow:0 -4px 0 -1px #2a211c,0 4px 0 -1px #2a211c,0 6px 16px rgba(30,26,24,.3)}
+html.ink #arcade-result:not(.fallen)>#result-scroll:not([hidden])~button{margin-top:0}
+}
 #arcade-scroll-screen{justify-content:center;gap:10px}#arcade-scroll-screen[hidden]{display:none}
 html.ink #arcade-scroll-screen{background:#e6dbc4}
 #scroll-canvas{display:block;flex:0 1 auto;min-height:0;width:auto;height:auto;max-width:min(100%,520px);max-height:calc(100dvh - 210px);aspect-ratio:2/3;object-fit:contain;box-shadow:0 8px 28px rgba(30,26,24,.32)}
@@ -590,7 +595,7 @@ html.ink #arcade-scroll-screen{background:#e6dbc4}
 .album{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;width:100%;max-width:340px}.album:empty{display:none}
 .album .leaf{display:block;width:100%;min-width:0;min-height:0;margin:0;padding:0;border:0;background:#f2e9d6;box-shadow:0 2px 8px rgba(30,26,24,.28);line-height:0}
 .album .leaf canvas{display:block;width:100%;height:auto;aspect-ratio:2/3}
-@media (min-width:900px) and (min-height:561px){#scroll-canvas{max-height:calc(100dvh - 330px)}}
+@media (min-width:900px) and (min-height:561px){#scroll-canvas{max-height:calc(100dvh - 262px)}}
 @media (max-height:500px) and (orientation:landscape){
 #arcade-scroll-screen{display:grid;grid-template-columns:auto minmax(0,260px);align-content:center;justify-content:center;align-items:center;justify-items:center;gap:8px 24px}
 #scroll-canvas{grid-row:1/span 3;max-height:calc(100dvh - 20px)}
