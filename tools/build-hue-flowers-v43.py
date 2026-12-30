@@ -50,9 +50,9 @@ def petal(sheet,rng,ang,length,width,base,tip,deep,off=.0,kind='round',notch=0,r
     u=(xq*ca+yq*sa-off)/length;v=(-xq*sa+yq*ca)/width
     v=v-curl*u*u
     uu=np.clip(u,0,1)
-    if kind=='round':w=np.sqrt(np.clip(1-((uu-.60)/.42)**2,0,1))*(uu>.6)+(uu<=.6)*(.16+.84*np.clip(uu/.6,0,1)**.62)
+    if kind=='round':w=np.sqrt(np.clip(1-((uu-.60)/.402)**2,0,1))*(uu>.6)+(uu<=.6)*(.16+.84*np.clip(uu/.6,0,1)**.62)
     elif kind=='point':w=np.sin(np.pi*np.clip(uu,0,1)**.78)**.85*(1-.12*uu)
-    elif kind=='narrow':w=(np.clip(uu/.25,0,1)**.5)*np.sqrt(np.clip(1-((uu-.72)/.29)**2,0,1))*(uu>.72)+(uu<=.72)*(.35+.65*np.clip(uu/.72,0,1)**.8)
+    elif kind=='narrow':w=(np.clip(uu/.25,0,1)**.5)*np.sqrt(np.clip(1-((uu-.72)/.281)**2,0,1))*(uu>.72)+(uu<=.72)*(.35+.65*np.clip(uu/.72,0,1)**.8)
     else:w=np.sin(np.pi*uu**.7)**.7
     n=N(rng,5);edge=(n-.5)*.26
     if ruffle:edge=edge+ruffle*np.sin(v*17+rng.random()*6)*np.clip(uu-.45,0,1)*1.3+ruffle*(N(rng,13)-.5)*1.2
@@ -75,7 +75,7 @@ def petal(sheet,rng,ang,length,width,base,tip,deep,off=.0,kind='round',notch=0,r
     gap=np.clip((N(rng,11)*.62+hair2*.38-.30)*5,0,1);sheet.ink(ln*(.30+.70*gap)*(.62+.38*press),min(1,line*1.18))
     if vein:
         for q in range(-vein,vein+1):
-            vv=v-q*.26*np.sin(np.pi*np.clip(uu,0,1)**.8)*1.1;l=np.clip(1-np.abs(vv)*width/.0055,0,1)*(uu>.12)*(uu<.82)*mask;sheet.ink(l*(.5+.5*N(rng,8)),.22)
+            vv=v-q*.26*np.sin(np.pi*np.clip(uu,0,1)**.8)*1.1;l=np.clip(1-np.abs(vv)*width/.0055,0,1)*(uu>.12)*(uu<.82)*mask;sheet.ink(l*(.5+.5*N(rng,8)),.22 if vein<2 else .42)
     Sheet.back(whole,box,sheet)
 def dots(sheet,rng,n,r0,r1,color,size,stalk=False,cx=0,cy=0):
     for i in range(n):

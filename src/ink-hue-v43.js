@@ -38,8 +38,8 @@
   function ease(t){t=clamp(t);return 1-(1-t)*(1-t)*(1-t);}
   function raw(k){var I=global.HapilInk;if(I&&I.raw)I.raw(k);}
 
-  var st={stage:-1,part:0,seed:0,maps:[],cur:null,curLv:-1,prev:null,wave:null,src:null,dabs:[],marks:[],flowers:[],loose:[],rush:0,shown:0,count:0,countPunch:0,countUntil:0,countAt:null,bloom:0,v:0,tall:0,hurtAt:0,readyPulse:0,wide:0,aura:56,pops:[],rush2:[],hush:0,from:0,settle:0,mist:0,face:null};
-  function reset(){st.dabs.length=st.loose.length=st.marks.length=st.pops.length=st.rush2.length=0;st.hush=0;st.mist=0;st.wave=null;st.bloom=0;st.count=0;st.countUntil=0;st.stage=-1;st.readyPulse=0;}
+  var st={stage:-1,part:0,seed:0,maps:[],cur:null,curLv:-1,prev:null,wave:null,src:null,dabs:[],marks:[],flowers:[],loose:[],rush:0,shown:0,count:0,countPunch:0,countUntil:0,countAt:null,bloom:0,v:0,tall:0,hurtAt:0,readyPulse:0,wide:0,aura:56,pops:[],rush2:[],hush:0,from:0,settle:0,mist:0,face:null,burns:[],crush:0,lostAt:0,foot:null};
+  function reset(){st.dabs.length=st.loose.length=st.marks.length=st.pops.length=st.rush2.length=st.burns.length=0;st.crush=0;st.foot=null;st.hush=0;st.mist=0;st.wave=null;st.bloom=0;st.count=0;st.countUntil=0;st.stage=-1;st.readyPulse=0;}
   function partOf(s,stages){var g=stages[s.stageIndex];return Math.max(0,Math.min(7,(g&&g.part||1)-1));}
 
   /* ── 바탕: 먹 배경 한 장에 단계별 담채를 입혀 둔다. 매 틱 덧칠하지 않고 단계가 바뀔 때만 한 번 굽는다 ── */
@@ -109,11 +109,22 @@
       st.stage=s.stageIndex;st.part=part;st.src=bg;st.tall=tall;st.curLv=levelShown(s);st.cur=bake(bg,st.curLv,st.cur);st.wave=null;return;
     }
     var lv=levelShown(s);if(lv===st.curLv)return;
+    var old=st.wave;if(old&&old.up&&!old.big&&lv<st.curLv&&(now-old.from)/old.last<.5){var newer=st.cur;st.cur=st.prev;st.prev=newer;}
     var spare=st.prev;st.prev=st.cur;st.cur=bake(bg,lv,spare);
     var spent=st.curLv===5,at=spent&&foe(s)||s.player;st.wave={x:at.x,y:at.y,from:now+(lv===5?.12:0),last:lv===5?.8:lv>st.curLv?1.15:spent?.8:.5,up:lv>st.curLv,big:lv===5,spent:spent};st.curLv=lv; // 만개가 끝날 때는 색이 꽃잎을 따라 적에게 빨려 들고, 맞았을 때는 영웅에게서 먹이 색을 빨아들인다
   }
   function blob(g,x,y,r,seed){ // 물이 번지는 가장자리: 일그러진 원
-    g.beginPath();for(var i=0;i<=96;i++){var a=TAU*i/96,q=r*(1+.075*Math.sin(a*3+seed)+.05*Math.sin(a*5+seed*2.3)+.028*Math.sin(a*11+seed*.7)+.014*Math.sin(a*23+seed*1.9));if(i)g.lineTo(x+Math.cos(a)*q,y+Math.sin(a)*q);else g.moveTo(x+q,y);}g.closePath();
+    var n=Math.min(200,72+r*.24)|0,i,a,q,px,py,cx,cy,x0,y0;g.beginPath();
+    for(i=0;i<=n+1;i++){a=TAU*(i%n)/n;q=edgeAt(r,a,seed);cx=x+Math.cos(a)*q;cy=y+Math.sin(a)*q;if(i===1){x0=(px+cx)/2;y0=(py+cy)/2;g.moveTo(x0,y0);}else if(i>1)g.quadraticCurveTo(px,py,(px+cx)/2,(py+cy)/2);px=cx;py=cy;}g.closePath();
+  }
+  function edgeAt(r,a,seed){return r*(1+.075*Math.sin(a*3+seed)+.05*Math.sin(a*5+seed*2.3)+.028*Math.sin(a*11+seed*.7)+.014*Math.sin(a*23+seed*1.9));}
+  /* 번지는 앞선: 선을 긋지 않고 물 자국을 이어 찍는다(고른 띠 세 겹은 등고선처럼 보였다, 12-30 2차 심사). 오를 때는 물감, 맞았을 때는 먹에 섞여 빠져나가는 물감 */
+  function shore(g,w,r,t){
+    var m=tinted(st.part),lap=TAU*r*1.05/(w.up?40:34),n=Math.max(8,Math.min(150,lap|0)),seed=w.from*9%6+1,i,a,q,x,y,z,v,k=w.up?(1-t)*.62:Math.min(1,r/130)*(.42+.3*t);if(k<=.02)return;
+    g.save();g.globalCompositeOperation='multiply';
+    for(i=0;i<n;i++){a=TAU*i/n;v=((i*7919+13)%97)/97;q=edgeAt(r,a,seed)*(1.02+.05*(v-.5));x=w.x+Math.cos(a)*q;y=w.y+Math.sin(a)*q;if(x<-60||x>W+60||y<-60||y>H+60)continue;
+      z=(w.up?74:88)*(.62+.8*v);g.globalAlpha=k*(.45+.55*(((i*31+7)%53)/53));g.save();g.translate(x,y);g.rotate(a+v*6);g.scale(1,.8+.5*v);g.drawImage(m[(i%2?6:0)+i%6],-z*.5,-z*.5,z,z);g.restore();}
+    g.restore();g.globalAlpha=1;g.globalCompositeOperation='source-over';
   }
   function ground(g,s,view){ // view:{background,tall,part,now,roll(img,tall)}
     if(!ready()||!view.background)return false;
@@ -122,9 +133,8 @@
     if(!w){view.roll(st.cur,view.tall);return true;}
     var t=clamp((view.now-w.from)/w.last),far=780,r=w.up?40+far*Math.pow(t,w.big?.72:.86):far*Math.pow(1-t,1.25),under=w.up?st.prev:st.cur,over=w.up?st.cur:st.prev;
     view.roll(under,view.tall);raw(1);
-    for(var k=0;k<2;k++){g.save();blob(g,w.x,w.y,Math.max(1,r*(k?1:1.09)),w.from*9%6+k);g.clip();g.globalAlpha=k?1:.45;view.roll(over,view.tall);g.restore();}
-    if(!w.big&&!w.spent&&r>30){ // 오를 때는 물감이, 줄 때는 먹이 가장자리에 고인다. 만개의 물결은 꽃보다 앞서지 않게 테를 두르지 않는다
-      g.save();g.globalCompositeOperation='multiply';g.strokeStyle=w.up?PARTS[st.part].c[s.hue.lv%2]:'#2c2826';g.lineJoin='round';for(k=0;k<3;k++){g.globalAlpha=(w.up?1-t:Math.min(1,r/160)*(.5+.5*t))*[.16,.24,.4][k];g.lineWidth=(w.up?1:1.5)*[26,13,4][k];blob(g,w.x,w.y,Math.max(2,r*(1-.012*k)),w.from*9%6+1);g.stroke();}g.restore();}
+    for(var k=0;k<2;k++){g.save();blob(g,w.x,w.y,Math.max(1,r*(k?1:1.07)),w.from*9%6+1);g.clip();g.globalAlpha=k?1:.45;view.roll(over,view.tall);g.restore();}
+    if(!w.big&&!w.spent&&r>24)shore(g,w,r,t); // 만개의 물결은 꽃보다 앞서지 않게 테를 두르지 않는다
     raw(-1);return true;
   }
 
@@ -152,10 +162,10 @@
       st.loose.push({x:x+(Math.random()-.5)*14,y:y+(Math.random()-.5)*14,vx:Math.cos(a)*v,vy:Math.sin(a)*v-(burst?20:0),k:k,r:Math.random()*TAU,w:(Math.random()-.5)*5,f:Math.random()*6,z:10+Math.random()*9,t:0,life:1.5+Math.random()*1.6});}
   }
   function flowers(g,s,now,dt,lite){
-    var open=st.bloom>0,v=s.hue.v/100,tall=st.tall,P=tall*2,off=(now*14)%P,list=st.flowers,sheet=img.flowers,i;
+    var open=st.bloom>0,dry=levelShown(s)===0&&s.hue.lv>0,v=dry?0:s.hue.v/100,tall=st.tall,P=tall*2,off=(now*14)%P,list=st.flowers,sheet=img.flowers,i;
     for(i=0;i<list.length;i++){
       var f=list[i],want=open||v>=f.th?1:0,was=f.o;
-      f.o+=(want-f.o)*Math.min(1,dt*(want?open?9:4.2:5));if(want&&f.o>.985)f.o=1;if(!want&&f.o<.015)f.o=0;
+      f.o+=(want-f.o)*Math.min(1,dt*(want?open?9:4.2:dry?8:5));if(want&&f.o>.985)f.o=1;if(!want&&f.o<.015)f.o=0;
       var y=(f.y+off)%P-60;if(f.o<=0||y>H+50)continue;
       if(!want&&was>.62&&f.o<=.62&&y>-20)shed(f.x,y,f.k,lite?1:f.z>50?6:3);
       if(want&&was<.5&&f.o>=.5&&y>0&&!lite)shed(f.x,y,f.k,1);
@@ -202,10 +212,10 @@
   function rushOut(s){
     var p=s.player,k=PARTS[st.part].k,f=foe(s),x=f?f.x:p.x,y=f?f.y:-40,i;
     for(i=0;i<22;i++){var a=Math.random()*TAU,d=st.aura*(.2+.85*Math.sqrt(Math.random())),o=.5+Math.random();
-      st.rush2.push({x0:p.x+Math.cos(a)*d,y0:p.y+Math.sin(a)*d,x1:x+(Math.random()-.5)*44,y1:y+(Math.random()-.5)*34,bx:Math.cos(a)*100*o,by:(Math.sin(a)*60+24)*o,t:-Math.random()*.26,last:.42+Math.random()*.2,hit:!!f,k:k,z:18+Math.random()*13,f:(Math.random()*3)|0});}
+      st.rush2.push({x0:p.x+Math.cos(a)*d,y0:p.y+Math.sin(a)*d,x1:x+(Math.random()-.5)*44,y1:y+(Math.random()-.5)*34,bx:Math.cos(a)*100*o,by:(Math.sin(a)*60+24)*o,t:i<9?0:-Math.random()*.22,last:.42+Math.random()*.2,hit:!!f,k:k,z:18+Math.random()*13,f:(Math.random()*3)|0});}
   }
   function rushing(g,dt){
-    var l=st.rush2,n=0;for(var i=0;i<l.length;i++){var q=l[i];q.t+=dt;if(q.t<0){l[n++]=q;continue;}var u=q.t/q.last;if(u>=1){if(q.hit&&i%3===0)pop(q.x1,q.y1,34,.4,q.k);continue;}var e=u*u*(1.6-.6*u),b=Math.sin(Math.PI*u),x=q.x0+(q.x1-q.x0)*e+q.bx*b*.6,y=q.y0+(q.y1-q.y0)*e+q.by*b*.6,a=Math.atan2(q.y1-y,q.x1-x);
+    var l=st.rush2,n=0;for(var i=0;i<l.length;i++){var q=l[i];q.t+=dt;if(q.t<0){l[n++]=q;continue;}var u=q.t/q.last;if(u>=1){if(q.hit&&i%2===0)pop(q.x1,q.y1,46,.5,q.k);continue;}var e=u*u*(1.6-.6*u),b=Math.sin(Math.PI*u),x=q.x0+(q.x1-q.x0)*e+q.bx*b*.6,y=q.y0+(q.y1-q.y0)*e+q.by*b*.6,a=Math.atan2(q.y1-y,q.x1-x);
       petalAt(g,q.k,q.f,x-Math.cos(a)*9,y-Math.sin(a)*9,a,q.z*.8,.4);petalAt(g,q.k,q.f,x,y,a,q.z,1,true);l[n++]=q;}
     l.length=n;g.globalAlpha=1;
   }
@@ -218,15 +228,29 @@
     flowers(g,s,now,dt,lite);
     dabs(g,dt);
     var dark=hush(now);if(dark>0){g.globalAlpha=dark;g.fillStyle='#1e1a18';g.fillRect(-12,-12,W+24,H+24);g.globalAlpha=1;}
-    var p=s.player,z=on?150+10*Math.sin(now*6):18+34*h.v/100,m=tinted(st.part);
+    var lit=on?now-st.from:9;if(lit<.34){var lr=70+230*ease(lit/.2),lg=g.createRadialGradient(s.player.x,s.player.y,8,s.player.x,s.player.y,lr),la=.86*clamp(lit/.03)*clamp((.34-lit)/.2);lg.addColorStop(0,'rgba(255,251,238,'+la+')');lg.addColorStop(.62,'rgba(255,250,234,'+la*.72+')');lg.addColorStop(1,'rgba(255,250,234,0)');g.fillStyle=lg;g.fillRect(s.player.x-lr,s.player.y-lr,lr*2,lr*2);} // 터지는 순간의 종이빛: 꽃보다 먼저 퍼져 보라 꽃도 묻히지 않는다
+    var p=s.player,z=on?st.aura*3.1+10*Math.sin(now*6):18+34*h.v/100,m=tinted(st.part);
     if((h.v>8||on)&&s.stage!=='lost'){g.globalCompositeOperation='multiply';for(i=0;i<(on?3:1);i++){g.globalAlpha=on?.34:.20+.22*h.v/100;g.save();g.translate(p.x,p.y+(on?0:12));g.rotate(now*(i%2?-.5:.4)+i*2);var q=z*(1-.22*i);g.drawImage(m[i*6+(on?1:3)],-q*.5,-q*.5,q,q);g.restore();}g.globalAlpha=1;g.globalCompositeOperation='source-over';}
     if(on&&dt>0&&!lite){st.gust=(st.gust||0)+dt*22;while(st.gust>1){st.gust--;if(st.loose.length<90){var gx=Math.random()*(W+60)-30;st.loose.push({x:gx,y:-14,vx:(Math.random()-.5)*60,vy:120+Math.random()*170,k:Math.random()<.75?PARTS[st.part].k:PARTS[st.part].m,r:Math.random()*TAU,w:(Math.random()-.5)*7,f:Math.random()*6,z:9+Math.random()*11,t:0,life:3.4});}}}
-    var openFoot=h.ready||on&&h.until-s.tick>50;st.readyPulse+=((openFoot?1:0)-st.readyPulse)*Math.min(1,dt*(openFoot?5:7));st.wide+=((on?1:0)-st.wide)*Math.min(1,dt*9); // 다 찼다: 영웅 발밑에 큰 꽃이 핀다(단추가 없는 PC 에서도 보인다)
+    var openFoot=h.ready||on&&h.until-s.tick>6;st.readyPulse+=((openFoot?1:0)-st.readyPulse)*Math.min(1,dt*(openFoot?5:9));if(h.lost!==st.lostAt){if(on&&h.lost>st.lostAt)st.crush=1;st.lostAt=h.lost;}st.crush=Math.max(0,st.crush-dt*2.2);st.wide+=((on?1:0)-st.wide)*Math.min(1,dt*9); // 다 찼다: 영웅 발밑에 큰 꽃이 핀다(단추가 없는 PC 에서도 보인다)
     if(st.readyPulse>.04){ // 만개 중에는 꽃 크기가 곧 탄이 꽃잎으로 바뀌는 범위다. 누른 순간에는 더 크고 짙게 터졌다가 제 크기로 가라앉는다
-      var o=st.readyPulse,age=on?now-st.from:9,snap=on&&age<1?Math.exp(-age*5.2):0,burst=on&&age<.16?clamp(age/.16):1,fz=(84+(st.aura*2.62-84)*st.wide+5*Math.sin(now*4.4))*o*(1+.62*snap*burst);st.aura+=((h.aura||56)-st.aura)*Math.min(1,dt*6);
-      faceAt(g,PARTS[st.part].k,p.x,p.y+6,now*(.4+.8*st.wide)+2.2*(1-snap)*st.wide,fz*(.35+.65*o*burst),(.96-.12*st.wide*(1-snap))*Math.min(1,o*1.6));g.globalAlpha=1;}
+      var o=st.readyPulse,age=on?now-st.from:9,snap=on&&age<1?Math.exp(-age*5.2):0,burst=on&&age<.16?clamp(age/.16):1,fz=(84+(st.aura*2.62-84)*st.wide+5*Math.sin(now*4.4))*o*(1+.62*snap*burst)*(1-.42*Math.sin(Math.PI*.5*st.crush));st.aura+=((h.aura||56)-st.aura)*Math.min(1,dt*6);
+      var F=st.foot||(st.foot={});F.at=now;F.x=p.x;F.y=p.y+6;F.r=now*(.4+.8*st.wide)+2.2*(1-snap)*st.wide;F.z=fz*(.35+.65*o*burst);F.a=(.96-.12*st.wide*(1-snap))*Math.min(1,o*1.6);if(on&&h.until-s.tick<72)F.a*=.72+.28*Math.cos((h.until-s.tick)*.44); // 끝나기 1.2초 전부터 꽃이 가물거려 곧 닫힌다고 알린다
+      faceAt(g,PARTS[st.part].k,F.x,F.y,F.r,F.z,F.a);g.globalAlpha=1;}
     fall(g,now,dt);
     raw(-1);
+  }
+  /* 붉은 예고는 땅의 얼룩이라 꽃 위에 칠해진다 → 꽃을 한 번 더 얹어 제 색을 지킨다. 예고는 꽃잎 사이로 옅게 비쳐 위험은 그대로 읽힌다(12-30 2차 심사) */
+  function foot(g,s,now){var F=st.foot;if(!F||F.at!==now||!ready())return;raw(1);faceAt(g,PARTS[st.part].k,F.x,F.y,F.r,F.z,F.a*.46);g.globalAlpha=1;raw(-1);}
+  /* 만개가 삼키지 못하는 공격(광선·큰 먹 공격)이 꽃에 닿은 자리는 먹으로 타들어 간다: 여기는 안 막힌다는 표시. 자리 스물넷을 여섯씩 돌아가며 살핀다 */
+  function beam(s,x,y){for(var i=0;i<s.lasers.length;i++){var l=s.lasers[i];if(l.age<l.warn||l.age>=l.warn+l.active)continue;var c=Math.cos(l.angle),q=Math.sin(l.angle),dx=x-l.x,dy=y-l.y;if((l.full||dx*c+dy*q>-4)&&Math.abs(dy*c-dx*q)<l.width*.5+2)return true;}return false;}
+  function scorch(g,s,now,dt){
+    var l=st.burns,n=0,i,q,p=s.player,big=global.HapilPhase2Native,m=st.ink;
+    if(st.bloom&&dt>0)for(i=0;i<6;i++){var k=st.probe=((st.probe||0)+7)%24,a=TAU*(k%12)/12+(k>11?.26:0),r=st.aura*(k>11?.5:.95),x=p.x+Math.cos(a)*r,y=p.y+Math.sin(a)*r;
+      if(x<0||x>W||y<0||y>H||l.length>=16||!(beam(s,x,y)||big&&big.touch&&big.touch(s,x,y)))continue;l.push({x:x-p.x,y:y-p.y,r:k,z:58+k%5*8,t:0});if(k%3===0)shed(x,y,PARTS[st.part].k,2,true);}
+    if(!l.length)return;if(!m){m=st.ink=[];for(i=0;i<6;i++){var c=make(96,96),d=c.getContext('2d');raw(1);d.drawImage(img.dabs,i*CELL,0,CELL,CELL,0,0,96,96);d.globalCompositeOperation='source-in';d.fillStyle='#1e1a18';d.fillRect(0,0,96,96);raw(-1);m.push(c);}}
+    for(i=0;i<l.length;i++){q=l[i];q.t+=dt;if(q.t>.55||!st.bloom)continue;var z=q.z*(.5+.6*ease(q.t/.16));g.globalAlpha=.9*clamp((.55-q.t)/.3);g.save();g.translate(p.x+q.x,p.y+q.y);g.rotate(q.r);g.drawImage(m[q.r%6],-z*.5,-z*.5,z,z);g.drawImage(m[(q.r+2)%6],-z*.36,-z*.36,z*.72,z*.72);g.restore();l[n++]=q;}
+    l.length=n;g.globalAlpha=1;
   }
   /* 영웅 탄에 실리는 꽃잎. 색이 짙을수록 크고 많다 */
   function shots(g,s,now){
@@ -240,7 +264,7 @@
     for(i=0;i<l.length;i++){q=l[i];var z=q.big?31:22,kk=q.k===3?m:k;
       if(!lite)for(var e=l.length>90?1:2;e>0;e--)petalAt(g,kk,q.age*.3+q.k-e,q.x-Math.cos(q.a)*q.v*1.9*e,q.y-Math.sin(q.a)*q.v*1.9*e,q.a,z*(1-.2*e),.42/e);
       petalAt(g,kk,q.age*.3+q.k,q.x,q.y,q.a,z,1,true);}
-    pops(g,dt);rushing(g,dt);
+    scorch(g,s,now,dt);pops(g,dt);rushing(g,dt);
     if(st.bloom){
       var left=(h.until-s.tick)/60,age=(s.tick-h.from)/60,n=lite?7:15,fade=clamp(left/1.4);
       for(i=0;i<n;i++){if(i/n>.25+.75*fade)continue;var arm=i%3,back=Math.floor(i/3)/(n/3),a=now*5.2+arm*TAU/3-back*1.5,r=(30+arm*7+back*10+4*Math.sin(now*7+i))*st.aura/56;petalAt(g,arm===2?m:k,now*12+i,p.x+Math.cos(a)*r,p.y+Math.sin(a)*r*.92,a+Math.PI/2+.4,19-back*6,(1-back*.55)*(.55+.45*fade));}
@@ -262,12 +286,12 @@
     var h=s.hue,i,q;if(!ready())return;
     var turned=h.turned-(st.turned||0),none=0;st.turned=h.turned;if(st.bloom&&turned>0&&turned<200)for(i=h.petals.length-1;i>=0&&i>=h.petals.length-turned*2&&i>h.petals.length-16;i-=2){q=h.petals[i];if(q.age<2)pop(q.x,q.y,q.big?40:24,.42,PARTS[st.part].k);}
     for(i=0;i<h.sparks.length;i++){q=h.sparks[i];if(q.k||(i&1)===0)drop(q.x,q.y,q.k===2?64:q.k?46:28,q.k?.62:.42);}
-    for(i=0;i<h.hits.length;i++){q=h.hits[i];if(i%2===0)drop(q.x,q.y,q.big?54:34,.5);if(i%3===0)shed(q.x,q.y,PARTS[st.part].k,1,true);if(i%2===0&&st.pops.length<18)pop(q.x+(Math.random()-.5)*16,q.y+(Math.random()-.5)*12,q.big?38:26,.36,PARTS[st.part].k);}
+    for(i=0;i<h.hits.length;i++){q=h.hits[i];if(i%3===0)drop(q.x,q.y,q.big?46:30,.26);if(i%3===0)shed(q.x,q.y,PARTS[st.part].k,1,true);if(i%2===0&&st.pops.length<18)pop(q.x+(Math.random()-.5)*16,q.y+(Math.random()-.5)*12,q.big?46:33,.38,PARTS[st.part].k);}
   }
   function onEvent(e,s){
     if(e==='hueBloom'){st.base=s.hue.turned;st.count=0;st.countUntil=0;for(var i=0;i<4;i++)shed(s.player.x,s.player.y,PARTS[st.part].k,5,true);}
     else if(e==='hueShield')shed(s.player.x,s.player.y,PARTS[st.part].k,14,true);
     else if(e==='hueEnd'){shed(s.player.x,s.player.y,PARTS[st.part].k,26,true);rushOut(s);st.countPunch=2.2;st.countUntil=Math.max(st.countUntil,st.clock+1.5);}
   }
-  global.HapilInkHue={start:start,ready:ready,reset:reset,ground:ground,under:under,shots:shots,mid:mid,count:count,tick:tick,onEvent:onEvent,partOf:partOf,tintSeam:tintSeam,margin:margin,strength:strength,hush:hush,mist:mist,mistColor:mistColor,PARTS:PARTS,images:img,state:st};
+  global.HapilInkHue={start:start,ready:ready,reset:reset,ground:ground,under:under,foot:foot,shots:shots,mid:mid,count:count,tick:tick,onEvent:onEvent,partOf:partOf,tintSeam:tintSeam,margin:margin,strength:strength,hush:hush,mist:mist,mistColor:mistColor,PARTS:PARTS,images:img,state:st};
 })(typeof window!=='undefined'?window:globalThis);

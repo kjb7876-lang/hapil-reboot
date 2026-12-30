@@ -292,6 +292,8 @@
     const rec=encounters.get(s),p=s?.player;
     return !!(rec?.event&&p)&&contact(rec,s,p.x,p.y,s.tick);
   }
+  // 지금 이 점이 맞는 자리인가(읽기만). 만개한 꽃이 어디서 먹에 타는지 그릴 때 쓴다
+  function touch(s,x,y){const rec=encounters.get(s);return !!rec?.event&&active(s)&&contact(rec,s,x,y,s.tick);}
   function project(ctx,rec){
     if(rec.reach){ctx.translate(0,rec.reach.dy);ctx.scale(1,rec.reach.scale);}
   }
@@ -483,7 +485,7 @@
       coverage:p?.cuts?p.coverage:null,maxClip:p&&!p.cuts?p.coverage:null,cuts:P.cutStatus(p,ph),safeLane:p?.safeLane??null,origin:p?.origin??null,timing:p?.timing??null}:null;
   }
   function fixtureAtlas(s,get){overrides.set(s,get);} // test-only injection, not a browser hook.
-  const api={slots,slotFor,preload,step,holding,active,hit,paint,inspect,firstContactAt,landed,cue};
+  const api={slots,slotFor,preload,step,holding,active,hit,paint,inspect,firstContactAt,touch,landed,cue};
   if(typeof module==='object'&&module.exports){api.fixtureAtlas=fixtureAtlas;}
   return Object.freeze(api);
 });
