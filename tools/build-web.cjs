@@ -64,7 +64,7 @@ if(client)meta.push(`<meta name="google-adsense-account" content="${client}">`);
 html=html.replace('</head>','  '+meta.join('\n  ')+'\n</head>');
 // 시작 화면 아래 안내 링크 한 줄(#arcade-title 의 마지막 자식). 원스토어 앱 안(iframe)에서는 보이지 않는다.
 {const links=fs.readFileSync(path.join(root,'web/links.html'),'utf8'),at=/(<p class="note" id="arcade-privacy-line">[\s\S]*?<\/p>\n)/;if(!at.test(html))throw new Error('title privacy line not found');html=html.replace(at,m=>m+links);}
-fs.writeFileSync(W('sw.js'),fs.readFileSync(path.join(root,'web/sw.js'),'utf8').replace('__BUILD__',build));
+fs.writeFileSync(W('sw.js'),fs.readFileSync(path.join(root,'web/sw.js'),'utf8').replace('__BUILD__',build).replace('__SETTLE__',String(Date.now()+20*60e3)));
 html=html.replace('</body>',`<script>if('serviceWorker' in navigator&&location.protocol==='https:'&&!/[?&]nosw=1/.test(location.search))addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});</script>\n</body>`);
 fs.writeFileSync(W('index.html'),html);
 // 바로가기(홈 화면에 추가)는 웹판 첫 화면에서 시작
@@ -86,7 +86,8 @@ function finish(){
     // 다른 사이트(예: 게임 포털)가 이 주소를 iframe 으로 열어야 하면 여기에 그 도메인을 더한다.
     '/*',"  Content-Security-Policy: frame-ancestors 'self' https://*.onestore.co.kr https://*.onestore.net",'  X-Content-Type-Options: nosniff','  Referrer-Policy: strict-origin-when-cross-origin','  Permissions-Policy: camera=(), microphone=(), geolocation=()',
     '/','  Cache-Control: no-cache','/index.html','  Cache-Control: no-cache','/sw.js','  Cache-Control: no-cache',
-    '/src/*','  Cache-Control: public, max-age=31536000, immutable', // 주소에 ?v= 판 번호가 붙는다
+    // 오래 담아 두는 일은 sw.js 가 맡는다. 여기서 1년을 주면 새 판이 퍼지는 1분 사이에 받은 옛 파일이 새 ?v= 주소로 굳는다. SETTLE(20분)보다 짧아야 한다.
+    '/src/*','  Cache-Control: public, max-age=600',
     '/media/*','  Cache-Control: public, max-age=86400, stale-while-revalidate=604800',''].join('\n'));
   const pages=require('./build-web-pages.cjs')(out,{siteUrl,client,pageSlot});
   fs.writeFileSync(W('robots.txt'),'User-agent: *\nAllow: /\nDisallow: /docs/\n'+(siteUrl?`\nSitemap: ${siteUrl}/sitemap.xml\n`:'')); // /docs/ 의 정본 글 파일은 게임 안에서만 연다(이야기 쪽과 겹친다)
