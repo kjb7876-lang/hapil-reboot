@@ -526,7 +526,17 @@
       <h2 data-i18n="keepsakes">기념물</h2>
       <p class="note" id="keepsake-count"></p>
       <div id="arcade-keepsake-grid" class="keepsakes"></div>
+      <h3 id="album-title" class="album-title">화첩</h3>
+      <p class="note" id="album-note"></p>
+      <div id="arcade-album-grid" class="album"></div>
       <button id="arcade-keepsake-back" type="button" data-i18n="back">돌아가기</button>
+    </div>
+
+    <div id="arcade-scroll-screen" class="screen" hidden>
+      <canvas id="scroll-canvas" width="900" height="1350" role="img"></canvas>
+      <p class="note" id="scroll-note" role="status" aria-live="polite"></p>
+      <div class="scroll-buttons"><button id="scroll-save" type="button">그림 저장</button><button id="scroll-share" type="button" hidden>그림 보내기</button></div>
+      <button id="arcade-scroll-back" type="button" data-i18n="back">돌아가기</button>
     </div>
 
     <div id="arcade-pause" class="screen" role="dialog" aria-modal="true" aria-labelledby="pause-title" hidden>
@@ -626,6 +636,7 @@
       <p class="note" id="result-detail"></p>
       <p class="note"><span data-i18n="best">최고 점수</span> <b id="result-best">00000000</b></p>
       <p class="note" id="result-bests" style="margin-top:10px;color:#e8dcc0"></p>
+      <button id="result-scroll" type="button" hidden><canvas id="result-scroll-thumb" width="120" height="180" aria-hidden="true"></canvas><span id="result-scroll-text">이 판의 그림</span></button>
       <button id="arcade-spell-retry" data-i18n="spellRetry" type="button" hidden style="max-width:300px;line-height:1.3;word-break:keep-all;flex-direction:column">방금 맞은 스펠 다시 연습</button>
       <button id="arcade-retry" data-i18n="retryStage" class="primary" type="button">이 스테이지부터 다시</button>
       <button id="arcade-ad-retry" type="button" hidden style="max-width:300px;line-height:1.3;word-break:keep-all">광고 보고 하트 하나 더 들고 다시</button> <!-- 12-16 원스토어판 보상형 광고: 광고가 불러와져 있을 때만 보인다 -->
@@ -724,9 +735,11 @@
   <script src="src/arcade-i18n-ar-v43.js?v=20270106-bloom"></script>
   <script src="src/arcade-rtl-v43.js?v=20270106-bloom"></script>
   <script src="src/arcade-i18n-hue-v43.js?v=20270106-bloom"></script>
+  <script src="src/arcade-i18n-scroll-v43.js?v=20270106-bloom"></script>
   <script src="src/arcade-i18n-v43.js?v=20270106-bloom"></script>
   <script src="src/arcade-music-v43.js?v=20270106-bloom"></script>
   <script src="src/arcade-band-v43.js?v=20270106-bloom"></script>
+  <script src="src/arcade-scroll-v43.js?v=20270106-bloom"></script>
   <script src="src/arcade-mobile-v43.js?v=20270106-bloom"></script>
   <script src="src/arcade-eyes-v43.js?v=20270106-bloom"></script>
   <script src="src/arcade-story-v43.js?v=20270106-bloom"></script>

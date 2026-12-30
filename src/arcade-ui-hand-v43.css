@@ -576,3 +576,23 @@ html.ink #arcade-stage.compact-combat #arcade-bomb.empty .bcnt{color:#6d655c;bac
 #arcade-result:not(.fallen):has(#result-art:not([hidden])) h2{font-size:24px}#arcade-result:not(.fallen):has(#result-art:not([hidden])) .score{font-size:30px}#arcade-result:not(.fallen) #result-cells .stars{font-size:24px}
 #arcade-result:not(.fallen)>button{min-height:44px;padding-block:7px}
 }
+
+/* 한 폭의 그림(src/arcade-scroll-v43.js): 결과 화면의 작은 족자, 크게 보는 화면, 기념물 화면의 화첩 */
+#result-scroll{display:flex;align-items:center;justify-content:center;gap:12px;padding:6px 18px 6px 8px}#result-scroll[hidden]{display:none}
+#result-scroll canvas{display:block;width:34px;height:51px;background:#f2e9d6;box-shadow:0 1px 4px rgba(30,26,24,.4)}
+#arcade-scroll-screen{justify-content:center;gap:10px}#arcade-scroll-screen[hidden]{display:none}
+html.ink #arcade-scroll-screen{background:#e6dbc4}
+#scroll-canvas{display:block;flex:0 1 auto;min-height:0;width:auto;height:auto;max-width:min(100%,520px);max-height:calc(100dvh - 210px);aspect-ratio:2/3;object-fit:contain;box-shadow:0 8px 28px rgba(30,26,24,.32)}
+#arcade-scroll-screen .note{margin:0;word-break:keep-all;text-align:center;max-width:340px}
+.scroll-buttons{display:flex;gap:8px;justify-content:center;width:100%;max-width:300px}.scroll-buttons button{flex:1 1 0;min-width:0}.scroll-buttons button[hidden]{display:none}.scroll-buttons:not(:has(button:not([hidden]))){display:none}
+.album-title{margin:18px 0 0;font:700 20px/1.3 "Noto Serif KR","Nanum Myeongjo",serif;color:#1e1a18}
+#album-note{margin:0;max-width:340px;word-break:keep-all;text-align:center}
+.album{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;width:100%;max-width:340px}.album:empty{display:none}
+.album .leaf{display:block;width:100%;min-width:0;min-height:0;margin:0;padding:0;border:0;background:#f2e9d6;box-shadow:0 2px 8px rgba(30,26,24,.28);line-height:0}
+.album .leaf canvas{display:block;width:100%;height:auto;aspect-ratio:2/3}
+@media (min-width:900px) and (min-height:561px){#scroll-canvas{max-height:calc(100dvh - 330px)}}
+@media (max-height:500px) and (orientation:landscape){
+#arcade-scroll-screen{display:grid;grid-template-columns:auto minmax(0,260px);align-content:center;justify-content:center;align-items:center;justify-items:center;gap:8px 24px}
+#scroll-canvas{grid-row:1/span 3;max-height:calc(100dvh - 20px)}
+#arcade-result:has(#result-art:not([hidden]))>#result-scroll{grid-column:2/-1}.album{grid-template-columns:repeat(8,1fr);max-width:640px}
+}

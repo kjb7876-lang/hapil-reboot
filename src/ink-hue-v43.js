@@ -293,5 +293,15 @@
     else if(e==='hueShield')shed(s.player.x,s.player.y,PARTS[st.part].k,14,true);
     else if(e==='hueEnd'){shed(s.player.x,s.player.y,PARTS[st.part].k,26,true);rushOut(s);st.countPunch=2.2;st.countUntil=Math.max(st.countUntil,st.clock+1.5);}
   }
-  global.HapilInkHue={start:start,ready:ready,reset:reset,ground:ground,under:under,foot:foot,shots:shots,mid:mid,count:count,tick:tick,onEvent:onEvent,partOf:partOf,tintSeam:tintSeam,margin:margin,strength:strength,hush:hush,mist:mist,mistColor:mistColor,PARTS:PARTS,images:img,state:st};
+  /* 한 폭의 그림(src/arcade-scroll-v43.js)이 쓰는 붓: 그 부의 꽃·꽃잎·먹 튐을 제 크기 그대로 찍는다 */
+  function easel(part){var P=PARTS[part];return {
+    flower:function(g,x,y,rot,z,a){faceAt(g,P.k,x,y,rot,z,a);g.globalAlpha=1;},
+    side:function(g,x,y,rot,z,step){var c=5+Math.max(0,Math.min(FRAMES-1,step));g.save();g.translate(x,y);g.rotate(rot);g.drawImage(img.flowers,c*CELL,P.k*CELL,CELL,CELL,-z*.5,-z*.5,z,z);g.restore();},
+    petal:function(g,x,y,rot,z,f){petalAt(g,P.k,f,x,y,rot,z,.92);g.globalAlpha=1;},
+    stain:function(g,x,y,rot,z,color,a){var i=Math.abs(Math.round(x*3+y))%6,key=color+i,c=st.stains&&st.stains[key];
+      if(!c){c=(st.stains||(st.stains={}))[key]=make(CELL,CELL);var d=c.getContext('2d');raw(1);d.drawImage(img.dabs,i*CELL,0,CELL,CELL,0,0,CELL,CELL);d.globalCompositeOperation='source-in';d.fillStyle=color;d.fillRect(0,0,CELL,CELL);raw(-1);}
+      g.save();g.translate(x,y);g.rotate(rot);g.globalAlpha=a;g.drawImage(c,-z*.5,-z*.5,z,z);g.restore();g.globalAlpha=1;},
+    splash:function(g,x,y,rot,z,a){this.stain(g,x,y,rot,z,'#1e1a18',a);}
+  };}
+  global.HapilInkHue={easel:easel,start:start,ready:ready,reset:reset,ground:ground,under:under,foot:foot,shots:shots,mid:mid,count:count,tick:tick,onEvent:onEvent,partOf:partOf,tintSeam:tintSeam,margin:margin,strength:strength,hush:hush,mist:mist,mistColor:mistColor,PARTS:PARTS,images:img,state:st};
 })(typeof window!=='undefined'?window:globalThis);
