@@ -188,6 +188,7 @@
   function faceAt(g,k,x,y,rot,size,a){ // 가지 없는 활짝 핀 꽃. size 는 꽃 지름. 작게 쓸 때는 미리 줄여 둔 그림을 쓴다(큰 그림을 바로 줄이면 자글거린다)
     var small=size<=44,src=img.bloom,sx=(k%4)*288,sy=(k>>2)*288,z=288;
     if(small){st.faces=st.faces||[];src=st.faces[k];if(!src){src=st.faces[k]=make(96,96);var q=src.getContext('2d');raw(1);q.imageSmoothingQuality='high';q.drawImage(img.bloom,sx,sy,288,288,0,0,96,96);raw(-1);}sx=sy=0;z=96;}
+    else{st.bigs=st.bigs||[];src=st.bigs[k];if(!src){src=st.bigs[k]=make(288,288);var b=src.getContext('2d');raw(1);b.shadowColor='rgba(255,251,240,.95)';b.shadowBlur=11;b.drawImage(img.bloom,sx,sy,288,288,0,0,288,288);b.drawImage(img.bloom,sx,sy,288,288,0,0,288,288);b.shadowBlur=0;b.shadowColor='transparent';b.drawImage(img.bloom,sx,sy,288,288,0,0,288,288);raw(-1);}sx=sy=0;} // 한지빛 테: 꽃과 바탕이 같은 색인 부에서도 범위가 읽힌다
     var h=size*.66;g.globalAlpha=a;g.save();g.translate(x,y);g.rotate(rot);g.drawImage(src,sx,sy,z,z,-h,-h,h*2,h*2);g.restore();
   }
   /* ── 꽃 도장: 탄이 꽃으로 바뀐 자리, 꽃잎이 적을 때린 자리에 작은 꽃이 톡 피었다 진다 ── */
@@ -223,7 +224,7 @@
     var openFoot=h.ready||on&&h.until-s.tick>50;st.readyPulse+=((openFoot?1:0)-st.readyPulse)*Math.min(1,dt*(openFoot?5:7));st.wide+=((on?1:0)-st.wide)*Math.min(1,dt*9); // 다 찼다: 영웅 발밑에 큰 꽃이 핀다(단추가 없는 PC 에서도 보인다)
     if(st.readyPulse>.04){ // 만개 중에는 꽃 크기가 곧 탄이 꽃잎으로 바뀌는 범위다. 누른 순간에는 더 크고 짙게 터졌다가 제 크기로 가라앉는다
       var o=st.readyPulse,age=on?now-st.from:9,snap=on&&age<1?Math.exp(-age*5.2):0,burst=on&&age<.16?clamp(age/.16):1,fz=(84+(st.aura*2.62-84)*st.wide+5*Math.sin(now*4.4))*o*(1+.62*snap*burst);st.aura+=((h.aura||56)-st.aura)*Math.min(1,dt*6);
-      faceAt(g,PARTS[st.part].k,p.x,p.y+6,now*(.4+.8*st.wide)+2.2*(1-snap)*st.wide,fz*(.35+.65*o*burst),(.94-.24*st.wide*(1-snap))*Math.min(1,o*1.6));g.globalAlpha=1;}
+      faceAt(g,PARTS[st.part].k,p.x,p.y+6,now*(.4+.8*st.wide)+2.2*(1-snap)*st.wide,fz*(.35+.65*o*burst),(.96-.12*st.wide*(1-snap))*Math.min(1,o*1.6));g.globalAlpha=1;}
     fall(g,now,dt);
     raw(-1);
   }

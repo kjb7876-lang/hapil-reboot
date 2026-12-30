@@ -107,7 +107,7 @@ def inkleaf(sheet,rng,x,y,ang,length,width,tone,k=.82):
     sheet.rgb=sheet.rgb*(1-a)+c*a;sheet.a=sheet.a+(1-sheet.a)*a[...,0];sheet.ink(np.clip(1-np.abs(v)*width/.0065,0,1)*(uu>.03)*(uu<.86)*m,.75)
 # 분홍 꽃은 흰빛에 가깝게 두고 심만 짙게 한다: 붉은 위험 예고와 한 덩어리로 보이지 않게(심사 12-30)
 PAL={ # 바탕(심), 끝, 고인 안료, 꽃술
- 0:('#efb9cf','#fdf3f1','#a8437f','#e8b64a'),1:('#cf78b4','#f6dcea','#7d2a72','#efc75c'),2:('#8d80d8','#d9d5f6','#40348c','#f1e2a0'),3:('#eeb02c','#fbe59a','#a85e12','#8a5a1e'),
+ 0:('#efb9cf','#fdf3f1','#a8437f','#e8b64a'),1:('#cf78b4','#f6dcea','#7d2a72','#efc75c'),2:('#6a5acb','#b3a6f0','#2f2478','#f6e9b4'),3:('#eeb02c','#fbe59a','#a85e12','#8a5a1e'),
  4:('#e9a6c6','#fdf6f3','#a24a90','#e2b93f'),5:('#6d8edf','#cfdcf7','#33479c','#f4eec9'),6:('#eec3d8','#fffaf8','#a65a96','#dd9443'),7:('#66b2d6','#eadcf6','#4b47a6','#ffe08a')}
 GREEN=(hexc('#5d8f6d'),hexc('#a8c793'))
 def tilt(sheet,q,shift):
