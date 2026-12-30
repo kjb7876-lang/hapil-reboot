@@ -588,7 +588,9 @@ html.ink #arcade-result.fallen:has(#result-scroll:not([hidden])){--sky:max(35dvh
 html.ink #arcade-result.fallen:has(#result-scroll:not([hidden]))::after{content:"";flex:0 999 calc(var(--sky) - 23px);min-height:0}
 }
 @media (min-width:900px) and (min-height:561px){html.ink #arcade-result.fallen:has(#result-scroll:not([hidden])){--sky:33vh}}
-#result-cells:has(>span:nth-of-type(5))>span{min-width:46px;padding:0 7px}#arcade-result>button{word-break:keep-all}
+@media (max-width:480px){#result-cells:has(>span:nth-of-type(5))>span{min-width:46px;padding:0 7px}} /* 좁은 휴대폰에서 기록 다섯 칸을 한 줄에 */
+#arcade-result>button{word-break:keep-all}
+#arcade-result>#result-cross{grid-column:auto} /* 가로 휴대폰의 격자 칸이 아니라 화면 오른쪽 아래 모서리를 따른다(단추 글자와 겹치던 것) */
 html.ink #arcade-result.fallen>#result-scroll canvas{width:60px;height:90px;filter:brightness(.9)}
 #arcade-result>#result-scroll{flex-shrink:0}
 @media (max-height:800px) and (orientation:portrait){html.ink #arcade-result.fallen>#result-scroll canvas{width:44px;height:66px}}
