@@ -79,7 +79,7 @@ test('the page loads the rule before the engine and the painter before the app, 
   const html=read('arcade.html'),at=p=>html.indexOf('src/'+p);
   assert(at('arcade-hue-v43.js')>0&&at('arcade-hue-v43.js')<at('arcade-v43.js'));
   assert(at('ink-hue-v43.js')>0&&at('ink-hue-v43.js')<at('arcade-app-v43.js'));assert(at('arcade-i18n-hue-v43.js')>0);
-  for(const f of ['flowers','petals','dabs'])assert(fs.statSync(path.join(ROOT,'media/arcade-v43-hue/'+f+'.webp')).size>2000);
+  for(const f of ['flowers','petals','dabs','wash','bloom'])assert(fs.statSync(path.join(ROOT,'media/arcade-v43-hue/'+f+'.webp')).size>2000);
   assert(read('tools/build-app-www.cjs').includes('media/arcade-v43-hue'));assert(read('src/arcade-save-v43.js').includes("'hapil-arcade-v43-hue'"));
 });
 test('every drum stroke the sound cues ask for exists in the bank (a wrong name silently kills the whole cue)',()=>{
