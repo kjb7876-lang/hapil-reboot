@@ -87,6 +87,19 @@ test('web build tool wires the web ad layer, boot screen, service worker and hos
  assert.ok(read('web/boot-body.html').includes('__TOTAL__'));assert.ok(read('web/sw.js').includes('__BUILD__'));
 });
 
+test('web cache never keeps files fetched while a new release is still spreading',async()=>{
+ const vm=require('node:vm'),SETTLE=2e12;let now=0;const on={},puts=[];
+ const cache={match:async()=>undefined,put:async r=>{puts.push(r.url);}};
+ vm.runInNewContext(read('web/sw.js').replace('__BUILD__','t').replace('__SETTLE__',String(SETTLE)),{URL,Number,Date:{now:()=>now},
+  self:{addEventListener:(k,f)=>{on[k]=f;},location:{origin:'https://x'}},caches:{open:async()=>cache,match:async()=>undefined},fetch:async()=>({ok:true,clone(){return this;}})});
+ const get=async url=>{let got;on.fetch({request:{method:'GET',url:'https://x'+url,mode:'no-cors',headers:new Map()},respondWith:p=>{got=p;}});assert.ok((await got).ok,url);await new Promise(setImmediate);};
+ const urls=['/src/a.js?v=2','/src/b.css?v=2','/media/c.webp'];
+ now=SETTLE-1;for(const u of urls)await get(u);assert.deepEqual(puts,[]);
+ now=SETTLE;for(const u of urls)await get(u);assert.deepEqual(puts,urls.map(u=>'https://x'+u));
+ const b=read('tools/build-web.cjs'),wait=+/Date\.now\(\)\+(\d+)\*60e3/.exec(b)[1]*60,age=+/'\/src\/\*','  Cache-Control: public, max-age=(\d+)'/.exec(b)[1];
+ assert.ok(age<wait,'the browser copy must expire before the service worker starts keeping files');
+});
+
 test('ONE store Web SDK: only inside a frame, lifecycle order, back key, no ads inside ONE store, frame-ancestors header',()=>{
  const os=read('web/onestore.html'),b=read('tools/build-web.cjs'),web=read('src/store-web-v43.js'),head=read('web/boot-head.html');
  assert.match(os,/if\(w\.HAPIL_FRAMED\)\{\s*import\('https:\/\/h5sdk\.onestore\.net\/lib\/__OS_VER__\/onestore-h5-sdk\.min\.js'\)/);
