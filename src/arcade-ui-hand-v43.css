@@ -590,6 +590,8 @@ html.ink #arcade-result.fallen:has(#result-scroll:not([hidden]))::after{content:
 @media (min-width:900px) and (min-height:561px){html.ink #arcade-result.fallen:has(#result-scroll:not([hidden])){--sky:33vh}}
 @media (max-width:480px){#result-cells:has(>span:nth-of-type(5))>span{min-width:46px;padding:0 7px}} /* 좁은 휴대폰에서 기록 다섯 칸을 한 줄에 */
 #arcade-result>button{word-break:keep-all}
+@media (min-height:600px) and (orientation:portrait){html.ink #arcade-result.fallen>#result-scroll:not([hidden]){margin-top:6px}} /* 기록 글줄과 작은 그림이 붙지 않게 */
+@media (max-height:500px) and (orientation:landscape){html.ink #arcade-result.fallen{background:radial-gradient(50% 100% at 50% 50%,rgba(14,12,10,.74) 40%,rgba(14,12,10,0)),url(../media/arcade-v43-ink/over-ink.webp) center 80%/cover no-repeat #14110f}} /* 가로 휴대폰: 글 뒤에 먹 그늘을 깔고 깃대가 보이는 자리를 쓴다 */
 #arcade-result>#result-cross{grid-column:auto} /* 가로 휴대폰의 격자 칸이 아니라 화면 오른쪽 아래 모서리를 따른다(단추 글자와 겹치던 것) */
 html.ink #arcade-result.fallen>#result-scroll canvas{width:60px;height:90px;filter:brightness(.9)}
 #arcade-result>#result-scroll{flex-shrink:0}
