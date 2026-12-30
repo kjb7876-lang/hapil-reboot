@@ -25,7 +25,7 @@
   var img={},want=0,got=0;
   function start(done){ // 그림 다섯 장. 없으면 조용히 아무것도 그리지 않는다(규칙은 그대로 돈다)
     if(want||typeof Image==='undefined')return;
-    ['flowers','petals','dabs','wash','bloom'].forEach(function(k){want++;var im=new Image();im.onload=function(){img[k]=im;got++;if(k==='petals')rimmed(im);if(done)done();};im.src=BASE+k+'.webp?v=20270106-bloom';});
+    ['flowers','petals','dabs','wash','bloom'].forEach(function(k){want++;var im=new Image();im.onload=function(){img[k]=im;got++;if(k==='petals')rimmed(im);if(done)done();};im.src=BASE+k+'.webp?v=20270107-scroll';});
   }
   function ready(){return want>0&&got===want;}
   function rimmed(im){ // 적에게 날아가는 꽃잎은 한지빛 테를 둘러 탄·배경과 떼어 놓는다
@@ -293,5 +293,22 @@
     else if(e==='hueShield')shed(s.player.x,s.player.y,PARTS[st.part].k,14,true);
     else if(e==='hueEnd'){shed(s.player.x,s.player.y,PARTS[st.part].k,26,true);rushOut(s);st.countPunch=2.2;st.countUntil=Math.max(st.countUntil,st.clock+1.5);}
   }
-  global.HapilInkHue={start:start,ready:ready,reset:reset,ground:ground,under:under,foot:foot,shots:shots,mid:mid,count:count,tick:tick,onEvent:onEvent,partOf:partOf,tintSeam:tintSeam,margin:margin,strength:strength,hush:hush,mist:mist,mistColor:mistColor,PARTS:PARTS,images:img,state:st};
+  /* 한 폭의 그림(src/arcade-scroll-v43.js)이 쓰는 붓: 그 부의 꽃·꽃잎·먹 튐을 제 크기 그대로 찍는다 */
+  function easel(part){var P=PARTS[part];return {
+    flower:function(g,x,y,rot,z,a,tilt){var h=z*.66;g.save();g.globalAlpha=a;g.translate(x,y);g.rotate(rot);if(tilt)g.scale(1,tilt);g.rotate(rot*3);g.drawImage(img.bloom,(P.k%4)*288,(P.k>>2)*288,288,288,-h,-h,h*2,h*2);g.restore();}, // 전투용 흰 테 없이, 비스듬히도 핀다
+    side:function(g,x,y,rot,z,step){var c=5+Math.max(0,Math.min(FRAMES-1,step));g.save();g.translate(x,y);g.rotate(rot);g.drawImage(img.flowers,c*CELL,P.k*CELL,CELL,CELL,-z*.5,-z*.5,z,z);g.restore();},
+    petal:function(g,x,y,rot,z,f,a){petalAt(g,P.k,f,x,y,rot,z,a===undefined?.92:a);g.globalAlpha=1;},
+    wash:function(g,x,y,rot,z,color,a){var i=Math.abs(Math.round(x*3+y))%4,c=blot(i,color);g.save();g.translate(x,y);g.rotate(rot);g.globalAlpha=Math.min(1,a);g.drawImage(c,-z*.5,-z*.5,z,z);g.restore();g.globalAlpha=1;},
+    splash:function(g,x,y,rot,z,a,big){var F=global.HapilInkFx;if(!F||!F.ready()){this.wash(g,x,y,rot,z,'#1e1a18',a);return;}g.globalAlpha=a;F.put(g,big?'burst':'splat',x,y,z,{rot:rot,mid:true});g.globalAlpha=1;}
+  };}
+  /* 물 번짐 한 방울: 가운데는 옅고 고르게, 가장자리는 종이 결을 따라 들쭉날쭉 스미고 일부에만 물 고인 선이 남는다. 네 모양을 한 번만 굽는다 */
+  function blot(i,color){
+    var N=160,B=st.blots||(st.blots={}),key=color+i;if(B[key])return B[key];
+    var mask=B['m'+i];if(!mask){mask=B['m'+i]=make(N,N);var m=mask.getContext('2d');raw(1);
+      try{var n=make(N,N),q=n.getContext('2d',{willReadFrequently:true});q.drawImage(img.wash,(i&1)*256+(i>>1)*70,30+i*92,186,186,0,0,N,N);var d=q.getImageData(0,0,N,N),D=d.data;
+        for(var y=0;y<N;y++)for(var x=0;x<N;x++){var o=(y*N+x)*4,v=D[o]/255,dx=(x-N/2)/(N/2),dy=(y-N/2)/(N/2),e=1-Math.sqrt(dx*dx+dy*dy),k=e*1.5+(v-.5)*.95-.12,body=clamp(k/.42);body=body*body*(3-2*body);var rim=Math.exp(-Math.pow((k-.1)/.06,2))*clamp((v-.4)*3)*.32;D[o]=D[o+1]=D[o+2]=0;D[o+3]=Math.round(255*clamp((body*(.62+.38*(1-v))+rim)*clamp(e*7)));}
+        m.putImageData(d,0,0);}catch(err){m.drawImage(img.dabs,i*CELL,0,CELL,CELL,0,0,N,N);}raw(-1);}
+    var c=B[key]=make(N,N),h=c.getContext('2d');raw(1);h.drawImage(mask,0,0);h.globalCompositeOperation='source-in';h.fillStyle=color;h.fillRect(0,0,N,N);raw(-1);return c;
+  }
+  global.HapilInkHue={easel:easel,start:start,ready:ready,reset:reset,ground:ground,under:under,foot:foot,shots:shots,mid:mid,count:count,tick:tick,onEvent:onEvent,partOf:partOf,tintSeam:tintSeam,margin:margin,strength:strength,hush:hush,mist:mist,mistColor:mistColor,PARTS:PARTS,images:img,state:st};
 })(typeof window!=='undefined'?window:globalThis);

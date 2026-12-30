@@ -13,6 +13,7 @@
   var HeroVisibility=global.HapilHeroVisibility||null,heroOpacity=1;
   var Cues=global.HapilCues||null; // 보스 행동과 회피를 잇는 연출: 뿌리 축·접시·빗장·몹 쏘기 예고·한지 비움(src/arcade-cues-v43.js)
   var Hue=global.HapilInkHue||null; // 채색·만개 그림(src/ink-hue-v43.js)
+  var Scroll=global.HapilScroll||null; // 한 폭의 그림·화첩(src/arcade-scroll-v43.js)
   var Living=global.HapilLivingInk||null; // 몸을 휘고 먹을 흘리는 GPU 층(src/arcade-living-ink-v43.js)
   var Finale=global.HapilFinale||null; // 보스의 마지막 순간(src/ink-finale-v43.js)
   var Pop=global.HapilPop||null; // 잡몹이 터지는 순간(src/ink-pop-v43.js)
@@ -1284,7 +1285,7 @@
     s.pops.length=0;if(Spirit)Spirit.consume(s);if(Hue&&s.hue)Hue.tick(s);
     var playedV44=false;
     for(i=0;i<s.events.length;i++){
-      var e=s.events[i];if(Spirit)Spirit.onEvent(e,s,Arcade);if(Hue&&s.hue){if(e.indexOf('hue')===0){Hue.onEvent(e,s);hueSound(e,s);}hueTeach(e,s);}if(Cues)Cues.onEvent(e,s,Arcade,play);
+      var e=s.events[i];if(Spirit)Spirit.onEvent(e,s,Arcade);if(Scroll&&!drill){Scroll.onEvent(e,s);if(e==='stageClear'&&keepsScroll(s))Scroll.record().kept=Scroll.keep(scrollStore(),Scroll.record(),s.score);}if(Hue&&s.hue){if(e.indexOf('hue')===0){Hue.onEvent(e,s);hueSound(e,s);}hueTeach(e,s);}if(Cues)Cues.onEvent(e,s,Arcade,play);
       if(V44R&&e.indexOf('v44')===0){var cue=e==='v44VioletCut'?'laserFire':e==='v44SwampWarn'?'inkSwell':e==='v44SwampRise'||e==='v44ChaserLock'?'gateClang':e==='v44ChaserFirst'?'charge':e==='v44ChaserCut'?'laserFire':V44R.sound(e);if(cue&&!playedV44&&((e!=='v44Echo'&&e!=='v44EchoLock')||(!s.cardEnding&&s.v44&&s.v44.seg===s.seg&&s.v44.echo&&s.v44.echo.age>0))){play(cue,s.player.x);playedV44=true;}}
       else if(e==='graze'){if(s.hue)play('hueGraze',s.player.x,Math.floor(s.hue.v/100*9));else play('graze',s.player.x);addParticle(s.player.x,s.player.y,(Math.random()-.5)*5,(Math.random()-.5)*5,12,'#ffffff',2);}
       else if(e==='bossHit'||e==='bossHitLow'){if(s.tick-(inkFx.lastHit||-99)>=9&&!(Phase2&&Phase2.active&&Phase2.active(s))){ // 보스 고유 장판(2차 패턴)이 깔린 동안은 명중 튐을 쉬어 장판 가독성을 지킨다(브라우저 검사: 튐 위의 장판 대비 20 미만)
@@ -3335,14 +3336,15 @@
       adaptQuality(rawMs>STALL_FRAME_MS?rawMs:elapsed*1000);if(devMode)showDevBadge();var run=Impact&&!turbo&&!rushStage&&!drill?Impact.time(elapsed):elapsed;accumulator=Math.min(accumulator+run,4/60);if(devMode)accumulator=Math.min(accumulator+run*(DEV_SPEED-1),4*DEV_SPEED/60); // 개발자 모드는 같은 60Hz 틱을 두 배로 돌린다
       var steps=0,limit=turbo||rushStage?Math.max(4,turbo||60):devMode?4*DEV_SPEED:4;if(turbo||rushStage)accumulator=limit/60;
       if(drill){while(accumulator>=1/60&&steps<4){drillTick(inputForStep());accumulator-=1/60;steps++;}accumulator=Math.min(accumulator,1/60);}
-      else while(accumulator>=1/60&&steps<limit&&mode==='playing'){if(beginStory())break;if(rushStage)rushTick(state);if(devMode)state.player.hp=state.player.maxHp;state.flameArtReady=!!images.p2_flame;Arcade.step(state,inputForStep());accumulator-=1/60;steps++;consume();if(mode==='playing')beginStory();}
+      else while(accumulator>=1/60&&steps<limit&&mode==='playing'){if(beginStory())break;if(rushStage)rushTick(state);if(devMode)state.player.hp=state.player.maxHp;state.flameArtReady=!!images.p2_flame;Arcade.step(state,inputForStep());accumulator-=1/60;steps++;consume();if(Scroll&&state&&!drill)Scroll.tick(state);if(mode==='playing')beginStory();}
       if(mode==='playing'&&state&&state.expeditionId&&!state.expeditionRest)saveExpedition(state,false);
       if(Mobile&&state)Mobile.tick(state,mode,rawMs); // 진단은 잘리기 전 실제 프레임 시간(1초 넘는 복귀 프레임은 tick이 버림)
     }
     if(mode==='chapter'&&chapterCard&&!document.hidden)chapterCard.tick(elapsed*1000);
     if(mode==='story'&&story&&!document.hidden){if(story.phase==='impact'){story.phaseMs+=elapsed*1000;if(story.phaseMs>=STORY_IMPACT_MS)revealStory();}else if($('story-auto').checked){story.elapsed+=elapsed*1000;if(story.elapsed>=story.lineMs)nextStory();}}
     if(global.HapilMusic)global.HapilMusic.update(musicMode(),state,settings.music); // 구간이 바뀌면 이전 곡을 멈추고 전환한다
-    var duckNow=!!(Rhythm&&state&&mode==='playing'&&state.special&&state.special.kind==='laser');if(duckNow!==musicDucked&&global.HapilMusic&&global.HapilMusic.setVolume){musicDucked=duckNow;if(duckNow&&fx&&fx.tune)fx.tune(global.HapilMusic.pick(mode,state));global.HapilMusic.setVolume(settings.musicVolume*(duckNow?RHYTHM_DUCK:1));} // 레이저 장단 구간에는 배경음을 낮춰 북·가야금 박이 이끈다(곡마다 빠르기가 달라 박을 겹치면 어긋난다)
+    var duckNow=!!(Rhythm&&state&&mode==='playing'&&state.special&&state.special.kind==='laser');if(duckNow!==musicDucked&&global.HapilMusic&&global.HapilMusic.setVolume){musicDucked=duckNow;if(duckNow&&fx&&fx.tune)fx.tune(global.HapilMusic.pick(mode,state));global.HapilMusic.setVolume(settings.musicVolume*(duckNow?RHYTHM_DUCK:1));}
+    if(global.HapilBand)global.HapilBand.tick(global.HapilMusic,fx,state,mode==='playing'&&settings.music&&!duckNow&&!turbo&&!rushStage&&!drill); // 색을 따라 두꺼워지는 장단과 보스 묶음을 받는 북.  // 레이저 장단 구간에는 배경음을 낮춰 북·가야금 박이 이끈다(곡마다 빠르기가 달라 박을 겹치면 어긋난다)
     // 그릴 것이 없는 프레임은 건너뛴다(저사양 휴대폰의 발열·전지): 120Hz 화면에서 판이 한 틱도 안 나간 칸, 그리고 멈춤·메뉴 화면(화면이 바뀔 때와 0.1초마다만 다시 그린다).
     pendingElapsed=Math.min(.1,pendingElapsed+elapsed);
     var still=mode==='playing'||mode==='story'||mode==='chapter'?mode==='playing'&&!!state&&!steps&&!turbo&&!(Impact&&Impact.busy()&&pendingElapsed>1/62):!idleDirty&&visual-idleAt<IDLE_REDRAW_S;
@@ -3355,7 +3357,7 @@
 
   /* ── 메뉴 ── */
   function show(id,on){var el=$(id);if(el)el.hidden=!on;}
-  var SCREENS={title:'arcade-title',paused:'arcade-pause',result:'arcade-result',revive:'arcade-revive',keepsakes:'arcade-keepsake-screen',boss:'arcade-boss-screen',story:'arcade-story',rules:'arcade-rules',hero:'arcade-hero-select',chapters:'arcade-chapter-screen',chapter:'arcade-chapter-card',grove:'arcade-grove-screen',save:'arcade-save-screen'};
+  var SCREENS={title:'arcade-title',paused:'arcade-pause',result:'arcade-result',revive:'arcade-revive',keepsakes:'arcade-keepsake-screen',scroll:'arcade-scroll-screen',boss:'arcade-boss-screen',story:'arcade-story',rules:'arcade-rules',hero:'arcade-hero-select',chapters:'arcade-chapter-screen',chapter:'arcade-chapter-card',grove:'arcade-grove-screen',save:'arcade-save-screen'};
   function musicMode(){return mode==='partyRest'?'paused':mode==='story'||mode==='chapter'?'playing':(mode==='rules'&&rulesReturn!=='title')||(mode==='save'&&state)?'paused':mode;}
   function syncStoryFx(){var el=$('arcade-story');if(!el)return;el.dataset.paused=String(mode!=='story');el.dataset.lite=String(settings.lowQuality);el.dataset.shake=String(settings.screenShake);}
   function revealStory(){if(!story||story.phase!=='impact')return;story.phase='memory';story.elapsed=0;$('arcade-story').dataset.phase='memory';if(fx&&fx.suspend)fx.suspend(true);}
@@ -3555,7 +3557,7 @@
     var chapterPart=run&&Number.isInteger(run.chapter)?run.chapter:0;
     run={chapter:chapterPart,stage:Math.max(0,Math.min(Arcade.STAGES.length-1,run&&run.stage|0)),bossOnly:!!(run&&run.bossOnly),spellOnly:!!(run&&run.spellOnly&&Number.isInteger(run.segment)),segment:run&&run.segment,carry:run&&run.carry,practice:!!(run&&run.practice),hero:heroId(run&&run.hero||selectedHero)};
     lastRun=run;lastSpell=run.spellOnly?lastSpell:null;oneCreditEligible=run.stage===0&&!run.bossOnly&&!run.spellOnly&&!Number.isInteger(run.segment)&&!run.carry&&!run.practice&&!quiet&&!devMode;
-    var options={ability:abilityFor(run.hero),entranceAll:true,difficulty:difficulty,seed:fixedSeed(difficulty,run.stage),stage:run.stage,hero:run.hero,compact:compact,bossOnly:run.bossOnly,spellOnly:run.spellOnly,growth:true,pacing:!quiet,rhythm:!quiet,bossV44:!quiet,hue:!quiet,fruits:Grove&&grove?Grove.equipped(grove):0,bulletSpeed:settings.handicapSpeed}; // 중간 스테이지에서 시작하면 그만큼 성장한 영웅으로.
+    var options={ability:abilityFor(run.hero),entranceAll:true,difficulty:difficulty,seed:fixedSeed(difficulty,run.stage),stage:run.stage,hero:run.hero,compact:compact,bossOnly:run.bossOnly,spellOnly:run.spellOnly,growth:true,pacing:!quiet,rhythm:!quiet,bossV44:!quiet,hue:!quiet,song:!quiet,fruits:Grove&&grove?Grove.equipped(grove):0,bulletSpeed:settings.handicapSpeed}; // 중간 스테이지에서 시작하면 그만큼 성장한 영웅으로.
     if(run.chapter&&Chapters){var ch=Chapters.list(Arcade.STAGES)[run.chapter-1];if(ch&&ch.last>=run.stage)options.stages=ch.last-run.stage+1;}
     if(partyModule&&!quiet&&!devMode&&!soloCheckpoint&&!run.bossOnly&&!run.spellOnly&&(!Number.isInteger(run.segment)||run.carry)&&global.HapilPartyLoadout&&global.HapilPartyLoadout()){
       options.partyAuto=!!(global.HapilPartyPilotAuto&&global.HapilPartyPilotAuto());
@@ -3602,6 +3604,51 @@
   }
   /* 이긴 판의 그림: 등장 컷인과 같은 먹 획 위의 보스 초상에 봉인 낙관을 찍는다(보스 체험·챕터 재도전·완주·스펠 연습) */
   var resultWatch=null;
+  /* ── 한 폭의 그림(src/arcade-scroll-v43.js): 결과 화면의 '이 판의 그림'과 기념물 화면의 화첩 ── */
+  var scrollView=null,albumRun=0;
+  function scrollStore(){try{return global.localStorage;}catch(e){return null;}}
+  function keepsScroll(s){return !devMode&&!turbo&&!rushStage&&!s.bossOnly&&!s.spellOnly&&!storyQuiet&&whole(Scroll.record());}
+  function whole(r){return !!r&&!!Arcade.STAGES[r.stage]&&r.seg===Arcade.STAGES[r.stage].first;} // 한 스테이지를 처음부터 끝까지 싸운 판만 화첩에 남긴다. 중간부터 이어 한 판은 뺀다
+  function scrollInk(){var F=global.HapilInkFx;if(Hue&&Hue.start)Hue.start();if(F&&F.load)F.load();return !!Hue&&Hue.ready()&&(!F||F.ready());} // 꽃·번짐과 먹 튐 그림을 다 받았나
+  function scrollArt(r,cv,won,grown,score,small){
+    var g=Arcade.STAGES[r.stage],part=Math.max(0,Math.min(7,(g&&g.part||1)-1)),P=Hue.PARTS[part],code=I18n.lang||'ko',name=localText(g?g.name:''),cjk=/^(ko|ja|zh)/.test(code);
+    if(Ink&&Ink.raw)Ink.raw(1);
+    try{return Scroll.paint(cv,r,Hue.easel(part),{part:part,small:!!small,bare:!!small&&!won,won:won,grown:grown,tint:P.c[0],tint2:P.c[1],title:name,cjk:cjk,rtl:I18n.rtl,seal:'합일몽세',lines:[pad(score),localText('스침 {n}',{n:r.grazes}),localText('만개 {n}',{n:r.blooms})],font:function(px){return '700 '+px+'px '+INK_SERIF;}});}
+    finally{if(Ink&&Ink.raw)Ink.raw(-1);}
+  }
+  function grownOf(s){var a=Arcade.STAGES[s.stageIndex],b=Arcade.STAGES[s.stageIndex+1],n=(b?b.first:Arcade.SEGMENTS.length)-a.first;return .3+.7*Math.max(0,Math.min(1,(s.seg-a.first+(s.stage==='won'?1:.5))/Math.max(1,n)));}
+  function resultScroll(s,won){
+    var button=$('result-scroll'),live=Scroll&&Scroll.record(),r=null;if(!button)return;
+    button.hidden=!(live&&live.run===s&&live.x.length>=80&&!s.spellOnly&&scrollInk()&&(r=Scroll.spread(live.stage,Scroll.squeeze(live)))); // 화첩에 남는 것과 똑같은 그림이 되게 줄인 기록으로 그린다
+    if(button.hidden){scrollView=null;return;}
+    scrollView={r:r,won:won,grown:won?1:grownOf(s),score:s.score,from:'result'};$('result-scroll-text').textContent=localText('이 판의 그림');$('result-scroll-kept').textContent=won&&live.kept?localText('화첩에 걸림'):'';$('result-scroll-kept').hidden=!(won&&live.kept);
+    var view=scrollView;setTimeout(function(){ // 결과 화면이 먼저 뜨고 나서 그린다
+      if(scrollView!==view||mode!=='result'&&mode!=='playing')return;var big=document.createElement('canvas'),t=$('result-scroll-thumb');
+      try{var k=scrollArt(r,big,view.won,view.grown,view.score,true),c=t.getContext('2d'),x=0,y=0,w=Scroll.W,h=Scroll.H;if(!won&&k&&k.root){h=Math.min(h-60,Math.max(560,(h-60-k.top)/.8));w=h*2/3;x=Math.max(0,Math.min(Scroll.W-w,(k.root.x+k.tip.x)/2-w/2));y=Scroll.H-60-h;} // 쓰러진 판의 작은 그림: 부러진 끝 위로 하늘이 조금 남게 나무만
+        c.imageSmoothingQuality='high';if(Ink&&Ink.raw)Ink.raw(1);c.drawImage(big,x,y,w,h,0,0,t.width,t.height);if(Ink&&Ink.raw)Ink.raw(-1);}catch(e){button.hidden=true;}
+    },60);
+  }
+  function openScroll(view){
+    if(!view||!Scroll)return;scrollView=view;var cv=$('scroll-canvas');try{scrollArt(view.r,cv,view.won,view.grown,view.score);}catch(e){return;}
+    var g=Arcade.STAGES[view.r.stage];cv.setAttribute('aria-label',localText('이 판의 그림')+' · '+localText(g?g.name:''));
+    $('scroll-note').textContent=localText('움직인 자취는 가지가, 되찾은 색은 꽃이 됩니다');$('scroll-again').textContent=localText('이 스테이지 다시');$('scroll-again').hidden=view.from!=='album'||!Progress.canPlay(progress,view.r.stage);$('scroll-save').textContent=localText('그림 저장');$('scroll-share').textContent=localText('그림 보내기');
+    var native=!!(global.Capacitor&&global.Capacitor.isNativePlatform&&global.Capacitor.isNativePlatform());$('scroll-save').hidden=native;$('scroll-share').hidden=!Scroll.canShare(); // 앱판 창에는 내려받기가 없다
+    setMode('scroll');
+  }
+  function closeScroll(){var from=scrollView&&scrollView.from;if(from==='album')openKeepsakes();else setMode(state&&(state.stage==='won'||state.stage==='lost')?'result':'title');}
+  function sendScroll(how){
+    var v=scrollView,cv=$('scroll-canvas');if(!v||!cv.toBlob)return;var n='HAPIL-STAGE'+('0'+(v.r.stage+1)).slice(-2)+'.png';
+    Scroll.send(cv,n,how).then(function(done){if(mode!=='scroll'||done==='cancel'||done==='saved'&&how==='share')return;$('scroll-note').textContent=localText(done==='saved'?'그림을 저장했습니다.':'그림을 저장하지 못했습니다. 화면을 찍어 간직해 주세요.');});
+  }
+  // 화첩: 깬 스테이지마다 한 폭. 기록에서 한 장씩 다시 그려 작은 그림으로 걸어 둔다(한꺼번에 그리면 화면이 멈춘다).
+  function paintAlbum(){
+    var grid=$('arcade-album-grid'),list=Scroll?Scroll.album(scrollStore()):[],run=++albumRun;if(!grid)return;grid.textContent='';
+    $('album-title').textContent=localText('화첩')+' '+list.length+' / '+Arcade.STAGES.length;$('album-note').textContent=localText('스테이지를 깰 때마다 그 판의 그림이 남습니다. 더 활짝 핀 그림이 자리를 차지합니다.');
+    var cells=list.filter(function(r){return !!Arcade.STAGES[r.stage];}).map(function(r){var b=document.createElement('button'),c=document.createElement('canvas');b.type='button';b.className='leaf';c.width=160;c.height=240;b.appendChild(c);b.setAttribute('aria-label',localText(Arcade.STAGES[r.stage].name));b.addEventListener('click',function(){if(scrollInk())openScroll({r:r,won:true,grown:1,score:r.score,from:'album'});});grid.appendChild(b);return {r:r,c:c};});
+    for(var blank=Math.min(Arcade.STAGES.length-list.length,(4-list.length%4)%4||4);blank>0;blank--){var leaf=document.createElement('span');leaf.className='leaf blank';leaf.setAttribute('aria-hidden','true');grid.appendChild(leaf);} // 다음에 걸릴 빈 자리
+    var i=0;(function next(){if(run!==albumRun||mode!=='keepsakes'&&i)return;if(i>=cells.length)return;if(!scrollInk()){setTimeout(next,120);return;}
+      var q=cells[i++],big=document.createElement('canvas');try{scrollArt(q.r,big,true,1,q.r.score,true);var g=q.c.getContext('2d');g.imageSmoothingQuality='high';if(Ink&&Ink.raw)Ink.raw(1);g.drawImage(big,0,0,160,240);if(Ink&&Ink.raw)Ink.raw(-1);}catch(e){}setTimeout(next,16);})();
+  }
   function resultArt(s,won){
     var cv=$('result-art'),Cut=global.HapilBossCut;if(!cv)return;cv.hidden=true;if(!won||!Cut||!Cut.still||!cv.getContext)return;
     var stage=s.stageIndex,seg=Arcade.SEGMENTS[s.spellOnly?s.spellSeg:s.seg]||{};if(s.spellOnly&&seg.stage>=0)stage=seg.stage;var im=Cut.load(stage),g=Arcade.STAGES[stage];if(!im||!g)return;
@@ -3628,7 +3675,7 @@
       bl.hidden=!s.party&&!bestOne&&!practice; // 적을 기록이 없으면 '기록 없음' 두 번 대신 줄을 비운다
       bl.textContent=s.party?localText('{difficulty} · 편대 원정 점수는 최고 점수에 넣지 않습니다',{difficulty:T(diff)}):localText('{difficulty} 원코인 최고 {one} · 연습 최고 {practice}',{difficulty:T(diff),one:bestOne?pad(bestOne):none,practice:practice?pad(practice):none});
     }
-    var detail=$('result-detail'),pieces=[];resultCells('');resultArt(s,won);
+    var detail=$('result-detail'),pieces=[];resultCells('');resultArt(s,won);resultScroll(s,won);
     if(s.spellOnly){
       pieces.push(localText('스펠 연습 「{spell}」 · 스침 {graze} · 피격 {hits} · 연습 점수는 최고점에 넣지 않는다',{spell:localText((Arcade.SEGMENTS[s.spellSeg]||{}).name),graze:s.graze,hits:s.hits}));
     }else{
@@ -3887,9 +3934,9 @@
       grid.appendChild(cell);
     });
     $('keepsake-count').textContent=progress.rewards.length+' / '+Arcade.STAGES.length+(progress.rewards.length?'':' · '+localText('스테이지를 깨면 그곳의 물건이 하나씩 놓입니다.'));
-    setMode('keepsakes');
+    setMode('keepsakes');paintAlbum();
   }
-  function clearKeepsakes(){var grid=$('arcade-keepsake-grid');if(grid&&grid.firstChild)grid.textContent='';}
+  function clearKeepsakes(){albumRun++;var album=$('arcade-album-grid');if(album&&album.firstChild)album.textContent='';var grid=$('arcade-keepsake-grid');if(grid&&grid.firstChild)grid.textContent='';}
   /* 설정은 진행 기록과 별도로 저장한다. 소리·화질 변경은 일시정지 상태를 바꾸지 않는다. */
   var BOOLEAN_SETTINGS=['music','sfx','hitSound','screenShake','haptics','inkRedShots','lowQuality'];
   function loadSettings(){
@@ -4050,6 +4097,7 @@
     $('arcade-boss-back').addEventListener('click',function(){setMode('title');});
     $('arcade-keepsakes').addEventListener('click',openKeepsakes);
     $('arcade-keepsake-back').addEventListener('click',function(){setMode('title');});
+    if($('result-scroll')){$('result-scroll').addEventListener('click',function(){if(scrollView)openScroll(scrollView);});$('arcade-scroll-back').addEventListener('click',closeScroll);$('scroll-save').addEventListener('click',function(){sendScroll('save');});$('scroll-share').addEventListener('click',function(){sendScroll('share');});$('scroll-again').addEventListener('click',function(){var i=scrollView&&scrollView.r.stage;if(scrollView&&scrollView.from==='album'&&Progress.canPlay(progress,i))chooseHero({stage:i,practice:true});});}
     if($('arcade-spell-retry'))$('arcade-spell-retry').addEventListener('click',function(){var g=Number(this.dataset.seg);if(!Number.isInteger(g)||!Arcade.SEGMENTS[g])return;start({stage:Number(this.dataset.stage)||0,segment:g,spellOnly:true,practice:true,hero:state?state.hero:selectedHero});});
     if($('arcade-revive-go'))$('arcade-revive-go').addEventListener('click',acceptRevive);
     if($('arcade-revive-no'))$('arcade-revive-no').addEventListener('click',function(){declineRevive(state);});
@@ -4143,6 +4191,7 @@
     });
     ['pointerup','pointercancel','lostpointercapture'].forEach(function(type){stage.addEventListener(type,function(e){if(e.pointerId===finger.id){finger.active=false;finger.id=null;}});});
     document.addEventListener('keydown',function(e){var key=e.key.length===1?e.key.toLowerCase():e.key,form=e.target&&e.target.closest&&e.target.closest('input,select,textarea,button');
+      if(mode==='scroll'&&key==='Escape'){e.preventDefault();if(!e.repeat)closeScroll();return;}
       if(mode==='save'&&key==='Escape'){e.preventDefault();if(!e.repeat)closeSave();return;}
       if(mode==='rules'&&key==='Escape'){e.preventDefault();if(!e.repeat)closeRules();return;}
       if(mode==='playing'&&!form&&(key==='Enter')&&state&&Arcade.entrancePhase&&Arcade.entrancePhase(state)){e.preventDefault();if(!e.repeat)Arcade.skipEntrance(state);return;}
@@ -4205,7 +4254,7 @@
   /* 디버그 훅(헤드리스 검증용): 상태를 읽고, 스테이지·구간으로 건너뛰고, 진행 기록을 본다. */
   global.HapilArcadeApp={
     getState:snapshot,devDiag:devDiag,drawPropArt:drawPropArt, // tools/build-drawn-props-v43.cjs가 그림 파일을 구울 때 쓴다
-    pause:pause,back:function(){if($('arcade-party-dialog')&&$('arcade-party-dialog').open){$('arcade-party-dialog').close();return;}if(global.HapilFit&&global.HapilFit.closeMore())return;if(mode==='chapter'&&chapterCard)chapterCard.skip();else if(mode==='story')pause();else if(mode==='rules')closeRules();else if(mode==='save')closeSave();else if(mode==='paused')$('arcade-resume').click();else if(mode!=='title'&&mode!=='playing')goTitle();}, // 앱의 뒤로가기(arcade-mobile-v43.js)
+    pause:pause,back:function(){if($('arcade-party-dialog')&&$('arcade-party-dialog').open){$('arcade-party-dialog').close();return;}if(global.HapilFit&&global.HapilFit.closeMore())return;if(mode==='scroll')closeScroll();else if(mode==='chapter'&&chapterCard)chapterCard.skip();else if(mode==='story')pause();else if(mode==='rules')closeRules();else if(mode==='save')closeSave();else if(mode==='paused')$('arcade-resume').click();else if(mode!=='title'&&mode!=='playing')goTitle();}, // 앱의 뒤로가기(arcade-mobile-v43.js)
     drill:function(){return drill?JSON.parse(JSON.stringify(drill)):null;},skipDrill:function(){if(drill)endDrill();},
     debugState:function(){
       return {state:state,app:snapshot(),signature:Phase2&&state?Phase2.inspect(state):null,progress:JSON.parse(JSON.stringify(progress)),saved:(function(){try{return global.localStorage.getItem(SAVE_KEY);}catch(e){return null;}})(),

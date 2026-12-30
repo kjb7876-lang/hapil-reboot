@@ -78,7 +78,7 @@ function cause(before, move) {
 function play(stage, difficulty, compact, skillName, variant, trial) {
   variant |= 0;
   const skill = SKILLS[skillName];
-  const s = A.createRun({ ability: 7, entranceAll: true, difficulty, seed: hash('hapil-v43#' + difficulty + '#' + stage) || 1, stage, stages: 1, hero: 'memory', compact, growth: true, pacing: true, rhythm: true, distort: false });
+  const s = A.createRun({ ability: 7, entranceAll: true, difficulty, seed: hash('hapil-v43#' + difficulty + '#' + stage) || 1, stage, stages: 1, hero: 'memory', compact, growth: true, pacing: true, rhythm: true, distort: false, song: process.env.SONG !== '0' });
   const segs = new Map(), log = [];
   const speed0 = s.rules.speed, density0 = s.density; // 시험용(--press 절대값, --speed·--density 배율): 엔진 숫자를 고치기 전에 그 숫자가 체감을 얼마나 바꾸는지 본다
   const tweak = () => { if (trial && trial.press && !s.awake) s.press = trial.press; if (trial && trial.speed && !s.awake) s.rules.speed = speed0 * trial.speed; if (trial && trial.density && !s.awake) s.density = density0 * trial.density; };
