@@ -82,3 +82,9 @@ test('the page loads the rule before the engine and the painter before the app, 
   for(const f of ['flowers','petals','dabs'])assert(fs.statSync(path.join(ROOT,'media/arcade-v43-hue/'+f+'.webp')).size>2000);
   assert(read('tools/build-app-www.cjs').includes('media/arcade-v43-hue'));assert(read('src/arcade-save-v43.js').includes("'hapil-arcade-v43-hue'"));
 });
+test('every drum stroke the sound cues ask for exists in the bank (a wrong name silently kills the whole cue)',()=>{
+  const B=require('../src/janggu-bank-v43.js')||globalThis.HapilJanggu,bank=B.decode?B:globalThis.HapilJanggu;
+  const names=new Set([...read('src/audio-v37.js').matchAll(/janggu\(d,'([a-z]+)'/g)].map(m=>m[1]==='string'?'string64':m[1]));assert(names.size>=3);
+  for(const n of names)assert(bank.decode(n).samples.length>1000,n);
+  const A37=require('../src/audio-v37.js');for(const e of ['hueGraze','hueUp','hueReady','hueBloom','huePetal','hueShield','hueDown','hueEnd'])assert(A37.CUES[e],e);
+});

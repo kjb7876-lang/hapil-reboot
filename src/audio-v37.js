@@ -355,7 +355,7 @@
     VOICE.hueGraze=function(d,l,c){pluck(d,l*(.8+Math.min(3,c.count||1)*.1),Math.max(0,Math.min(9,c.step||0)),0,.34);};
     VOICE.huePetal=function(d,l,c){var k=(c.step||0)%16;pluck(d,l,k<9?k:16-k,0,.2);};
     VOICE.hueUp=function(d,l,c){var b=Math.max(0,Math.min(3,(c.step||1)-1));[0,2,4].forEach(function(n,i){pluck(d,l*(.8+i*.12),b+n,i*.07,.6);});janggu(d,'deok',l*1.1,1+b*.06);};
-    VOICE.hueReady=function(d,l){[0,1,2,3,4,5,7,9].forEach(function(n,i){pluck(d,l*(.62+i*.06),n,i*.055,i===7?1.6:.5);});bell(d,1174.7,1.4,l*.26,.42);janggu(d,'dung',l*.7);};
+    VOICE.hueReady=function(d,l){[0,1,2,3,4,5,7,9].forEach(function(n,i){pluck(d,l*(.62+i*.06),n,i*.055,i===7?1.6:.5);});bell(d,1174.7,1.4,l*.26,.42);janggu(d,'deok',l*.9);};
     VOICE.hueBloom=function(d,l){janggu(d,'kung',l*.9);janggu(d,'deok',l*1.05);[9,7,5,4,2,4,5,7,9].forEach(function(n,i){pluck(d,l*(.42+(i>4?.07*(i-4):.04*(4-i))),n,.03+i*.045,i===8?1.8:.45);});noise(d,'bandpass',500,3200,.7,.5,l*.34,0,.09);bell(d,587.3,1.6,l*.3,.05);};
     VOICE.hueShield=function(d,l){bell(d,880,.9,l*.6);noise(d,'highpass',2400,5200,.8,.22,l*.3,0,.004);[9,7,9].forEach(function(n,i){pluck(d,l*.5,n,i*.05,.4);});};
     VOICE.hueDown=function(d,l){[3,1,0].forEach(function(n,i){pluck(d,l*(.8-i*.15),n,i*.09,.5);});};
