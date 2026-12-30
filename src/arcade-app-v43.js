@@ -1285,7 +1285,7 @@
     s.pops.length=0;if(Spirit)Spirit.consume(s);if(Hue&&s.hue)Hue.tick(s);
     var playedV44=false;
     for(i=0;i<s.events.length;i++){
-      var e=s.events[i];if(Spirit)Spirit.onEvent(e,s,Arcade);if(Scroll&&!drill){Scroll.onEvent(e,s);if(e==='stageClear'&&keepsScroll(s))Scroll.keep(scrollStore(),Scroll.record(),s.score);}if(Hue&&s.hue){if(e.indexOf('hue')===0){Hue.onEvent(e,s);hueSound(e,s);}hueTeach(e,s);}if(Cues)Cues.onEvent(e,s,Arcade,play);
+      var e=s.events[i];if(Spirit)Spirit.onEvent(e,s,Arcade);if(Scroll&&!drill){Scroll.onEvent(e,s);if(e==='stageClear'&&keepsScroll(s))Scroll.record().kept=Scroll.keep(scrollStore(),Scroll.record(),s.score);}if(Hue&&s.hue){if(e.indexOf('hue')===0){Hue.onEvent(e,s);hueSound(e,s);}hueTeach(e,s);}if(Cues)Cues.onEvent(e,s,Arcade,play);
       if(V44R&&e.indexOf('v44')===0){var cue=e==='v44VioletCut'?'laserFire':e==='v44SwampWarn'?'inkSwell':e==='v44SwampRise'||e==='v44ChaserLock'?'gateClang':e==='v44ChaserFirst'?'charge':e==='v44ChaserCut'?'laserFire':V44R.sound(e);if(cue&&!playedV44&&((e!=='v44Echo'&&e!=='v44EchoLock')||(!s.cardEnding&&s.v44&&s.v44.seg===s.seg&&s.v44.echo&&s.v44.echo.age>0))){play(cue,s.player.x);playedV44=true;}}
       else if(e==='graze'){if(s.hue)play('hueGraze',s.player.x,Math.floor(s.hue.v/100*9));else play('graze',s.player.x);addParticle(s.player.x,s.player.y,(Math.random()-.5)*5,(Math.random()-.5)*5,12,'#ffffff',2);}
       else if(e==='bossHit'||e==='bossHitLow'){if(s.tick-(inkFx.lastHit||-99)>=9&&!(Phase2&&Phase2.active&&Phase2.active(s))){ // 보스 고유 장판(2차 패턴)이 깔린 동안은 명중 튐을 쉬어 장판 가독성을 지킨다(브라우저 검사: 튐 위의 장판 대비 20 미만)
@@ -3608,27 +3608,30 @@
   var scrollView=null,albumRun=0;
   function scrollStore(){try{return global.localStorage;}catch(e){return null;}}
   function keepsScroll(s){return !devMode&&!turbo&&!rushStage&&!s.bossOnly&&!s.spellOnly&&!storyQuiet&&whole(Scroll.record());}
-  function whole(r){return !!r&&!!Arcade.STAGES[r.stage]&&r.seg===Arcade.STAGES[r.stage].first;} // 중간부터 이어 한 판은 뺀다 // 한 스테이지를 처음부터 끝까지 싸운 판만 화첩에 남긴다
-  function scrollArt(r,cv,won,grown,score){
+  function whole(r){return !!r&&!!Arcade.STAGES[r.stage]&&r.seg===Arcade.STAGES[r.stage].first;} // 한 스테이지를 처음부터 끝까지 싸운 판만 화첩에 남긴다. 중간부터 이어 한 판은 뺀다
+  function scrollInk(){var F=global.HapilInkFx;if(Hue&&Hue.start)Hue.start();if(F&&F.load)F.load();return !!Hue&&Hue.ready()&&(!F||F.ready());} // 꽃·번짐과 먹 튐 그림을 다 받았나
+  function scrollArt(r,cv,won,grown,score,small){
     var g=Arcade.STAGES[r.stage],part=Math.max(0,Math.min(7,(g&&g.part||1)-1)),P=Hue.PARTS[part],code=I18n.lang||'ko',name=localText(g?g.name:''),cjk=/^(ko|ja|zh)/.test(code);
     if(Ink&&Ink.raw)Ink.raw(1);
-    try{Scroll.paint(cv,r,Hue.easel(part),{won:won,grown:grown,tint:P.c[0],tint2:P.c[1],title:name,cjk:cjk,rtl:I18n.rtl,seal:'합일몽세',lines:[pad(score),localText('스침 {n}',{n:r.grazes}),localText('만개 {n}',{n:r.blooms})],font:function(px){return '700 '+px+'px '+INK_SERIF;}});}
+    try{return Scroll.paint(cv,r,Hue.easel(part),{part:part,small:!!small,won:won,grown:grown,tint:P.c[0],tint2:P.c[1],title:name,cjk:cjk,rtl:I18n.rtl,seal:'합일몽세',lines:[pad(score),localText('스침 {n}',{n:r.grazes}),localText('만개 {n}',{n:r.blooms})],font:function(px){return '700 '+px+'px '+INK_SERIF;}});}
     finally{if(Ink&&Ink.raw)Ink.raw(-1);}
   }
   function grownOf(s){var a=Arcade.STAGES[s.stageIndex],b=Arcade.STAGES[s.stageIndex+1],n=(b?b.first:Arcade.SEGMENTS.length)-a.first;return .3+.7*Math.max(0,Math.min(1,(s.seg-a.first+(s.stage==='won'?1:.5))/Math.max(1,n)));}
   function resultScroll(s,won){
-    var button=$('result-scroll'),r=Scroll&&Scroll.record();if(!button)return;
-    button.hidden=!(r&&r.run===s&&r.x.length>=80&&Hue&&Hue.ready&&Hue.ready()&&!s.spellOnly);if(button.hidden){scrollView=null;return;}
-    scrollView={r:r,won:won,grown:won?1:grownOf(s),score:s.score,from:'result'};$('result-scroll-text').textContent=localText('이 판의 그림');
+    var button=$('result-scroll'),live=Scroll&&Scroll.record(),r=null;if(!button)return;
+    button.hidden=!(live&&live.run===s&&live.x.length>=80&&!s.spellOnly&&scrollInk()&&(r=Scroll.spread(live.stage,Scroll.squeeze(live)))); // 화첩에 남는 것과 똑같은 그림이 되게 줄인 기록으로 그린다
+    if(button.hidden){scrollView=null;return;}
+    scrollView={r:r,won:won,grown:won?1:grownOf(s),score:s.score,from:'result'};$('result-scroll-text').textContent=localText('이 판의 그림');$('result-scroll-kept').textContent=won&&live.kept?localText('화첩에 걸림'):'';$('result-scroll-kept').hidden=!(won&&live.kept);
     var view=scrollView;setTimeout(function(){ // 결과 화면이 먼저 뜨고 나서 그린다
       if(scrollView!==view||mode!=='result'&&mode!=='playing')return;var big=document.createElement('canvas'),t=$('result-scroll-thumb');
-      try{scrollArt(r,big,view.won,view.grown,view.score);view.cv=big;var c=t.getContext('2d');c.imageSmoothingQuality='high';if(Ink&&Ink.raw)Ink.raw(1);c.drawImage(big,0,0,t.width,t.height);if(Ink&&Ink.raw)Ink.raw(-1);}catch(e){button.hidden=true;}
+      try{var k=scrollArt(r,big,view.won,view.grown,view.score,true),c=t.getContext('2d'),x=0,y=0,w=Scroll.W,h=Scroll.H;if(!won&&k&&k.root){h=Math.min(h,Math.max(500,Scroll.H-k.top+40));w=h*2/3;x=Math.max(0,Math.min(Scroll.W-w,k.root.x-w/2));y=Scroll.H-h;} // 쓰러진 판의 작은 그림은 나무가 선 자리만
+        c.imageSmoothingQuality='high';if(Ink&&Ink.raw)Ink.raw(1);c.drawImage(big,x,y,w,h,0,0,t.width,t.height);if(Ink&&Ink.raw)Ink.raw(-1);}catch(e){button.hidden=true;}
     },60);
   }
   function openScroll(view){
     if(!view||!Scroll)return;scrollView=view;var cv=$('scroll-canvas');try{scrollArt(view.r,cv,view.won,view.grown,view.score);}catch(e){return;}
     var g=Arcade.STAGES[view.r.stage];cv.setAttribute('aria-label',localText('이 판의 그림')+' · '+localText(g?g.name:''));
-    $('scroll-note').textContent=localText('움직인 자취는 가지가 되고, 스친 탄은 꽃이 됩니다');$('scroll-save').textContent=localText('그림 저장');$('scroll-share').textContent=localText('그림 보내기');
+    $('scroll-note').textContent=localText('움직인 자취는 가지가, 되찾은 색은 꽃이 됩니다');$('scroll-again').textContent=localText('이 스테이지 다시');$('scroll-again').hidden=view.from!=='album'||!Progress.canPlay(progress,view.r.stage);$('scroll-save').textContent=localText('그림 저장');$('scroll-share').textContent=localText('그림 보내기');
     var native=!!(global.Capacitor&&global.Capacitor.isNativePlatform&&global.Capacitor.isNativePlatform());$('scroll-save').hidden=native;$('scroll-share').hidden=!Scroll.canShare(); // 앱판 창에는 내려받기가 없다
     setMode('scroll');
   }
@@ -3640,11 +3643,11 @@
   // 화첩: 깬 스테이지마다 한 폭. 기록에서 한 장씩 다시 그려 작은 그림으로 걸어 둔다(한꺼번에 그리면 화면이 멈춘다).
   function paintAlbum(){
     var grid=$('arcade-album-grid'),list=Scroll?Scroll.album(scrollStore()):[],run=++albumRun;if(!grid)return;grid.textContent='';
-    $('album-title').textContent=localText('화첩')+(list.length?' '+list.length+' / '+Arcade.STAGES.length:'');$('album-note').textContent=localText('스테이지를 깰 때마다 그 판의 그림이 남습니다. 더 활짝 핀 그림이 자리를 차지합니다.');
-    if(Hue&&Hue.start)Hue.start();
-    var cells=list.filter(function(r){return !!Arcade.STAGES[r.stage];}).map(function(r){var b=document.createElement('button'),c=document.createElement('canvas');b.type='button';b.className='leaf';c.width=160;c.height=240;b.appendChild(c);b.setAttribute('aria-label',localText(Arcade.STAGES[r.stage].name));b.addEventListener('click',function(){if(Hue.ready())openScroll({r:r,won:true,grown:1,score:r.score,from:'album'});});grid.appendChild(b);return {r:r,c:c};});
-    var i=0;(function next(){if(run!==albumRun||mode!=='keepsakes'&&i)return;if(i>=cells.length)return;if(!Hue||!Hue.ready()){setTimeout(next,120);return;}
-      var q=cells[i++],big=document.createElement('canvas');try{scrollArt(q.r,big,true,1,q.r.score);var g=q.c.getContext('2d');g.imageSmoothingQuality='high';if(Ink&&Ink.raw)Ink.raw(1);g.drawImage(big,0,0,160,240);if(Ink&&Ink.raw)Ink.raw(-1);}catch(e){}setTimeout(next,16);})();
+    $('album-title').textContent=localText('화첩')+' '+list.length+' / '+Arcade.STAGES.length;$('album-note').textContent=localText('스테이지를 깰 때마다 그 판의 그림이 남습니다. 더 활짝 핀 그림이 자리를 차지합니다.');
+    var cells=list.filter(function(r){return !!Arcade.STAGES[r.stage];}).map(function(r){var b=document.createElement('button'),c=document.createElement('canvas');b.type='button';b.className='leaf';c.width=160;c.height=240;b.appendChild(c);b.setAttribute('aria-label',localText(Arcade.STAGES[r.stage].name));b.addEventListener('click',function(){if(scrollInk())openScroll({r:r,won:true,grown:1,score:r.score,from:'album'});});grid.appendChild(b);return {r:r,c:c};});
+    for(var blank=Math.min(Arcade.STAGES.length-list.length,(4-list.length%4)%4||4);blank>0;blank--){var leaf=document.createElement('span');leaf.className='leaf blank';leaf.setAttribute('aria-hidden','true');grid.appendChild(leaf);} // 다음에 걸릴 빈 자리
+    var i=0;(function next(){if(run!==albumRun||mode!=='keepsakes'&&i)return;if(i>=cells.length)return;if(!scrollInk()){setTimeout(next,120);return;}
+      var q=cells[i++],big=document.createElement('canvas');try{scrollArt(q.r,big,true,1,q.r.score,true);var g=q.c.getContext('2d');g.imageSmoothingQuality='high';if(Ink&&Ink.raw)Ink.raw(1);g.drawImage(big,0,0,160,240);if(Ink&&Ink.raw)Ink.raw(-1);}catch(e){}setTimeout(next,16);})();
   }
   function resultArt(s,won){
     var cv=$('result-art'),Cut=global.HapilBossCut;if(!cv)return;cv.hidden=true;if(!won||!Cut||!Cut.still||!cv.getContext)return;
@@ -4094,7 +4097,7 @@
     $('arcade-boss-back').addEventListener('click',function(){setMode('title');});
     $('arcade-keepsakes').addEventListener('click',openKeepsakes);
     $('arcade-keepsake-back').addEventListener('click',function(){setMode('title');});
-    if($('result-scroll')){$('result-scroll').addEventListener('click',function(){if(scrollView)openScroll(scrollView);});$('arcade-scroll-back').addEventListener('click',closeScroll);$('scroll-save').addEventListener('click',function(){sendScroll('save');});$('scroll-share').addEventListener('click',function(){sendScroll('share');});}
+    if($('result-scroll')){$('result-scroll').addEventListener('click',function(){if(scrollView)openScroll(scrollView);});$('arcade-scroll-back').addEventListener('click',closeScroll);$('scroll-save').addEventListener('click',function(){sendScroll('save');});$('scroll-share').addEventListener('click',function(){sendScroll('share');});$('scroll-again').addEventListener('click',function(){var i=scrollView&&scrollView.r.stage;if(scrollView&&scrollView.from==='album'&&Progress.canPlay(progress,i))chooseHero({stage:i,practice:true});});}
     if($('arcade-spell-retry'))$('arcade-spell-retry').addEventListener('click',function(){var g=Number(this.dataset.seg);if(!Number.isInteger(g)||!Arcade.SEGMENTS[g])return;start({stage:Number(this.dataset.stage)||0,segment:g,spellOnly:true,practice:true,hero:state?state.hero:selectedHero});});
     if($('arcade-revive-go'))$('arcade-revive-go').addEventListener('click',acceptRevive);
     if($('arcade-revive-no'))$('arcade-revive-no').addEventListener('click',function(){declineRevive(state);});
