@@ -48,7 +48,7 @@
     var p=ensure(src);if(!p)return false;if(p.src===src)return false;
     var time=Number(p.a.currentTime);if(isFinite(time)&&time>=0)positions[p.src]=time;
     // One physical player: cancel the old request before changing its source.
-    pauseAll();p.src=src;p.a.src=src;p.lastTry=-Infinity;p.failed=!!failedSources[src];
+    pauseAll();p.src=src;p.a.src=src;pace(1);p.lastTry=-Infinity;p.failed=!!failedSources[src];
     p.seek=/^(boss|final)/.test(key)?0:positions[src]||0;seek();return true;
   }
   function play(){
@@ -95,10 +95,14 @@
   function suspend(on){away=!!on;if(away){live=false;pauseAll();}}
   function setEnabled(on){enabled=!!on;if(!enabled){live=false;pauseAll();}}
   function setVolume(value){volume=clamp(value,volume);if(volume===0){live=false;pauseAll();}else if(live&&main)main.a.volume=target(current);}
+  /* 장단(src/arcade-band-v43.js)이 읽는 시계: 지금 곡과 자리(초), 그리고 곡이 제 음량의 몇 할로 울리는지(사용자 음량 × 잠깐 물러남). */
+  function clock(){var on=!!main&&live&&!main.a.paused&&!main.pending&&main.src===source(current);return {key:current,time:on?Number(main.a.currentTime)||0:0,playing:on,level:on?volume*dipped():0};}
+  // 곡을 판의 박에 맞출 때만 쓰는 아주 작은 빠르기 조정(±2.5%). 음높이는 브라우저가 지킨다.
+  function pace(rate){if(main)try{main.a.playbackRate=Math.max(.97,Math.min(1.03,Number(rate)||1));}catch(e){}}
   try{
     if(global.document&&global.document.addEventListener)global.document.addEventListener('visibilitychange',function(){if(hidden()){live=false;pauseAll();}});
     if(global.addEventListener){global.addEventListener('pagehide',function(){pageAway=true;live=false;pauseAll();});global.addEventListener('pageshow',function(){pageAway=false;});}
   }catch(e){}
   load();
-  global.HapilMusic={singlePlayer:true,update:update,pick:pick,suspend:suspend,unlock:unlock,setEnabled:setEnabled,setVolume:setVolume,dip:dip,_players:function(){return players;},_tracks:function(){return tracks;},stats:function(){return {enabled:enabled,volume:volume,current:current,live:live};}};
+  global.HapilMusic={singlePlayer:true,update:update,pick:pick,suspend:suspend,unlock:unlock,setEnabled:setEnabled,setVolume:setVolume,dip:dip,clock:clock,pace:pace,_players:function(){return players;},_tracks:function(){return tracks;},stats:function(){return {enabled:enabled,volume:volume,current:current,live:live};}};
 })(typeof window!=='undefined'?window:globalThis);

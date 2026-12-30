@@ -248,6 +248,13 @@
     const side=s.player.x<=180?1:-1;
     const event=slot.sheet?sheetBundle().make(s,{art:spec,side}):slot.early?earlyBundle().make(s,{art:spec,side}):slot.p1?p1Bundle().make(s,{art:spec,side}):slot.extra?extension().make(s,{art:spec,side}):(P.make(s,{...args,side})||P.make(s,{...args,side:-side}));
     if(!event){rec.skipped.push(theme);rec.index++;return false;}
+    // 보스 장단(createRun song): 큰 공격이 떨어지는 순간이 곡의 한 박에 오도록 예고를 켜기 전에 잠깐(한 박 안) 뜸을 들인다. 예고 길이는 그대로다.
+    if(s.song?.on&&native().songNext){
+      const hit=s.tick+event.plan.timing[0];
+      if(rec.beatAt===undefined)rec.beatAt=s.tick+native().songNext(s,hit,s.song.cut)-hit;
+      if(s.tick<rec.beatAt)return true;
+      delete rec.beatAt;
+    }
     rec.event=event;rec.reach=bottomProjection(event);rec.hintStrip=null;rec.settle=0;
     return true;
   }

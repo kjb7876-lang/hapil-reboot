@@ -98,8 +98,8 @@
     kill:[['kill1','kill2','kill3'],-25.8,.05],grooveAccent:[['wood'],-22.3,0],groove:[['wood'],-27.3,0],brushStroke:[['page'],-34.9,.06],
     uiTap:[['tap'],-26.6,.03],uiPage:[['page'],-37.9,.04],graze:[['flick'],-35.3,.12]
   };
-  // 가야금 다섯 음(MIDI): 배경음 곡마다 으뜸음이 다르다(boss 미, boss2 라, boss3·final 레 계면조)
-  var STRINGS={boss:[62,64,67,69,71],boss2:[62,64,67,69,72],boss3:[62,65,67,69,72],final:[62,65,67,69,72]};
+  // 가야금 다섯 음(MIDI): 배경음 곡마다 음계가 다르다(boss 미, boss2 라, boss3·final 레 계면조. 도중 곡 field 라 계면조, field2 미 메나리, field3 레 경토리, field4 솔 평조)
+  var STRINGS={field:[60,62,64,67,69],field2:[60,62,64,67,69],field3:[62,64,66,69,71],field4:[60,62,64,67,69],boss:[62,64,67,69,71],boss2:[62,64,67,69,72],boss3:[62,65,67,69,72],final:[62,65,67,69,72]};
   // 'phase' 이벤트는 다음 패턴·구간이 시작될 때 나오므로 격파음에 쓰지 않는다(격파는 아래 단계 전환으로 잡는다).
   var EVENT_CUES={hurt:'hurt',kill:'kill',summon:'summon',seal:'seal',release:'seal',awakening:'awakening',win:'win',lose:'lose'};
   var SKILL_CUES={memory:'skillMemory',delay:'skillDelay',counter:'skillCounter',ego:'skillEgo'};
@@ -203,13 +203,13 @@
       var g=gainNode.gain;g.setValueAtTime(.0001,at);g.exponentialRampToValueAtTime(Math.max(.0002,level),at+attack);g.exponentialRampToValueAtTime(.0001,at+attack+hold);
     }
     function finish(source,at,length,nodes,dest,offset){
-      var done=false,entry={source:source,finish:cleanup,dest:dest};
+      var done=false,entry={source:source,finish:cleanup,dest:dest},side=dest===band; // 곁길(장단)은 효과음 자리 수에 세지 않는다
       function cleanup(){
-        if(done)return;done=true;var i=active.indexOf(entry);if(i>=0)active.splice(i,1);voices=Math.max(0,voices-1);
+        if(done)return;done=true;var i=active.indexOf(entry);if(i>=0)active.splice(i,1);if(!side)voices=Math.max(0,voices-1);
         disconnect(source);nodes.forEach(disconnect);
-        if(dest!==master&&!active.some(function(v){return v.dest===dest;}))disconnect(dest);
+        if(dest!==master&&!side&&!active.some(function(v){return v.dest===dest;}))disconnect(dest);
       }
-      voices++;active.push(entry);source.onended=cleanup;
+      if(!side)voices++;active.push(entry);source.onended=cleanup;
       try{if(offset===undefined)source.start(at);else source.start(at,offset);source.stop(at+length+.03);}catch(e){cleanup();throw e;}
     }
     // 원음 조각 하나: db 는 귀에 들리는 크기(자리표의 배수가 조각마다 다른 원음 크기를 맞춰 준다).
@@ -371,6 +371,19 @@
     // 가야금 한 음 + 받쳐 주는 여린 쿵. 음은 지금 배경음의 음계에서 고른다(반음으로 부딪치지 않게).
     var strings=STRINGS.boss;
     function string(d,l,i){var m=strings[i],base=m<68?64:70;janggu(d,'string'+base,l,Math.pow(2,(m-base)/12));janggu(d,'kung',l*.45);}
+    /* 장단(src/arcade-band-v43.js): 배경음 위에 얹는 북·가야금. 효과음 자리(MAX_VOICES)와 제한기를 거치지 않는 곁길이라 효과음을 밀어내거나 누르지 않는다. */
+    var band=null;
+    function stroke(name,level,delay,pitch){
+      if(suspended||background||pageAway||!root.HapilJanggu||!(level>0)||!ensure()||ctx.state!=='running')return false;
+      if(!band||band.context!==ctx){band=ctx.createGain();band.gain.value=1;band.connect(ctx.destination);}
+      var rate=pitch||1,held=0;
+      if(name==='string'){var m=strings[pitch%5]+12*Math.floor(pitch/5),base=m<68?64:70;name='string'+base;rate=Math.pow(2,(m-base)/12);held=.5;}
+      var b=jangguBuf[name];if(!b){var dec=root.HapilJanggu.decode(name);b=jangguBuf[name]=ctx.createBuffer(1,dec.samples.length,dec.rate);b.getChannelData(0).set(dec.samples);}
+      var s=ctx.createBufferSource(),g=ctx.createGain(),at=ctx.currentTime+(delay||0),length=b.length/b.sampleRate/rate;if(held)length=Math.min(length,held);
+      s.buffer=b;s.playbackRate.value=rate;g.gain.setValueAtTime(level,at);if(held){g.gain.setValueAtTime(level,at+length*.4);g.gain.exponentialRampToValueAtTime(.0001,at+length);}
+      s.connect(g);g.connect(band);finish(s,at,length,[g],band);
+      return true;
+    }
     function clockTick(d,l,pitch,delay){delay=delay||0;noise(d,'bandpass',2600*pitch,1800*pitch,5,.022,l*.8,delay,.001);tone(d,'sine',1900*pitch,1500*pitch,.035,l*.6,delay,.001);if(pitch===1&&!delay||pitch>1)noise(d,'bandpass',900,600,3,.03,l*.35,delay,.001);}
     function play(cue){
       var spec=CUES[cue.name],voice=VOICE[cue.name];if(!spec||!voice||!enabled||suspended||background||pageAway||volume===0||!ctx||ctx.state!=='running')return false;
@@ -385,12 +398,12 @@
     }
     return {
       unlock:unlock,observe:observe,play:function(name,panValue,step){return play({name:name,pan:panValue||0,step:step});},
-      tune:function(track){strings=STRINGS[track]||STRINGS.boss;},
+      tune:function(track){strings=STRINGS[track]||STRINGS.boss;},stroke:stroke,
       setEnabled:function(on){enabled=!!on;applyLevel();if(!enabled)stopVoices();},
       setVolume:function(value){var n=Number(value);if(isFinite(n))volume=Math.max(0,Math.min(1,n));applyLevel();if(volume===0)stopVoices();},
       suspend:function(on){suspended=!!on;applyLevel();if(suspended)stopVoices();},
       reset:function(){state=newState();last=Object.create(null);stopVoices();},
-      dispose:function(){listen(false);stopVoices();if(ctx&&ctx.close){try{var p=ctx.close();if(p&&p.catch)p.catch(function(){});}catch(e){}}ctx=null;master=null;noiseBuffer=null;last=Object.create(null);},
+      dispose:function(){listen(false);stopVoices();if(ctx&&ctx.close){try{var p=ctx.close();if(p&&p.catch)p.catch(function(){});}catch(e){}}ctx=null;master=null;band=null;noiseBuffer=null;last=Object.create(null);},
       stats:function(){return {available:!!Ctor&&!failed,running:!!ctx&&ctx.state==='running',enabled:enabled,suspended:suspended,volume:volume,voices:voices,played:played,skipped:skipped,cues:Object.keys(CUES).length,clips:!!sheet};}
     };
   }
