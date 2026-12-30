@@ -43,6 +43,15 @@
     boltRelease:{gap:200,level:.2,rank:3},
     hwandoThree:{gap:2000,level:.3,rank:4},
     brushStroke:{gap:400,level:.2,rank:2},
+    // 채색·만개(12-30): 스칠 때마다 가야금이 한 음씩 올라가 색이 차는 만큼 가락이 높아진다. 만개 중 꽃잎은 잇달아 구르는 가락. 음은 늘 지금 배경음의 음계.
+    hueGraze:{gap:62,level:.17,rank:2},
+    hueUp:{gap:200,level:.26,rank:4},
+    hueReady:{gap:600,level:.3,rank:5},
+    hueBloom:{gap:600,level:.4,rank:5},
+    huePetal:{gap:58,level:.17,rank:2},
+    hueShield:{gap:300,level:.34,rank:5},
+    hueDown:{gap:400,level:.2,rank:3},
+    hueEnd:{gap:600,level:.22,rank:4},
     // 영웅 공격 손맛(사용자 11-20 "기억사수 모든공격 롤제리 느낌", "서하 … 시간폭탄"): 짧은 고역 지지직·작은 째깍·낮은 터짐. 배경음보다 크되 적 위험음보다 작게, 귀 아픈 고음은 대역 필터로 깎는다.
     // 적중음(사용자 11-20): 빗소리 조각을 무작위로 번갈아 튼다. 오래 들어도 피곤하지 않게 간격을 두고 음량은 낮게(배경음보다 크되 적 위험음보다 작게).
     rainHitMemory:{gap:90,level:.1,rank:0},
@@ -342,6 +351,15 @@
       g.gain.setValueAtTime(l,at);if(hold){g.gain.setValueAtTime(l,at+length*.3);g.gain.exponentialRampToValueAtTime(.0001,at+length);}
       s.connect(g);g.connect(d);finish(s,at,length,[g],d);
     }
+    // 채색·만개의 가락(가야금 원음). step 은 엔진의 색(0~9)이나 꽃잎 수
+    VOICE.hueGraze=function(d,l,c){pluck(d,l*(.8+Math.min(3,c.count||1)*.1),Math.max(0,Math.min(9,c.step||0)),0,.34);};
+    VOICE.huePetal=function(d,l,c){var k=(c.step||0)%16;pluck(d,l,k<9?k:16-k,0,.2);};
+    VOICE.hueUp=function(d,l,c){var b=Math.max(0,Math.min(3,(c.step||1)-1));[0,2,4].forEach(function(n,i){pluck(d,l*(.8+i*.12),b+n,i*.07,.6);});janggu(d,'deok',l*1.1,1+b*.06);};
+    VOICE.hueReady=function(d,l){[0,1,2,3,4,5,7,9].forEach(function(n,i){pluck(d,l*(.62+i*.06),n,i*.055,i===7?1.6:.5);});bell(d,1174.7,1.4,l*.26,.42);janggu(d,'dung',l*.7);};
+    VOICE.hueBloom=function(d,l){janggu(d,'kung',l*.9);janggu(d,'deok',l*1.05);[9,7,5,4,2,4,5,7,9].forEach(function(n,i){pluck(d,l*(.42+(i>4?.07*(i-4):.04*(4-i))),n,.03+i*.045,i===8?1.8:.45);});noise(d,'bandpass',500,3200,.7,.5,l*.34,0,.09);bell(d,587.3,1.6,l*.3,.05);};
+    VOICE.hueShield=function(d,l){bell(d,880,.9,l*.6);noise(d,'highpass',2400,5200,.8,.22,l*.3,0,.004);[9,7,9].forEach(function(n,i){pluck(d,l*.5,n,i*.05,.4);});};
+    VOICE.hueDown=function(d,l){[3,1,0].forEach(function(n,i){pluck(d,l*(.8-i*.15),n,i*.09,.5);});};
+    VOICE.hueEnd=function(d,l){[7,5,4,2].forEach(function(n,i){pluck(d,l*(.8-i*.12),n,i*.1,.7);});};
     // 장구·가야금 원음 은행(src/janggu-bank-v43.js). 버퍼는 이름마다 한 번만 만든다.
     var jangguBuf=Object.create(null);
     function janggu(d,name,l,rate){
@@ -365,7 +383,7 @@
       for(var i=0;i<cues.length;i++)play(cues[i]);return cues;
     }
     return {
-      unlock:unlock,observe:observe,play:function(name,panValue){return play({name:name,pan:panValue||0});},
+      unlock:unlock,observe:observe,play:function(name,panValue,step){return play({name:name,pan:panValue||0,step:step});},
       tune:function(track){strings=STRINGS[track]||STRINGS.boss;},
       setEnabled:function(on){enabled=!!on;applyLevel();if(!enabled)stopVoices();},
       setVolume:function(value){var n=Number(value);if(isFinite(n))volume=Math.max(0,Math.min(1,n));applyLevel();if(volume===0)stopVoices();},

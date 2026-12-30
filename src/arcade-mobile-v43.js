@@ -61,7 +61,7 @@
       seg:index,hero:checkpointHero(s.hero),difficulty:s.mode||s.difficulty,at:Date.now(),
       hits:continuing?checkpointCount(s.hits-s.mark.hits):0,bombs:continuing?checkpointCount(s.bombsUsed-s.mark.bombs):0,
       exp:checkpointCount(s.exp),fills:checkpointCount(s.fills)};
-    if(!retry)data.stock=checkpointCount(s.bombs);
+    if(!retry)data.stock=checkpointCount(s.bombs);if(s.hue)data.hue=Math.min(100,checkpointCount(Math.round(retry?s.hue.v*.5:s.hue.v))); // 채색(12-30)
     if(s.expRemainder)data.expRemainder=s.expRemainder;
     if(s.union)data.union=true;
     store(CP_KEY,data);

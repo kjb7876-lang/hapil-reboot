@@ -507,7 +507,13 @@ html.ink #arcade-stage.compact-combat #arcade-bomb .pad-label::before{background
 html.ink #arcade-stage.compact-combat .pad:is(:active,[aria-pressed="true"]){background:none;box-shadow:none;border:0}
 html.ink #arcade-stage.compact-combat .pad:is(:active,[aria-pressed="true"]) .pad-label{background:none;color:#ffe9b8}
 html.ink #arcade-stage.compact-combat .pad:is(:active,[aria-pressed="true"]) .pad-label::before{background:#141116}
-html.ink #arcade-stage.compact-combat #arcade-bomb.empty .pad-label::before{background:rgba(70,66,64,.55)}
+/* 채색: 필살 단추의 붓 획이 그 부의 꽃 색으로 왼쪽부터 차오른다. 다 차면 획 전체가 물들고 숨 쉰다(만개) */
+html.ink #arcade-stage.compact-combat #arcade-bomb .pad-label::before{background:linear-gradient(90deg,var(--hue-ink,#184031) var(--hue-fill,0%),rgba(24,62,49,.92) var(--hue-fill,0%))}
+html.ink #arcade-stage.compact-combat #arcade-bomb.empty .pad-label::before{background:linear-gradient(90deg,var(--hue-ink,#46423f) var(--hue-fill,0%),rgba(70,66,64,.55) var(--hue-fill,0%))}
+html.ink #arcade-stage.compact-combat #arcade-bomb:is(.hue-ready,.hue-on) .pad-label::before{background:linear-gradient(90deg,var(--hue-ink) var(--hue-fill,100%),rgba(29,26,32,.6) var(--hue-fill,100%))}
+html.ink #arcade-stage.compact-combat #arcade-bomb.hue-ready .pad-label{animation:hueBreath .82s ease-in-out infinite alternate;color:#fffaf0}
+@keyframes hueBreath{from{transform:scale(1)}to{transform:scale(1.13)}}
+@media(prefers-reduced-motion:reduce){html.ink #arcade-stage.compact-combat #arcade-bomb.hue-ready .pad-label{animation:none}}
 /* 폭탄 개수: 획 끝에 붙인 작은 종이 도장 */
 html.ink #arcade-stage.compact-combat .bcnt{bottom:19px;right:-7px;min-width:25px;width:25px;height:25px;padding:0;border:0;border-radius:0;color:#1d4d3b;isolation:isolate;background:#f6eedc;font:800 16px/25px "Noto Serif KR","Nanum Myeongjo",serif;
   -webkit-mask:url("../media/arcade-v43-ink/hud/paper.webp") 50%/100% 100% no-repeat;mask:url("../media/arcade-v43-ink/hud/paper.webp") 50%/100% 100% no-repeat}

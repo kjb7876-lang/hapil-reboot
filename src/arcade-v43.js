@@ -26,6 +26,8 @@
   var CHASER=typeof module==='object'&&module.exports&&typeof require==='function'
     ?require('./arcade-chaser-pursuit-v44.js'):root.HapilChaserPursuitV44;
   var PARTY=typeof module==='object'&&module.exports&&typeof require==='function'?require('./arcade-party-v43.js'):root.HapilArcadeParty;
+  // 채색·만개(12-30): 탄을 스칠수록 색이 차고, 다 차면 필살 단추가 만개가 된다. createRun({hue:true}) 일 때만
+  var HUE=typeof module==='object'&&module.exports&&typeof require==='function'?require('./arcade-hue-v43.js'):root.HapilHue;
   var partyTools={hitFoe:hitFoe,removeBullet:removeBullet};
   var P2_NATIVE=typeof module==='object'&&module.exports&&typeof require==='function'?require('./arcade-phase2-native-v43.js'):null;
   function bossV44Rules(s,g){return V44&&s.bossV44?V44.rules(s,g||segment(s),livePhaseOf(s,s.seg)):null;}
@@ -312,7 +314,7 @@
     return {kind:'power',level:l,active:true,damage:1+ABILITY_POWER*l,bulletSpeed:1+ABILITY_HASTE*l,move:1};}
   function shotDamage(s,memorySide){
     var power=s.union&&memorySide?1+ABILITY_POWER*Math.max(0,Math.min(ABILITY_MAX,s.memoryAbility|0)):abilityOf(s).damage;
-    var d=SHOT_DAMAGE[s.power]*power;
+    var d=SHOT_DAMAGE[s.power]*power;if(s.hue)d*=HUE.power(s);
     if(s.party&&s.tick<s.party.boostUntil)d*=1.5;
     return (s.hero==='memory'||s.union&&memorySide)&&s.player.focus?d*FOCUS_POWER:d;
   }
@@ -584,7 +586,7 @@
     if(eligible)s.orbSerial++;
     s.bbreakable[i]=eligible&&(o.breakable===true||o.breakable!==false&&(s.orbSerial-1)%ORB_BREAK_EVERY===0)?1:0;
     s.bhp[i]=s.bbreakable[i]?hp:0;s.bfragment[i]=o.fragment?1:0;s.bformation[i]=o.formation?1:0;s.bgrace[i]=o.grace||BLOOM_TICKS;
-    s.bage[i]=0;s.blife[i]=o.life||780;s.bsize[i]=size;s.bcolor[i]=o.color||0;s.bgrazed[i]=0;s.bexit[i]=0;s.bmirror[i]=o.mirror?1:0;s.bbounce[i]=size===SHAPE_PROP?0:o.bounce||(s.entranceAll&&!o.fragment&&y<H*WALL_KICK_Y?1:0); // 위쪽에서 난 탄은 옆·위 벽에서 한 번 튕겨 아래로 온다: 위쪽 옆으로 새어 나가던 탄이 45%였다(사용자 11-19 "실질적 위협")
+    s.bage[i]=0;s.blife[i]=o.life||780;s.bsize[i]=size;s.bcolor[i]=o.color||0;s.bgrazed[i]=0;if(s.hue)s.hue.near[i]=0;s.bexit[i]=0;s.bmirror[i]=o.mirror?1:0;s.bbounce[i]=size===SHAPE_PROP?0:o.bounce||(s.entranceAll&&!o.fragment&&y<H*WALL_KICK_Y?1:0); // 위쪽에서 난 탄은 옆·위 벽에서 한 번 튕겨 아래로 온다: 위쪽 옆으로 새어 나가던 탄이 45%였다(사용자 11-19 "실질적 위협")
     s.bspin[i]=size===SHAPE_PROP&&PROPS[o.color||0].upright?0:o.spin||0;
   }
   function ring(s,x,y,n,speed,offset,o){for(var i=0;i<n;i++)spawn(s,x,y,offset+TAU*i/n,speed,o);}
@@ -1179,6 +1181,7 @@
       lastStage:STAGES.length-1,lastWipe:-1e9,started:false,results:[],bombsUsed:0,autoBombs:0,distorts:0,orbsBroken:0,orbSerial:0,orbFragments:0,bombPulse:null,pulseInfo:null,noDistort:options.distort===false||handicap,fruits:handicap?0:fruitCount(options.fruits),drng:((((options.seed>>>0)||1)*2246822519)^0x9e3779b9)>>>0||7,power:1,exp:0,expRemainder:0,bombLevel:1,fills:0,hasteUntil:-1,zaps:[],skillFx:[],fsSwords:[],fsNext:0,fsLabelTick:-1e9,fsCasts:0,fsHits:0,frng:((((options.seed>>>0)||1)*3266489917)^0x85ebca6b)>>>0||11,lastBomb:null,mark:{tick:0,score:0,hits:0,bombs:0,captures:0,spells:0}};
     if(PARTY&&options.party)s.party=PARTY.create(options.party,s.player,options.partyAuto);
     if(V44&&options.bossV44===true&&s.entranceAll)s.bossV44=true;
+    if(HUE&&options.hue===true)s.hue=HUE.create();
     setAbility(s,options.ability|0);
     if(Number.isInteger(options.stages)&&options.stages>0)s.lastStage=Math.min(STAGES.length-1,s.stageIndex+options.stages-1);
     ['bx','by','ba','bs','bturn','bacc','bmin','bmax','barg','bs2','bspin','bhp'].forEach(function(k){s[k]=new Float32Array(CAP);});
@@ -1190,6 +1193,7 @@
     if(options.grown){var ge=+options.grown.exp,gf=+options.grown.fills,rem=options.grown.expRemainder;
       if(Number.isInteger(rem)&&rem>=0&&rem<100)s.expRemainder=rem;if(ge>s.exp){s.exp=ge;s.power=levelOf(POWER_EXP,ge);}if(gf>s.fills){s.fills=gf;s.bombLevel=levelOf(BOMB_FILLS,gf);}var gs=options.grown.stock;if(typeof gs==='number'&&isFinite(gs))s.bombs=Math.max(s.bombs,Math.min(bombCap(s),Math.floor(gs)));} // 이어하기: 남겨 둔 필살기 개수(격파 보상 포함)를 되살린다. 난이도 최대치를 넘지 않게 // 중간 저장에서 이어 하면 그때까지 자란 단계 그대로(11-16 실검증: 이어하기 뒤 필살 단계가 내려가던 문제)
     s.ix=new Float32Array(ITEM_CAP);s.iy=new Float32Array(ITEM_CAP);s.ivy=new Float32Array(ITEM_CAP);s.ikind=new Uint8Array(ITEM_CAP);s.ilife=new Uint8Array(ITEM_CAP);
+    if(s.hue&&options.grown){var gh=options.grown.hue;HUE.restore(s,typeof gh==='number'?{v:gh,first:false}:gh?{v:Math.min(50,gh.v),first:gh.first}:{v:0,first:false});} // 이어하기는 그때의 색 그대로, 쓰러져 다시 하면 절반까지
     // 구간을 직접 지정하면(연습·검사) 그 구간에서 바로 시작한다.
     awakenUnion(s,!!(options.grown&&options.grown.union===true));
     if(!s.union)applyCurve(s);
@@ -1199,7 +1203,7 @@
   function removeBullet(s,i){
     var j=--s.n;if(i===j)return;
     s.bx[i]=s.bx[j];s.by[i]=s.by[j];s.ba[i]=s.ba[j];s.bs[i]=s.bs[j];s.bturn[i]=s.bturn[j];s.bacc[i]=s.bacc[j];s.bmin[i]=s.bmin[j];s.bmax[i]=s.bmax[j];s.barg[i]=s.barg[j];s.bs2[i]=s.bs2[j];s.bspin[i]=s.bspin[j];s.bhp[i]=s.bhp[j];
-    s.bage[i]=s.bage[j];s.blife[i]=s.blife[j];s.bat[i]=s.bat[j];s.bsize[i]=s.bsize[j];s.bcolor[i]=s.bcolor[j];s.bgrazed[i]=s.bgrazed[j];s.bmode[i]=s.bmode[j];s.bgen[i]=s.bgen[j];s.bbounce[i]=s.bbounce[j];s.bbreakable[i]=s.bbreakable[j];s.bfragment[i]=s.bfragment[j];s.bformation[i]=s.bformation[j];s.bgrace[i]=s.bgrace[j];s.bexit[i]=s.bexit[j];s.bmirror[i]=s.bmirror[j];
+    s.bage[i]=s.bage[j];s.blife[i]=s.blife[j];s.bat[i]=s.bat[j];s.bsize[i]=s.bsize[j];s.bcolor[i]=s.bcolor[j];s.bgrazed[i]=s.bgrazed[j];if(s.hue)s.hue.near[i]=s.hue.near[j];s.bmode[i]=s.bmode[j];s.bgen[i]=s.bgen[j];s.bbounce[i]=s.bbounce[j];s.bbreakable[i]=s.bbreakable[j];s.bfragment[i]=s.bfragment[j];s.bformation[i]=s.bformation[j];s.bgrace[i]=s.bgrace[j];s.bexit[i]=s.bexit[j];s.bmirror[i]=s.bmirror[j];
   }
   // 화면의 탄과 광선을 모두 지우고, 지운 탄 자리를 연출용으로 남긴다(최대 320개). 지운 탄 수를 돌려준다.
   function cancelAll(s,drift){
@@ -1286,14 +1290,14 @@
       if(d<reach){
         // 높은 곳에서 먹을수록 값이 크다.
         if(s.ikind[i]===1){s.gauge+=25;if(s.ilife[i])bigHeartLife(s,s.ix[i],s.iy[i]);}else{var top=pull||p.y<AUTO_COLLECT_Y,worth=heartWorth(s,top?AUTO_COLLECT_Y:p.y)*(isSeohaHero(s)?SEOHA_HEART:1);s.score+=worth;if(s.gets.length<GETS_CAP*4)s.gets.push(s.ix[i],s.iy[i],worth,top?1:0);}
-        s.itemsTaken++;note(s,'item');
+        s.itemsTaken++;note(s,'item');if(s.hue)HUE.heart(s,1,note);
       }else if(s.iy[i]<=H+20)continue;
       var j=--s.itemCount;s.ix[i]=s.ix[j];s.iy[i]=s.iy[j];s.ivy[i]=s.ivy[j];s.ikind[i]=s.ikind[j];s.ilife[i]=s.ilife[j];
     }
     fillGauge(s);
   }
   function killMob(s,k){var m=s.mobs[k];if(m.hp>0)m.hp=0; // 1e-6 이하 잔여 체력(부동소수점)으로 죽은 몹도 체력 0으로 남긴다
-    s.score+=m.score;s.kills++;if(!m.tail)gainExp(s,m.elite?5:1);if(m.side!==undefined&&!m.tail)campedSide(s,m);s.pops.push(m.x,m.y,m.elite?1:0);note(s,'kill');
+    s.score+=m.score;s.kills++;if(s.hue)HUE.kill(s,note);if(!m.tail)gainExp(s,m.elite?5:1);if(m.side!==undefined&&!m.tail)campedSide(s,m);s.pops.push(m.x,m.y,m.elite?1:0);note(s,'kill');
     if(m.elite)for(var i=0;i<ELITE_DROPS;i++)dropItem(s,m.x+(i-1)*12,m.y,i===1?1:0);else if(!m.dry&&++s.mobDrops%MOB_DROP_EVERY===0)dropItem(s,m.x,m.y,0);s.mobs.splice(k,1);}
   /* 시공간 왜곡 확률: 공격 단계마다 5%씩, 1단계 7% → 7단계 37%(사용자: 기본 7%, 풀강화 37% 이하). 탄 패턴의 난수와 따로 굴려 패턴이 바뀌지 않게 한다 */
   /* 시공간 왜곡(사용자 11-25 "기본7프로 … 헬난이도에서도 적용", "개당7프로 … 모두장착시77프로"): 기본 7% 고정 + 성장나무 시공간 열매 장착 1개당 7%(최대 10개 = 77%). 공격 단계와 무관, 헬 포함 */
@@ -2025,6 +2029,7 @@
     if(f===s.boss){s.score+=2;if(s.tick-f.hitTick>=5){f.hitTick=s.tick;note(s,f.hp/f.maxHp<=.2?'bossHitLow':'bossHit');}}
     else{f.hitTick=s.tick;if(f.hp<=1e-6){var k=s.mobs.indexOf(f);if(k>=0)killMob(s,k);}}
   }
+  var hueTools={hitFoe:hitFoe,removeBullet:removeBullet,note:note,W:W,H:H,prop:SHAPE_PROP,radius:function(s,i){return bulletRadius(s,i);},bombPower:function(s){return BOMB_POWER[s.bombLevel][0];}};
   function focusSkillKind(s){return s.hero==='seoha'||s.hero==='seoha-b'?'sword':'reversal';}
   function focusSkill(s){
     var p=s.player,i,w,f,k;
@@ -2233,7 +2238,7 @@
     }
     if(!s.lasers.length)s.warned=false;
     if(fired)note(s,'laserFire');
-    if(grazed&&!(s.party&&s.party.auto)){s.graze+=grazed;s.gauge+=grazed*2;s.score+=grazed*40;note(s,'graze');}
+    if(grazed&&!(s.party&&s.party.auto)){s.graze+=grazed;s.gauge+=grazed*2;s.score+=grazed*40;note(s,'graze');if(s.hue)HUE.graze(s,grazed,note);}
     return struck;
   }
   /* ── 보스 고유 문양 광선(2026-11-14). 도형은 단위 원 안의 선(점 묶음)이고, 보스를 따라 돌며 줄었다 늘었다 한다.
@@ -2422,7 +2427,7 @@
         var d=Math.sqrt(Math.pow(p.x-g[0]-u*dx,2)+Math.pow(p.y-g[1]-u*dy,2));if(d<near)near=d;}
       if(near<reach)struck=true;else if(!f.grazed&&near<f.width*.5+GRAZE_MARGIN){f.grazed=true;grazed++;}
     }
-    if(grazed&&!(s.party&&s.party.auto)){s.graze+=grazed;s.gauge+=grazed*2;s.score+=grazed*40;note(s,'graze');}
+    if(grazed&&!(s.party&&s.party.auto)){s.graze+=grazed;s.gauge+=grazed*2;s.score+=grazed*40;note(s,'graze');if(s.hue)HUE.graze(s,grazed,note);}
     return struck;
   }
   var WALL_KICK_Y=.6,DOWN_LO=1.0,DOWN_SIN=.84,SOFT_DESCEND_AGE=95,DESCEND_AGE=150,LIVE_DESCEND_AGE=45,LIVE_DESCEND_AGE_HELL=60,DESCEND_Y=470,DESCEND_TURN=.05,DESCEND_SPEED=72;
@@ -3182,7 +3187,7 @@
           note:note});
       }
     }
-    if(input&&input.bomb)useBomb(s);
+    if(input&&input.bomb&&!(s.hue&&HUE.press(s,hueTools)))useBomb(s);
     bombPulse(s);
     s.paceBossVolleys=true;
     var seg=segment(s),b=s.boss,v44Quiet=bossV44Quiet(s)||violetCastOwns(s)||CHASER&&CHASER.owns(s);
@@ -3252,19 +3257,22 @@
     if(s.party&&s.party.healer&&!s.party.healer.reform)gaugeMult*=1.2;
     updateItems(s);
     if(gaugeMult>1){var gained=s.fills*GAUGE_FULL+s.gauge-charge0;if(gained>0){s.gauge+=gained*(gaugeMult-1);fillGauge(s);}}
+    if(s.hue)HUE.step(s,hueTools);
     var touched=(byGimmick||byBeam||byFigure||byBullet||byFloor||wrathBodyTouch(s)||signatureOn&&nativeP2.hit(s))&&s.tick>=p.invulnerableUntil&&s.stage!=='won'&&s.stage!=='lost';
     if(touched&&distortRoll(s)){
       // 시공간 왜곡(사용자 11-16, 기억사수 패시브): 닿기 직전 시간이 비틀려 탄이 빗겨 간다. 기본 7% + 시공간 열매 1개당 7%(최대 77%), 헬 포함. 잠깐(DISTORT_TICKS) 닿지 않는다
       s.distorts++;p.invulnerableUntil=s.tick+DISTORT_TICKS;note(s,'distort');
+    }else if(touched&&s.hue&&HUE.save(s,hueTools)){ // 만개의 꽃잎이 한 번 대신 맞거나, 다 찬 색이 저절로 터진다
     }else if(touched&&s.difficulty!=='hell'&&s.bombs>0){
       // 자동 필살(사용자 11-16): 피격점에 닿는 순간 필살기가 남아 있으면 목숨 대신 저절로 터진다. 목숨·공격 단계·필살 단계는 그대로. 맞은 것으로 세어(무피격 별) 필살기 하나를 쓴다
       s.autoBombs++;s.hits++;useBomb(s);if(s.lastBomb)s.lastBomb.auto=true;note(s,'autoBomb');
     }else if(touched){
-      p.hp--;s.hits++;s.spellClean=false;p.invulnerableUntil=s.tick+INVULN_TICKS+(s.entranceAll&&s.compact?45:0);if(!s.entranceAll)cancelAll(s);note(s,'hurt');
+      p.hp--;s.hits++;s.spellClean=false;if(s.hue)HUE.hurt(s,note);p.invulnerableUntil=s.tick+INVULN_TICKS+(s.entranceAll&&s.compact?45:0);if(!s.entranceAll)cancelAll(s);note(s,'hurt');
       // 목숨이 남았으면 폭탄이 기본 개수까지 다시 찬다.
       if(p.hp<=0){s.reviveFrom={stage:s.stage,stageTick:s.stageTick};s.stage='lost';s.stageTick=0;note(s,'lose');}else if(s.bombs<s.rules.bombs)s.bombs=s.rules.bombs; // reviveFrom: 광고 부활(revive)이 쓰러진 그 자리로 되돌릴 때 쓴다
     }
     if(s.party)PARTY.finish(s);
+    if(s.hue)HUE.finish(s);
     s.paceBossVolleys=false;
     if(s.n>s.peak)s.peak=s.n;
     return s;
