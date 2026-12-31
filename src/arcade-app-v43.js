@@ -389,6 +389,7 @@
   var DOTS_DIR='media/arcade-v43-ink/',dots={},DOTS_FILES={shots:'shot-art',bullets:'bullets-ink-sheet',beam:'beam-ink-tile',beamHead:'beam-ink-head',warnEdge:'warn-ink-edge',hit:'fx-hit-ink',mobBurst:'fx-mob-burst-ink',bossBurst:'fx-boss-burst-ink',cloud:'hero-cloud-sheet',gunner:'hero-memory-sheet','hero-seoha':'hero-seoha-sheet','hero-seoha-b':'hero-seoha-b-sheet'};
   var DOTS_ROW={leaf:0,moon:1,star:2,facet:3,scale:3,chain:4,clock:5,gear:6,feather:7,dagger:8,sword:8,needle:8,nib:8,skull:9};
   var DOTS_FX={hit:[6,96,14],mobBurst:[8,128,26],bossBurst:[12,256,54]},inkFx=[];
+  var fgWhole={},Wings=Ink&&global.HapilInkWings||null,wingAt=0,wingRect=null,wingsOn=false; // PC 양옆의 옆벽(ink-wings-v43.js)
   var DOT_ORB=[[10,5.0],[11,2.7],[12,1.76]],dotOrbs={},fgArt={},fgK=.94,fgPanel=1,fgNear=[1,1];
   /* 한지빛 후광(5차 심사: 회색·먹 탄이 어두운 적·회녹 배경에 묻힌다): 적 탄 그림 둘레에 한지색 번짐을 한 겹 깔아 어떤 바탕에서도 윤곽이 선다. 판정·크기는 그대로(그림 칸 안에서만). */
   function inkHalo(sp,deepen){if(!Ink||!sp||!sp.image||sp.halo||lite)return sp;try{var w=sp.image.width,h=sp.image.height,c=offscreen(w,h),g=c.getContext('2d');if(Ink.raw)Ink.raw(1);g.shadowColor='rgba(252,246,230,.95)';g.shadowBlur=2.6*scale;g.drawImage(sp.image,0,0);g.drawImage(sp.image,0,0);g.shadowBlur=0;g.shadowColor='transparent';g.drawImage(sp.image,0,0);if(deepen){g.globalCompositeOperation='multiply';g.drawImage(sp.image,0,0);g.globalCompositeOperation='source-over';}if(Ink.raw)Ink.raw(-1);sp.image=c;sp.halo=true;}catch(e){}return sp;}
@@ -417,7 +418,7 @@
     var lit=false;try{var w=im.width,h=im.height,c=offscreen(w,h),g=c.getContext('2d'),m=mist(h,w,false,w+(right?7:3),.6);if(Ink.raw){Ink.raw(1);lit=true;}g.drawImage(im,0,0);g.globalCompositeOperation='destination-in';
       if(right){g.translate(w,0);g.rotate(Math.PI/2);}else{g.rotate(Math.PI/2);g.scale(1,-1);}g.drawImage(m,0,0,h,w);return c;}catch(e){return im;}finally{if(lit)Ink.raw(-1);}
   }
-  function loadForeground(key){if(!Ink||lite||typeof Image==='undefined'||!key)return;for(var k=0;k<2;k++){var id=key.substr(k*2,2);if(!fgArt[id])(function(id){fgArt[id]=1;try{var im=new Image();im.onload=function(){fgArt[id]=feather(im,id.charAt(1)==='r');};im.src=DOTS_DIR+'fg-ch'+id.charAt(0)+'-'+(id.charAt(1)==='l'?'left':'right')+'.webp';}catch(e){}})(id);}}
+  function loadForeground(key){if(!Ink||lite||typeof Image==='undefined'||!key)return;for(var k=0;k<2;k++){var id=key.substr(k*2,2);if(!fgArt[id])(function(id){fgArt[id]=1;try{var im=new Image();im.onload=function(){fgArt[id]=feather(im,id.charAt(1)==='r');fgWhole[id]=im;};im.src=DOTS_DIR+'fg-ch'+id.charAt(0)+'-'+(id.charAt(1)==='l'?'left':'right')+'.webp';}catch(e){}})(id);}}
   /* 닷츠 r2 근경(부마다 좌우 한 쌍, 160×640 세로 이음): 양옆 가장자리에서 배경보다 느리게 흐른다. 가운데 통로와 판정은 건드리지 않는다. */
   /* 부마다 다른 빛(ink-light-v43). 보스가 서면 구석이 어두워지고, 큰 장판이 깔리면 물러선다 */
   /* 부마다 다른 빛(ink-light-v43.js). 양옆 먹 그늘(drawEdgeShade)도 같은 작은 판에 섞고, 잡몹 구간에서는 안개 판에 실어 보내 화면을 덮는 덧칠을 늘리지 않는다 */
@@ -621,14 +622,20 @@
   function commitBleed(){
     var n=bleedNext,el=global.document&&global.document.getElementById('arcade-bleed'),old=bleedUrl,g,cs,cv,c2;bleedNext=null;if(!n||!n.url||!el)return;
     try{cs=global.getComputedStyle(el);if(el.parentNode&&/url/.test(cs.backgroundImage)){g=global.document.createElement('div');g.setAttribute('aria-hidden','true');
-      g.style.cssText='position:fixed;inset:-24px;z-index:-1;pointer-events:none;opacity:1;will-change:opacity';['backgroundImage','backgroundSize','backgroundPosition','backgroundRepeat','backgroundColor','filter'].forEach(function(q){g.style[q]=cs[q];});
-      cv=global.document.getElementById('arcade-hue-margin');if(cv&&cv.width&&+global.getComputedStyle(cv).opacity>0){c2=global.document.createElement('canvas');c2.width=cv.width;c2.height=cv.height;c2.getContext('2d').drawImage(cv,0,0);c2.style.cssText='position:absolute;inset:0;width:100%;height:100%;opacity:'+global.getComputedStyle(cv).opacity;g.appendChild(c2);}
+      g.style.cssText='position:fixed;inset:-24px;z-index:-1;pointer-events:none;opacity:1;will-change:opacity';var under=global.document.createElement('div');under.style.cssText='position:absolute;inset:0';g.appendChild(under);['backgroundImage','backgroundSize','backgroundPosition','backgroundRepeat','backgroundColor','filter'].forEach(function(q){under.style[q]=cs[q];});
+      cv=global.document.getElementById('arcade-hue-margin');if(cv&&cv.width&&+global.getComputedStyle(cv).opacity>0){c2=global.document.createElement('canvas');c2.width=cv.width;c2.height=cv.height;c2.getContext('2d').drawImage(cv,0,0);c2.style.cssText='position:absolute;inset:0;width:100%;height:100%;opacity:'+global.getComputedStyle(cv).opacity;(cv.parentNode===el?under:g).appendChild(c2);}
       dropBleedGhost();el.parentNode.insertBefore(g,el.nextSibling);bleedGhost={el:g,dye:c2,url:old};}
       else if(old)URL.revokeObjectURL(old);}catch(e){}
     bleedKey=n.key;bleedArt=n.art;bleedUrl=n.url;seamDirty=true;el.style.backgroundImage='url("'+n.url+'")';if(el.classList&&el.classList.add)el.classList.add('washed');
   }
   function dropBleedGhost(){var g=bleedGhost;bleedGhost=null;if(!g)return;if(g.el.parentNode)g.el.parentNode.removeChild(g.el);if(g.dye)g.dye.width=g.dye.height=0;if(g.url)URL.revokeObjectURL(g.url);}
-  function scenery(s){drawBackground(s);drawPartLight(s);drawEdgeShade(s);drawMidMist(s);drawForeground(s);drawSeams(true);}
+  function scenery(s){drawBackground(s);drawPartLight(s);drawEdgeShade(s);drawMidMist(s);drawForeground(s);drawSeams(true);drawWings(s);}
+  /* PC 양옆: 판 안의 벽과 같은 그림을 밖으로 이어 세운다. 왼쪽 벽에는 오른쪽 그림을, 오른쪽 벽에는 왼쪽 그림을 써서 거울에 비친 듯하지 않게 한다 */
+  function drawWings(s){
+    if(!Wings)return;var g=Arcade.STAGES[s.stageIndex],key,l,r,was=wingsOn;if(hudOut!=='side'||lite||!g||!canvas.getBoundingClientRect){if(was){wingsOn=false;Wings.hide();moodKey='?';}return;}
+    if(!wingRect||(wingAt++%30)===0)wingRect=canvas.getBoundingClientRect();key=FG_STAGE[s.stageIndex]||g.part+'l'+g.part+'r';l=key.substr(2,2);r=key.substr(0,2);
+    wingsOn=Wings.frame({rect:wingRect,k:wingRect.width/W,arts:[fgWhole[l],fgWhole[r]],dense:[l.charAt(1),r.charAt(1)],key:s.stageIndex+key,tick:s.tick,ghost:sceneGhost?ghostAlpha():0});if(was!==wingsOn){moodKey='?';shadeFrame(0,0);}
+  }
   function dyeMargin(s){if(Hue&&Ink&&bleedArt)Hue.margin(s.hue?Ink.wash(bleedArt):null,s,s.hue?Hue.partOf(s,Arcade.STAGES):0);}
   function drawScenery(s){
     if(held>=0&&background){
@@ -697,7 +704,7 @@
   var SPOT_IN=46,SPOT_OUT=330,SPOT=[[0,0],[.3,.3],[1,.68]]; // 영웅에서 거리(판 px)와 어둠의 진하기. 판 안(drawHurtBeat)과 여백이 함께 쓴다
   function spotShade(g,x,y){var q=g.createRadialGradient(x,y,SPOT_IN,x,y,SPOT_OUT);SPOT.forEach(function(e){q.addColorStop(e[0],'rgba('+HURT_SHADE+','+e[1]+')');});return q;}
   /* PC 의 액자와 둘레 그림자. 판이 빛으로 비는 순간에는 그림자도 걷히고, 맞은 순간에는 인주색이 액자 밖까지 번진다(12-25 심사: 판만 밝아지고 둘레는 검게 남아 창문 속 그림 같았다) */
-  function shadeFrame(light,red){var rim=canvas.parentNode&&canvas.parentNode.style||canvas.style;rim.boxShadow=hudOut!=='side'?'':'0 0 0 1px rgba(214,180,120,.55),0 0 0 5px rgba(10,8,16,.92),0 0 0 6px rgba(214,180,120,.3)'+(red>0?',0 0 120px 34px rgba('+HURT_RED+','+(.72*red).toFixed(2)+')':'')+',0 0 60px 20px rgba(0,0,0,'+(.8*(1-light)).toFixed(2)+')';}
+  function shadeFrame(light,red){var rim=canvas.parentNode&&canvas.parentNode.style||canvas.style;rim.boxShadow=hudOut!=='side'?'':wingsOn?'0 0 46px 12px rgba(20,16,18,'+(.42*(1-light)).toFixed(2)+')'+(red>0?',0 0 120px 34px rgba('+HURT_RED+','+(.72*red).toFixed(2)+')':''):'0 0 0 1px rgba(214,180,120,.55),0 0 0 5px rgba(10,8,16,.92),0 0 0 6px rgba(214,180,120,.3)'+(red>0?',0 0 120px 34px rgba('+HURT_RED+','+(.72*red).toFixed(2)+')':'')+',0 0 60px 20px rgba(0,0,0,'+(.8*(1-light)).toFixed(2)+')';}
   /* 등장 컷이 판을 누르는 만큼 여백도 누른다(12-31 3차 심사: 판만 어두워지고 위아래 띠는 밝게 남아 상자처럼 보였다) */
   function cutShade(s){var C=global.HapilBossCut,i=C&&s&&mode==='playing'&&Arcade.entrancePhase?Arcade.entrancePhase(s):null;return i&&i.phase==='cutin'?C.shade(i.t,!!Arcade.SEGMENTS[s.seg].mid):0;}
   function drawMood(light,dark,red,washed){

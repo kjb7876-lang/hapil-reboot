@@ -32,6 +32,7 @@
     canvas{display:block;background:#07070f}
     #arcade-hue-margin{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .9s ease}
     #arcade-bleed{position:fixed;inset:-24px;z-index:-1;background:#000 center/cover no-repeat;filter:blur(14px) brightness(.38) saturate(.8)} /* 플레이 칸 밖 여백: 스테이지 그림을 흐리게 */
+    #arcade-wings{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}#arcade-wings canvas,#arcade-hue-margin{background:none!important;border:0;box-shadow:none;border-radius:0}html:has(#arcade-title:not([hidden])) #arcade-wings,html:has(#arcade-title:not([hidden])) #arcade-hue-margin{visibility:hidden} /* PC 양옆의 옆벽(ink-wings-v43.js) */
     #arcade-mood{position:fixed;inset:0;z-index:-1;opacity:0;pointer-events:none} /* 여백 위에 얹는 빈 판: 크게 때리거나 맞은 순간 판과 같은 색으로 잠깐 물든다(앱의 drawMood) */
     .screen{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:28px;text-align:center;background:rgba(5,5,14,.72)}
     .screen[hidden]{display:none}
@@ -230,7 +231,7 @@
     #arcade-result.fallen button:not(.primary),html.ink #arcade-result.fallen button:not(.primary){background:transparent;border-color:rgba(239,229,207,.5);color:#efe5cf}
     #arcade-revive,html.ink #arcade-revive{justify-content:center;z-index:6;background:radial-gradient(ellipse at 50% 50%,rgba(8,7,6,.5),rgba(8,7,6,.34) 72%)}
     #arcade-stage[data-mode="revive"] canvas{filter:grayscale(.85) sepia(.2) brightness(.6);transition:filter .45s ease} /* 판이 멈췄다는 것을 먹빛으로 보인다 */
-    html:has(#arcade-stage[data-mode="revive"]) #arcade-bleed,html:has(#arcade-stage[data-mode="revive"]) #arcade-bleed.washed{filter:grayscale(1) sepia(.15) brightness(.5) blur(2px);transition:filter .45s ease} /* 판 밖 여백도 함께 가라앉힌다 */
+    html:has(#arcade-stage[data-mode="revive"]) #arcade-bleed,html:has(#arcade-stage[data-mode="revive"]) #arcade-bleed.washed,html:has(#arcade-stage[data-mode="revive"]) :is(#arcade-wings,#arcade-hue-margin){filter:grayscale(1) sepia(.15) brightness(.5) blur(2px);transition:filter .45s ease} /* 판 밖 여백도 함께 가라앉힌다 */
     html:has(#arcade-stage[data-mode="revive"]) body{background:#2a2420}
     #arcade-revive .revive-card{position:relative;display:flex;flex-direction:column;align-items:center;gap:12px;width:min(100%,320px);padding:24px 20px 16px;color:#1e1a18;
       background:radial-gradient(120% 90% at 50% 0%,#f6efdf,#ece0c6 70%,#e2d3b4);border-radius:3px;box-shadow:0 0 0 1px rgba(30,26,24,.55),0 0 0 5px rgba(239,229,207,.18),0 14px 34px rgba(0,0,0,.45);animation:revive-in .32s ease-out both}
@@ -753,6 +754,7 @@
   <script src="src/ink-hue-v43.js?v=20270111-stroke"></script>
   <script src="src/ink-glyph-v43.js?v=20270111-stroke"></script>
   <script src="src/ink-light-v43.js?v=20270111-stroke"></script>
+  <script src="src/ink-wings-v43.js?v=20270111-stroke"></script>
   <script src="src/arcade-grove-v43.js?v=20270111-stroke"></script>
   <script src="src/arcade-hero-select-v43.js?v=20270111-stroke"></script>
   <script src="src/arcade-hero-visibility-v43.js?v=20270111-stroke"></script>

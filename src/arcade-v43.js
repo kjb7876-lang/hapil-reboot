@@ -2776,9 +2776,10 @@
   /* 잡몹 구간의 큰 것은 차례로 온다(12-31 심사: 붓글씨 대형, 떨어지는 조각, 솟는 먹 그림이 한꺼번에 겹쳐 6·34·46스테이지에서 무엇을 피할지 읽히지 않았다).
      조각이 떨어지는 동안에는 먹 그림이 기다리고, 먹 그림이 지나가는 동안에는 새 조각이 기다린다. 미룬 먹 그림은 자리가 나면 나온다(riserDue). 붓글씨 대형을 켠 실제 게임에서만. */
   function waveTurns(s){return !!s.glyph&&s.stage==='wave';}
+  var FLOOR_LESSON=900; // 첫 스테이지의 바닥 압박은 15초 뒤부터: 획, 스침, 만개를 먼저 배우고 솟는 그림, 바닥 순서로 하나씩 온다(12-31 3차 심사)
   function updateFloor(s){
     var F=s.floor,p=s.player,c,k;if(F.stage!==s.stageIndex)F=s.floor=freshFloor(s,s.stageIndex);
-    var live=s.stage==='wave'||s.stage==='card',t=live?F.t++:F.t,plan=floorPlan(s.stageIndex,s.difficulty),u=t%FLOOR_CYCLE,kind=plan[Math.floor(t/FLOOR_CYCLE)%plan.length],on=live&&u>=FLOOR_ON&&u<FLOOR_OFF;
+    var live=(s.stage==='wave'||s.stage==='card')&&!(s.glyph&&s.stageIndex===0&&s.stage==='wave'&&!F.t&&(F.wait=(F.wait||0)+1)<FLOOR_LESSON),t=live?F.t++:F.t,plan=floorPlan(s.stageIndex,s.difficulty),u=t%FLOOR_CYCLE,kind=plan[Math.floor(t/FLOOR_CYCLE)%plan.length],on=live&&u>=FLOOR_ON&&u<FLOOR_OFF;
     if(!allowAmbientStart(s))on=false; // 대본이 끝난 웨이브는 마저 끝나게 둔다
     F.kind=on?kind:'';
     if(on){var slow=s.difficulty==='gentle'?1.6:1;

@@ -135,20 +135,22 @@
   var FLOOR_V=[0,.16,.36,.6,.85,1]; // 바닥값마다 피어 있는 꽃의 몫
   var DRY=36; // 맞은 뒤 먹만 남는 시간(틱)
   var RIM=[0,.12,.34,.62,1,1]; // 단계마다 판 밖이 물드는 만큼: 판 안보다 한 박자 늦게, 다 차면 끝까지
-  function wash(g,x,y,w,h,x0,x1,part){ // 판 끝과 맞닿은 벽의 주색이 여백으로 옅게 이어진다. x0~x1 은 이 그림 안에서 판의 왼쪽·오른쪽 끝
+  function wash(g,x,y,w,h,x0,x1,part,much){ // 판 끝과 맞닿은 벽의 주색이 여백으로 옅게 이어진다. x0~x1 은 이 그림 안에서 판의 왼쪽·오른쪽 끝
     var P=PARTS[part],q=g.createLinearGradient(x0,0,x1,0);q.addColorStop(0,P.c[0]);q.addColorStop(.3,P.l);q.addColorStop(.7,P.l);q.addColorStop(1,P.c[0]);
-    g.fillStyle=q;g.globalCompositeOperation='color';g.globalAlpha=.5;g.fillRect(x,y,w,h);g.globalCompositeOperation='multiply';g.globalAlpha=.16;g.fillRect(x,y,w,h);g.globalAlpha=1;
+    g.fillStyle=q;g.globalCompositeOperation='color';g.globalAlpha=.5*(much||1);g.fillRect(x,y,w,h);g.globalCompositeOperation='multiply';g.globalAlpha=.16*(much||1);g.fillRect(x,y,w,h);g.globalAlpha=1;
   }
   function tintSeam(c,x,w,h,part){ // 판 끝 자락 한 장 → 색 입힌 사본(투명도는 그대로)
     var o=make(c.width,c.height),g=o.getContext('2d'),k=c.width/w;raw(1);g.drawImage(c,0,0);wash(g,0,0,c.width,c.height,-x*k,(W-x)*k,part);g.globalCompositeOperation='destination-in';g.drawImage(c,0,0);raw(-1);return o;
   }
   var rim={el:null,cv:null,key:''};
+  /* 가로 화면(PC)의 여백은 CSS 필터(대비 .36)를 거치므로 그 안에 물감을 얹으면 회색으로 죽었다(12-31 3차 심사). 여기서는 같은 흐림을 그림에 먼저 먹이고, 필터 밖의 겹에 색을 얹는다 */
   function margin(art,s,part){ // art: 여백에 깔린 먹그림. 화면이 돌아가거나 스테이지가 바뀔 때만 다시 그린다
     var bleed=document.getElementById('arcade-bleed');if(!bleed||!bleed.appendChild)return;var lv=s&&s.hue?levelShown(s):0,vw=global.innerWidth,vh=global.innerHeight,key=art?[art.width,s.stageIndex,vw,vh].join():'';
     if(!rim.cv){rim.cv=document.createElement('canvas');rim.cv.id='arcade-hue-margin';rim.cv.setAttribute('aria-hidden','true');bleed.appendChild(rim.cv);}
+    var wide=vw>=vh&&'filter' in rim.cv.getContext('2d'),home=wide?bleed.parentNode:bleed;if(rim.cv.parentNode!==home){rim.key='';if(wide){home.insertBefore(rim.cv,bleed.nextSibling);rim.cv.style.cssText='position:fixed;inset:-24px;width:calc(100% + 48px);height:calc(100% + 48px);z-index:-1;pointer-events:none';rim.o=undefined;}else{home.appendChild(rim.cv);rim.cv.style.cssText='';rim.o=undefined;}}
     if(art&&key!==rim.key&&bleed.classList.contains('washed')){
       rim.key=key;var w=vw+48,h=vh+48,land=vw>=vh;rim.cv.width=Math.round(w*.5);rim.cv.height=Math.round(h*.5);var g=rim.cv.getContext('2d'),f=Math.max(w/art.width,h/art.height)*.5,px=land?.5:.5,py=land?.38:.5;
-      raw(1);g.drawImage(art,(rim.cv.width-art.width*f)*px,(rim.cv.height-art.height*f)*py,art.width*f,art.height*f);wash(g,0,0,rim.cv.width,rim.cv.height,0,rim.cv.width,part);g.globalCompositeOperation='source-over';raw(-1);
+      raw(1);if(wide)g.filter='sepia(.16) contrast(.5) brightness(1.24) blur(1.2px)';g.drawImage(art,(rim.cv.width-art.width*f)*px,(rim.cv.height-art.height*f)*py,art.width*f,art.height*f);if(wide)g.filter='none';wash(g,0,0,rim.cv.width,rim.cv.height,0,rim.cv.width,part,wide?1.7:1);g.globalCompositeOperation='source-over';raw(-1);
     }
     var o=art&&rim.key===key?RIM[lv]:0;if(rim.o!==o){rim.o=o;rim.cv.style.opacity=o;}
   }
