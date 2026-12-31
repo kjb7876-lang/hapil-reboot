@@ -409,6 +409,7 @@
   function strikeHead(u){return u>=0?1:Math.max(.05,1+u/REACH*.8);}
   /* 겨눈 자리: 보스가 있으면 보스, 없으면 마지막으로 맞은 적. 떠난 뒤에는 바꾸지 않는다 */
   function strikeAim(o,s,x,y){if(!o.aim){var b=s&&s.boss;o.aim=b&&b.present&&!(b.hp<=0)?[b.x,b.y]:[x,y];}return o.aim;}
+  var strikeAtNow=null; // 마지막 한 획이 꽂힌 자리와 그 뒤 지난 시간 {x,y,u}. 앱의 절정 한 컷(drawClimax)이 읽는다
   var strikeShown=0; // 이번 프레임에 그린 마지막 한 획의 짙기(0~1). 앱이 보스 잔상을 그만큼 물린다
   var strikeLater=null; // 마지막 한 획은 레이저 묶음의 옅기 상한(STORM_CAP) 밖에서 온전한 먹으로 그린다
   function inkLater(g,go){if(strikeLater)strikeLater.push(go);else go(g);}
@@ -419,6 +420,7 @@
   }
   /* 맞은 자리(12-25 심사 "번개가 보스를 맞힌 느낌이 없다"): 번개는 과녁에서 먹 불꽃이 터지고 속에 인주가 한 번 비친다. 시침 베기는 획이 나간 쪽으로 먹이 뿜는다 */
   function strikeHit(g,x,y,ang,u,size,cutting){
+    if(u>=0)strikeAtNow={x:x,y:y,u:u,cut:!!cutting};
     var K=finishKit();if(!K||u<.02)return;var k=u-.02,e=1-Math.pow(1-Math.min(1,k/.13),3),dry=Math.max(0,(k-.12)/.26);
     inkLater(g,function(c){c.save();c.globalAlpha=strikeFade(u);
       if(cutting){K.splash(c,x,y,size*(.46+.56*e+.2*k),{rot:ang+Math.PI/2,dry:dry,tone:inkRed?RED_INK:null});K.splash(c,x,y,size*(.32+.36*e+.2*k),{rot:ang-Math.PI/2+.35,flip:true,dry:dry,tone:inkRed?RED_INK:null});}
@@ -822,7 +824,7 @@
     if(p&&u.createRadialGradient){u.globalAlpha=1;var g=u.createRadialGradient(p.x,p.y+6,10,p.x,p.y+6,62);g.addColorStop(0,'rgba(0,0,0,'+HERO_THIN+')');g.addColorStop(.45,'rgba(0,0,0,'+HERO_THIN*.8+')');g.addColorStop(1,'rgba(0,0,0,0)');u.fillStyle=g;u.fillRect(p.x-64,p.y-58,128,128);}
     u.restore();
   }
-  function drawUnder(g,s,t){underAt=t;strikeShown=0;if(!bombs.length&&!pulseBursts.length)return;bombing=true;
+  function drawUnder(g,s,t){underAt=t;strikeShown=0;strikeAtNow=null;if(!bombs.length&&!pulseBursts.length)return;bombing=true;
     var cv=g.canvas,ok=false;try{if(cv&&cv.width&&typeof document!=='undefined'){if(!under)under=document.createElement('canvas');if(under.width!==cv.width||under.height!==cv.height){under.width=cv.width;under.height=cv.height;}var u=under.getContext('2d');u.setTransform(1,0,0,1,0,0);u.clearRect(0,0,under.width,under.height);u.setTransform(g.getTransform());glyphLater=[];strikeLater=[];try{drawBombs(u,t,360,640,s);drawPulses(u,t);}finally{var gl=glyphLater,sl=strikeLater;glyphLater=strikeLater=null;}thin(u,s);g.save();g.setTransform(1,0,0,1,0,0);g.globalAlpha=stormCap(t);g.globalCompositeOperation='source-over';g.drawImage(under,0,0);g.restore();for(var gi=0;gi<gl.length;gi++)drawMemoryGlyph(g,gl[gi][0],360,640,gl[gi][1]);for(gi=0;gi<sl.length;gi++)sl[gi](g);ok=true;}}catch(e){}
     if(!ok){drawBombs(g,t,360,640,s);drawPulses(g,t);} // 겹친 레이저가 불투명한 붉은 판이 되지 않게 한 장으로 모아 .72 로 한 번 얹는다(심사 1차: 붉은 덮개 상한)
     bombing=false;}
@@ -834,6 +836,6 @@
   function reset(){hitSparks.length=0;hitArcs.length=0;chainArcs.length=0;chainAnchors.length=0;hitBooms.length=0;skillBolts.length=0;lastSkillLabel=-9;zaps.length=0;pops.length=0;texts.length=0;bombs.length=0;quake=0;cut=null;warps.length=0;pulseBursts.length=0;}
   function hudLine(s){var lv=s.power||1,bl=s.bombLevel||1;return {attack:lv,bomb:bl};}
   load();
-  global.HapilHeroFx={drawUnder:drawUnder,strikeLevel:function(){return strikeShown;},cutting:cutting,hush:hush,stormLevel:stormLevel,setDim:setDim,setInkRed:setInkRed,shots:shots,draw:draw,drawTexts:drawTexts,clock:clock,field:field,onEvent:onEvent,shake:shake,reset:reset,hudLine:hudLine,SHEETS:SHEETS,
+  global.HapilHeroFx={drawUnder:drawUnder,strikeLevel:function(){return strikeShown;},strikeAt:function(){return strikeAtNow;},cutting:cutting,hush:hush,stormLevel:stormLevel,setDim:setDim,setInkRed:setInkRed,shots:shots,draw:draw,drawTexts:drawTexts,clock:clock,field:field,onEvent:onEvent,shake:shake,reset:reset,hudLine:hudLine,SHEETS:SHEETS,
     debug:function(){return {cut:!!cut,cutHero:cut?cut.hero||'memory':null,cutName:cut?cut.name:null,warps:warps.length,zaps:zaps.length,pops:pops.length,bombs:bombs.length,texts:texts.length,ready:Object.keys(SHEETS).filter(ready)};}};
 })(window);
