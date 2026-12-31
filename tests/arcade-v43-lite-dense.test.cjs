@@ -9,8 +9,9 @@ test('the light screen keeps one rune ring around the boss',()=>{
 });
 test('the light screen draws the boss backlight from a picture made once',()=>{
   const b=body('drawBoss');
-  assert.match(b,/if\(lite\)\{[^}]*drawImage\(backlightSprite\(tc,bright\)/);
+  assert.match(b,/if\(lite\|\|Ink\)\{[^}]*drawImage\(overInk\(backlightSprite\(tc,bright\)\)/);
   assert.match(body('backlightSprite'),/backlightSprites\[key\]=offscreen\(128,128\)/,'one picture per colour, reused');
+  assert.match(body('overInk'),/if\(!Ink\|\|!c\|\|c\.over\)return c&&c\.over\|\|c;/,'the source-over copy is made once per picture too');
 });
 test('the light screen lays the melted body again for the echo instead of drawing and melting it twice',()=>{
   const o=body('drawBossOver');
