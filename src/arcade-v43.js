@@ -2647,11 +2647,11 @@
   var PIECE_HOLD={gentle:90,normal:110,hell:110};
   function shotHitsPiece(s,x,y,dmg){var F=s.floor;if(!F||!F.pieces.length)return false;
     for(var k=F.pieces.length-1;k>=0;k--){var q=F.pieces[k],tall=0,z;for(z=0;z<q.cells.length;z++)tall=Math.max(tall,q.cells[z][1]+1);
-      if(q.y<tall*FLOOR_CELL)continue; // 아직 들어오는 중: 탄은 지나간다
+      if(s.entranceAll&&q.y<tall*FLOOR_CELL)continue; // 아직 들어오는 중: 탄은 지나간다
       for(var j=0;j<q.cells.length;j++){var x0=(q.col+q.cells[j][0])*FLOOR_CELL,y1=q.y-q.cells[j][1]*FLOOR_CELL,y0=y1-FLOOR_CELL;
         if(x<x0||x>x0+FLOOR_CELL||y<y0-8||y>y1)continue;
         if(q.hp===undefined){q.hp=pieceHp(s);q.maxHp=q.hp;}if(q.struckAt===undefined)q.struckAt=s.tick;
-        q.hp=Math.max(q.hp-dmg,q.maxHp*(1-(s.tick-q.struckAt+1)/(PIECE_HOLD[s.difficulty]||PIECE_HOLD.normal)));q.hitTick=s.tick;if(s.tick-(F.pieceHitTick||-99)>=6){F.pieceHitTick=s.tick;note(s,'pieceHit');}
+        q.hp=Math.max(q.hp-dmg,s.entranceAll?q.maxHp*(1-(s.tick-q.struckAt+1)/(PIECE_HOLD[s.difficulty]||PIECE_HOLD.normal)):-1);q.hitTick=s.tick;if(s.tick-(F.pieceHitTick||-99)>=6){F.pieceHitTick=s.tick;note(s,'pieceHit');}
         if(q.hp<=1e-6){F.pieces.splice(k,1);F.broken++;s.score+=PIECE_SCORE;note(s,'pieceBreak');
           if(F.bursts.length<12)F.bursts.push({cells:q.cells,col:q.col,y:q.y,color:q.color,age:0});}
         return true;}}
