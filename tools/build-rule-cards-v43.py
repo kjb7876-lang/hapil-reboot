@@ -32,7 +32,7 @@ def shot(name):
     return trim(SHOTS.crop((i % 8 * 192, i // 8 * 192, i % 8 * 192 + 192, i // 8 * 192 + 192)))
 
 
-def hero(frame=0): return trim(HERO.crop((frame * 128, 0, frame * 128 + 128, 128)))
+def hero(frame=0): return trim(HERO.crop((frame * HERO.height, 0, frame * HERO.height + HERO.height, HERO.height)).resize((128, 128), Image.LANCZOS))
 
 
 def fade(im, k):

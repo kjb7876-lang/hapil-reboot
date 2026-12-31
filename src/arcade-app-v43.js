@@ -479,9 +479,9 @@
       ctx.globalAlpha=.92;ctx.save();ctx.translate(f.x,f.y);if(f.rot)ctx.rotate(f.rot);ctx.drawImage(dots[f.k],fr*d[1],0,d[1],d[1],-f.size/2,-f.size/2,f.size,f.size);ctx.restore();}
     if(Ink&&Ink.raw)Ink.raw(-1);ctx.restore();ctx.globalAlpha=1;
   }
-  function drawHeroSheet(key,x,y,p){var img=dots[key];if(!img)return false;var fr=p&&p.side>0?(p.dir<0?4:6)+(Math.floor(visual*7)%2):Math.floor(visual*5)%4,z=104,rimmed=heroRim(key); // 128칸의 (64,64) = 판정점
-    if(Ink&&Ink.raw)Ink.raw(1);if(rimmed)ctx.drawImage(rimmed,fr*128,0,128,128,x-z/2,y-z/2,z,z);ctx.drawImage(img,fr*128,0,128,128,x-z/2,y-z/2,z,z);if(Ink&&Ink.raw)Ink.raw(-1);return true;}
-  function heroGhost(key,x,y,p){var g=heroRim(key),z=104;if(!g)return;var fr=p&&p.side>0?(p.dir<0?4:6)+(Math.floor(visual*7)%2):Math.floor(visual*5)%4;if(Ink&&Ink.raw)Ink.raw(1);ctx.drawImage(g,fr*128,0,128,128,x-z/2,y-z/2,z,z);if(Ink&&Ink.raw)Ink.raw(-1);}
+  function drawHeroSheet(key,x,y,p){var img=dots[key];if(!img)return false;var fr=p&&p.side>0?(p.dir<0?4:6)+(Math.floor(visual*7)%2):Math.floor(visual*5)%4,z=104,rimmed=heroRim(key),u=img.naturalHeight||img.height; // 칸(높이와 같은 정사각)의 한가운데 = 판정점
+    if(Ink&&Ink.raw)Ink.raw(1);if(rimmed)ctx.drawImage(rimmed,fr*u,0,u,u,x-z/2,y-z/2,z,z);ctx.drawImage(img,fr*u,0,u,u,x-z/2,y-z/2,z,z);if(Ink&&Ink.raw)Ink.raw(-1);return true;}
+  function heroGhost(key,x,y,p){var g=heroRim(key),z=104;if(!g)return;var fr=p&&p.side>0?(p.dir<0?4:6)+(Math.floor(visual*7)%2):Math.floor(visual*5)%4;if(Ink&&Ink.raw)Ink.raw(1);ctx.drawImage(g,fr*g.height,0,g.height,g.height,x-z/2,y-z/2,z,z);if(Ink&&Ink.raw)Ink.raw(-1);}
   function drawHeroCloud(x,y){var img=dots.cloud;if(!img)return false;var fr=Math.floor(visual*6)%6;if(Ink&&Ink.raw)Ink.raw(1);ctx.drawImage(img,fr*128,0,128,64,x-41,y+3,82,41);if(Ink&&Ink.raw)Ink.raw(-1);return true;}
   function skinOfBullet(kind,color,size){
     var key=Bullets?kind+':'+size+':'+(SHOT_SHADE[color]|0):kind+':'+size+':'+color+orbTint;
@@ -3198,7 +3198,7 @@
   var heroRims={};
   function heroRim(key){
     if(heroRims[key]!==undefined)return heroRims[key];var img=dots[key];if(!img||!Bullets)return null;
-    try{var w=img.naturalWidth,h=img.naturalHeight,c=offscreen(w,h),g=c.getContext('2d',BAKE),d;if(Ink.raw)Ink.raw(1);g.drawImage(img,0,0);if(Ink.raw)Ink.raw(-1);d=g.getImageData(0,0,w,h);Bullets.rim(d.data,w,h,2.7,4,true);var out=offscreen(w,h);out.getContext('2d').putImageData(d,0,0);heroRims[key]=out;}catch(e){heroRims[key]=null;}
+    try{var w=img.naturalWidth,h=img.naturalHeight,c=offscreen(w,h),g=c.getContext('2d',BAKE),d;if(Ink.raw)Ink.raw(1);g.drawImage(img,0,0);if(Ink.raw)Ink.raw(-1);d=g.getImageData(0,0,w,h);Bullets.rim(d.data,w,h,1.9*h/128,3.2*h/128,true);var out=offscreen(w,h);out.getContext('2d').putImageData(d,0,0);heroRims[key]=out;}catch(e){heroRims[key]=null;}
     return heroRims[key];
   }
   var hurtTop=0; // 맞은 뒤 이때까지 영웅이 맨 위에 선다(다치지 않는 동안이라 탄이 영웅을 덮을 까닭이 없다). 붉은 획이 걷히자마자 영웅이 탄 밑으로 사라졌다(12-25 심사)
