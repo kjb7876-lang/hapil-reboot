@@ -314,14 +314,16 @@
   function sweep(c,x,y,R,w,a0,a1,o){
     var span=Math.abs(a1-a0),dir=a1>=a0?1:-1,seed=opt(o,'seed',0)|0,tone=opt(o,'tone','ink');if(!(span*R>1)||!(w>.5)||!(R>w/2))return;
     var n=Math.max(5,Math.min(13,Math.round(w/2.4))),d=w/n,dry=Math.min(span*.4,opt(o,'dry',w*1.5)/R),i,u,r,head,tail,h;
-    c.save();c.globalAlpha*=opt(o,'alpha',1);c.lineCap='butt';c.lineWidth=d*1.3;c.strokeStyle=TONES[tone]||tone;c.beginPath();
+    c.save();c.globalAlpha*=opt(o,'alpha',1);c.lineCap='butt';c.fillStyle=TONES[tone]||tone;c.beginPath();var A,B,hw=d*.66,t0,t1;
     for(i=0;i<n;i++){
       u=(i+.5)/n*2-1;r=R+u*(w-d)/2;h=((i*37+seed*53+11)%29)/29; // 가닥마다 다른 길이(난수 대신 고정된 수열)
       head=(1-Math.sqrt(Math.max(0,1-u*u*.92)))*w*.5/R;tail=dry*(.12+.88*h)*(.55+.45*u*u);
       if(head+tail>=span)continue;
-      c.moveTo(x+Math.cos(a0+dir*head)*r,y+Math.sin(a0+dir*head)*r);c.arc(x,y,r,a0+dir*head,a1-dir*tail,dir<0);
+      // 가닥 하나: 머리는 살짝, 꼬리는 길게 뾰족해진다(뭉툭하게 자르면 계단처럼 보였다)
+      A=a0+dir*head;B=a1-dir*tail;t0=Math.min((span-head-tail)*.2,d*.7/r);t1=Math.min((span-head-tail)*.45,d*(2.2+3.4*h)/r);
+      c.moveTo(x+Math.cos(A)*r,y+Math.sin(A)*r);c.arc(x,y,r+hw,A+dir*t0,B-dir*t1,dir<0);c.lineTo(x+Math.cos(B)*r,y+Math.sin(B)*r);c.arc(x,y,Math.max(.1,r-hw),B-dir*t1,A+dir*t0,dir>0);c.closePath();
     }
-    c.stroke();
+    c.fill();
     if(tone==='ink'&&w>11&&opt(o,'fleck',true)){ // 마른 결: 획이 가는 쪽을 따라 한지가 비친다. 끝으로 갈수록 길고 많다
       c.strokeStyle=TONES.paper;c.globalAlpha*=.34;c.lineWidth=.9;c.beginPath();
       for(i=0;i<n;i++){
