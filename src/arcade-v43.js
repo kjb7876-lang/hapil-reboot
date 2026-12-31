@@ -1429,7 +1429,7 @@
     if(next.kind==='wave'){s.boss.leaving=s.boss.present;s.stage='wave';s.waveBank=s.waveLinger=s.tailRuns=s.sideRun=s.sideFlip=s.fewTicks=0;s.still=null;note(s,'wave');return;} // 탄 예산의 빚은 구간을 넘기지 않는다
     if(!prev||prev.kind!=='card'||prev.actor!==next.actor||!s.boss.present){s.boss.leaving=s.boss.present;s.stage='intro';}else s.stage='break';
   }
-  var CALM_BELOW=20,BOSS_REST=156,BOSS_SWAY=40,BOSS_ROAM=58,BOSS_ENTRANCE_GRACE=120,BOSS_ENTRANCE_SPEECH=190,BOSS_ENTRANCE_MID=80,ENTRANCE_CUTIN=54,BOSS_CLEAR_TICKS=120,CLEAR_AFTERGLOW=120,ITEMS_HOME=34; // 좌우는 가운데 3분의 1 안: 문양이 칸 가장자리에 잘리지 않게(심사 6.53)
+  var CALM_BELOW=20,BOSS_REST=156,BOSS_SWAY=40,BOSS_ROAM=58,BOSS_ENTRANCE_GRACE=120,BOSS_ENTRANCE_SPEECH=170,BOSS_ENTRANCE_MID=80,ENTRANCE_CUTIN=54,BOSS_CLEAR_TICKS=120,CLEAR_AFTERGLOW=120,ITEMS_HOME=34; // 좌우는 가운데 3분의 1 안: 문양이 칸 가장자리에 잘리지 않게(심사 6.53)
   var BOSS_REPLY_SPEECH=300; // 질문과 답변을 각각 2.5초씩 보여 준다.
   // 컷신 준비는 폭탄/격파가 아니다. 점수·아이템·경험치·쿨타임을 건드리지 않고 공격 잔재만 걷는다.
   // 지워지는 탄·잡몹 자리를 앱이 '먹물로 번져 스러짐'으로 그리도록 남긴다(사용자 11-18 "탄환이 갑자기 뜬금없이 사라질때 … 연출을 좀 납득가능하게"). 판정은 없다.
@@ -3384,7 +3384,8 @@
           note:note});
       }
     }
-    if(input&&input.bomb&&!bombIdle(s)&&!(s.hue&&HUE.press(s,hueTools))){if(s.bombs>0)useBomb(s);else note(s,'bombEmpty');}
+    if(input&&input.bloom&&s.hue&&!bombIdle(s))HUE.press(s,hueTools); // 만개는 제 단추가 따로 있다(12-31 4차 심사 UX: 급할 때 누른 필살이 만개로 나갔다)
+    if(input&&input.bomb&&!bombIdle(s)&&!(s.hue&&(HUE.blooming(s)||s.bombs<=0)&&HUE.press(s,hueTools))){if(s.bombs>0)useBomb(s);else note(s,'bombEmpty');} // 필살이 하나도 없으면 필살 단추로도 만개한다
     bombPulse(s);
     s.paceBossVolleys=true;
     var seg=segment(s),b=s.boss,v44Quiet=bossV44Quiet(s)||violetCastOwns(s)||CHASER&&CHASER.owns(s);
