@@ -83,14 +83,22 @@
   var foil=null,jadeArt=null;
   function bakeFoil(){
     if(foil!==null)return foil;foil=false;var d=global.document,out=[],n,k,g,c;if(!d||!d.createElement)return foil;
-    try{for(n=0;n<3;n++){c=d.createElement('canvas');c.width=c.height=96;g=c.getContext('2d');var pts=[],m=13;
-      for(k=0;k<m;k++){var a=(k+rnd(k,n+20)*.7)/m*TAU,r=k%2?26+rnd(k,n+30)*9:33+rnd(k,n+40)*12;pts.push([48+Math.cos(a)*r,48+Math.sin(a)*r]);}
-      var fill=g.createLinearGradient(14,10,80,88);fill.addColorStop(0,'#fff0b4');fill.addColorStop(.42,'#e6b843');fill.addColorStop(.7,'#c88f22');fill.addColorStop(1,'#eccb6a');
-      g.fillStyle=fill;g.beginPath();for(k=0;k<m;k++)g[k?'lineTo':'moveTo'](pts[k][0],pts[k][1]);g.closePath();g.fill();
-      g.globalCompositeOperation='source-atop'; // 구겨진 면
-      for(k=0;k<14;k++){var u=pts[k%m],v=pts[(k*5+2)%m],w=[48+(rnd(k,n+50)-.5)*34,48+(rnd(k,n+60)-.5)*34];g.globalAlpha=.16+.18*rnd(k,n+70);g.fillStyle=k%2?'#fff7da':'#7a4d0c';g.beginPath();g.moveTo(u[0],u[1]);g.lineTo(v[0],v[1]);g.lineTo(w[0],w[1]);g.closePath();g.fill();}
-      g.globalCompositeOperation='source-over';g.globalAlpha=.9;g.fillStyle='#d9a531';
-      for(k=0;k<7;k++){var fa=rnd(k,n+80)*TAU,fr=40+rnd(k,n+90)*6,fs=1.2+rnd(k,n+95)*2.2;g.beginPath();g.moveTo(48+Math.cos(fa)*fr,48+Math.sin(fa)*fr-fs);g.lineTo(48+Math.cos(fa)*fr+fs,48+Math.sin(fa)*fr+fs*.4);g.lineTo(48+Math.cos(fa)*fr-fs*.8,48+Math.sin(fa)*fr+fs);g.closePath();g.fill();} // 둘레로 떨어진 부스러기
+    /* 찢어 붙인 금박의 살결(1-1 5차 심사: 세모 면으로 접은 금색이 다면체 보석처럼 보였다): 가장자리는 잘게 찢기고, 속은 잔주름과 얼룩, 군데군데 벗겨진 자리로 이룬다 */
+    var N=112,H=N/2,data,D,x,y,i,A,R,q,e,v,w,t;
+    function grid(ix,iy,z){var h=Math.sin(ix*127.1+iy*311.7+z*74.7)*43758.5453;return h-Math.floor(h);}
+    function field(px,py,z){var ix=Math.floor(px),iy=Math.floor(py),fx=px-ix,fy=py-iy;fx=fx*fx*(3-2*fx);fy=fy*fy*(3-2*fy);var a=grid(ix,iy,z),b=grid(ix+1,iy,z),c2=grid(ix,iy+1,z),d2=grid(ix+1,iy+1,z);return a+(b-a)*fx+(c2-a)*fy+(a-b-c2+d2)*fx*fy;}
+    function step(a,b,v){v=(v-a)/(b-a);v=v<0?0:v>1?1:v;return v*v*(3-2*v);}
+    try{for(n=0;n<3;n++){c=d.createElement('canvas');c.width=c.height=N;g=c.getContext('2d');data=g.createImageData(N,N);D=data.data;
+      for(y=0;y<N;y++)for(x=0;x<N;x++){i=(y*N+x)*4;A=Math.atan2(y-H,(x-H)*(1+.16*(n-1)));R=Math.sqrt((x-H)*(x-H)*(1+.3*(n-1)*.5)+(y-H)*(y-H));
+        q=N*(.3+.1*field(Math.cos(A)*1.6+9,Math.sin(A)*1.6+9,n*7+1))+N*.075*(field(x*.16,y*.16,n+11)-.5)*2+N*.03*(field(x*.55,y*.55,n+17)-.5)*2; // 찢긴 가장자리
+        e=step(1.2,-1.2,R-q);if(e<=0)continue;
+        v=field(x*.075+y*.03,y*.06-x*.025,n+21)*.5+field(x*.19+y*.11,y*.17-x*.09,n+31)*.32+field(x*.6,y*.6,n+41)*.18; // 얼룩
+        w=1-Math.abs(field(x*.1-y*.07,x*.06+y*.11,n+51)*2-1);w=Math.pow(w,7);t=1-Math.abs(field(x*.13+y*.02,y*.14-x*.05,n+61)*2-1);t=Math.pow(t,9); // 잔주름: 밝은 등성이와 어두운 골
+        v=Math.max(0,Math.min(1,(v-.24)*1.75))+.34*w-.3*t-.1*(x+y-N)/N;v=Math.max(0,Math.min(1,v));
+        D[i]=150+103*v;D[i+1]=98+134*v;D[i+2]=22+138*v*v;
+        D[i+3]=255*e*(1-.82*step(.7,.84,field(x*.21,y*.21,n+71))*step(q*.45,q*.95,R));} // 벗겨진 자리는 바깥쪽에만
+      g.putImageData(data,0,0);
+      for(k=0;k<9;k++){var fa=rnd(k,n+80)*TAU,fr=N*(.42+rnd(k,n+90)*.06),fs=.8+rnd(k,n+95)*1.7;g.globalAlpha=.85;g.fillStyle=k%3?'#d9a531':'#f2d77c';g.beginPath();g.ellipse(H+Math.cos(fa)*fr,H+Math.sin(fa)*fr,fs*1.4,fs*.7,fa*2.3,0,TAU);g.fill();} // 둘레로 떨어진 부스러기
       out.push(c);}foil=out;}catch(e){foil=false;}
     return foil;
   }

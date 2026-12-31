@@ -424,7 +424,7 @@
     for(var i=bombs.length-1;i>=0;i--){var b=bombs[i],l=b.kicks&&b.kicks.length?b.kicks:null,h=!l&&b.hits&&b.hits.length?b.hits:null,age=bombAge(b,s,t);if(age<0||age>STORM_LIFE)continue;return {u:age-STRIKE_AT,kick:Math.max(0,t-(l?l[l.length-1]:h?h[h.length-1].t:-9)),n:l?l.length:h?h.length:0};}
     return null;
   }
-  function strikeFade(u){return u<.34?1:Math.max(0,1-(u-.34)/.3);}
+  function strikeFade(u){var hold=.34-.14*giveWay;return u<hold?1:Math.max(0,1-(u-hold)/(.3-.12*giveWay));} // 예고가 떠 있으면 마지막 획의 마른 여운이 더 빨리 걷힌다
   function strikeHead(u){return u>=0?1:Math.max(.05,1+u/REACH*.8);}
   /* 겨눈 자리: 보스가 있으면 보스, 없으면 마지막으로 맞은 적. 떠난 뒤에는 바꾸지 않는다 */
   function strikeAim(o,s,x,y){if(!o.aim){var b=s&&s.boss;o.aim=b&&b.present&&!(b.hp<=0)?[b.x,b.y]:[x,y];}return o.aim;}
@@ -847,8 +847,11 @@
     if(p&&u.createRadialGradient){u.globalAlpha=1;var g=u.createRadialGradient(p.x,p.y+6,10,p.x,p.y+6,62);g.addColorStop(0,'rgba(0,0,0,'+HERO_THIN+')');g.addColorStop(.45,'rgba(0,0,0,'+HERO_THIN*.8+')');g.addColorStop(1,'rgba(0,0,0,0)');u.fillStyle=g;u.fillRect(p.x-64,p.y-58,128,128);}
     u.restore();
   }
+  /* 붉은색은 한 번에 한 가지 뜻만(1-1 5차 심사: 필살의 붉은 획과 붉은 예고가 섞여 어디가 위험한지 헷갈린다): 적의 예고가 떠 있는 동안 필살의 결은 옅은 먹으로 식고, 붉은색은 예고와 마지막 한 획만 쓴다 */
+  var COOL=.86;
+  function cool(u){if(giveWay<.02)return;u.save();u.setTransform(1,0,0,1,0,0);u.globalCompositeOperation='source-atop';u.globalAlpha=COOL*giveWay;u.fillStyle=WASH;u.fillRect(0,0,u.canvas.width,u.canvas.height);u.restore();}
   function drawUnder(g,s,t){underAt=t;strikeShown=0;strikeAtNow=null;if(!bombs.length&&!pulseBursts.length)return;bombing=true;
-    var cv=g.canvas,ok=false;try{if(cv&&cv.width&&typeof document!=='undefined'){if(!under)under=document.createElement('canvas');if(under.width!==cv.width||under.height!==cv.height){under.width=cv.width;under.height=cv.height;}var u=under.getContext('2d');u.setTransform(1,0,0,1,0,0);u.clearRect(0,0,under.width,under.height);u.setTransform(g.getTransform());glyphLater=[];strikeLater=[];try{drawBombs(u,t,360,640,s);drawPulses(u,t);}finally{var gl=glyphLater,sl=strikeLater;glyphLater=strikeLater=null;}thin(u,s);g.save();g.setTransform(1,0,0,1,0,0);g.globalAlpha=stormCap(t);g.globalCompositeOperation='source-over';g.drawImage(under,0,0);g.restore();for(var gi=0;gi<gl.length;gi++)drawMemoryGlyph(g,gl[gi][0],360,640,gl[gi][1]);for(gi=0;gi<sl.length;gi++)sl[gi](g);ok=true;}}catch(e){}
+    var cv=g.canvas,ok=false;try{if(cv&&cv.width&&typeof document!=='undefined'){if(!under)under=document.createElement('canvas');if(under.width!==cv.width||under.height!==cv.height){under.width=cv.width;under.height=cv.height;}var u=under.getContext('2d');u.setTransform(1,0,0,1,0,0);u.clearRect(0,0,under.width,under.height);u.setTransform(g.getTransform());glyphLater=[];strikeLater=[];try{drawBombs(u,t,360,640,s);drawPulses(u,t);}finally{var gl=glyphLater,sl=strikeLater;glyphLater=strikeLater=null;}thin(u,s);cool(u);g.save();g.setTransform(1,0,0,1,0,0);g.globalAlpha=stormCap(t);g.globalCompositeOperation='source-over';g.drawImage(under,0,0);g.restore();for(var gi=0;gi<gl.length;gi++)drawMemoryGlyph(g,gl[gi][0],360,640,gl[gi][1]);for(gi=0;gi<sl.length;gi++)sl[gi](g);ok=true;}}catch(e){}
     if(!ok){drawBombs(g,t,360,640,s);drawPulses(g,t);} // 겹친 레이저가 불투명한 붉은 판이 되지 않게 한 장으로 모아 .72 로 한 번 얹는다(심사 1차: 붉은 덮개 상한)
     bombing=false;}
   var heroAt=null;
