@@ -58,7 +58,7 @@
   function ease(t){t=clamp(t);return 1-(1-t)*(1-t)*(1-t);}
   function raw(k){var I=global.HapilInk;if(I&&I.raw)I.raw(k);}
 
-  var st={stage:-1,part:0,seed:0,cur:null,curLv:-1,prev:null,wave:null,src:null,dabs:[],marks:[],flowers:[],loose:[],rush:0,shown:0,count:0,countPunch:0,countUntil:0,countAt:null,bloom:0,v:0,tall:0,hurtAt:0,readyPulse:0,wide:0,aura:56,pops:[],rush2:[],hush:0,from:0,settle:0,mist:0,face:null,burns:[],crush:0,lostAt:0,foot:null,floor:0};
+  var st={stage:-1,off:0,part:0,seed:0,cur:null,curLv:-1,prev:null,wave:null,src:null,dabs:[],marks:[],flowers:[],loose:[],rush:0,shown:0,count:0,countPunch:0,countUntil:0,countAt:null,bloom:0,v:0,tall:0,hurtAt:0,readyPulse:0,wide:0,aura:56,pops:[],rush2:[],hush:0,from:0,settle:0,mist:0,face:null,burns:[],crush:0,lostAt:0,foot:null,floor:0};
   function reset(){st.dabs.length=st.loose.length=st.marks.length=st.pops.length=st.rush2.length=st.burns.length=0;st.crush=0;st.foot=null;st.hush=0;st.mist=0;st.wave=null;st.bloom=0;st.count=0;st.countUntil=0;st.stage=-1;st.readyPulse=0;}
   function partOf(s,stages){return lookOf(stages[s.stageIndex]);}
 
@@ -118,12 +118,12 @@
     }
     var map=lv?mapOf(st.stage,st.part,lv):null,c=into;for(var i=0;i<BAKE_STEPS;i++)c=bakeStep(bg,lv,c,map,i);return c;
   }
-  var BAKE_STEPS=5;
+  var BAKE_STEPS=5,PAPER_DYE=.16;
   function bakeStep(bg,lv,into,map,step){
     var c=into&&into.width===bg.width&&into.height===bg.height?into:make(bg.width,bg.height),g=c.getContext('2d'),w=c.width,h=c.height;
     raw(1);g.save();g.globalAlpha=1;g.globalCompositeOperation='source-over';g.imageSmoothingQuality='high';
     if(step===0){g.clearRect(0,0,w,h);g.drawImage(bg,0,0);}
-    else if(step===1){if(SPREAD[lv][3]){g.globalCompositeOperation='saturation';g.globalAlpha=SPREAD[lv][3];g.fillStyle='#808080';g.fillRect(0,0,w,h);}} // 아직 물들지 않은 자리는 먹빛
+    else if(step===1){if(SPREAD[lv][3]){g.globalCompositeOperation='saturation';g.globalAlpha=SPREAD[lv][3];g.fillStyle='#808080';g.fillRect(0,0,w,h);g.globalCompositeOperation='color';g.globalAlpha=PAPER_DYE;g.fillStyle=PARTS[st.part].c[0];g.fillRect(0,0,w,h);}} // 아직 물들지 않은 자리는 먹빛. 다만 종이 자체에 그곳의 색이 옅게 배어 있다(12-31 4차 심사: 색이 차기 전에는 어느 스테이지나 같은 베이지였다)
     else if(map){ // 색만 입힌 뒤(밝기 그대로) 곱해서 고인 테를 남기고, 종이를 조금 밝혀 맑은 담채로. 탄은 더 또렷해진다
       if(step===2){g.globalCompositeOperation='color';g.globalAlpha=.8;g.drawImage(map,0,0,w,h);}
       else if(step===3){g.globalCompositeOperation='multiply';g.globalAlpha=lv===5?.4:.46;g.drawImage(map,0,0,w,h);}
@@ -190,7 +190,7 @@
   }
   function ground(g,s,view){ // view:{background,tall,part,now,roll(img,tall)}
     if(!ready()||!view.background)return false;
-    st.floor=view.floor|0;
+    st.floor=view.floor|0;st.off=view.off===undefined?view.now*14:view.off;
     sync(s,view.background,view.tall,view.part,view.now);
     var w=st.wave;if(w&&(view.lite||view.now-w.from>=w.last))w=st.wave=null; // 절전 그래픽: 번지는 물결 없이 바로 갈아 끼운다(덧그리기 0번)
     if(!w){if(view.idle)prepare(view);view.roll(st.cur,view.tall);return true;}
@@ -208,7 +208,7 @@
     g.save();blob(g,w.x,w.y,Math.max(1,r),w.from*9%6+1);g.clip();g.globalAlpha=w.up?1:clamp(r/300);view.roll(w.up?st.cur:st.prev,view.tall);g.restore();return true;
   }
   function flowersOn(g,now,y0,y1){ // 판 끝에 걸친 꽃송이가 잘리지 않게 같은 꽃을 이어 그린다
-    if(!ready()||!st.cur||!st.tall)return;var open=st.bloom>0||st.floor===5,P=st.tall*2,off=(now*14)%P,l=st.flowers,i,q,f,y,fr,z;
+    if(!ready()||!st.cur||!st.tall)return;var open=st.bloom>0||st.floor===5,P=st.tall*2,off=st.off%P,l=st.flowers,i,q,f,y,fr,z;
     for(i=0;i<l.length;i++){f=l[i];if(f.o<=0)continue;for(q=0;q<2;q++){y=(f.y+off)%P-60-q*P;z=f.z*(.62+.38*f.o)*(open?1.08:1);if(y<y0-z*.64||y>y1+z*.64)continue;
       fr=Math.min(FRAMES-1,Math.floor(f.o*(FRAMES-.01)));g.globalAlpha=Math.min(1,f.o*2.4)*.96*f.far;g.save();g.translate(f.x,y);g.rotate(f.rot+Math.sin(now*.9+f.ph)*.05);if(f.flip)g.scale(-1,1);g.drawImage(img.flowers,(f.pose*FRAMES+fr)*CELL,f.k*CELL,CELL,CELL,-z*.64,-z*.64,z*1.28,z*1.28);g.restore();}}
     g.globalAlpha=1;
@@ -238,7 +238,7 @@
       st.loose.push({x:x+(Math.random()-.5)*14,y:y+(Math.random()-.5)*14,vx:Math.cos(a)*v,vy:Math.sin(a)*v-(burst?20:0),k:k,r:Math.random()*TAU,w:(Math.random()-.5)*5,f:Math.random()*6,z:10+Math.random()*9,t:0,life:1.5+Math.random()*1.6});}
   }
   function flowers(g,s,now,dt,lite){
-    var open=st.bloom>0||st.floor===5,dry=levelShown(s)===0&&s.hue.lv>0,v=dry?0:Math.max(s.hue.v/100,FLOOR_V[st.floor]),tall=st.tall,P=tall*2,off=(now*14)%P,list=st.flowers,sheet=img.flowers,i;
+    var open=st.bloom>0||st.floor===5,dry=levelShown(s)===0&&s.hue.lv>0,v=dry?0:Math.max(s.hue.v/100,FLOOR_V[st.floor]),tall=st.tall,P=tall*2,off=st.off%P,list=st.flowers,sheet=img.flowers,i;
     for(i=0;i<list.length;i++){
       var f=list[i],want=open||v>=f.th?1:0,was=f.o;
       f.o+=(want-f.o)*Math.min(1,dt*(want?open?9:4.2:dry?8:5));if(want&&f.o>.985)f.o=1;if(!want&&f.o<.015)f.o=0;

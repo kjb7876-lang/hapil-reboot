@@ -442,10 +442,24 @@
     for(var sd=0;sd<2;sd++){want=Math.max(0,Math.min(1,((sd?W-px:px)-34)/56));fgNear[sd]+=(.4+.6*want*want*(3-2*want)-fgNear[sd])*.12;} // 영웅이 그 가장자리로 들어가면 근경이 비켜 준다(탄·영웅이 먼저 읽힌다)
     fgTiles(s,key,-SHAKE_PAD,H+SHAKE_PAD);
     if(Ink.raw)Ink.raw(-1);ctx.restore();ctx.globalAlpha=1;}
+  /* 벽의 짜임(12-31 4차 심사 공간: 같은 간격으로 되풀이되고 좌우가 늘 같은 무게다). 자리 번호로 고른 값이라 스테이지마다 다르고, 판 안과 여백이 같다.
+     네 가지 틀: 양쪽 다 성긴 곳, 왼쪽이 무거운 곳, 오른쪽이 무거운 곳, 엇갈려 서는 곳. 빈 자리에서는 길이 옆으로 트인다 */
+  var WALL_LAY=[[.34,.34],[.04,.56],[.56,.04],[.2,.2]];
+  function wallRoll(a,b,c){var q=Math.sin(a*127.1+b*311.7+c*74.7)*43758.5453;return q-Math.floor(q);}
   function fgTiles(s,key,y0,y1){
-    var w=84,h=336,off=(s.tick*.42)%h,y;
-    for(var sd=0;sd<2;sd++){var im=fgArt[key.substr(sd*2,2)],turn=key.charAt(sd*2+1)!==(sd?'r':'l');if(!im||!im.width)continue;
-      var at=sd&&key.substr(0,2)===key.substr(2,2)?(off+h*.47)%h:off;ctx.globalAlpha=fgK*fgPanel*fgNear[sd];for(y=at-h*Math.ceil((at-y0)/h);y<y1;y+=h){if(turn){ctx.save();ctx.translate(sd?W+14:w-14,0);ctx.scale(-1,1);ctx.drawImage(im,0,y,w,h+.5);ctx.restore();}else ctx.drawImage(im,sd?W-w+14:-14,y,w,h+.5);}}
+    var w=84,h=336,st=s.stageIndex,lay=WALL_LAY[(st*7+(st>>2))%4],q=openK*openK*(3-2*openK);
+    for(var sd=0;sd<2;sd++){
+      var gap=h*(.86+.3*wallRoll(st,sd,1)),shift=wayWall+gap*(sd?.47:0)+st*61,n,n0=Math.floor((y0-shift)/gap)-1,n1=Math.ceil((y1-shift)/gap)+1; // n = 자리 번호
+      for(n=n0;n<=n1;n++){
+        var skip=wallRoll(st,n,sd+2)<lay[sd]&&wallRoll(st,n-1,sd+2)>=lay[sd],k=.84+.3*wallRoll(st,n,sd+5),y=shift+n*gap+(wallRoll(st,n,sd+8)-.5)*46;if(y+h*k<y0||y>y1)continue;
+        if(skip){ // 벽이 빈 자리에는 그곳의 물건이 옅게 선다(tools/build-landmarks-v43.py 아래 칸). 스테이지마다 다른 표지
+          var set=landArt[st],thing=set&&set.set&&set.set[(wallRoll(st,n,sd+17)*3)|0],tk=.86+.4*wallRoll(st,n,sd+20),tx=12+26*wallRoll(st,n,sd+23)-q*26;if(!thing)continue;
+          ctx.globalAlpha=(.72-.22*q)*fgPanel*fgNear[sd];ctx.save();ctx.translate(sd?W-tx:tx,y+h*k*.5);if(sd)ctx.scale(-1,1);ctx.drawImage(thing,-58*tk,-100*tk,160*tk,200*tk);ctx.restore();continue;}
+        var own=wallRoll(st,n,sd+11)<.68?sd:1-sd,id=key.substr(own*2,2),im=fgArt[id],turn=id.charAt(1)!==(sd?'r':'l');if(!im||!im.width)continue;
+        var out=14+q*20+6*wallRoll(st,n,sd+14),ww=w*k;ctx.globalAlpha=fgK*fgPanel*fgNear[sd];
+        if(turn){ctx.save();ctx.translate(sd?W+out:ww-out,0);ctx.scale(-1,1);ctx.drawImage(im,0,y,ww,h*k);ctx.restore();}else ctx.drawImage(im,sd?W-ww+out:-out,y,ww,h*k);
+      }
+    }
     ctx.globalAlpha=1;}
   function loadDots(){if(!Ink||typeof Image==='undefined')return;if(Hue)Hue.start();if(Brush)Brush.load();if(GlyphInk)GlyphInk.load();Object.keys(DOTS_FILES).forEach(function(k){try{var im=new Image(),left=3,src=DOTS_DIR+DOTS_FILES[k]+'.webp'+(DOTS_AGE[k]?'?v='+DOTS_AGE[k]:'');im.onerror=function(){if(left-->0)setTimeout(function(){im.src=src;},2000);};im.onload=function(){dots[k]=im;if(k==='bullets'||k==='shots'){skinSprites={};dotOrbs={};}};im.src=src;}catch(e){}});}
   function dotsBullet(row,radius,kind,color){
@@ -654,7 +668,7 @@
     bleedKey=n.key;bleedArt=n.art;bleedUrl=n.url;seamDirty=true;el.style.backgroundImage='url("'+n.url+'")';if(el.classList&&el.classList.add)el.classList.add('washed');
   }
   function dropBleedGhost(){var g=bleedGhost;bleedGhost=null;if(!g)return;if(g.el.parentNode)g.el.parentNode.removeChild(g.el);if(g.dye)g.dye.width=g.dye.height=0;if(g.url)URL.revokeObjectURL(g.url);}
-  function scenery(s){drawBackground(s);drawPartLight(s);drawEdgeShade(s);drawMidMist(s);drawForeground(s);drawSeams(true);drawWings(s);if(aroundOn)aroundScene(s);}
+  function scenery(s){wayStep(s);loadLand(s.stageIndex);if(s.stage!=='wave')loadLand(s.stageIndex+1);drawBackground(s);layLand(s);drawPartLight(s);drawEdgeShade(s);drawMidMist(s);drawForeground(s);drawSeams(true);drawWings(s);if(aroundOn)aroundScene(s);}
   /* 휴대폰의 판 위아래 여백(12-31 4차 심사 네 분야: 여백은 따로 흐린 그림이라 판과 만나는 자리에 늘 곧은 가로줄이 섰다).
      이제 여백에도 판과 같은 배경·빛·안개·근경·꽃을 같은 빠르기로 이어 그린다. 그림은 화면 끝에서 한지로 옅어지고, 적과 탄은 판 끝 EDGE 안에서 먹이 마르듯 스민다. 판정은 그대로다.
      판 전체를 덮는 어둠·빛·인주는 aroundOver 에 적어 두었다가 여백에도 똑같이 얹는다. */
@@ -686,6 +700,7 @@
       if(!(Hue&&s.hue&&Hue.groundOn(ctx,hueSeen)))rollBackground(background,backgroundTall);
       if(a>0){ctx.globalAlpha=a;rollBackground(oldBackground,oldTall);}
       if(lite){ctx.globalAlpha=1;return;}
+      if(!i)layLand(s);
       if(lastLight.image&&lastLight.at===visual){ctx.save();ctx.translate(0,i?H*2:0);ctx.scale(1,-1);ctx.globalAlpha=lastLight.alpha;ctx.drawImage(lastLight.image,-SHAKE_PAD,-SHAKE_PAD,W+SHAKE_PAD*2,H+SHAKE_PAD*2);ctx.restore();} // 빛은 판 끝에서 거울처럼 접어 잇는다
       if(s.stage!=='card'&&mistK>=.02)mistTiles(ctx,s,mistDye,y0,y0+h);
       if(g)fgTiles(s,key,y0,y0+h);
@@ -730,7 +745,7 @@
   function drawWings(s){
     if(!Wings)return;var g=Arcade.STAGES[s.stageIndex],key,l,r,was=wingsOn;if(hudOut!=='side'||lite||!g||!canvas.getBoundingClientRect){if(was){wingsOn=false;Wings.hide();moodKey='?';}return;}
     if(!wingRect||(wingAt++%30)===0)wingRect=canvas.getBoundingClientRect();key=FG_STAGE[s.stageIndex]||g.part+'l'+g.part+'r';l=key.substr(2,2);r=key.substr(0,2);
-    wingsOn=Wings.frame({rect:wingRect,k:wingRect.width/W,arts:[fgWhole[l],fgWhole[r]],dense:[l.charAt(1),r.charAt(1)],key:s.stageIndex+key,tick:s.tick,ghost:sceneGhost?ghostAlpha():0});if(was!==wingsOn){moodKey='?';shadeFrame(0,0);}
+    wingsOn=Wings.frame({rect:wingRect,k:wingRect.width/W,arts:[fgWhole[l],fgWhole[r]],dense:[l.charAt(1),r.charAt(1)],key:s.stageIndex+key,seed:s.stageIndex,tick:wayWall/.42,ghost:sceneGhost?ghostAlpha():0});if(was!==wingsOn){moodKey='?';shadeFrame(0,0);}
   }
   function dyeMargin(s){if(Hue&&Ink&&bleedArt)Hue.margin(s.hue?Ink.wash(bleedArt):null,s,s.hue?Hue.partOf(s,Arcade.STAGES):0,visual);}
   function drawScenery(s){
@@ -916,10 +931,39 @@
     if(backgroundStage!==s.stageIndex||!background)buildBackground(s.stageIndex);
     // 아래로 흐르는 배경: 같은 그림을 위아래로 이어 붙여 끝없이 내린다.
     if(Ink){if(!(Hue&&s.hue&&Hue.ground(ctx,s,hueView())))rollBackground(background,backgroundTall);}
-    else{var tall=backgroundTall,y=(visual*14)%tall;for(var yy=y-tall;yy<H;yy+=tall)ctx.drawImage(background,0,Math.floor(yy),W,tall+1);} // 위아래가 이어진 그림을 겹치지 않게 이어 붙인다(1px 겹쳐 틈을 막음)
+    else{var tall=backgroundTall,y=way%tall;for(var yy=y-tall;yy<H;yy+=tall)ctx.drawImage(background,0,Math.floor(yy),W,tall+1);} // 위아래가 이어진 그림을 겹치지 않게 이어 붙인다(1px 겹쳐 틈을 막음)
     if(oldBackground){var a=oldFade*oldFade*(3-2*oldFade);ctx.globalAlpha=a;rollBackground(oldBackground,oldTall);ctx.globalAlpha=1;oldFade-=Math.min(.05,drawnFor||0)/.8;if(oldFade<=0){dropCanvas(oldBackground);oldBackground=null;}}
     // 보스 장판(어두운 판)이 깔리는 동안은 배경의 농묵을 한지빛으로 걷는다: 장판과 배경이 겹쳐 판정 자리가 묻히지 않게. 틱 기준이라 화면 빠르기와 무관하다
     var veil=panelVeil(s);if(veil>0){if(Ink.raw)Ink.raw(1);fieldWash(veil,'238,230,212',.62);if(Ink.raw)Ink.raw(-1);}
+  }
+  /* 보스전의 장소(12-31 4차 심사 공간: 보스가 나와도 장소가 바뀌지 않는다). 보스가 다가오면 바닥과 벽이 한 번 빠르게 밀려 내려가 '그곳'에 닿고,
+     멈춘 자리 뒤로 그 스테이지의 큰 먹 풍경(tools/build-landmarks-v43.py)이 안개를 걷고 선다. 벽은 밖으로 물러서 터가 열린다.
+     마지막 페이즈에는 풍경이 한 걸음 다가오고 그곳의 물감이 짙어진다. 판정과 탄은 건드리지 않는다. */
+  var RUSH=2.1,landArt={},landK=0,landNear=0,landRush=9,landBoss=false,way=0,wayWall=0,waySeen=0,wayTick=0,openK=0;
+  function atPlace(s){var g=Arcade.SEGMENTS[s.seg];return !g||g.stage!==s.stageIndex?landBoss:g.kind==='card'&&!g.mid;}
+  function wayStep(s){
+    var dv=Math.max(0,Math.min(.05,visual-waySeen)),dt=Math.max(0,Math.min(6,s.tick-wayTick)),was=landBoss,rush,ease=Math.min(1,dv*2.2);waySeen=visual;wayTick=s.tick;landBoss=atPlace(s);
+    if(landBoss&&!was)landRush=0;landRush+=dv;var t=Math.min(1,landRush/RUSH);rush=landBoss?Math.sin(Math.PI*Math.sqrt(t)):0;
+    wayPace+=((landBoss?.3:1)-wayPace)*Math.min(1,dv*1.6);way+=dv*14*(wayPace+rush*11);wayWall+=dt*.42*(Math.max(.34,wayPace)+rush*5);
+    var on=landBoss&&landRush>RUSH*.3?1:0;landK+=(on-landK)*Math.min(1,dv*(on?1.5:3));openK+=((landBoss?1:0)-openK)*ease*.6;
+    landNear+=((landBoss&&hueSeg.last?1:0)-landNear)*Math.min(1,dv*.9);if(!landBoss&&landK<.01){landK=0;landNear=0;}
+  }
+  var wayPace=1;
+  function loadLand(index){ // 물감은 받을 때 한 번 입힌다: 위는 그곳의 색, 아래는 먹. 한 장에서 먼 풍경(480×400)과 물건 세 칸(160×200)을 떼어 둔다
+    if(!Ink||!Ink.raw||lite||landArt[index]||typeof Image==='undefined'||!Arcade.STAGES[index])return;for(var k in landArt)if(+k!==index&&+k!==index+1&&+k!==index-1)delete landArt[k];landArt[index]=1;
+    var im=new Image();im.onload=function(){
+      var P=Hue&&Hue.PARTS[Hue.lookOf(Arcade.STAGES[index])],set=[],i;
+      function cut(x,y,w,h,dye){var c=offscreen(w,h),g=c.getContext('2d'),q;g.drawImage(im,x,y,w,h,0,0,w,h);if(P){g.globalCompositeOperation='source-atop';q=g.createLinearGradient(0,0,0,h);q.addColorStop(0,P.b);q.addColorStop(1,P.c[1]);g.globalAlpha=dye;g.fillStyle=q;g.fillRect(0,0,w,h);}return c;}
+      try{Ink.raw(1);var far=cut(0,0,480,400,.4),g=far.getContext('2d'),q=g.createLinearGradient(0,0,0,400);
+        g.globalAlpha=1;g.globalCompositeOperation='destination-over';[[0,.74],[.45,.66],[.7,.36],[.95,0]].forEach(function(o){q.addColorStop(o[0],'rgba(240,233,217,'+o[1]+')');});g.fillStyle=q;g.fillRect(0,0,480,400); // 풍경 뒤의 안개 낀 하늘: 바닥의 무늬를 덮어야 먼 곳으로 읽힌다
+        for(i=0;i<3;i++)set.push(cut(i*160,400,160,200,.3));
+      }finally{Ink.raw(-1);}
+      if(landArt[index]===1)landArt[index]={far:far,set:set};};im.src=DOTS_DIR+'land/'+(index<9?'0':'')+(index+1)+'.webp';
+  }
+  function layLand(s){
+    var im=landArt[s.stageIndex];im=im&&im.far;if(landK<=0||!im)return;
+    var a=landK*landK*(3-2*landK),z=1+.13*landNear*landNear*(3-2*landNear)+.012*Math.sin(visual*.21),w=W*z,h=400*w/480;
+    if(Ink.raw)Ink.raw(1);ctx.globalAlpha=a*(.94+.06*landNear)*(.55+.45*fgPanel);ctx.drawImage(im,(W-w)/2,-70-(1-a)*46-(z-1)*150,w,h);ctx.globalAlpha=1;if(Ink.raw)Ink.raw(-1);
   }
   var hueSeen={roll:null};
   /* 이야기의 색 바닥값(0~5): 잡몹 구간이 넘어갈수록, 보스의 페이즈가 넘어갈수록 짙어지고, 이 스테이지의 마지막 보스를 쓰러뜨리면 그 부의 색이 판을 다 덮는다 */
@@ -935,12 +979,12 @@
     }
     return hueSeg.floor;
   }
-  function hueView(){hueSeen.background=background;hueSeen.tall=backgroundTall;hueSeen.part=Hue.partOf(state,Arcade.STAGES);hueSeen.now=visual;hueSeen.roll=rollBackground;hueSeen.lite=lite;hueSeen.idle=mode==='playing';hueSeen.floor=hueFloor(state);hueSeen.last=hueSeg.last&&(!!state.cardDown||state.boss.present&&state.boss.hp<state.boss.maxHp*.3);hueSeen.nextLv=state.hue?state.hue.lv:0;hueSeen.nextPart=Arcade.STAGES[state.stageIndex+1]?Hue.partOf({stageIndex:state.stageIndex+1},Arcade.STAGES):-1;return hueSeen;}
+  function hueView(){hueSeen.background=background;hueSeen.tall=backgroundTall;hueSeen.part=Hue.partOf(state,Arcade.STAGES);hueSeen.now=visual;hueSeen.off=way;hueSeen.roll=rollBackground;hueSeen.lite=lite;hueSeen.idle=mode==='playing';hueSeen.floor=hueFloor(state);hueSeen.last=hueSeg.last&&(!!state.cardDown||state.boss.present&&state.boss.hp<state.boss.maxHp*.3);hueSeen.nextLv=state.hue?state.hue.lv:0;hueSeen.nextPart=Arcade.STAGES[state.stageIndex+1]?Hue.partOf({stageIndex:state.stageIndex+1},Arcade.STAGES):-1;return hueSeen;}
   // 화면 화소에 맞춰 내린다(두 배 화면은 반 칸씩): 그림이 다시 흐려지지 않고, 이음매가 벌어지지 않는다
   var SHAKE_PAD=12; // 판이 흔들려 밀릴 수 있는 거리(px). 배경은 이만큼 판 밖까지 그려 둔다: 밀린 쪽 끝에 빈 띠가 7px 드러났다(12-25)
   var rowFrom=-SHAKE_PAD,rowTo=H+SHAKE_PAD; // 지금 칠하는 줄의 범위(판 좌표). 판 위아래로 이어 그릴 때만 바뀐다(aroundScene)
   function rollBackground(img,tall){
-    var k=scale,step=Math.round(tall*k),off=Math.floor((visual*14%tall)*k),exact=img.width===Math.round(W*k),high=exact?img.height/k:tall+1,e=offsetX?Math.abs(offsetX)+1:0,r0=rowFrom,r1=rowTo;
+    var k=scale,step=Math.round(tall*k),off=Math.floor((way%tall)*k),exact=img.width===Math.round(W*k),high=exact?img.height/k:tall+1,e=offsetX?Math.abs(offsetX)+1:0,r0=rowFrom,r1=rowTo;
     for(var yy=off-step*Math.ceil((off-r0*k)/step);yy<r1*k;yy+=step){if(yy+step<r0*k)continue;ctx.drawImage(img,0,yy/k,W,high);
       if(e)ctx.drawImage(img,offsetX>0?0:img.width-2,0,2,img.height,offsetX>0?-e:W,yy/k,e,high);} // 옆으로 밀린 틈은 그림의 끝줄을 늘여 메운다
   }
