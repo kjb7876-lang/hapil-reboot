@@ -48,7 +48,7 @@ test('시작한 보스 공격은 맞아도, 체력이 다해도, 큰 공격 차�
   await prepare();
   const total={},cut=[];let hits=0;
   // 1스테이지부터(사용자 "맨처음보스부터그럼"), 고유 공격·막는 기믹·특수 페이즈가 골고루 나오는 보스들
-  for(const [stage,difficulty] of [[1,'normal'],[1,'hell'],[2,'normal'],[3,'normal'],[4,'normal'],[5,'hell'],[7,'normal'],[8,'hell'],[9,'gentle'],[11,'normal'],[17,'normal'],[20,'hell'],[21,'normal'],[22,'normal'],[25,'normal'],[29,'normal'],[32,'normal'],[33,'hell'],[37,'normal'],[43,'normal'],[46,'hell'],[52,'normal']]){
+  for(const [stage,difficulty] of [[1,'normal'],[1,'hell'],[2,'normal'],[3,'normal'],[4,'normal'],[5,'hell'],[7,'normal'],[8,'hell'],[9,'gentle'],[11,'normal'],[17,'normal'],[20,'hell'],[21,'normal'],[22,'normal'],[25,'normal'],[29,'normal'],[32,'normal'],[33,'hell'],[37,'normal'],[43,'normal'],[46,'hell'],[52,'normal'],[13,'normal'],[24,'normal'],[38,'normal']]){ // 마지막 셋은 12-31: 마지막 페이즈가 고유 공격을 되풀이하지 않게 된 만큼 표본을 늘렸다
     const r=fight(stage,difficulty);hits+=r.hits;cut.push(...r.cut);
     for(const k in r.seen)total[k]=(total[k]||0)+r.seen[k];
   }
