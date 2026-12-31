@@ -51,15 +51,18 @@
   /* 한 번에 다 셈하면 휴대폰이 0.1초쯤 멈춘다(12-31 렉: 탄을 스쳐 단계가 오르는 바로 그 순간이었다) → 몇 줄씩 나눠 미리 해 둔다. 돌려준 함수(줄 수)는 다 되면 그림을, 아니면 null 을 준다 */
   function hueJob(index,part,lv){
     var w=256,h=512,at=0,c=make(w,h),g=c.getContext('2d'),r=seeded(index*31+7),P=PARTS[part],S=SPREAD[lv],F=wet(),d0=(r()*h)|0,d1=(r()*h)|0,d2=(r()*h)|0,f=r()<.5,x,y,k,v,a,sd;
-    var A=F[0],B=F[1],G=F[2],c0=rgb(P.c[0]),c1=rgb(P.c[1]),l=rgb(P.l),im=g.createImageData(w,h),D=im.data,cut0=new Float32Array(w),cut1=new Float32Array(w);
-    for(x=0;x<w;x++){var e=Math.min(x,w-1-x)/w/Math.max(.01,S[1]);cut0[x]=S[0]?.31+.6*Math.pow(e,1.45):2;cut1[x]=S[0]?.47+.5*Math.pow(e,1.45):2;}
+    var A=F[0],B=F[1],G=F[2],c0=rgb(P.c[0]),c1=rgb(P.c[1]),l=rgb(P.l),im=g.createImageData(w,h),D=im.data,cut0=new Float32Array(w),cut1=new Float32Array(w),far=new Float32Array(w),soft=new Float32Array(2048),m;
+    for(y=0;y<64;y++)for(x=0;x<32;x++){v=A[((y*8+d2+256)&511)*256+((x*8+96)&255)];soft[y*32+x]=v<.38?0:v>.62?1:(v-.38)/.24;}
+    for(x=0;x<w;x++){var e=Math.min(x,w-1-x)/w/Math.max(.01,S[1]);cut0[x]=S[0]?.31+.6*Math.pow(e,1.45):2;cut1[x]=S[0]?.47+.5*Math.pow(e,1.45):2;far[x]=Math.min(1,Math.max(0,(Math.min(x,w-1-x)/w-.1)/.3));}
     return function(rows){var end=Math.min(h,at+(rows||h));
     for(y=at;y<end;y++)for(x=0;x<w;x++){
       var fx=f?w-1-x:x,n=(G[((y+d2)&511)*256+x]-.5),R=0,Gn=0,Bl=0,al=0;
       if(S[2]>0){v=B[((y+d2)&511)*256+(w-1-fx)];sd=v-.26;a=S[2]*(.34+(sd>0?.36*Math.min(1,sd/.05)+.10*Math.exp(-sd/.02):0)+n*.10);al=a;R=l[0];Gn=l[1];Bl=l[2];}
       for(k=0;k<2;k++){
-        sd=(k?B[((y+d1)&511)*256+fx]-cut1[x]:A[((y+d0)&511)*256+fx]-cut0[x]);if(sd<=0)continue;
-        a=Math.min(1,sd/.034);a=a*a*(3-2*a)*S[0]*(.50+.26*Math.min(1,sd/.3)+.26*Math.exp(-sd/.03)+n*.26);if(k)a*=1-.42*al;a=a<0?0:a>1?1:a;var q=k?c1:c0,o=a+al*(1-a);
+        sd=(k?B[((y+d1)&511)*256+fx]-cut1[x]:A[((y+d0)&511)*256+fx]-cut0[x]);if(sd<=-.03)continue;
+        /* 가장자리는 자리마다 다르다: 마른 데는 결에 걸려 까슬하고, 젖은 데는 길 쪽으로 스르르 풀린다(12-31: 어디나 같은 굵기의 테라 셀로판을 오려 붙인 듯했다). 물기는 느린 결(B 를 반 토막 자리에서)로 정한다 */
+        m=soft[(y>>3)*32+(x>>3)];a=sd+n*(.05-.03*m);if(a<=0)continue;a=Math.min(1,a/(.022+.2*m));a=a*a*(3-2*a);
+        a*=S[0]*(.44+.3*Math.min(1,sd/.3)+.26*(1-m)*Math.exp(-sd/.022)+n*.5)*(1-.4*far[x]);if(k)a*=1-.42*al;a=a<0?0:a>1?1:a;var q=k?c1:c0,o=a+al*(1-a);
         R=(q[0]*a+R*al*(1-a))/o;Gn=(q[1]*a+Gn*al*(1-a))/o;Bl=(q[2]*a+Bl*al*(1-a))/o;al=o;
       }
       k=(y*w+x)*4;D[k]=R;D[k+1]=Gn;D[k+2]=Bl;D[k+3]=al*255;

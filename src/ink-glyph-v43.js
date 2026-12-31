@@ -80,9 +80,9 @@
   function widthAt(T,d){var len=T.to-T.from;G.at(T,T.from+d,P);G.at(T,T.from+Math.min(len,d+9),Q);return thick(T,d/len,clamp((1-(P.ux*Q.ux+P.uy*Q.uy))*7))*1.14*entry(d)*exit(T,d);}
   function lay(S,T,a,b,tex,seed,wet,color){
     if(!tex)return brush(S,T,a,b,color,seed,wet);if(b<=a)return;
-    var len=T.to-T.from,g=S.g,k=S.k,step=1.6,d,h=tex.height,w=tex.width,flip=seed&1?-1:1,cut=tailOf(T)==='stop'||tailOf(T)==='dot'?.8:.985;S.used=true;raw(1); // 멈추는 획은 갈라진 꼬리 그림을 쓰지 않는다(짧은 점이 찢긴 딱지처럼 보였다)
-    for(d=a;d<b;d+=step){
-      var e=Math.min(step,b-d),R=widthAt(T,d),x=P.x,y=P.y,th=Math.atan2(P.uy,P.ux),sy=d/len*h*cut,sh=(e+.8)/len*h*cut,i,n,t,co,si;
+    var len=T.to-T.from,g=S.g,k=S.k,step=1.6,d,h=tex.height,w=tex.width,flip=seed&1?-1:1,cut=tailOf(T)==='stop'||tailOf(T)==='dot'?.8:.985;S.used=true;raw(1); // 멈추는 획은 갈라진 꼬리 그림을 쓰지 않는다(짧은 점이 찢긴 딱지처럼 보였다). 굵기가 빨리 변하는 머리와 끝은 더 잘게 썬다(톱니처럼 계단이 졌다)
+    for(d=a;d<b;d+=e){
+      var e=Math.min(d<15*FINE||len-d<17*FINE?.5:step,b-d),R=widthAt(T,d),x=P.x,y=P.y,th=Math.atan2(P.uy,P.ux),sy=d/len*h*cut,sh=(e+.8)/len*h*cut,i,n,t,co,si;
       G.at(T,T.from+d+e,Q);t=Math.atan2(Q.uy,Q.ux)-th;if(t>Math.PI)t-=TAU;else if(t<-Math.PI)t+=TAU;n=Math.max(1,Math.min(24,Math.ceil(Math.abs(t)*R/1.1))); // 꺾이는 곳은 각을 잘게 나눠 돌린다: 바깥쪽이 부챗살처럼 벌어지지 않게
       sh=Math.max(1,Math.min(h-sy,sh));for(i=0;i<n;i++){co=Math.cos(th+t*i/n);si=Math.sin(th+t*i/n);g.setTransform(-si*k*flip,co*k*flip,co*k,si*k,(x-X0+(Q.x-x)*i/n)*k,(y-Y0+(Q.y-y)*i/n)*k);g.drawImage(tex,0,sy,w,sh,-R,0,R*2,e/n+.8+(n>1?.5:0));}
     }

@@ -412,7 +412,12 @@
      숫자 = 부 그림, l·r = 왼쪽·오른쪽 폭. 제 쪽이 아니면 좌우를 뒤집어 쓴다. 순서는 STAGES 와 같다 */
   var FG_STAGE=('1l1r 1r1l 1l4r 6l1r 1l6r 6l6r 1r6r 2l2r 2r2l 6r2r '+'2l2r 2l2l 2r2r 2l2r 2r2l 2l5r 4r1r 6l2r 6r6l 3l3r '+'3r3l 6r3r 3l3l 3r3r 3l3r 5l3r '+'8r4r 6l4r 4l4r '+
     '3l5r 5l5r 5r5r 2l5r 5l5l 3r5r 5l1r 6l5r 5r6r 5l6l '+'6l6r 6r6r 6l3r '+'7l7r 2l7r 7r7r 7l7l '+'8l8r 6l8r 7l8r 8r8r 8l8l 8l8r').split(' ');
-  function loadForeground(key){if(!Ink||lite||typeof Image==='undefined'||!key)return;for(var k=0;k<2;k++){var id=key.substr(k*2,2);if(!fgArt[id])(function(id){fgArt[id]=1;try{var im=new Image();im.onload=function(){fgArt[id]=im;};im.src=DOTS_DIR+'fg-ch'+id.charAt(0)+'-'+(id.charAt(1)==='l'?'left':'right')+'.webp';}catch(e){}})(id);}}
+  /* 근경의 안쪽 끝을 물에 풀어 준다: 원화가 세로로 곧게 잘려 있어 벽 옆에 자로 그은 줄이 섰다(12-31). 그림마다 한 번만 한다 */
+  function feather(im,right){
+    var lit=false;try{var w=im.width,h=im.height,c=offscreen(w,h),g=c.getContext('2d'),m=mist(h,w,false,w+(right?7:3),.6);if(Ink.raw){Ink.raw(1);lit=true;}g.drawImage(im,0,0);g.globalCompositeOperation='destination-in';
+      if(right){g.translate(w,0);g.rotate(Math.PI/2);}else{g.rotate(Math.PI/2);g.scale(1,-1);}g.drawImage(m,0,0,h,w);return c;}catch(e){return im;}finally{if(lit)Ink.raw(-1);}
+  }
+  function loadForeground(key){if(!Ink||lite||typeof Image==='undefined'||!key)return;for(var k=0;k<2;k++){var id=key.substr(k*2,2);if(!fgArt[id])(function(id){fgArt[id]=1;try{var im=new Image();im.onload=function(){fgArt[id]=feather(im,id.charAt(1)==='r');};im.src=DOTS_DIR+'fg-ch'+id.charAt(0)+'-'+(id.charAt(1)==='l'?'left':'right')+'.webp';}catch(e){}})(id);}}
   /* 닷츠 r2 근경(부마다 좌우 한 쌍, 160×640 세로 이음): 양옆 가장자리에서 배경보다 느리게 흐른다. 가운데 통로와 판정은 건드리지 않는다. */
   /* 부마다 다른 빛(ink-light-v43). 보스가 서면 구석이 어두워지고, 큰 장판이 깔리면 물러선다 */
   /* 부마다 다른 빛(ink-light-v43.js). 양옆 먹 그늘(drawEdgeShade)도 같은 작은 판에 섞고, 잡몹 구간에서는 안개 판에 실어 보내 화면을 덮는 덧칠을 늘리지 않는다 */
@@ -453,9 +458,9 @@
   }
   function inkDrop(size,color){ // 구슬·쌀알·큰 방울
     var shade=SHOT_SHADE[color]|0,key=size+':'+shade,sp=inkDrops[key];if(sp!==undefined)return sp;
-    try{var r=Arcade.SIZE_RADIUS[size]*(state?state.sizeScale:compact?1.25:1)*(SMALL_GROW[size]||1)*DROP_FIT[size],long=size===SHAPE_RICE?r*2.5:r,half=long*1.1+RIM_ROOM,n=Math.ceil(half*2*scale),c=offscreen(n,n),g=c.getContext('2d'),d=g.createImageData(n,n),seed=size*31+shade*7+3;
+    try{var r=Arcade.SIZE_RADIUS[size]*(state?state.sizeScale:compact?1.25:1)*(SMALL_GROW[size]||1)*DROP_FIT[size],long=size===SHAPE_RICE?r*2.5:r,dab=size!==SHAPE_RICE&&size!==SHAPE_BUBBLE,half=long*(dab?1.36:1.1)+RIM_ROOM,n=Math.ceil(half*2*scale),c=offscreen(n,n),g=c.getContext('2d'),d=g.createImageData(n,n),seed=size*31+shade*7+3;
       if(size===SHAPE_RICE)Bullets.rice(d.data,n,n,r*scale,long*scale,shade);else if(size===SHAPE_BUBBLE)Bullets.bubble(d.data,n,n,r*scale,shade,seed);else Bullets.pearl(d.data,n,n,r*scale,size===2?1:size?.45:0,shade,seed);
-      Bullets.rim(d.data,n,n,RIM*scale,RIM_GLOW*scale);g.putImageData(d,0,0);sp={image:c,half:n/2/scale};}catch(e){sp=null;}
+      Bullets.rim(d.data,n,n,RIM*scale,RIM_GLOW*scale);g.putImageData(d,0,0);sp={image:c,half:n/2/scale,turn:dab};}catch(e){sp=null;}
     return inkDrops[key]=sp;
   }
   // 탄 한 알의 그림. skin 은 문양 이름(없으면 구슬). null 이면 부르는 쪽이 예전 구슬(orbs)을 쓴다
@@ -597,6 +602,14 @@
      캔버스에 CSS 마스크를 걸면 매 프레임 합성이 한 벌 늘고 판을 투명하게 만들어야 한다(모바일 최적화 11-21) → 여백(#arcade-bleed)에 깔린 바로 그 자리의 그림을 띠로 미리 구워 판 끝에 얹는다.
      영웅이 갈 수 있는 자리(위 40, 아래 14, 양옆 8)는 가리지 않는다. */
   var SEAM=16,SEAM_SIDE=8,SEAM_DEEP=58,seams=[],deepSeams=[],seamDirty=true;
+  /* 판 끝에서 안으로 스미는 물 자국(1.5칸마다 한 점, 늘려 쓴다): 느린 물결로 깊이를, 잔결로 가장자리를 흩뜨린다. 맨 끝은 늘 다 덮어 가로줄이 남지 않는다 */
+  function mist(w,h,flip,seed,base){
+    var mw=Math.ceil(w/1.5),mh=Math.ceil(h/1.5),c=offscreen(mw,mh),g=c.getContext('2d'),im=g.createImageData(mw,mh),D=im.data,x,y,v,u,f,a;
+    function r(i,j){var q=Math.sin(i*127.1+j*311.7+seed*.37)*43758.5453;return q-Math.floor(q);}
+    function n(px,py){var i=Math.floor(px),j=Math.floor(py),s=px-i,t=py-j;s=s*s*(3-2*s);t=t*t*(3-2*t);return (r(i,j)*(1-s)+r(i+1,j)*s)*(1-t)+(r(i,j+1)*(1-s)+r(i+1,j+1)*s)*t;}
+    for(y=0;y<mh;y++)for(x=0;x<mw;x++){v=(flip?mh-1-y:y)/mh;u=x/mw*w;f=(base||.4)+.62*n(u*.021,v*.7)+.34*(n(u*.062,v*2.2+9)-.5)+.2*(n(u*.19,v*7+31)-.5)+.09*(n(u*.7,v*26+57)-.5);a=Math.max(0,Math.min(1,(f-v)/.4));a=a*a*(3-2*a)*Math.min(1,(1-v)*5);D[(y*mw+x)*4+3]=a*245;}
+    g.putImageData(im,0,0);return c;
+  }
   function buildSeams(){
     seamDirty=false;seams=[];deepSeams=[];screenBox=null;if(!Ink||!Ink.wash||!compact||!bleedArt||!canvas.getBoundingClientRect)return;
     var r=canvas.getBoundingClientRect(),vw=global.innerWidth,vh=global.innerHeight,wc=Ink.wash(bleedArt),paper=!lite&&Ink.sheet&&Ink.sheet(),fibre=paper&&Ink.sheet(true);if(!wc||!(wc.width>0)||!(r.width>0)||!(vh>0))return;
@@ -618,9 +631,8 @@
         n=undo(paper);if(!deep&&fibre)nf=undo(fibre);
         g.globalCompositeOperation='color-dodge';g.drawImage(n,0,0,w,h);}
       [[0,1],[.12,.97],[.35,.74],[.6,.34],[.82,.08],[1,0]].forEach(function(p){fade.addColorStop(p[0],'rgba(0,0,0,'+p[1]+')');});
-      if(deep){ // 한지가 뜯긴 듯 자리마다 깊이가 다른 자락: 세로 조각을 저마다 다른 길이의 옅어짐으로 오린다
-        var m=offscreen(c.width,c.height),u=m.getContext('2d'),q0,dx,d0;u.scale(scale,scale);
-        for(q0=0;q0<w;q0+=2){d0=h*(.42+.3*Math.sin(q0*.043+y)+.0+.18*Math.sin(q0*.131+1.7+y)+.1*Math.sin(q0*.61+y*.3));d0=Math.max(h*.2,Math.min(h,d0));dx=u.createLinearGradient(0,e[6]<0?h:0,0,e[6]<0?h-d0:d0);dx.addColorStop(0,'rgba(0,0,0,.96)');dx.addColorStop(.45,'rgba(0,0,0,.72)');dx.addColorStop(1,'rgba(0,0,0,0)');u.fillStyle=dx;u.fillRect(q0,0,2.2,h);}
+      if(deep){ // 물이 스민 듯 자리마다 깊이가 다른 자락. 세로 조각으로 오린 자락은 선명한 화면에서 바코드처럼 줄이 졌다(12-31)
+        var m=mist(w,h,e[6]<0,y);
         g.globalCompositeOperation='destination-in';g.drawImage(m,0,0,w,h);deepSeams.push([c,x,y,w,h,Hue&&Hue.ready()&&state&&state.hue?Hue.tintSeam(c,x,w,h,Hue.partOf(state,Arcade.STAGES)):null]);return;}
       [c,plain,n,nf].forEach(function(l){if(!l)return;var f=l.getContext('2d');f.setTransform(scale,0,0,scale,0,0);f.globalCompositeOperation='destination-in';f.fillStyle=fade;f.fillRect(0,0,w,h);});seams.push([c,x,y,w,h,plain,n,nf,Hue&&Hue.ready()&&state&&state.hue?Hue.tintSeam(c,x,w,h,Hue.partOf(state,Arcade.STAGES)):null]);});
     }catch(e){seams=[];deepSeams=[];}finally{if(Ink.raw)Ink.raw(-1);}
@@ -839,7 +851,7 @@
     var k=WEATHER[fxKind];if(!k||!fxCount)return;
     var i,sh=k.shape,len,vx,vy;
     ctx.save();ctx.globalAlpha=k.alpha;ctx.fillStyle=fxColor;ctx.strokeStyle=fxColor;ctx.lineCap='round';
-    if(sh==='dot'){ctx.beginPath();for(i=0;i<fxCount;i++)ctx.rect(fxX[i],fxY[i],fxS[i],fxS[i]);ctx.fill();}
+    if(sh==='dot'){ctx.beginPath();for(i=0;i<fxCount;i++){var dr=fxS[i]*.62;ctx.moveTo(fxX[i]+dr*Math.cos(fxP[i]),fxY[i]+dr*Math.sin(fxP[i]));ctx.ellipse(fxX[i],fxY[i],dr,dr*.66,fxP[i],0,TAU);}ctx.fill();} // 먹 티끌. 네모난 점은 선명한 화면에서 깨진 화소로 보였다(12-31)
     else if(sh==='streak'||sh==='drop'){
       ctx.lineWidth=sh==='drop'?1.6:1;ctx.beginPath();
       for(i=0;i<fxCount;i++){vx=fxVX[i];vy=fxVY[i];len=Math.sqrt(vx*vx+vy*vy)||1;
@@ -2674,7 +2686,7 @@
     if(Ink&&Ink.raw)Ink.raw(1);ctx.save();var variant=skinVariant(s);
     if(!Bullets){ctx.fillStyle=Ink?'rgb(246,238,222)':'rgb(255,255,255)';ctx.globalAlpha=.78*k;ctx.beginPath();}
     for(i=0;i<s.n;i++){var x=s.bx[i],y=s.by[i];if(s.bage[i]<Arcade.BLOOM_TICKS||x!==x||y!==y||(s.bexit&&s.bexit[i]))continue;size=s.bsize[i];if(size===SHAPE_PROP)continue;
-      if(Bullets){var skin=bulletSkin(s,i,variant),sp=shotSpriteOf(skin,size,s.bcolor[i]),w=sp&&wideRim(sp);if(!w)continue;ctx.globalAlpha=.9*k;if(skin||size===SHAPE_RICE)drawOrientedBullet(s,i,w,skin,1);else ctx.drawImage(w.image,x-w.half,y-w.half,w.half*2,w.half*2);continue;}
+      if(Bullets){var skin=bulletSkin(s,i,variant),sp=shotSpriteOf(skin,size,s.bcolor[i]),w=sp&&wideRim(sp);if(!w)continue;ctx.globalAlpha=.9*k;if(skin||size===SHAPE_RICE||sp.turn)drawOrientedBullet(s,i,w,skin,1);else ctx.drawImage(w.image,x-w.half,y-w.half,w.half*2,w.half*2);continue;}
       o=orbs[size]&&orbs[size][s.bcolor[i]];if(!o)continue;var r=o.half*.72+2;ctx.moveTo(x+r,y);ctx.arc(x,y,r,0,Math.PI*2);}
     if(!Bullets)ctx.fill();ctx.restore();if(Ink&&Ink.raw)Ink.raw(-1);
   }
@@ -2688,10 +2700,10 @@
       var skin=bulletSkin(s,i,variant),sp=shotSpriteOf(skin,size,s.bcolor[i])||o;
       if(slowR&&!gone){var sdx=x-s.player.x,sdy=y-s.player.y,sd=Math.sqrt(sdx*sdx+sdy*sdy);if(sd<slowR){var sk=slowK*(1-sd/slowR)/.777,ga=ctx.globalAlpha,ca=Math.cos(s.ba[i]),sa=Math.sin(s.ba[i]),st=s.bs[i]*.05; // 저속 둔화(사용자 11-20 최대 77.7%): 느려진 탄은 뒤로 먹 잔상 두 겹을 끈다. 진할수록 많이 느려진 탄
         for(var gk=2;gk>=1;gk--){s.bx[i]=x-ca*st*gk*2;s.by[i]=y-sa*st*gk*2;ctx.globalAlpha=ga*(gk===1?.34:.17)*sk;
-          if(skin||size===SHAPE_RICE)drawOrientedBullet(s,i,sp,skin,1);else ctx.drawImage(sp.image,s.bx[i]-sp.half,s.by[i]-sp.half,sp.half*2,sp.half*2);}
+          if(skin||size===SHAPE_RICE||sp.turn)drawOrientedBullet(s,i,sp,skin,1);else ctx.drawImage(sp.image,s.bx[i]-sp.half,s.by[i]-sp.half,sp.half*2,sp.half*2);}
         s.bx[i]=x;s.by[i]=y;ctx.globalAlpha=ga;}}
       if(close>0&&Ink&&!skin&&size!==SHAPE_RICE){ctx.globalAlpha=.9;inkBud(x,y,sp.half*swell,close);ctx.globalAlpha=Math.max(.01,1-1.4*close);} // 덜 자란 구슬은 먹 방울이고, 자라면서 그 둘레에 테와 윤이 돌아온다
-      if(skin||size===SHAPE_RICE)drawOrientedBullet(s,i,sp,skin,swell);
+      if(skin||size===SHAPE_RICE||sp.turn)drawOrientedBullet(s,i,sp,skin,swell);
       else if(size===SHAPE_BUBBLE&&Bullets)drawOrientedBullet(s,i,sp,'swirl',swell); // 소용돌이가 천천히 돈다
       else ctx.drawImage(sp.image,x-sp.half*swell,y-sp.half*swell,sp.half*2*swell,sp.half*2*swell);
       if(s.bmirror&&s.bmirror[i]&&s.bbounce[i]&&!gone)drawMirrorRings(s,i,x,y);
@@ -3156,7 +3168,7 @@
       if(!(dx*dx+dy*dy<reach*reach)||s.bage[i]<Arcade.BLOOM_TICKS||s.bexit&&s.bexit[i]||s.bfragment&&s.bfragment[i]&&s.bage[i]<s.bgrace[i]||nearBoss(s,s.bx[i],s.by[i]))continue;
       if(size===SHAPE_PROP){drawProp(s,i,1,1);continue;}
       var skin=bulletSkin(s,i,variant),sp=shotSpriteOf(skin,size,s.bcolor[i])||orbs[size]&&orbs[size][s.bcolor[i]];if(!sp)continue;
-      if(skin||size===SHAPE_RICE)drawOrientedBullet(s,i,sp,skin,1);else ctx.drawImage(sp.image,s.bx[i]-sp.half,s.by[i]-sp.half,sp.half*2,sp.half*2);
+      if(skin||size===SHAPE_RICE||sp.turn)drawOrientedBullet(s,i,sp,skin,1);else ctx.drawImage(sp.image,s.bx[i]-sp.half,s.by[i]-sp.half,sp.half*2,sp.half*2);
       drawBreakableMark(s,i);
     }
   }
