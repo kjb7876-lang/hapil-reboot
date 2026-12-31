@@ -459,7 +459,8 @@
         if(painted&&P.paintApproach&&!e.sheetSource)P.paintApproach(c,e,s);
       }finally{c.restore();}
     };
-    if(!smooth(ctx,rec,whole)){
+    whole.done=()=>painted;
+    if(!smooth(ctx,rec,whole,s.tick,()=>{painted=true;})){
       whole(ctx);
       if(painted&&topCut.has(e.plan.theme))frayTop(ctx,rec,whole);
     }
@@ -508,7 +509,7 @@
     a.width=a.height=0;softRows.set(rows,m);return m;
   }
   function areaTop(rec){const e=rec.event,a=e.plan.area||(e.sheetSource&&sheetBundle().area);if(!a||e.plan.draw)return -1;return rec.reach?a.y0*rec.reach.scale+rec.reach.dy:a.y0;}
-  const LOOSE=46;
+  const LOOSE=46,OPEN_TOP=new Set(['coneFan','impactTile']); // 윗변을 풀지 않는 그림
   function fringe(doc){
     if(topMask)return topMask;
     const W=native().WIDTH,m=doc.createElement('canvas');m.width=W;m.height=LOOSE;const g=m.getContext('2d'),im=g.createImageData(W,LOOSE),hash=n=>{const v=Math.sin(n*91.7+3.1)*43758.5453;return v-Math.floor(v);},soft=(x,p)=>{const i=Math.floor(x/p),t=x/p-i,u=t*t*(3-2*t);return hash(i+p*17)*(1-u)+hash(i+1+p*17)*u;};
@@ -522,28 +523,47 @@
     g.save();g.globalAlpha=1;g.globalCompositeOperation='destination-out';g.drawImage(topMask,0,-6,W,LOOSE);g.translate(0,H);g.scale(1,-1);g.drawImage(topMask,0,-8,W,30);g.restore();
   }
   function looseTop(c,rec){ // 윗변을 붓털처럼 푼다. c 는 판 좌표(360 폭)
-    const top=areaTop(rec),doc=c.canvas?.ownerDocument;if(!(top>24)||!doc||rec.event.art.style==='coneFan'||rec.event.art.style==='impactTile')return;
-    if(!fringe(doc))return;const low=rec.event.plan.theme==='single-heavy-root'?26:0; // 이 뿌리의 윗변은 보스 어깨 위까지 올라온다: 몸 뒤로 더 숨긴다
-    c.save();c.globalCompositeOperation='destination-out';c.globalAlpha=1;c.drawImage(topMask,0,top-1+low);c.fillStyle='#000';c.fillRect(0,0,native().WIDTH,Math.max(0,top-1+low));c.restore();
+    const top=areaTop(rec),doc=c.canvas?.ownerDocument;if(!(top>24)||!doc||OPEN_TOP.has(rec.event.art.style))return false;
+    if(!fringe(doc))return false;const low=rec.event.plan.theme==='single-heavy-root'?26:0; // 이 뿌리의 윗변은 보스 어깨 위까지 올라온다: 몸 뒤로 더 숨긴다
+    c.save();c.globalCompositeOperation='destination-out';c.globalAlpha=1;c.drawImage(topMask,0,top-1+low);c.fillStyle='#000';c.fillRect(0,0,native().WIDTH,Math.max(0,top-1+low));c.restore();return true;
   }
-  function smooth(ctx,rec,whole){
+  /* 오려 낼 모양(판정 줄 + 붓털 같은 윗변)을 공격마다 한 번만 화면 크기로 구워 둔다. 작은 본을 매 프레임 늘여 오리는 값이 큰 공격 한 장의 절반이었다(12-31 렉) */
+  const shape={image:null,event:null,k:0,rows:false,cut:false};
+  function shapeMask(doc,rec,k,w,h,ink){
+    if(shape.event===rec.event&&shape.k===k)return shape;
+    ink.raw(1);
+    try{ // 먹 변환을 끄고 구워야 가려진 데가 옅어지지 않는다
+      const rows=rowMask(doc,rec.event.plan),m=shape.image||(shape.image=doc.createElement('canvas'));if(m.width!==w||m.height!==h){m.width=w;m.height=h;}
+      const g=m.getContext('2d');g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='source-over';g.globalAlpha=1;g.clearRect(0,0,w,h);g.setTransform(k,0,0,k,0,0);g.imageSmoothingQuality='high';
+      if(rows){g.save();project(g,rec);g.drawImage(rows,0,0);g.restore();}else{g.fillStyle='#000';g.fillRect(0,0,native().WIDTH,native().HEIGHT);}
+      const cut=looseTop(g,rec);shape.rows=!!rows;shape.cut=!!rows||cut;shape.event=rec.event;shape.k=k;
+    }finally{ink.raw(-1);}
+    return shape;
+  }
+  let layerFor=null,layerTick=-1,layerK=0;
+  const contactEdge=(e,tick)=>{const [warn,active]=e.plan.timing,age=tick-e.start;return age===warn||age===warn+active;};
+  function smooth(ctx,rec,whole,tick,kept){
     const doc=ctx.canvas?.ownerDocument,T=doc&&ctx.getTransform&&ctx.getTransform(),ink=globalThis.HapilInk,brush=globalThis.HapilInkBrush;
     if(!T||!(T.a>=1.4)||T.b||!ink?.on||!ink.raw||!brush?.ready?.()||!brush.pattern)return false;
     const W=native().WIDTH,H=native().HEIGHT,k=Math.min(2.2,T.a),w=Math.round(W*k),h=Math.round(H*k),e=rec.event;
     if(!layer)layer=doc.createElement('canvas');if(layer.width!==w||layer.height!==h){layer.width=w;layer.height=h;}
     const c=layer.getContext('2d');if(!c)return false;
-    c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='source-over';c.globalAlpha=1;c.clearRect(0,0,w,h);c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
-    ink.raw(1);let mask;try{mask=rowMask(doc,e.plan);}finally{ink.raw(-1);} // 먹 변환을 끄고 구워야 가려진 데가 옅어지지 않는다
-    c.save();c.setTransform(k,0,0,k,0,0);c.hapilSoftRows=!!mask;try{whole(c);}finally{c.hapilSoftRows=false;c.restore();}
+    // 판만 한 층을 새로 칠하는 값이 한 프레임에서 가장 컸다(12-31 렉): 한 틱 전에 칠한 것이면 그대로 한 번 더 얹는다. 맞기 시작하는 틱에는 늘 새로 칠한다
+    const top=areaTop(rec),y0=top>24&&!OPEN_TOP.has(e.art.style)?Math.floor(top)-2:0; // 이 위는 어차피 붓털로 지운다: 칠하지도 얹지도 않는다
+    const lay=()=>{ink.raw(1);ctx.save();try{ctx.drawImage(layer,0,y0*k,w,h-y0*k,0,y0,W,H-y0);}finally{ctx.restore();ink.raw(-1);}};
+    if(layerFor===e&&tick>=layerTick&&tick-layerTick<=1&&layerK===k&&!contactEdge(e,tick)){lay();kept();return true;}
+    layerFor=null;layerTick=tick;layerK=k;
+    c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='source-over';c.globalAlpha=1;c.clearRect(0,0,w,h);c.save();c.beginPath();c.rect(0,y0*k,w,h);c.clip();c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
+    const mask=shapeMask(doc,rec,k,w,h,ink);
+    c.save();c.setTransform(k,0,0,k,0,0);c.hapilSoftRows=mask.rows;try{whole(c);}finally{c.hapilSoftRows=false;c.restore();}
     ink.raw(1);c.save();
     try{
       c.setTransform(k,0,0,k,0,0);
-      if(mask){c.save();project(c,rec);c.globalCompositeOperation='destination-in';c.drawImage(mask,0,0);c.restore();}
-      looseTop(c,rec);
+      if(mask.cut){c.save();c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='destination-in';c.imageSmoothingEnabled=false;c.drawImage(mask.image,0,0);c.restore();}
       // 마른 붓결: 칠해진 자리에만. 원화보다 촘촘한 결이라 크게 늘린 먹도 가까이서 또렷하다
       c.globalCompositeOperation='source-atop';c.globalAlpha=.34;c.fillStyle=brush.pattern(c,'ink','grain')||'#1d1a20';c.fillRect(0,0,W,H);
-    }finally{c.restore();}
-    ctx.save();try{ctx.drawImage(layer,0,0,W,H);}finally{ctx.restore();ink.raw(-1);}
+    }finally{c.restore();c.restore();ink.raw(-1);}
+    lay();if(whole.done())layerFor=e;
     return true;
   }
   // Read-only projection of the first actual contact beat.

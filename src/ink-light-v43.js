@@ -64,15 +64,15 @@ function(g,t,v){ // 골목 사이로 드는 새벽빛: 줄이 고르면 창살 �
     if(own){var small=document.createElement('canvas'),sg;small.width=W*K/3|0;small.height=H*K/3|0;sg=small.getContext('2d');sg.imageSmoothingQuality='high';sg.drawImage(out[0],0,0,small.width,small.height);sg=out[0].getContext('2d');sg.setTransform(1,0,0,1,0,0);sg.clearRect(0,0,W*K,H*K);sg.imageSmoothingQuality='high';sg.drawImage(small,0,0,W*K,H*K);} // 가장자리를 물에 푼다: 곧은 금은 빛이 아니라 띠로 읽혔다
     var c=canvas(),g=c.getContext('2d');g.scale(K,K);var q=g.createRadialGradient(180,230,120,180,300,430);q.addColorStop(0,'rgba('+p.dim+',0)');q.addColorStop(.5,'rgba('+p.dim+',.2)');q.addColorStop(1,'rgba('+p.dim+',.95)');g.fillStyle=q;g.fillRect(0,0,W,H);out.push(c);return baked[key]=out;
   }
-  /* 세 장을 작은 판(180×320)에서 먼저 섞고 화면에는 한 번만 얹는다: 판 전체를 덮는 덧칠은 한 번이라도 줄인다(docs/v43/frame-cost.md). 빛은 천천히 움직이므로 네 프레임에 한 번만 다시 섞는다 */
-  var mix=null,turn=0,out={image:null,alpha:0};
+  /* 세 장을 작은 판(180×320)에서 먼저 섞고 화면에는 한 번만 얹는다: 판 전체를 덮는 덧칠은 한 번이라도 줄인다(docs/v43/frame-cost.md). 빛은 천천히 움직이므로 네 프레임(보스전에는 여덟 프레임)에 한 번만 다시 섞는다. 열쇠를 판에 달지 않는다: canvas.part 는 브라우저가 이미 쓰는 이름이라 값이 남지 않아 매 프레임 다시 섞고 있었다(12-31) */
+  var mix=null,mixFor='',turn=0,out={image:null,alpha:0};
   /* 같은 부라도 스테이지가 바뀌면 빛이 반대쪽에서 온다(flip). o: part 부 · now 초 · boss 보스가 서 있나 · calm 장판이 깔렸나 · edge(판, 세기) 양옆 그늘을 같은 판에 그려 주는 함수 · raw 색 바꾸기를 끄는 함수. {image, alpha} 를 돌려준다 */
   function mixed(o){
     var p=PARTS[o.part],m;if(!p||typeof document==='undefined')return null;
     focus+=((o.boss?1:0)-focus)*.03;quiet+=((o.calm?.25:1)-quiet)*.07;
     if(o.raw)o.raw(1);var v=(o.spot|0)%3,art=bake(o.part,v);
-    var side=o.flip?-1:1;if(!mix||mix.part!==o.part||mix.side!==side||mix.spot!==v||!(turn++&3)){
-      if(!mix)mix=canvas();mix.part=o.part;mix.side=side;mix.spot=v;m=mix.getContext('2d');m.save();if(side<0)m.setTransform(-1,0,0,1,W*K,0);m.globalCompositeOperation='copy';m.globalAlpha=p.a[1]*(1-.25*focus);m.drawImage(art[1],0,0);m.globalCompositeOperation='source-over';
+    var side=o.flip?-1:1,key=o.part+':'+side+':'+v;if(!mix||mixFor!==key||!(turn++%(o.boss?8:4))){
+      if(!mix)mix=canvas();mixFor=key;m=mix.getContext('2d');m.save();if(side<0)m.setTransform(-1,0,0,1,W*K,0);m.globalCompositeOperation='copy';m.globalAlpha=p.a[1]*(1-.25*focus);m.drawImage(art[1],0,0);m.globalCompositeOperation='source-over';
       if(focus>.02){m.globalAlpha=(.34+.2*(o.near||0))*focus;m.drawImage(art[2],0,0);}
       m.globalAlpha=Math.min(1,p.a[0]*(1+.07*Math.sin(o.now*p.slow*2.3+1)));m.drawImage(art[0],Math.sin(o.now*p.slow)*p.sway*K-3,0,W*K+6,H*K);m.restore();m.globalAlpha=1;
       if(o.edge)o.edge(m,W*K,H*K,1/Math.max(.25,quiet));
