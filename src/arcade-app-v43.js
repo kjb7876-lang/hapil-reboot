@@ -391,7 +391,7 @@
   }
   function bossShot(s){var b=s.boss;if(!b||!b.present||b.leaving||s.stage==='wave'||!Arcade.bossShotOf)return '';var st=Arcade.STAGES[s.stageIndex];return Arcade.bossShotOf(b.actor,bossKey(s),st&&st.scene);}
   /* ── 닷츠 CX-0195QA r1(12-07): 수묵 탄·붓 광선·영웅 뒷모습·명중/폭발 시트. 그림만 바꾸고 판정·수치는 그대로. 시트가 아직 안 왔으면 예전 그림으로 그린다 ── */
-  var DOTS_DIR='media/arcade-v43-ink/',dots={},DOTS_FILES={shots:'shot-art',bullets:'bullets-ink-sheet',beam:'beam-ink-tile',beamHead:'beam-ink-head',warnEdge:'warn-ink-edge',hit:'fx-hit-ink',mobBurst:'fx-mob-burst-ink',bossBurst:'fx-boss-burst-ink',cloud:'hero-cloud-sheet',gunner:'hero-memory-sheet','hero-seoha':'hero-seoha-sheet','hero-seoha-b':'hero-seoha-b-sheet'};
+  var DOTS_DIR='media/arcade-v43-ink/',dots={},DOTS_FILES={shots:'shot-art',bullets:'bullets-ink-sheet',beam:'beam-ink-tile',beamHead:'beam-ink-head',warnEdge:'warn-ink-edge',hit:'fx-hit-ink',mobBurst:'fx-mob-burst-ink',bossBurst:'fx-boss-burst-ink',cloud:'hero-cloud-sheet',gunner:'hero-memory-sheet','hero-seoha':'hero-seoha-sheet','hero-seoha-b':'hero-seoha-b-sheet'},DOTS_AGE={gunner:'20270113','hero-seoha':'20270113','hero-seoha-b':'20270113'}; // 그림이 바뀐 시트는 주소에 날짜를 달아 옛 사본을 피한다
   var DOTS_ROW={leaf:0,moon:1,star:2,facet:3,scale:3,chain:4,clock:5,gear:6,feather:7,dagger:8,sword:8,needle:8,nib:8,skull:9};
   var DOTS_FX={hit:[6,96,14],mobBurst:[8,128,26],bossBurst:[12,256,54]},inkFx=[];
   var fgWhole={},Wings=Ink&&global.HapilInkWings||null,wingAt=0,wingRect=null,wingsOn=false; // PC 양옆의 옆벽(ink-wings-v43.js)
@@ -438,7 +438,7 @@
     for(var sd=0;sd<2;sd++){var im=fgArt[key.substr(sd*2,2)],turn=key.charAt(sd*2+1)!==(sd?'r':'l');if(!im||!im.width)continue;want=Math.max(0,Math.min(1,((sd?W-px:px)-34)/56));fgNear[sd]+=(.4+.6*want*want*(3-2*want)-fgNear[sd])*.12; // 영웅이 그 가장자리로 들어가면 근경이 비켜 준다(탄·영웅이 먼저 읽힌다)
       var at=sd&&key.substr(0,2)===key.substr(2,2)?(off+h*.47)%h:off;ctx.globalAlpha=fgK*fgPanel*fgNear[sd];for(y=at-h-(at-h>-SHAKE_PAD?h:0);y<H+SHAKE_PAD;y+=h){if(turn){ctx.save();ctx.translate(sd?W+14:w-14,0);ctx.scale(-1,1);ctx.drawImage(im,0,y,w,h+.5);ctx.restore();}else ctx.drawImage(im,sd?W-w+14:-14,y,w,h+.5);}}
     if(Ink.raw)Ink.raw(-1);ctx.restore();ctx.globalAlpha=1;}
-  function loadDots(){if(!Ink||typeof Image==='undefined')return;if(Hue)Hue.start();if(Brush)Brush.load();if(GlyphInk)GlyphInk.load();Object.keys(DOTS_FILES).forEach(function(k){try{var im=new Image(),left=3;im.onerror=function(){if(left-->0)setTimeout(function(){im.src=DOTS_DIR+DOTS_FILES[k]+'.webp';},2000);};im.onload=function(){dots[k]=im;if(k==='bullets'||k==='shots'){skinSprites={};dotOrbs={};}};im.src=DOTS_DIR+DOTS_FILES[k]+'.webp';}catch(e){}});}
+  function loadDots(){if(!Ink||typeof Image==='undefined')return;if(Hue)Hue.start();if(Brush)Brush.load();if(GlyphInk)GlyphInk.load();Object.keys(DOTS_FILES).forEach(function(k){try{var im=new Image(),left=3,src=DOTS_DIR+DOTS_FILES[k]+'.webp'+(DOTS_AGE[k]?'?v='+DOTS_AGE[k]:'');im.onerror=function(){if(left-->0)setTimeout(function(){im.src=src;},2000);};im.onload=function(){dots[k]=im;if(k==='bullets'||k==='shots'){skinSprites={};dotOrbs={};}};im.src=src;}catch(e){}});}
   function dotsBullet(row,radius,kind,color){
     var compactShape=kind==='nib'||kind==='hook'||kind==='split'||kind==='facet',u=radius*(compactShape?1.35:kind==='star'?STAR_U:1.9),half=u*1.75,c=offscreen(half*2*scale,half*2*scale),g=c.getContext('2d',BAKE);
     g.translate(half*scale,half*scale);if(!(SHOT_UPRIGHT[kind]||SHOT_SPIN[kind]||kind==='star'))g.rotate(Math.PI/2); // 시트는 위쪽(−Y)이 앞, 게임 그림은 +X 가 앞
