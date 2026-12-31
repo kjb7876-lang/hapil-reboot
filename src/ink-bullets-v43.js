@@ -93,7 +93,9 @@
       if(u<-1||u>1){p[k+3]=0;continue;}
       var half=R*(u>.34?Math.sqrt(Math.max(0,1-Math.pow((u-.34)/.66,2))):.2+.8*step(-1.06,.34,u)),cover=clamp(half-Math.abs(v)+.5),split=u<-.42?clamp(1.1-Math.abs(v)/(R*.16*(-u-.4)/.6+.01)):0;
       cover*=1-split;if(!cover){p[k+3]=0;continue;}
-      var q=Math.abs(v)/Math.max(.5,half),lit=clamp(1-Math.abs(v/R+.34)/.72)*step(-.75,.2,u)*(1-step(.72,1,u)),l=(.06+.26*lit)*(1-.4*step(.7,1,q)),spec=(.5+.5*Math.sin(v/R*13+1.3*Math.sin(u*4)))>.8?.3*step(.1,-.7,u):0;
+      // 둥근 점과 같은 납작한 먹(12-31: 한쪽에만 비친 빛이 물방울 유리처럼 보였다). 머리는 꽉 차고, 꼬리로 갈수록 털이 지나간 결이 갈라진다
+      var z=v/R,hair=.5+.5*Math.sin(z*11+1.1*Math.sin(u*3.2+shade)),fine=.5+.5*Math.sin(z*23+2.1*Math.sin(u*2.3+shade*1.7)),q=Math.abs(v)/Math.max(.5,half);
+      var l=.055+.05*step(-.6,.3,-u)*fine+.03*hair,spec=step(.62,.95,hair*.6+fine*.4+.34*step(0,1,-u)-.1)*step(-.12,.8,-u)*(1-step(.8,1,q))*.62;
       for(var c=0;c<3;c++)p[k+c]=Math.min(255,l*255*t[c])*(1-spec)+PAPER[c]*spec;p[k+3]=cover*255;}
     return p;
   }
