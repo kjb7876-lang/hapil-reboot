@@ -52,14 +52,14 @@
   function hueJob(index,part,lv){
     var w=256,h=512,at=0,c=make(w,h),g=c.getContext('2d'),r=seeded(index*31+7),P=PARTS[part],S=SPREAD[lv],F=wet(),d0=(r()*h)|0,d1=(r()*h)|0,d2=(r()*h)|0,f=r()<.5,x,y,k,v,a,sd;
     var A=F[0],B=F[1],G=F[2],c0=rgb(P.c[0]),c1=rgb(P.c[1]),l=rgb(P.l),im=g.createImageData(w,h),D=im.data,cut0=new Float32Array(w),cut1=new Float32Array(w);
-    for(x=0;x<w;x++){var e=Math.min(x,w-1-x)/w/Math.max(.01,S[1]);cut0[x]=S[0]?.34+.66*e*e:2;cut1[x]=S[0]?.50+.55*e*e:2;}
+    for(x=0;x<w;x++){var e=Math.min(x,w-1-x)/w/Math.max(.01,S[1]);cut0[x]=S[0]?.31+.6*Math.pow(e,1.45):2;cut1[x]=S[0]?.47+.5*Math.pow(e,1.45):2;}
     return function(rows){var end=Math.min(h,at+(rows||h));
     for(y=at;y<end;y++)for(x=0;x<w;x++){
       var fx=f?w-1-x:x,n=(G[((y+d2)&511)*256+x]-.5),R=0,Gn=0,Bl=0,al=0;
       if(S[2]>0){v=B[((y+d2)&511)*256+(w-1-fx)];sd=v-.26;a=S[2]*(.34+(sd>0?.36*Math.min(1,sd/.05)+.10*Math.exp(-sd/.02):0)+n*.10);al=a;R=l[0];Gn=l[1];Bl=l[2];}
       for(k=0;k<2;k++){
         sd=(k?B[((y+d1)&511)*256+fx]-cut1[x]:A[((y+d0)&511)*256+fx]-cut0[x]);if(sd<=0)continue;
-        a=Math.min(1,sd/.016);a=a*a*(3-2*a)*S[0]*(.50+.26*Math.min(1,sd/.3)+.34*Math.exp(-sd/.017)+n*.26);a=a<0?0:a>1?1:a;var q=k?c1:c0,o=a+al*(1-a);
+        a=Math.min(1,sd/.034);a=a*a*(3-2*a)*S[0]*(.50+.26*Math.min(1,sd/.3)+.26*Math.exp(-sd/.03)+n*.26);if(k)a*=1-.42*al;a=a<0?0:a>1?1:a;var q=k?c1:c0,o=a+al*(1-a);
         R=(q[0]*a+R*al*(1-a))/o;Gn=(q[1]*a+Gn*al*(1-a))/o;Bl=(q[2]*a+Bl*al*(1-a))/o;al=o;
       }
       k=(y*w+x)*4;D[k]=R;D[k+1]=Gn;D[k+2]=Bl;D[k+3]=al*255;

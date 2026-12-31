@@ -151,5 +151,5 @@
       sums.length=n;}
     c.globalAlpha=1;raw(-1);
   }
-  global.HapilInkGlyph={load:load,draw:draw,reset:reset,pages:pages,pops:pops};
+  global.HapilInkGlyph={load:load,nib:function(i){return strip('tip',i&1,INK,INK);},draw:draw,reset:reset,pages:pages,pops:pops};
 })(typeof window!=='undefined'?window:globalThis);

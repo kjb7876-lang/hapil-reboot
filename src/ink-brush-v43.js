@@ -192,18 +192,18 @@
      맞붙어 차례로 켜지는 띠들은 wash 로 물만 한 번에 깔고, 띠마다 brushOnly 와 join(왼쪽·오른쪽 이웃)으로 붓만 얹는다. */
   function lane(c,x0,y0,x1,y1,o){
     var w=x1-x0,h=y1-y0;if(!(w>1&&h>1)||!ready())return;
-    var vertical=opt(o,'along',h>=w?'y':'x')==='y',short=vertical?w:h,long=vertical?h:w,t=Math.max(0,Math.min(1,opt(o,'t',0))),seed=opt(o,'seed',0)|0,calm=short>40?Math.max(.72,40/short):1,back=opt(o,'from',1)<0,head=opt(o,'head',false),hot=omen();
+    var vertical=opt(o,'along',h>=w?'y':'x')==='y',short=vertical?w:h,long=vertical?h:w,t=Math.max(0,Math.min(1,opt(o,'t',0))),seed=opt(o,'seed',0)|0,calm=short>40?Math.max(.5,40/short):1,late=t>.8?(t-.8)/.2:0,back=opt(o,'from',1)<0,head=opt(o,'head',false),hot=omen();
     c.save();var a=c.globalAlpha*opt(o,'alpha',1);
     if(vertical)c.transform(1,0,0,back?-1:1,x0,back?y1:y0);else c.transform(0,1,back?-1:1,0,back?x1:x0,y0);
     if(!opt(o,'brushOnly',false)){
       /* 12-31 심사("붉은 판이 화면을 덮는다, 정작 맞을 때 옅어진다"): 속은 배경이 비치게 옅은 물, 맞을 자리의 끝은 양쪽에 진한 붓 획. 다 차오를수록 획이 굵고 진해진다 */
-      var broad=short>64?Math.max(.62,64/short):1,rimW=Math.min(2.7,1.2+short*.018)*(.85+.4*t);
+      var broad=short>48?Math.max(.4,48/short):1,rimW=Math.min(3.1,1.2+short*.022)*(.85+.4*t);
       c.globalAlpha=a*.36*broad;stain(c,'paper',short,long,seed+1,head);
-      c.globalAlpha=a*(.4+.2*t)*broad;stain(c,hot,short,long,seed,head);
+      c.globalAlpha=a*(.4+.2*t)*(broad+(1-broad)*.6*late);stain(c,hot,short,long,seed,head);
       c.globalAlpha=a*(.66+.3*t);seg(c,1.2,head?3:-6,1.2,long-3,rimW,{tone:hot,under:0,seed:seed+2,one:long<420});seg(c,short-1.2,long-3,short-1.2,head?3:-6,rimW,{tone:hot,under:0,seed:seed+5,one:long<420});
     }
     if(t>.02&&!opt(o,'wash',false)){
-      c.globalAlpha=a*(.4+.24*t)*calm;
+      c.globalAlpha=a*(.4+.24*t)*(calm+(1-calm)*late); // 넓은 띠는 옅게 자라다가 맞기 직전에만 한 번 짙어진다(12-31 2차 심사: 붉은 판이 화면의 넷 중 하나를 내내 덮었다)
       var n=Math.max(1,Math.round(short/opt(o,'brush',54)));combs(c,hot,short,n,{seed:seed,y:-4,h:Math.min(long,long*t+6)+4,join:opt(o,'join',null),ragged:n>1?.05:0});
     }
     c.restore();

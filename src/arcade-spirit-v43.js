@@ -180,7 +180,7 @@
     for(i=popups.length-1;i>=0;i--){var q=popups[i],u=q.t/POPUP_TICKS;if(playing)q.t++;if(q.t>POPUP_TICKS){popups.splice(i,1);continue;}
       ctx.globalAlpha=u<.7?1:(1-u)/.3;ctx.font=(q.top?'800 14px ':'700 12px ')+(Ink?SERIF:SANS);var txt='+'+comma(q.v),sub=q.n>1?' '+localText('{n}개',{n:q.n}):'',half=(ctx.measureText(txt).width+(sub?ctx.measureText(sub).width*.8:0))/2+4;
       var py=Math.max(54,Math.min(q.y,p.y)-46-16*Math.sqrt(u)),px=Math.max(half,Math.min(W-half,q.x));
-      ctx.lineJoin='round';ctx.lineWidth=Ink?3:2.6;ctx.strokeStyle=Ink?c.halo:'rgba(44,30,14,.9)';ctx.textAlign='left';var x0=px-half+4,tw=ctx.measureText(txt).width;ctx.strokeText(txt,x0,py);ctx.fillStyle=Ink?(q.top?c.gold:c.text):q.top?'#e8b530':PAPER; // 획 점수와 같은 붓글씨로ctx.fillText(txt,x0,py);
+      ctx.lineJoin='round';ctx.lineWidth=Ink?3:2.6;ctx.strokeStyle=Ink?c.halo:'rgba(44,30,14,.9)';ctx.textAlign='left';var x0=px-half+4,tw=ctx.measureText(txt).width;ctx.strokeText(txt,x0,py);ctx.fillStyle=Ink?(q.top?c.gold:c.text):q.top?'#e8b530':PAPER;ctx.fillText(txt,x0,py);
       if(sub){ctx.font='600 10px '+(Ink?SERIF:SANS);ctx.strokeText(sub,x0+tw,py);ctx.fillStyle=Ink?c.text:PAPER;ctx.fillText(sub,x0+tw,py);}ctx.textAlign='center';} // 합계를 크게, 개수는 작게(합계×개수로 읽히지 않게)
     if(lifePop){var la=s.tick-lifePop.t0-LIFE_POP_DELAY; // 게임 시간 기준(일시정지·느린 기기에서도 같은 박자)
       if(la>LIFE_POP_TICKS)lifePop=null;else if(la>=0){

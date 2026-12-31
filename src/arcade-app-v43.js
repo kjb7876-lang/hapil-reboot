@@ -2828,8 +2828,10 @@
     Brush.beam(ctx,0,shown,w,{flow:run});
     if(tile)carved(tile,shown,w*.94,visual*340+seed*47,.62);
     else if(!lite&&w>7)Brush.beam(ctx,0,shown,w*.96,{tone:'paper',fleck:true,alpha:.62,flow:visual*460+seed*97});
-    if(g<1)Brush.disc(ctx,shown,0,Math.max(10,w*.75),{seed:seed,spin:seed});else if(lit<16&&!l.full&&!l.floor)Brush.disc(ctx,0,0,Math.max(12,w*.9)*(1+lit*.02),{seed:seed+1,alpha:1-lit/16});
-    if(lit<5){ctx.globalAlpha=a*(1-lit/5)*.7;Brush.area(ctx,0,-w/2,shown,w/2,{along:'x',tone:'paper',reveal:0,base:1});} // 켜지는 순간의 섬광
+    if(lit<5)Brush.beam(ctx,0,shown,w*.5,{tone:'paper',alpha:(1-lit/5)*.75,flow:run}); // 켜지는 순간의 섬광은 한가운데 심으로만: 네모난 판을 덮으면 붓끝과 몸이 다른 그림처럼 끊겼다(12-31 2차 심사)
+    var nib=g<1&&GlyphInk&&GlyphInk.nib&&GlyphInk.nib(seed);
+    if(nib){var nr=Math.max(9,w*.6);ctx.save();ctx.globalAlpha=1;ctx.transform(0,1,1,0,shown,0);ctx.drawImage(nib,-nr,-nr*.8,nr*2,nr*2.6);ctx.restore();}
+    else if(g<1)Brush.disc(ctx,shown,0,Math.max(10,w*.75),{seed:seed,spin:seed});else if(lit<16&&!l.full&&!l.floor)Brush.disc(ctx,0,0,Math.max(12,w*.9)*(1+lit*.02),{seed:seed+1,alpha:1-lit/16});
     if(Ink.raw)Ink.raw(-1);ctx.restore();
   }
   /* 광선이 보스 얼굴을 지우지 않게(12-24 1차 심사: S33·S52): 광선이 몸을 지나는 자리에만 방금 그린 몸을 다시 얹는다. 광선이 등 뒤에서 뻗어 나온 것처럼 보인다. 판정은 그대로다. */
