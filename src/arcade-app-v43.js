@@ -396,9 +396,14 @@
   function mistTexture(tone){if(mistTex[tone])return mistTex[tone];var c=offscreen(256,512),g=c.getContext('2d'),seed=7,rnd=function(){seed=(seed*16807)%2147483647;return seed/2147483647;},i;
     for(i=0;i<18;i++){var rx=40+rnd()*50,x=rx+rnd()*(256-rx*2),y=rnd()*512,a=.1+rnd()*.16,k;for(k=-1;k<=1;k++){var cy=(y+k*512)/.55,gr=g.createRadialGradient(x,cy,2,x,cy,rx);gr.addColorStop(0,'rgba('+tone+','+a+')');gr.addColorStop(1,'rgba('+tone+',0)');g.fillStyle=gr;g.save();g.scale(1,.55);g.fillRect(x-rx,cy-rx,rx*2,rx*2);g.restore();}} // 세로로 눌린 안개 덩이: 위아래는 이어지고(±512 복제) 좌우는 칸 안에 둬 이음새가 없다
     return mistTex[tone]=c;}
-  function drawMidMist(s){if(!Ink||lite||!Ink.raw)return;mistK+=((s.stage==='card'?0:1)-mistK)*.03;if(s.stage==='card'||mistK<.02)return; /* 보스전에는 안개를 걷는다: 보스 구름·장판이 주인공이고, 장판 대비 검사(9스테이지 점 318,414)가 배경 밝기 5 차이로도 갈린다 */var dye=Hue&&s.hue?Hue.mist(s,mode==='playing'?Math.min(.05,drawnFor||0):0):0,pass,share,h=640,w=W+80,L,off;ctx.save();Ink.raw(1);ctx.globalCompositeOperation='source-over';
+  /* 안개 두 겹(채색 중에는 네 겹)을 판 전체에 늘여 찍으면 화면 네 장을 칠하는 값이었다(12-31 렉). 원래 흐린 그림이라 작은 판에 모아 섞고 한 번만 얹는다 */
+  var MIST_K=.75,mistLayer=null;
+  function drawMidMist(s){if(!Ink||lite||!Ink.raw)return;mistK+=((s.stage==='card'?0:1)-mistK)*.03;if(s.stage==='card'||mistK<.02)return; /* 보스전에는 안개를 걷는다: 보스 구름·장판이 주인공이고, 장판 대비 검사(9스테이지 점 318,414)가 배경 밝기 5 차이로도 갈린다 */var dye=Hue&&s.hue?Hue.mist(s,mode==='playing'?Math.min(.05,drawnFor||0):0):0,pass,share,h=640,w=W+80,L,off,P=SHAKE_PAD;
+    if(!mistLayer)mistLayer=offscreen(Math.ceil((W+P*2)*MIST_K),Math.ceil((H+P*2)*MIST_K));var g=mistLayer.getContext('2d');Ink.raw(1);
+    g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='copy';g.globalAlpha=0;g.fillStyle='#000000';g.fillRect(0,0,mistLayer.width,mistLayer.height);g.globalCompositeOperation='source-over';g.setTransform(MIST_K,0,0,MIST_K,P*MIST_K,P*MIST_K);
     for(pass=0;pass<2;pass++){share=pass?dye:1-dye;if(share<.02)continue;var t=mistTexture(pass?Hue.mistColor(s,Arcade.STAGES):'252,248,238'); // 채색이 짙으면 안개도 그 부의 옅은 색을 띤다
-    for(L=0;L<2;L++){off=(s.tick*(L?1.05:.62))%h;ctx.globalAlpha=(L?.32:.5)*mistK*share;var sx=-40+Math.sin(s.tick*.004+L*2)*18;for(var y=off-h-(off-h>-SHAKE_PAD?h:0);y<H+SHAKE_PAD;y+=h)ctx.drawImage(t,0,0,256,512,L?sx+w:sx,y,L?-w:w,h+.5);}}
+    for(L=0;L<2;L++){off=(s.tick*(L?1.05:.62))%h;g.globalAlpha=(L?.32:.5)*mistK*share;var sx=-40+Math.sin(s.tick*.004+L*2)*18;for(var y=off-h-(off-h>-P?h:0);y<H+P;y+=h)g.drawImage(t,0,0,256,512,L?sx+w:sx,y,L?-w:w,h+.5);}}
+    ctx.save();ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';ctx.drawImage(mistLayer,-P,-P,mistLayer.width/MIST_K,mistLayer.height/MIST_K);
     Ink.raw(-1);ctx.restore();ctx.globalAlpha=1;}
   function loadForeground(part){if(!Ink||lite||fgArt[part]||typeof Image==='undefined'||part<1||part>8)return;var f=fgArt[part]={};['left','right'].forEach(function(sd){try{var im=new Image();im.onload=function(){f[sd]=im;};im.src=DOTS_DIR+'fg-ch'+part+'-'+sd+'.webp';}catch(e){}});}
   /* 닷츠 r2 근경(부마다 좌우 한 쌍, 160×640 세로 이음): 양옆 가장자리에서 배경보다 느리게 흐른다. 가운데 통로와 판정은 건드리지 않는다. */
@@ -736,7 +741,7 @@
     var veil=panelVeil(s);if(veil>0){if(Ink.raw)Ink.raw(1);fieldWash(veil,'238,230,212',.62);if(Ink.raw)Ink.raw(-1);}
   }
   var hueSeen={roll:null};
-  function hueView(){hueSeen.background=background;hueSeen.tall=backgroundTall;hueSeen.part=Hue.partOf(state,Arcade.STAGES);hueSeen.now=visual;hueSeen.roll=rollBackground;hueSeen.lite=lite;return hueSeen;}
+  function hueView(){hueSeen.background=background;hueSeen.tall=backgroundTall;hueSeen.part=Hue.partOf(state,Arcade.STAGES);hueSeen.now=visual;hueSeen.roll=rollBackground;hueSeen.lite=lite;hueSeen.idle=mode==='playing';hueSeen.nextPart=Arcade.STAGES[state.stageIndex+1]?Hue.partOf({stageIndex:state.stageIndex+1},Arcade.STAGES):-1;return hueSeen;}
   // 화면 화소에 맞춰 내린다(두 배 화면은 반 칸씩): 그림이 다시 흐려지지 않고, 이음매가 벌어지지 않는다
   var SHAKE_PAD=12; // 판이 흔들려 밀릴 수 있는 거리(px). 배경은 이만큼 판 밖까지 그려 둔다: 밀린 쪽 끝에 빈 띠가 7px 드러났다(12-25)
   function rollBackground(img,tall){
@@ -972,7 +977,8 @@
   function spellFit(name){return Math.max(12,Math.min(20,Math.floor(150/Math.max(1,String(name).length+1))));} // 패널 폭(124px)에 한 줄로
   function esc(v){return String(v).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
   // 느린 기기에서는 먼저 해상도를, 그래도 느리면 빛무리와 날씨 입자 수를 내린다.
-  var LIVING_KEY='hapil-arcade-v43-living';if(Living)try{if(global.localStorage.getItem(LIVING_KEY)==='off')Living.off();}catch(e){}
+  var TUNED_KEY='hapil-arcade-v43-tuned',TUNED='20261231';
+  var LIVING_KEY='hapil-arcade-v43-living';if(Living)try{if(global.localStorage.getItem(LIVING_KEY)==='off'&&global.localStorage.getItem(TUNED_KEY)===TUNED)Living.off();}catch(e){}
   function adaptQuality(elapsedMs){
     if(elapsedMs>STALL_FRAME_MS)return; // 멈춤(가려진 창·탭 전환·그림 굽기)은 느린 기기가 아니다: 평균에 넣지 않는다
     frameMs+=(Math.min(80,elapsedMs)-frameMs)*.05;framesSeen++;seenMs+=elapsedMs;
@@ -993,6 +999,8 @@
   function bootQuality(){
     var q='';try{q=global.localStorage.getItem(QUALITY_KEY)||'';}catch(e){}
     qualityMemo=q==='auto-lite'||q==='auto-scale'||q==='user'?q:'';
+    // 그리기 비용을 크게 줄인 판(12-31): 예전 판이 스스로 낮춰 적어 둔 화질은 한 번 지우고 다시 잰다. 직접 고른 사람('user')은 그대로 둔다
+    try{if(global.localStorage.getItem(TUNED_KEY)!==TUNED){global.localStorage.setItem(TUNED_KEY,TUNED);if(qualityMemo==='auto-lite'||qualityMemo==='auto-scale'){if(qualityMemo==='auto-lite'){settings.lowQuality=lite=false;global.localStorage.setItem(SETTINGS_KEY,JSON.stringify(settings));}writeQualityMemo('');}global.localStorage.removeItem(LIVING_KEY);}}catch(e){}
     if(settings.lowQuality||qualityMemo==='user')return;
     var mem=Number((global.navigator||{}).deviceMemory);
     if(qualityMemo==='auto-lite'||(mem>0&&mem<=2)){settings.lowQuality=lite=true;if(qualityMemo!=='auto-lite')writeQualityMemo('auto-lite');}
@@ -1900,14 +1908,19 @@
     var n=0,R2=R*R;for(var i=0;i<s.n;i++){var dx=s.bx[i]-bx,dy=s.by[i]-by;if(dx*dx+dy*dy<R2)n++;}
     duckMemo.tick=s.tick;duckMemo.v=Math.max(.72,1-n/180);return duckMemo.v;
   }
+  /* 곱해서 얹던 먹 그림을 '그냥 얹기'로 바꾸는 사본: 한지빛을 미리 곱해 둔다. 바탕이 한지일 때 같은 색이고, 휴대폰이 화면을 되읽지 않는다(12-31 렉) */
+  function overInk(c){
+    if(!Ink||!c||c.over)return c&&c.over||c;var o=offscreen(c.width,c.height),g=o.getContext('2d');if(Ink.raw)Ink.raw(1);
+    g.drawImage(c,0,0);g.globalCompositeOperation='multiply';g.fillStyle='#f2e9d6';g.fillRect(0,0,c.width,c.height);g.globalCompositeOperation='destination-in';g.drawImage(c,0,0);if(Ink.raw)Ink.raw(-1);o.over=o;return c.over=o;
+  }
   function drawRuneBarrier(s,bx,by,size){
     if(s.figures.some(function(f){return f.kind==='runes';}))return; // 한자문 고리 공격이 뜬 동안 장식 고리는 비킨다(같은 고리가 커져 공격이 된다)
-    var ink=mix('#a776ff',themeColor(s).slice(0,7),.4),actor=s.boss.actor,key=ink+actor,rings=runeRings[key];
-    if(!rings)rings=runeRings[key]=RUNE_RADII.map(function(r,k){return buildRuneRing(r,RUNE_BAND[k],k+1,ink,actor);});
+    var ink=mix('#a776ff',themeColor(s).slice(0,7),.4),actor=s.boss.actor,key=ink+actor+(compact?'c':''),rings=runeRings[key];
+    if(!rings){runeRings={};rings=runeRings[key]=RUNE_RADII.map(function(r,k){return k<(compact?2:3)?overInk(buildRuneRing(r,RUNE_BAND[k],k+1,ink,actor)):null;});} // 지금 보스의 고리만 쥔다(예전에는 만난 보스마다 3~5MB 씩 끝까지 쌓였다)
     var count=lite?1:compact?2:3,k0=size/190*(compact?.9:1); // 모바일은 바깥 고리를 빼고 조금 작게: 화면 위 1/3을 덮지 않게
     var card=s.stage==='card',duck=(card?runeDuck(s,bx,by,RUNE_RADII[count-1]*k0):1)*(Cues?Cues.decorFade(s):1),alpha=(card?(compact?.6:.5):.12)*duck;
     var room=Math.min(bx,W-bx,by+60); // 보스에서 플레이필드 가장자리(양옆·위)까지의 거리
-    ctx.save();ctx.globalCompositeOperation='lighter';
+    ctx.save();if(!Ink)ctx.globalCompositeOperation='lighter';
     for(var k=0;k<count;k++){var img=rings[k],half=img.width/scale/2,breathe=1+.05*Math.sin(visual*1.25+k*2.1),r=RUNE_RADII[k]*k0*breathe;
       var edge=Math.max(0,Math.min(1,(room+30-r*.55)/(r*.45))); // 가장자리에 잘리는 고리는 잘린 만큼 흐리게
       if(edge<=0)continue;
@@ -1972,9 +1985,9 @@
     var b=s.boss;if(!bossDraw.on||!b.present||b.leaving||s.stage!=='card'||(V44R&&V44R.inFront(s))){bossDraw.on=false;return;}
     // The body was already drawn underneath. Ease just this second pass so the cast stays visible below the bullets.
     var echo=(.55-.34*bossDraw.castAlpha)*(V44R?V44R.bossAlpha(s):1)*(HeroFx&&HeroFx.strikeLevel?1-.9*HeroFx.strikeLevel():1); // 필살기 마지막 한 획이 꽂힌 순간에는 물러난다: 획이 몸 위로 지나가야 맞은 것으로 읽힌다
-    // Light graphics: the melted body from the first pass is still in the layer, so lay it again at the echo strength instead of drawing and melting it twice.
+    // The melted body from the first pass is still in the layer, so lay it again at the echo strength instead of drawing and melting it twice (light graphics since 12-11, every phone since 12-31).
     var live=bossDraw.live; // 휜 몸도 방금 그린 것을 그대로 다시 얹는다
-    if((lite||live)&&bossDraw.layerOk&&meltBox){ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=echo;ctx.globalCompositeOperation='source-over';ctx.drawImage(live||meltLayer,0,0,meltBox.w,meltBox.h,meltBox.x,meltBox.y,meltBox.w,meltBox.h);ctx.restore();ctx.globalAlpha=1;bossDraw.on=false;return;}
+    if(bossDraw.layerOk&&meltBox){ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=echo;ctx.globalCompositeOperation='source-over';ctx.drawImage(live||meltLayer,0,0,meltBox.w,meltBox.h,meltBox.x,meltBox.y,meltBox.w,meltBox.h);ctx.restore();ctx.globalAlpha=1;bossDraw.on=false;return;}
     var tall=bossDraw.height,main=meltBegin(bossDraw.x,bossDraw.y,tall);
     ctx.save();ctx.globalAlpha=main?1:echo;ctx.translate(bossDraw.x,bossDraw.y);if(bossDraw.tilt)ctx.rotate(bossDraw.tilt);ctx.scale(bossDraw.sx,bossDraw.sy);
     drawArt(bossKey(s),0,0,false,themeColor(s),bossDraw.phase,bossDraw.motion,bossDraw.face,null,tall);ctx.restore();
@@ -2029,7 +2042,7 @@
     // 역광(backlight): 보스 뒤에 테마색 빛을 깔아 자기 탄 고리 속에서도 몸 윤곽이 뜨게 한다(심사 9차)
     var tc=themeColor(s),bright=paleOf(tc),glowR=size*.62;
     if(Ink&&Ink.mono&&Ink.raw){var pr=tall*.62;ctx.save();ctx.globalAlpha=.86;Ink.raw(1);ctx.drawImage(paperLight(),bx-pr,by-pr*.96,pr*2,pr*1.92);Ink.raw(-1);ctx.restore();} // 먹 화면의 역광은 종이빛이다(12-31 심사 "보스가 배경과 같은 중간 회색"): 예전에는 색 바꾸기를 거쳐 보스 뒤가 오히려 잿빛으로 눌렸다
-    else if(lite){ctx.save();ctx.globalCompositeOperation='lighter';ctx.drawImage(backlightSprite(tc,bright),bx-glowR,by-glowR,glowR*2,glowR*2);ctx.restore();} // Light graphics: the same glow, drawn from a picture made once instead of a fresh gradient every frame
+    else if(lite||Ink){ctx.save();if(!Ink)ctx.globalCompositeOperation='lighter';ctx.drawImage(overInk(backlightSprite(tc,bright)),bx-glowR,by-glowR,glowR*2,glowR*2);ctx.restore();} // Light graphics: the same glow, drawn from a picture made once instead of a fresh gradient every frame
     else{var bl=ctx.createRadialGradient(bx,by,8,bx,by,glowR);bl.addColorStop(0,tc+(bright?BACKLIGHT_BRIGHT:'66'));bl.addColorStop(.6,tc+(bright?'0c':'22'));bl.addColorStop(1,themeColor(s)+'00');
     ctx.save();ctx.globalCompositeOperation='lighter';ctx.fillStyle=bl;ctx.fillRect(bx-glowR,by-glowR,glowR*2,glowR*2);ctx.restore();}
     // 문양 레이저가 켜지면 원래 마법진·룬 결계는 물러난다: 같은 자리에 원이 서너 겹 쌓이면 무엇이 닿는 선인지 안 읽힌다(심사 11-14)
@@ -2037,8 +2050,8 @@
     if(!sigilOn)drawRuneBarrier(s,bx,by,size); // 마법진 바깥을 감싸는 룬 결계
     // 마법진: 방금 쐈으면(bossPose.until) 한 번 크게 밝아지며 부푼다 → 발사 순간이 읽힌다
     var fired=bossPose.actor===b.actor&&s.tick<bossPose.until?Math.min(1,(bossPose.until-s.tick)/56):0,pulse=1+.1*fired;
-    ctx.save();ctx.translate(bx,by);ctx.rotate(visual*.5);ctx.scale(pulse,pulse);ctx.globalAlpha=((s.stage==='card'?.45:.2)+.4*fired)*(sigilOn?.22:1)*(Cues?Cues.decorFade(s):1);ctx.globalCompositeOperation='lighter';
-    ctx.drawImage(b.actor==='p2_wrath'?wrathCircleSprite:circleSprite,-size/2,-size/2,size,size);ctx.restore();
+    ctx.save();ctx.translate(bx,by);ctx.rotate(visual*.5);ctx.scale(pulse,pulse);ctx.globalAlpha=((s.stage==='card'?.45:.2)+.4*fired)*(sigilOn?.22:1)*(Cues?Cues.decorFade(s):1);if(!Ink)ctx.globalCompositeOperation='lighter';
+    ctx.drawImage(overInk(b.actor==='p2_wrath'?wrathCircleSprite:circleSprite),-size/2,-size/2,size,size);ctx.restore();
     var tr=s.wrathTraverse;if(tr&&!tr.done&&tr.seg===s.seg&&b.actor==='p2_wrath'&&Arcade.WRATH_WAYPOINTS){
       var dst=Arcade.WRATH_WAYPOINTS[tr.index];if(dst){var ang=Math.atan2(dst[1]-by,dst[0]-bx),ex=dst[0],ey=dst[1];
         // Native Ink keeps this exact warning token vermilion (mono 2). A paper under-stroke
@@ -3159,7 +3172,7 @@
   }
   function drawParticles(){
     drawInkFx();
-    ctx.save();ctx.globalCompositeOperation='lighter';
+    ctx.save();if(!Ink)ctx.globalCompositeOperation='lighter'; // 먹 방울은 짙은 먹이라 곱하나 얹으나 같다: 방울마다 곱하면 휴대폰이 그때마다 화면을 되읽는다(12-31 렉)
     for(var i=particles.length-1;i>=0;i--){
       var q=particles[i],t=q.life/q.max;q.x+=q.vx;q.y+=q.vy;q.life--;
       if(q.life<=0){particles[i]=particles[particles.length-1];particles.pop();continue;}
@@ -3347,10 +3360,17 @@
     for(var i=0;i<64;i++)ctx.restore();
     if(Ink&&Ink.release)Ink.release();
   }
+  /* 프레임 간격 고르기(12-31 렉): 60Hz 화면의 간격은 16.6·16.7ms 로 조금씩 흔들려, 판의 한 틱(16.667ms)에 백만분의 몇 초 모자란 프레임은 한 틱도 안 나가고 다음 프레임에 두 틱이 나가 화면이 톡톡 튀었다.
+     화면 주기(60Hz 의 한·두·세 배, 120Hz 의 반)에 가까운 간격은 딱 그 값으로 보고, 덜거나 더한 몫은 적어 두었다가 반 틱이 쌓이면 한 번에 갚는다(시계는 어긋나지 않는다). */
+  var PACE=[1/120,1/60,2/60,3/60],PACE_NEAR=.0012,paceDebt=0;
+  function pace(dt){
+    for(var i=0;i<PACE.length;i++)if(Math.abs(dt-PACE[i])<PACE_NEAR){paceDebt+=dt-PACE[i];if(Math.abs(paceDebt)<1/120)return PACE[i];dt=Math.max(0,PACE[i]+paceDebt);break;}
+    paceDebt=0;return dt;
+  }
   function frame(stamp){
     requestAnimationFrame(frame);
     if(mode==='partyRest'){lastStamp=stamp;return;} // The full-screen workshop owns the display on phones.
-    if(!lastStamp)lastStamp=stamp;var rawMs=stamp-lastStamp,elapsed=finite(Math.min(.1,Math.max(0,(stamp-lastStamp)/1000)),0);lastStamp=stamp;visual+=elapsed;
+    if(!lastStamp)lastStamp=stamp;var rawMs=stamp-lastStamp,elapsed=pace(finite(Math.min(.1,Math.max(0,(stamp-lastStamp)/1000)),0));lastStamp=stamp;visual+=elapsed;
     if(mode==='playing'&&state){
       adaptQuality(rawMs>STALL_FRAME_MS?rawMs:elapsed*1000);if(devMode)showDevBadge();var run=Impact&&!turbo&&!rushStage&&!drill?Impact.time(elapsed):elapsed;accumulator=Math.min(accumulator+run,4/60);if(devMode)accumulator=Math.min(accumulator+run*(DEV_SPEED-1),4*DEV_SPEED/60); // 개발자 모드는 같은 60Hz 틱을 두 배로 돌린다
       var steps=0,limit=turbo||rushStage?Math.max(4,turbo||60):devMode?4*DEV_SPEED:4;if(turbo||rushStage)accumulator=limit/60;

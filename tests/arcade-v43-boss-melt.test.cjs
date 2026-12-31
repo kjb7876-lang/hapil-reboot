@@ -78,12 +78,14 @@ test('ink tongues are a handful of uneven strokes, not an even comb',()=>{
 
 /* 판 전체가 한지 빛으로 비는 순간(보스 격파)에는 가장자리 먹 번짐을 걷는다: 어두운 테가 남으면 밝아진 여백과 만나는 자리에 가로줄이 선다 */
 test('the dark paper rim steps back for a bright moment and returns by itself the next frame',()=>{
-  const body=/  function finish\(\)\{[\s\S]*?\n  \}/.exec(src)[0],make=new Function('sheet','fiber','rawDraw','canvas','rim','var slow=false,still=false,hold=0;'+body+';return {finish:finish,rim:function(){return rim;}};');
-  const run=v=>{const laid=[],q={save(){},restore(){},setTransform(){}};
-    const m=make('rim','plain',function(im){laid.push([im,this.globalAlpha,this.globalCompositeOperation]);},{width:9,height:16,getContext:()=>q},v);m.finish();return {laid,after:m.rim()};};
+  const body=/  function finish\(\)\{[\s\S]*?\n  \}/.exec(src)[0],make=new Function('sheet','fiber','rawDraw','canvas','rim','overOf','var glaze=null,slow=false,still=false,hold=0;'+body+';return {finish:finish,rim:function(){return rim;}};');
+  const run=(v,over)=>{const laid=[],q={save(){},restore(){},setTransform(){}};
+    const m=make('rim','plain',function(im){laid.push([im,this.globalAlpha,this.globalCompositeOperation]);},{width:9,height:16,getContext:()=>q},v,over||(im=>im));m.finish();return {laid,after:m.rim()};};
   assert.deepEqual(run(1),{laid:[['rim',1,'multiply']],after:1},'평소에는 한 번만 곱한다');
   assert.deepEqual(run(0),{laid:[['plain',1,'multiply']],after:1},'밝은 순간에는 결만, 다음 프레임에는 저절로 돌아온다');
   assert.deepEqual(run(.25),{laid:[['rim',.25,'multiply'],['plain',.75,'multiply']],after:1});
+  // 12-31: 미리 옮겨 둔 한지는 곱하지 않고 그냥 얹는다(곱하기는 화면을 되읽게 해 휴대폰에서 느리다). 못 옮기면 위처럼 예전 길로 곱한다.
+  assert.deepEqual(run(.25,im=>im+'-over'),{laid:[['rim-over',.25,'source-over'],['plain-over',.75,'source-over']],after:1});
   const {win}=inkWorld();assert.equal(typeof win.HapilInk.rim,'function');assert.equal(typeof win.HapilInk.sheet,'function');
   assert.match(app,/if\(rim<1&&Ink&&Ink\.rim\)Ink\.rim\(rim\)/,'the app asks for it only while the field is lit');
 });

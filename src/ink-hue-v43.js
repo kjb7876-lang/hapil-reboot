@@ -25,7 +25,7 @@
   var img={},want=0,got=0;
   function start(done){ // 그림 다섯 장. 없으면 조용히 아무것도 그리지 않는다(규칙은 그대로 돈다)
     if(want||typeof Image==='undefined')return;
-    ['flowers','petals','dabs','wash','bloom'].forEach(function(k){want++;var im=new Image();im.onload=function(){img[k]=im;got++;if(k==='petals')rimmed(im);if(done)done();};im.src=BASE+k+'.webp?v=20270109-skill';});
+    ['flowers','petals','dabs','wash','bloom'].forEach(function(k){want++;var im=new Image();im.onload=function(){img[k]=im;got++;if(k==='petals')rimmed(im);if(k==='wash')wet();if(done)done();};im.src=BASE+k+'.webp?v=20270111-stroke';});
   }
   function ready(){return want>0&&got===want;}
   function rimmed(im){ // 적에게 날아가는 꽃잎은 한지빛 테를 둘러 탄·배경과 떼어 놓는다
@@ -38,7 +38,7 @@
   function ease(t){t=clamp(t);return 1-(1-t)*(1-t)*(1-t);}
   function raw(k){var I=global.HapilInk;if(I&&I.raw)I.raw(k);}
 
-  var st={stage:-1,part:0,seed:0,maps:[],cur:null,curLv:-1,prev:null,wave:null,src:null,dabs:[],marks:[],flowers:[],loose:[],rush:0,shown:0,count:0,countPunch:0,countUntil:0,countAt:null,bloom:0,v:0,tall:0,hurtAt:0,readyPulse:0,wide:0,aura:56,pops:[],rush2:[],hush:0,from:0,settle:0,mist:0,face:null,burns:[],crush:0,lostAt:0,foot:null};
+  var st={stage:-1,part:0,seed:0,cur:null,curLv:-1,prev:null,wave:null,src:null,dabs:[],marks:[],flowers:[],loose:[],rush:0,shown:0,count:0,countPunch:0,countUntil:0,countAt:null,bloom:0,v:0,tall:0,hurtAt:0,readyPulse:0,wide:0,aura:56,pops:[],rush2:[],hush:0,from:0,settle:0,mist:0,face:null,burns:[],crush:0,lostAt:0,foot:null};
   function reset(){st.dabs.length=st.loose.length=st.marks.length=st.pops.length=st.rush2.length=st.burns.length=0;st.crush=0;st.foot=null;st.hush=0;st.mist=0;st.wave=null;st.bloom=0;st.count=0;st.countUntil=0;st.stage=-1;st.readyPulse=0;}
   function partOf(s,stages){var g=stages[s.stageIndex];return Math.max(0,Math.min(7,(g&&g.part||1)-1));}
 
@@ -48,11 +48,13 @@
   var WET=null; // 번짐 높낮이 두 장 + 종이 알갱이(각 256×512, 사방이 이어진다)
   function wet(){if(WET)return WET;var c=make(768,512),g=c.getContext('2d',{willReadFrequently:true}),d,o=[],i,k,x,y;raw(1);g.drawImage(img.wash,0,0);d=g.getImageData(0,0,768,512).data;raw(-1);for(k=0;k<3;k++){var f=new Float32Array(131072);for(y=0;y<512;y++)for(x=0;x<256;x++)f[y*256+x]=d[(y*768+k*256+x)*4]/255;o.push(f);}return WET=o;}
   /* 물든 자리만 불투명한 그림. 높낮이를 물 높이에서 잘라 물감 자리를 정하므로, 벽에서 멀어져도 흐려지지 않고 자리 자체가 좁아진다(붓으로 칠한 담채). 가장자리에는 안료가 고인 테가 남는다 */
-  function hueMap(index,part,lv){
-    var w=256,h=512,c=make(w,h),g=c.getContext('2d'),r=seeded(index*31+7),P=PARTS[part],S=SPREAD[lv],F=wet(),d0=(r()*h)|0,d1=(r()*h)|0,d2=(r()*h)|0,f=r()<.5,x,y,k,v,a,sd;
+  /* 한 번에 다 셈하면 휴대폰이 0.1초쯤 멈춘다(12-31 렉: 탄을 스쳐 단계가 오르는 바로 그 순간이었다) → 몇 줄씩 나눠 미리 해 둔다. 돌려준 함수(줄 수)는 다 되면 그림을, 아니면 null 을 준다 */
+  function hueJob(index,part,lv){
+    var w=256,h=512,at=0,c=make(w,h),g=c.getContext('2d'),r=seeded(index*31+7),P=PARTS[part],S=SPREAD[lv],F=wet(),d0=(r()*h)|0,d1=(r()*h)|0,d2=(r()*h)|0,f=r()<.5,x,y,k,v,a,sd;
     var A=F[0],B=F[1],G=F[2],c0=rgb(P.c[0]),c1=rgb(P.c[1]),l=rgb(P.l),im=g.createImageData(w,h),D=im.data,cut0=new Float32Array(w),cut1=new Float32Array(w);
     for(x=0;x<w;x++){var e=Math.min(x,w-1-x)/w/Math.max(.01,S[1]);cut0[x]=S[0]?.34+.66*e*e:2;cut1[x]=S[0]?.50+.55*e*e:2;}
-    for(y=0;y<h;y++)for(x=0;x<w;x++){
+    return function(rows){var end=Math.min(h,at+(rows||h));
+    for(y=at;y<end;y++)for(x=0;x<w;x++){
       var fx=f?w-1-x:x,n=(G[((y+d2)&511)*256+x]-.5),R=0,Gn=0,Bl=0,al=0;
       if(S[2]>0){v=B[((y+d2)&511)*256+(w-1-fx)];sd=v-.26;a=S[2]*(.34+(sd>0?.36*Math.min(1,sd/.05)+.10*Math.exp(-sd/.02):0)+n*.10);al=a;R=l[0];Gn=l[1];Bl=l[2];}
       for(k=0;k<2;k++){
@@ -62,19 +64,49 @@
       }
       k=(y*w+x)*4;D[k]=R;D[k+1]=Gn;D[k+2]=Bl;D[k+3]=al*255;
     }
-    g.putImageData(im,0,0);return c;
+    at=end;if(at<h)return null;g.putImageData(im,0,0);return c;};
   }
+  /* 미리 해 두기: 이 스테이지의 단계 다섯 장, 다음 스테이지의 지금 단계 한 장, 그리고 곧 오를 단계의 배경 한 장. 판이 잔잔한 칸마다 조금씩만 한다 */
+  var ahead={key:'',job:null,maps:{}},next={cv:null,lv:-1,src:null,step:0,map:null};
+  function mapKey(index,lv){return index+':'+lv;}
+  function mapOf(index,part,lv){
+    var k=mapKey(index,lv),m=ahead.maps[k];if(m)return m;
+    var job=ahead.key===k&&ahead.job||hueJob(index,part,lv);m=job();if(ahead.key===k){ahead.key='';ahead.job=null;}
+    return ahead.maps[k]=m;
+  }
+  function prepare(view){ // 한 칸에 한 가지만, 1밀리초 남짓. 순서: 곧 오를 단계의 셈 → 그 배경 칠하기 → 나머지 단계 → 다음 스테이지
+    var index=st.stage,part=st.part,lv=st.curLv+1,i,t,m;
+    if(ahead.job){t=clock();do{m=ahead.job(8);}while(!m&&clock()-t<1);if(m){ahead.maps[ahead.key]=m;ahead.key='';ahead.job=null;}return;}
+    if(lv<=5){
+      if(!ahead.maps[mapKey(index,lv)])return begin(index,part,lv);
+      if(next.lv!==lv||next.src!==st.src){next.lv=lv;next.src=st.src;next.step=0;next.map=ahead.maps[mapKey(index,lv)];}
+      if(next.step<BAKE_STEPS){next.cv=bakeStep(st.src,lv,next.cv,next.map,next.step++);return;}
+    }
+    for(i=1;i<=5;i++)if(!ahead.maps[mapKey(index,i)])return begin(index,part,i);
+    if(view.nextPart>=0&&st.curLv>0&&!ahead.maps[mapKey(index+1,st.curLv)])begin(index+1,view.nextPart,st.curLv);
+  }
+  function begin(index,part,lv){ahead.key=mapKey(index,lv);ahead.job=hueJob(index,part,lv);}
+  function clock(){return global.performance&&global.performance.now?global.performance.now():0;}
   /* lv 0 은 물기 없는 먹, 1~4 는 차오르는 담채, 5 는 만개 */
   function bake(bg,lv,into){
-    var c=into&&into.width===bg.width&&into.height===bg.height?into:make(bg.width,bg.height),g=c.getContext('2d'),w=c.width,h=c.height,map=st.maps[lv]=st.maps[lv]||(lv?hueMap(st.stage,st.part,lv):null);
-    raw(1);g.globalAlpha=1;g.globalCompositeOperation='source-over';g.clearRect(0,0,w,h);g.drawImage(bg,0,0);g.imageSmoothingQuality='high';
-    if(SPREAD[lv][3]){g.globalCompositeOperation='saturation';g.globalAlpha=SPREAD[lv][3];g.fillStyle='#808080';g.fillRect(0,0,w,h);} // 아직 물들지 않은 자리는 먹빛
-    if(map){ // 색만 입힌 뒤(밝기 그대로) 곱해서 고인 테를 남기고, 종이를 조금 밝혀 맑은 담채로. 탄은 더 또렷해진다
-      g.globalCompositeOperation='color';g.globalAlpha=.8;g.drawImage(map,0,0,w,h);
-      g.globalCompositeOperation='multiply';g.globalAlpha=lv===5?.4:.46;g.drawImage(map,0,0,w,h);
-      g.globalCompositeOperation='soft-light';g.globalAlpha=[0,.06,.12,.22,.3,.46][lv];g.fillStyle=lv===5?'#fff6dc':'#ffffff';g.fillRect(0,0,w,h);
+    if(next.lv===lv&&next.src===bg&&next.step>0&&next.cv&&next.cv!==into){ // 미리 칠해 둔 배경이 있으면 남은 붓질만 마저 하고 바꿔 든다
+      while(next.step<BAKE_STEPS)bakeStep(bg,lv,next.cv,next.map,next.step++);
+      var done=next.cv;next.cv=into||null;next.lv=-1;next.src=null;next.step=0;return done;
     }
-    g.globalAlpha=1;g.globalCompositeOperation='source-over';raw(-1);return c;
+    var map=lv?mapOf(st.stage,st.part,lv):null,c=into;for(var i=0;i<BAKE_STEPS;i++)c=bakeStep(bg,lv,c,map,i);return c;
+  }
+  var BAKE_STEPS=5;
+  function bakeStep(bg,lv,into,map,step){
+    var c=into&&into.width===bg.width&&into.height===bg.height?into:make(bg.width,bg.height),g=c.getContext('2d'),w=c.width,h=c.height;
+    raw(1);g.save();g.globalAlpha=1;g.globalCompositeOperation='source-over';g.imageSmoothingQuality='high';
+    if(step===0){g.clearRect(0,0,w,h);g.drawImage(bg,0,0);}
+    else if(step===1){if(SPREAD[lv][3]){g.globalCompositeOperation='saturation';g.globalAlpha=SPREAD[lv][3];g.fillStyle='#808080';g.fillRect(0,0,w,h);}} // 아직 물들지 않은 자리는 먹빛
+    else if(map){ // 색만 입힌 뒤(밝기 그대로) 곱해서 고인 테를 남기고, 종이를 조금 밝혀 맑은 담채로. 탄은 더 또렷해진다
+      if(step===2){g.globalCompositeOperation='color';g.globalAlpha=.8;g.drawImage(map,0,0,w,h);}
+      else if(step===3){g.globalCompositeOperation='multiply';g.globalAlpha=lv===5?.4:.46;g.drawImage(map,0,0,w,h);}
+      else{g.globalCompositeOperation='soft-light';g.globalAlpha=[0,.06,.12,.22,.3,.46][lv];g.fillStyle=lv===5?'#fff6dc':'#ffffff';g.fillRect(0,0,w,h);}
+    }
+    g.restore();raw(-1);return c;
   }
   /* 판 밖 여백과 판 끝에 스민 자락도 같은 색을 띤다. 색을 다 입힌 그림을 한 장 겹쳐 두고 진하기만 단계에 맞춘다(단계가 바뀔 때마다 다시 굽지 않는다) */
   var DRY=36; // 맞은 뒤 먹만 남는 시간(틱)
@@ -105,7 +137,7 @@
   /* 배경 한 장이 새로 왔거나(스테이지·그림 도착) 단계가 바뀌었는지 본다 */
   function sync(s,bg,tall,part,now){
     if(st.src!==bg||st.stage!==s.stageIndex){
-      if(st.stage!==s.stageIndex){st.maps=[];plant(s.stageIndex,part,tall);}
+      if(st.stage!==s.stageIndex){Object.keys(ahead.maps).forEach(function(k){if(parseInt(k,10)!==s.stageIndex)delete ahead.maps[k];});if(ahead.key&&parseInt(ahead.key,10)!==s.stageIndex){ahead.key='';ahead.job=null;}plant(s.stageIndex,part,tall);}
       st.stage=s.stageIndex;st.part=part;st.src=bg;st.tall=tall;st.curLv=levelShown(s);st.cur=bake(bg,st.curLv,st.cur);st.wave=null;return;
     }
     var lv=levelShown(s);if(lv===st.curLv)return;
@@ -130,7 +162,7 @@
     if(!ready()||!view.background)return false;
     sync(s,view.background,view.tall,view.part,view.now);
     var w=st.wave;if(w&&(view.lite||view.now-w.from>=w.last))w=st.wave=null; // 절전 그래픽: 번지는 물결 없이 바로 갈아 끼운다(덧그리기 0번)
-    if(!w){view.roll(st.cur,view.tall);return true;}
+    if(!w){if(view.idle)prepare(view);view.roll(st.cur,view.tall);return true;}
     var t=clamp((view.now-w.from)/w.last),far=780,r=w.up?40+far*Math.pow(t,w.big?.72:.86):far*Math.pow(1-t,1.25),under=w.up?st.prev:st.cur,over=w.up?st.cur:st.prev;
     view.roll(under,view.tall);raw(1);
     for(var k=0;k<2;k++){g.save();blob(g,w.x,w.y,Math.max(1,r*(k?1:1.07)),w.from*9%6+1);g.clip();g.globalAlpha=k?1:.45;view.roll(over,view.tall);g.restore();}

@@ -585,7 +585,13 @@ test('a player who chose the graphics setting keeps it, even on a weak phone',()
   assert.equal(h.quality2().lite,false);assert.equal(h.quality2().low,false);
 });
 test('a lower resolution found on an earlier run is used from the start',()=>{
-  const {h}=harness({'hapil-arcade-quality-v43':'auto-scale'});h.load();h.bootQuality();assert.equal(h.quality2().scaleCap,1);assert.equal(h.quality2().lite,false);
+  const {h}=harness({'hapil-arcade-quality-v43':'auto-scale','hapil-arcade-v43-tuned':'20261231'});h.load();h.bootQuality();assert.equal(h.quality2().scaleCap,1);assert.equal(h.quality2().lite,false);
+});
+test('quality an older, heavier build lowered by itself is measured again once; the choice of the player stays',()=>{
+  const low={'hapil-arcade-quality-v43':'auto-lite','hapil-arcade-settings-v43':JSON.stringify({lowQuality:true})},{h,w,storage}=harness(low);w.navigator={deviceMemory:8};h.load();h.bootQuality();
+  assert.equal(h.quality2().lite,false);assert.equal(h.quality2().low,false);assert.equal(JSON.parse(storage['hapil-arcade-settings-v43']).lowQuality,false,'the next start does not fall back');
+  const again=harness({...low,'hapil-arcade-v43-tuned':'20261231'});again.h.load();again.h.bootQuality();assert.equal(again.h.quality2().lite,true,'measured on this build: remembered as before');
+  const mine=harness({...low,'hapil-arcade-quality-v43':'user'});mine.h.load();mine.h.bootQuality();assert.equal(mine.h.quality2().low,true,'chosen by hand: untouched');
 });
 test('slow frames during play switch a phone to the light screen and remember it; turning the setting by hand marks it as the player\'s choice',()=>{
   const {h,nodes,storage}=harness();h.load();h.bootQuality();

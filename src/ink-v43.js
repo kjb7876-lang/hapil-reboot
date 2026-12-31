@@ -386,10 +386,35 @@
       var n=arguments.length,c=inkOf(src,n===9?arguments[8]/Math.max(1,arguments[4]):n===5?arguments[4]/Math.max(1,src.naturalHeight):0,this);
       if(c!==src){var a=Array.prototype.slice.call(arguments);a[0]=c;
         if(a.length===9&&c.width!==src.naturalWidth){var kx=c.width/src.naturalWidth,ky=c.height/src.naturalHeight;a[1]*=kx;a[2]*=ky;a[3]*=kx;a[4]*=ky;}
-        return rawDraw.apply(this,a);}
+        return trim(this,a);}
     }
-    return rawDraw.apply(this,arguments);
+    return arguments.length===9?trim(this,arguments):rawDraw.apply(this,arguments);
   };
+  /* 큰 그림판에서 칸 하나만 쓸 때(12-31 렉): 휴대폰은 칸이 작아도 판 한 장을 통째로 그 프레임의 그림 메모리에 올린다. 붓·먹 튐·꽃 판이 늘면서 한 프레임이 4MB 에서 50MB 가 되어,
+     그리다 말고 칩을 비우느라 프레임이 절반으로 떨어졌다. 같은 칸을 세 번째 쓰면 그 칸만 떼어 둔 작은 그림으로 찍는다(점 하나까지 같은 그림이다).
+     그림 파일과 '바뀌지 않는 판'이라고 적어 둔 캔버스(inkAtlas)만. 쓰지 않는 칸은 예산을 넘을 때 버린다. */
+  var CUT_FROM=200000,CUT_BUDGET=11e6,CUT_IDLE=600,cutBooks=typeof WeakMap==='function'?new WeakMap():null,cutList=[],cutPx=0,cutTick=0,cutFull=-1; // 화소 수(×4 = 바이트)
+  function trim(g,a){
+    var src=a[0],w=src.naturalWidth||src.width,h=src.naturalHeight||src.height,sx=a[1],sy=a[2],sw=a[3],sh=a[4],x=sx,y=sy,map,book,key,cell,i,q;
+    if(!cutBooks||!(w*h>=CUT_FROM)||!(sw>0&&sh>0&&sx>=0&&sy>=0&&sx+sw<=w&&sy+sh<=h)||!(src.inkAtlas||src.inkSrc||src instanceof global.HTMLImageElement&&src.complete))return rawDraw.apply(g,a);
+    map=src.inkAtlas;if(map&&map.length)for(i=0;i<map.length;i++){q=map[i];if(sx>=q[0]&&sy>=q[1]&&sx+sw<=q[0]+q[2]&&sy+sh<=q[1]+q[3]){x=q[0];y=q[1];w=q[2];h=q[3];break;}} // 칸 표가 있으면 칸 안의 일부만 쓸 때도(자라는 획) 칸째로 떼어 둔다
+    if(!map||i===map.length||!map.length){if(sw*sh>=w*h*.5||sx%1||sy%1||sw%1||sh%1)return rawDraw.apply(g,a);w=sw;h=sh;}
+    book=cutBooks.get(src);if(!book)cutBooks.set(src,book=new Map());
+    key=((x*8192+y)*8192+w)*8192+h;cell=book.get(key);
+    if(cell===undefined||typeof cell==='number'){
+      if(book.size>400)book.clear(); // 폭이 매번 달라지는 칸은 떼지 않는다
+      if(!(cell>1)||cutFull===cutTick){book.set(key,(cell||0)+1);return rawDraw.apply(g,a);}
+      if(cutPx+w*h>CUT_BUDGET&&!spill(w*h)){cutFull=cutTick;return rawDraw.apply(g,a);}
+      cell=canvasOf(w,h);hold++;try{rawDraw.call(cell.getContext('2d'),src,x,y,w,h,0,0,w,h);}finally{hold--;}
+      cell.cutBook=book;cell.cutKey=key;book.set(key,cell);cutList.push(cell);cutPx+=w*h;
+    }
+    cell.cutAt=cutTick;return rawDraw.call(g,cell,sx-x,sy-y,sw,sh,a[5],a[6],a[7],a[8]);
+  }
+  function spill(need){ // 10초 동안 안 쓴 칸부터 비운다
+    cutList=cutList.filter(function(c){if(cutTick-c.cutAt<CUT_IDLE)return true;if(c.cutBook.get(c.cutKey)===c)c.cutBook.delete(c.cutKey);cutPx-=c.width*c.height;c.width=c.height=0;return false;});
+    return cutPx+need<=CUT_BUDGET;
+  }
+  global.HapilInk.cuts=function(){return {cells:cutList.length,mb:Math.round(cutPx*4/1e5)/10};}; // 점검용
 
 
   /* ── 탄: 붓으로 찍은 먹 자국 ── */
@@ -563,14 +588,22 @@
   /* 판 전체가 한지 빛으로 비는 순간(보스 격파·필살기 마지막 한 방)에는 가장자리 번짐을 걷고 결만 남긴다. 어두운 테가 남으면 밝아진 여백과 만나는 자리에 가로줄이 선다.
      v: 1 평소, 0 결만. 그 프레임에만 쓰고 저절로 돌아온다 */
   global.HapilInk.rim=function(v){rim=Math.max(0,Math.min(1,v));};
+  /* 곱하기 한 장을 같은 결과의 '그냥 얹기'로 바꿔 둔다(12-31 렉): 화면 전체 곱하기는 휴대폰 칩이 그린 판을 되읽어야 해서 비싸다.
+     한지빛 바탕과 짙은 먹 양쪽에서 눈에 띄지 않게 맞췄다(색 차이 평균 3 안쪽). 픽셀을 못 읽으면 예전처럼 곱한다 */
+  var glaze=null;
+  function overOf(src){
+    hold++;try{var c=canvasOf(src.width,src.height),g=c.getContext('2d',{willReadFrequently:true}),im,p,i,k,m,a;rawDraw.call(g,src,0,0);im=g.getImageData(0,0,c.width,c.height);p=im.data;
+      for(i=0;i<p.length;i+=4){m=Math.min(p[i],p[i+1],p[i+2]);m+=(p[i+1]-m)*.45;a=255-m;if(a<=0){p[i+3]=0;continue;}for(k=0;k<3;k++)p[i+k]=Math.max(0,Math.min(255,PAPER[k]*(p[i+k]-m)/a));p[i+3]=a;}
+      var o=canvasOf(c.width,c.height);g.putImageData(im,0,0);rawDraw.call(o.getContext('2d'),c,0,0);return o;}catch(e){return src;}finally{hold--;}
+  }
   var canvas=null;
   function finish(){
     if(slow||still)return;canvas=canvas||document.getElementById('arcade-canvas');if(!canvas)return;
-    sheet=sheet||buildSheet();
-    var g=canvas.getContext('2d'),v=rim;rim=1;hold++;g.save();g.setTransform(1,0,0,1,0,0);g.filter='none';g.globalCompositeOperation='multiply';
-    if(v>0){g.globalAlpha=v;rawDraw.call(g,sheet,0,0,canvas.width,canvas.height);}if(v<1){g.globalAlpha=1-v;rawDraw.call(g,fiber,0,0,canvas.width,canvas.height);}g.restore();hold--;
+    sheet=sheet||buildSheet();glaze=glaze||{sheet:overOf(sheet),fiber:overOf(fiber)};if(glaze.sheet===sheet)glaze.flat=true;
+    var g=canvas.getContext('2d'),v=rim;rim=1;hold++;g.save();g.setTransform(1,0,0,1,0,0);g.filter='none';g.globalCompositeOperation=glaze.flat?'multiply':'source-over';
+    if(v>0){g.globalAlpha=v;rawDraw.call(g,glaze.sheet,0,0,canvas.width,canvas.height);}if(v<1){g.globalAlpha=1-v;rawDraw.call(g,glaze.fiber,0,0,canvas.width,canvas.height);}g.restore();hold--;
   }
   var raf=global.requestAnimationFrame;
-  if(raf)global.requestAnimationFrame=function(fn){return raf.call(global,function(t){fn(t);try{finish();}catch(e){}});};
+  if(raf)global.requestAnimationFrame=function(fn){return raf.call(global,function(t){cutTick++;fn(t);try{finish();}catch(e){}});};
   global.HapilInk.finish=finish;
 })(window);
