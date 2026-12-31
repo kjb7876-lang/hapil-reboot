@@ -83,13 +83,13 @@
   function finishReady(){return !!(fin&&fin.complete&&fin.naturalWidth>=FINISH_SIZE[0]&&fin.naturalHeight>=FINISH_SIZE[1]);}
   function finish(c,name,x0,y0,x1,y1,o){
     var q=FINISH[name],base=FINISH_BASE[name],dx=x1-x0,dy=y1-y0,L=Math.sqrt(dx*dx+dy*dy);if(!q||!base||!finishReady()||!(L>8))return false;
-    var bx=base[2]-base[0],by=base[3]-base[1],k=L/Math.sqrt(bx*bx+by*by),fat=opt(o,'fat',1),head=Math.min(1,opt(o,'head',1)),dry=Math.max(0,Math.min(1,opt(o,'dry',0))),a=c.globalAlpha*opt(o,'alpha',1),paper=opt(o,'paper',false),src=paper?paperStroke(name):fin,i,j,r,w,v,h=q[3]/ROWS;
+    var bx=base[2]-base[0],by=base[3]-base[1],k=L/Math.sqrt(bx*bx+by*by),fat=opt(o,'fat',1),head=Math.min(1,opt(o,'head',1)),dry=Math.max(0,Math.min(1,opt(o,'dry',0))),a=c.globalAlpha*opt(o,'alpha',1),paper=opt(o,'paper',false),blood=!paper&&opt(o,'blood',false)&&bloodStroke(name),src=paper?paperStroke(name):blood||fin,i,j,r,w,v,h=q[3]/ROWS;
     if(!(head>0)||!(a>0)||!src)return true;
     c.save();c.translate(x0,y0);c.rotate(Math.atan2(dy,dx));c.scale(k,k*fat*(opt(o,'flip',false)?-1:1));if(by)c.rotate(-Math.atan2(by,bx));
     if(opt(o,'back',false)){c.translate(bx,-base[1]);c.scale(-1,1);c.translate(-base[0],0);}else c.translate(-base[0],-base[1]);
     if(opt(o,'gray',false)&&'filter' in c)c.filter='grayscale(1)';raw(1);
     try{for(j=0;j<(paper?1:2);j++){ // 젖은 획 위로 마른 획이 드러난다
-      r=paper?[0,0,q[2],q[3]]:j?FINISH[name+'-dry']:q;c.globalAlpha=a*(j?Math.min(1,dry*1.6):1-dry);if(!(c.globalAlpha>.01))continue;
+      r=paper?[0,0,q[2],q[3]]:blood?[0,j*q[3],q[2],q[3]]:j?FINISH[name+'-dry']:q;c.globalAlpha=a*(j?Math.min(1,dry*1.6):1-dry);if(!(c.globalAlpha>.01))continue;
       if(head>=1){c.drawImage(src,r[0],r[1],r[2],r[3],0,0,r[2],r[3]);continue;}
       for(i=0;i<ROWS;i++){ // 붓끝: 가운데 줄이 앞서고 가장자리 줄은 뒤처진다
         v=Math.abs((i+.5)/ROWS*2-1);w=r[2]*(head-(.2*v*Math.sqrt(v)+.07*((i*7+3)%ROWS)/ROWS)*Math.min(1,(1-head)*4));if(!(w>2))continue;
@@ -104,6 +104,18 @@
     c.width=q[2];c.height=q[3];g=c.getContext('2d');if(!g)return null;raw(1);
     try{g.drawImage(fin,q[0],q[1],q[2],q[3],0,0,q[2],q[3]);g.globalCompositeOperation='source-in';g.fillStyle=PAPER;g.fillRect(0,0,q[2],q[3]);}finally{raw(-1);}
     c.name=name;return pale=c;
+  }
+  /* 영웅의 마지막 한 획은 인주색이다(12-31 심사: 먹색이라 적의 공격으로 읽혔다). 먹 → 짙은 인주, 속의 붉은 결 → 달군 종이빛, 흰 결은 그대로. 젖은 획 아래에 마른 획을 붙여 한 장으로 굽는다. 획마다 한 번 */
+  var bloods={};
+  function bloodStroke(name){
+    if(bloods[name]!==undefined)return bloods[name];
+    var q=FINISH[name],dry=FINISH[name+'-dry'],c=root.document&&root.document.createElement?root.document.createElement('canvas'):null,g,d,D,i,l,k;if(!c)return null;
+    c.width=q[2];c.height=q[3]*2;g=c.getContext('2d',{willReadFrequently:true});if(!g)return null;raw(1);
+    try{g.drawImage(fin,q[0],q[1],q[2],q[3],0,0,q[2],q[3]);g.drawImage(fin,dry[0],dry[1],dry[2],dry[3],0,q[3],q[2],q[3]);d=g.getImageData(0,0,c.width,c.height);D=d.data;
+      for(i=0;i<D.length;i+=4){if(!D[i+3])continue;k=Math.max(0,Math.min(1,(D[i]-D[i+1]-30)/70));l=Math.min(1,Math.max(0,(D[i+1]-34)/190));
+        D[i]=(158+92*l)*(1-k)+255*k;D[i+1]=(44+200*l)*(1-k)+236*k;D[i+2]=(34+194*l)*(1-k)+214*k;}
+      g.putImageData(d,0,0);}catch(e){c=null;}finally{raw(-1);}
+    return bloods[name]=c;
   }
   /* 먹 불꽃(12-25): 한 점에서 터진 마른 붓 획의 다발. (x,y)가 터진 자리, size 는 그림의 한 변. 둥근 고리가 아니라 길이가 제각각인 획이다 */
   function bloom(c,x,y,size,o){return pair(c,'bloom',x,y,size,o,.5);}

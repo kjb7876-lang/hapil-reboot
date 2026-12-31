@@ -749,7 +749,20 @@
     var veil=panelVeil(s);if(veil>0){if(Ink.raw)Ink.raw(1);fieldWash(veil,'238,230,212',.62);if(Ink.raw)Ink.raw(-1);}
   }
   var hueSeen={roll:null};
-  function hueView(){hueSeen.background=background;hueSeen.tall=backgroundTall;hueSeen.part=Hue.partOf(state,Arcade.STAGES);hueSeen.now=visual;hueSeen.roll=rollBackground;hueSeen.lite=lite;hueSeen.idle=mode==='playing';hueSeen.nextPart=Arcade.STAGES[state.stageIndex+1]?Hue.partOf({stageIndex:state.stageIndex+1},Arcade.STAGES):-1;return hueSeen;}
+  /* 이야기의 색 바닥값(0~5): 잡몹 구간이 넘어갈수록, 보스의 페이즈가 넘어갈수록 짙어지고, 이 스테이지의 마지막 보스를 쓰러뜨리면 그 부의 색이 판을 다 덮는다 */
+  var hueSeg={seg:-1,floor:0,last:false};
+  function hueFloor(s){
+    if(!s.entranceAll)return 0;
+    if(s.stage==='bossClear'&&s.bossClear&&(s.bossClear.stageCommitted||s.spellOnly))return 5;
+    if(hueSeg.seg!==s.seg){
+      var S=Arcade.SEGMENTS,g=S[s.seg],n=S[Arcade.nextSegmentIndex(s)],at=s.seg,first;hueSeg.seg=s.seg;hueSeg.last=false;if(!g)return hueSeg.floor=0;
+      while(at>0&&S[at-1].stage===g.stage)at--;first=at;
+      if(g.kind==='card'&&!g.mid){hueSeg.last=!n||n.stage!==g.stage||n.kind!=='card'||n.actor!==g.actor;hueSeg.floor=hueSeg.last?3:2;}
+      else hueSeg.floor=g.kind==='card'?1:Math.min(1,s.seg-first);
+    }
+    return hueSeg.floor;
+  }
+  function hueView(){hueSeen.background=background;hueSeen.tall=backgroundTall;hueSeen.part=Hue.partOf(state,Arcade.STAGES);hueSeen.now=visual;hueSeen.roll=rollBackground;hueSeen.lite=lite;hueSeen.idle=mode==='playing';hueSeen.floor=hueFloor(state);hueSeen.last=hueSeg.last&&(!!state.cardDown||state.boss.present&&state.boss.hp<state.boss.maxHp*.3);hueSeen.nextLv=state.hue?state.hue.lv:0;hueSeen.nextPart=Arcade.STAGES[state.stageIndex+1]?Hue.partOf({stageIndex:state.stageIndex+1},Arcade.STAGES):-1;return hueSeen;}
   // 화면 화소에 맞춰 내린다(두 배 화면은 반 칸씩): 그림이 다시 흐려지지 않고, 이음매가 벌어지지 않는다
   var SHAKE_PAD=12; // 판이 흔들려 밀릴 수 있는 거리(px). 배경은 이만큼 판 밖까지 그려 둔다: 밀린 쪽 끝에 빈 띠가 7px 드러났다(12-25)
   function rollBackground(img,tall){
@@ -3096,8 +3109,11 @@
     return heroRims[key];
   }
   var hurtTop=0; // 맞은 뒤 이때까지 영웅이 맨 위에 선다(다치지 않는 동안이라 탄이 영웅을 덮을 까닭이 없다). 붉은 획이 걷히자마자 영웅이 탄 밑으로 사라졌다(12-25 심사)
+  /* 판 끝에 붙어도 몸이 잘리지 않게, 끝에서는 그림만 안쪽으로 비켜 선다. 맞는 자리(붉은 점)는 그대로다(12-31 심사) */
+  function heroNudge(x,room,wide){return x<room?room-x:x>wide-room?wide-room-x:0;}
   function drawPlayer(s){
     var p=s.player,struck=hurtBeat>0,push=struck?hurtPush():0,blink=!struck&&!(s.hue&&s.tick<s.hue.until)&&s.tick<p.invulnerableUntil&&Math.floor(s.tick/4)%2,seen=heroOpacity;if(struck)heroOpacity=1;if(push){ctx.save();ctx.translate(hurtRing.dx*push,hurtRing.dy*push);} // 맞은 순간에는 영웅이 온전히 보이고 맞은 쪽 반대로 밀린다
+    var nudgeX=heroNudge(p.x,s.union?34:22,W),nudgeY=Math.min(0,Math.max(-18,602-p.y));if(nudgeX||nudgeY){ctx.save();ctx.translate(nudgeX,nudgeY);}
     if(HeroFx)HeroFx.field(ctx,s,visual,heroOpacity); // 영웅 둘레 시간 둔화(먹 붓끝, 원 고리 없음)
     // 영웅 뒤 어두운 빛무리: 밝은 광선·배경 사이에서도 영웅 자리가 먼저 보인다(심사 6.36). 수묵화풍에서는 잿빛 얼룩이 되어 쓰지 않고 한지 테가 대신한다
     if(!Ink){var sh=ctx.createRadialGradient(p.x,p.y,4,p.x,p.y,PLAYER_SHADE);sh.addColorStop(0,'rgba(6,8,16,.72)');sh.addColorStop(1,'rgba(6,8,16,0)');ctx.globalAlpha=heroOpacity*heroOpacity;ctx.fillStyle=sh;ctx.fillRect(p.x-PLAYER_SHADE,p.y-PLAYER_SHADE,PLAYER_SHADE*2,PLAYER_SHADE*2);}
@@ -3110,10 +3126,10 @@
     else if(isSeoha(activeHero)&&heroImage){var heroH=62,heroW=heroH*heroImage.width/heroImage.height;ctx.drawImage(heroImage,p.x-offset-heroW*.5,p.y-heroH*.5,heroW,heroH);}
     else if(!isSeoha(activeHero)&&images.gunner)drawMemoryPlayer(p.x,p.y);
     else{ctx.fillStyle='#9fefff';ctx.beginPath();ctx.moveTo(p.x,p.y-16);ctx.lineTo(p.x+10,p.y+12);ctx.lineTo(p.x-10,p.y+12);ctx.closePath();ctx.fill();}
-    if(blink&&Ink){ctx.globalAlpha=.66*heroOpacity;heroGhost(isSeoha(activeHero)?'hero-'+activeHero:'gunner',p.x-(isSeoha(activeHero)?offset:0),p.y,p);if(s.union)heroGhost('gunner',p.x+offset,p.y-2,p);} // 다치지 않는 동안: 옅어지는 대신 종이색으로 깜박인다(가장 급한 순간에 자리를 잃지 않게)
+    if(blink&&Ink){ctx.globalAlpha=.3*heroOpacity;heroGhost(isSeoha(activeHero)?'hero-'+activeHero:'gunner',p.x-(isSeoha(activeHero)?offset:0),p.y,p);if(s.union)heroGhost('gunner',p.x+offset,p.y-2,p);} // 다치지 않는 동안: 옅어지는 대신 종이색으로 깜박인다(가장 급한 순간에 자리를 잃지 않게)
     if(!dotCloud&&Ink&&Ink.heroCloud)Ink.heroCloud(ctx,p.x,p.y+22,visual); // 영웅은 흰 구름을 탄다(적은 먹구름, 사용자 11-15)
     if(HeroFx)HeroFx.clock(ctx,s,visual,heroOpacity); // 구름 위 시계: 보통·가속·둔화에 따라 바늘 빠르기가 바뀐다(사용자 11-16)
-    ctx.globalAlpha=1;
+    ctx.globalAlpha=1;if(nudgeX||nudgeY)ctx.restore();
     if(push)ctx.restore();heroOpacity=seen;if(!struck&&visual>=hurtTop)drawBulletsOver(s);
     if(s.union||Ink)return;
     ctx.globalAlpha=(blink?.3:.8)*heroOpacity;ctx.strokeStyle=HERO_RING;ctx.lineWidth=HERO_RING_WIDTH;ctx.beginPath();ctx.arc(p.x,p.y,11,0,TAU);ctx.stroke();ctx.globalAlpha=1; // 영웅 자리 표시 고리(심사 6.36: 밝은 광선 사이에서 영웅을 놓친다). 수묵화풍에서는 두르지 않는다

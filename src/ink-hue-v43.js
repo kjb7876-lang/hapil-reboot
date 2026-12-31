@@ -38,7 +38,7 @@
   function ease(t){t=clamp(t);return 1-(1-t)*(1-t)*(1-t);}
   function raw(k){var I=global.HapilInk;if(I&&I.raw)I.raw(k);}
 
-  var st={stage:-1,part:0,seed:0,cur:null,curLv:-1,prev:null,wave:null,src:null,dabs:[],marks:[],flowers:[],loose:[],rush:0,shown:0,count:0,countPunch:0,countUntil:0,countAt:null,bloom:0,v:0,tall:0,hurtAt:0,readyPulse:0,wide:0,aura:56,pops:[],rush2:[],hush:0,from:0,settle:0,mist:0,face:null,burns:[],crush:0,lostAt:0,foot:null};
+  var st={stage:-1,part:0,seed:0,cur:null,curLv:-1,prev:null,wave:null,src:null,dabs:[],marks:[],flowers:[],loose:[],rush:0,shown:0,count:0,countPunch:0,countUntil:0,countAt:null,bloom:0,v:0,tall:0,hurtAt:0,readyPulse:0,wide:0,aura:56,pops:[],rush2:[],hush:0,from:0,settle:0,mist:0,face:null,burns:[],crush:0,lostAt:0,foot:null,floor:0};
   function reset(){st.dabs.length=st.loose.length=st.marks.length=st.pops.length=st.rush2.length=st.burns.length=0;st.crush=0;st.foot=null;st.hush=0;st.mist=0;st.wave=null;st.bloom=0;st.count=0;st.countUntil=0;st.stage=-1;st.readyPulse=0;}
   function partOf(s,stages){var g=stages[s.stageIndex];return Math.max(0,Math.min(7,(g&&g.part||1)-1));}
 
@@ -75,7 +75,7 @@
     return ahead.maps[k]=m;
   }
   function prepare(view){ // 한 칸에 한 가지만, 1밀리초 남짓. 순서: 곧 오를 단계의 셈 → 그 배경 칠하기 → 나머지 단계 → 다음 스테이지
-    var index=st.stage,part=st.part,lv=st.curLv+1,i,t,m;
+    var index=st.stage,part=st.part,lv=view.last&&st.curLv<5?5:st.curLv+1,i,t,m; // 보스의 끝이 가까우면 격파 때 쓸 가득 찬 색을 미리 굽는다
     if(ahead.job){t=clock();do{m=ahead.job(8);}while(!m&&clock()-t<1);if(m){ahead.maps[ahead.key]=m;ahead.key='';ahead.job=null;}return;}
     if(lv<=5){
       if(!ahead.maps[mapKey(index,lv)])return begin(index,part,lv);
@@ -83,7 +83,7 @@
       if(next.step<BAKE_STEPS){next.cv=bakeStep(st.src,lv,next.cv,next.map,next.step++);return;}
     }
     for(i=1;i<=5;i++)if(!ahead.maps[mapKey(index,i)])return begin(index,part,i);
-    if(view.nextPart>=0&&st.curLv>0&&!ahead.maps[mapKey(index+1,st.curLv)])begin(index+1,view.nextPart,st.curLv);
+    var nl=view.nextLv|0;if(view.nextPart>=0&&nl>0&&!ahead.maps[mapKey(index+1,nl)])begin(index+1,view.nextPart,nl);
   }
   function begin(index,part,lv){ahead.key=mapKey(index,lv);ahead.job=hueJob(index,part,lv);}
   function clock(){return global.performance&&global.performance.now?global.performance.now():0;}
@@ -109,6 +109,7 @@
     g.restore();raw(-1);return c;
   }
   /* 판 밖 여백과 판 끝에 스민 자락도 같은 색을 띤다. 색을 다 입힌 그림을 한 장 겹쳐 두고 진하기만 단계에 맞춘다(단계가 바뀔 때마다 다시 굽지 않는다) */
+  var FLOOR_V=[0,.16,.36,.6,.85,1]; // 바닥값마다 피어 있는 꽃의 몫
   var DRY=36; // 맞은 뒤 먹만 남는 시간(틱)
   var RIM=[0,.12,.34,.62,1,1]; // 단계마다 판 밖이 물드는 만큼: 판 안보다 한 박자 늦게, 다 차면 끝까지
   function wash(g,x,y,w,h,x0,x1,part){ // 판 끝과 맞닿은 벽의 주색이 여백으로 옅게 이어진다. x0~x1 은 이 그림 안에서 판의 왼쪽·오른쪽 끝
@@ -132,7 +133,8 @@
   /* 가운데 길의 안개도 3단계부터 물든다. 앱이 한지빛 안개와 이 비율로 섞는다 */
   function mist(s,dt){var want=s&&s.hue&&ready()?[0,0,.25,.8,1,1][levelShown(s)]:0;st.mist+=(want-st.mist)*Math.min(1,dt*3);return Math.abs(want-st.mist)<.02?st.mist=want:st.mist;}
   function mistColor(s,stages){var c=rgb(PARTS[partOf(s,stages)].l);return c.map(function(v,i){return Math.round(v*.62+[252,248,238][i]*.38);}).join(',');}
-  function levelShown(s){var h=s.hue;return h.until&&s.tick<h.until?5:h.lost>0&&s.tick-h.lost<DRY?0:h.lv;} // 맞으면 색이 한순간 다 빠졌다가, 남은 만큼만 영웅 자리에서 다시 번져 나온다
+  /* 이야기의 색(12-31 심사: 절정인 보스전이 가장 회색이었다). 스친 만큼 차는 색(h.lv) 말고도, 판이 깊어질수록 앱이 정한 바닥값(st.floor)까지는 늘 물들어 있다. 그림만의 값이라 화력·점수·단추의 게이지는 그대로다 */
+  function levelShown(s){var h=s.hue;return h.until&&s.tick<h.until||st.floor===5?5:h.lost>0&&s.tick-h.lost<DRY?0:Math.max(h.lv,st.floor);} // 맞으면 색이 한순간 다 빠졌다가, 남은 만큼만 영웅 자리에서 다시 번져 나온다
   function foe(s){var f=null,bd=1e9,i,m,d,p=s.player;if(s.stage==='card'&&s.boss&&s.boss.present&&s.boss.hp>0&&s.boss.y>0)return s.boss;for(i=0;i<s.mobs.length;i++){m=s.mobs[i];if(m.y<=0||m.hp<=0)continue;d=Math.abs(m.x-p.x)+Math.abs(m.y-p.y);if(d<bd){bd=d;f=m;}}return f;}
   /* 배경 한 장이 새로 왔거나(스테이지·그림 도착) 단계가 바뀌었는지 본다 */
   function sync(s,bg,tall,part,now){
@@ -143,7 +145,7 @@
     var lv=levelShown(s);if(lv===st.curLv)return;
     var old=st.wave;if(old&&old.up&&!old.big&&lv<st.curLv&&(now-old.from)/old.last<.5){var newer=st.cur;st.cur=st.prev;st.prev=newer;}
     var spare=st.prev;st.prev=st.cur;st.cur=bake(bg,lv,spare);
-    var spent=st.curLv===5,at=spent&&foe(s)||s.player;st.wave={x:at.x,y:at.y,from:now+(lv===5?.12:0),last:lv===5?.8:lv>st.curLv?1.15:spent?.8:.5,up:lv>st.curLv,big:lv===5,spent:spent};st.curLv=lv; // 만개가 끝날 때는 색이 꽃잎을 따라 적에게 빨려 들고, 맞았을 때는 영웅에게서 먹이 색을 빨아들인다
+    var won=lv===5&&st.floor===5&&s.boss&&s.boss.down,spent=st.curLv===5,at=won||spent&&foe(s)||s.player;st.wave={x:at.x,y:at.y,from:now+(lv===5?.12:0),last:won?1.3:lv===5?.8:lv>st.curLv?1.15:spent?.8:.5,up:lv>st.curLv,big:lv===5&&!won,spent:spent};st.curLv=lv; // 만개가 끝날 때는 색이 꽃잎을 따라 적에게 빨려 들고, 맞았을 때는 영웅에게서 먹이 색을 빨아들인다
   }
   function blob(g,x,y,r,seed){ // 물이 번지는 가장자리: 일그러진 원
     var n=Math.min(200,72+r*.24)|0,i,a,q,px,py,cx,cy,x0,y0;g.beginPath();
@@ -160,6 +162,7 @@
   }
   function ground(g,s,view){ // view:{background,tall,part,now,roll(img,tall)}
     if(!ready()||!view.background)return false;
+    st.floor=view.floor|0;
     sync(s,view.background,view.tall,view.part,view.now);
     var w=st.wave;if(w&&(view.lite||view.now-w.from>=w.last))w=st.wave=null; // 절전 그래픽: 번지는 물결 없이 바로 갈아 끼운다(덧그리기 0번)
     if(!w){if(view.idle)prepare(view);view.roll(st.cur,view.tall);return true;}
@@ -194,7 +197,7 @@
       st.loose.push({x:x+(Math.random()-.5)*14,y:y+(Math.random()-.5)*14,vx:Math.cos(a)*v,vy:Math.sin(a)*v-(burst?20:0),k:k,r:Math.random()*TAU,w:(Math.random()-.5)*5,f:Math.random()*6,z:10+Math.random()*9,t:0,life:1.5+Math.random()*1.6});}
   }
   function flowers(g,s,now,dt,lite){
-    var open=st.bloom>0,dry=levelShown(s)===0&&s.hue.lv>0,v=dry?0:s.hue.v/100,tall=st.tall,P=tall*2,off=(now*14)%P,list=st.flowers,sheet=img.flowers,i;
+    var open=st.bloom>0||st.floor===5,dry=levelShown(s)===0&&s.hue.lv>0,v=dry?0:Math.max(s.hue.v/100,FLOOR_V[st.floor]),tall=st.tall,P=tall*2,off=(now*14)%P,list=st.flowers,sheet=img.flowers,i;
     for(i=0;i<list.length;i++){
       var f=list[i],want=open||v>=f.th?1:0,was=f.o;
       f.o+=(want-f.o)*Math.min(1,dt*(want?open?9:4.2:dry?8:5));if(want&&f.o>.985)f.o=1;if(!want&&f.o<.015)f.o=0;

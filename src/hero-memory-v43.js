@@ -104,14 +104,18 @@
   /* 영웅 탄은 손끝에서 짙고 멀리 갈수록 옅다(12-24). 총구의 힘은 살리고, 보스 둘레에서는 적 탄이 먼저 보인다 */
   var SHOT_FAR=.62;
   function shotFade(s,y){var p=s.player;return p?1-(1-SHOT_FAR)*Math.max(0,Math.min(1,(p.y-y-60)/300)):1;}
+  /* 붉은 예고가 선 줄에서는 영웅 탄이 옅어진다(12-31 심사: 영웅이 선 줄의 예고를 탄 기둥이 덮어 가장 급한 예고가 가장 안 보였다) */
+  var lanes=[];
+  function findLanes(s){lanes.length=0;for(var i=0,l=s.lasers||[];i<l.length&&lanes.length<12;i++){var q=l[i];if(q.age<q.warn&&Math.abs(Math.cos(q.angle))<.2)lanes.push(q.x-q.width*.5-7,q.x+q.width*.5+7);}}
+  function laneFade(x){for(var i=0;i<lanes.length;i+=2)if(x>lanes[i]&&x<lanes[i+1])return .4;return 1;}
   function shots(g,s,t){
-    var full=fxDim;try{paintShots(g,s,t,full);}finally{fxDim=full;}
+    var full=fxDim;findLanes(s);try{paintShots(g,s,t,full);}finally{fxDim=full;}
   }
   function paintShots(g,s,t,full){
     var lv=s.power||1,i,ink=inkOn(),big=SHARD_SIZE[lv],shardOk=lv>=3&&ready('shard'),f=Math.floor(t*SHEETS.shard.fps),seoha=isSeoha(heroId(s));
     raw(1);g.save();blend(g);
     if(seoha){for(i=0;i<s.sn;i++){
-      if(s.union&&s.memoryShots[i])continue;fxDim=full*shotFade(s,s.sy[i]);
+      if(s.union&&s.memoryShots[i])continue;fxDim=full*shotFade(s,s.sy[i])*(lanes.length?laneFade(s.sx[i]):1);
       // 초능력 중 쏜 느린 탄(엔진 sspd < 15): 지나온 자리에 옅은 잔상 바늘 두 개를 남겨 '시간이 늦춰진 탄'으로 읽히게 하고(심사 4차), 느린 시간탄은 더 크고 진하게 채운다
       var slowShot=s.sspd&&s.sspd[i]>0&&s.sspd[i]<13.5,an=Math.atan2(s.svx?s.svx[i]:0,s.sspd&&s.sspd[i]>0?s.sspd[i]:15);
       if(s.skind&&s.skind[i]===2){if(slowShot){bombClock(g,s.sx[i],s.sy[i]+24,13,t*3,.35,.2,lv);bombClock(g,s.sx[i],s.sy[i],19,t*3,1,.55,lv);}else bombClock(g,s.sx[i],s.sy[i],15,t*9,1,.25,lv);continue;}
@@ -123,7 +127,7 @@
     if(s.sn&&s.player&&fr%4<2)muzzle(g,s.player.x+(s.union?unionOffset():0),s.player.y-24,fr,lv);
     var lockOn=!!(s.player&&s.player.focus);
     for(i=0;i<s.sn;i++){
-      if(s.union&&!s.memoryShots[i])continue;fxDim=full*shotFade(s,s.sy[i]);
+      if(s.union&&!s.memoryShots[i])continue;fxDim=full*shotFade(s,s.sy[i])*(lanes.length?laneFade(s.sx[i]):1);
       var x=s.sx[i],y=s.sy[i],vx=s.svx?s.svx[i]:0,ang=-Math.PI/2+Math.atan2(vx,15),kind=s.skind?s.skind[i]:0;
       if(kind===1){chargedDart(g,x,y,Math.atan2(vx,15),lv,fr+i*7);continue;}
       if(!s.shoming[i]&&lockOn){g.globalAlpha=.45*fxDim;g.fillStyle=boltInk();wedge(g,x-vx*3.2,y+30,x,y+4,.6,3,(i*13+fr)|0,1.2,2);} // 초능력 유도 꼬리: 휘어 든 길이 보이게(심사 6.56 '초능력 중 화력이 줄어 보임')
@@ -402,14 +406,14 @@
   function finishKit(){var K=kit();return K&&K.finishReady&&K.finishReady()&&inkOn()?K:null;}
   function strikeInk(g,name,x0,y0,x1,y1,fat,u){ // 구운 붓 획이 있으면 그것으로: 단숨에 그어지고, 한 번 뒤집혀 번쩍이고(번개), 갈라지며 마른다
     var K=finishKit(),bolt=name==='bolt',flash=bolt&&u>.075&&u<.125;if(!K)return false;
-    inkLater(g,function(c){c.save();c.globalAlpha=strikeFade(u);K.finish(c,name,x0,y0,x1,y1,{head:strikeHead(u),dry:(u-.17)/.24,fat:fat*(u<0?.86:u<.06?1.14-u*2.3:1-Math.max(0,u-.2)*.4),flip:flash,gray:!inkRed});c.restore();});return true;
+    inkLater(g,function(c){c.save();c.globalAlpha=strikeFade(u);K.finish(c,name,x0,y0,x1,y1,{head:strikeHead(u),dry:(u-.17)/.24,fat:fat*(u<0?.86:u<.06?1.14-u*2.3:1-Math.max(0,u-.2)*.4),flip:flash,gray:!inkRed,blood:inkRed});c.restore();});return true;
   }
   /* 맞은 자리(12-25 심사 "번개가 보스를 맞힌 느낌이 없다"): 번개는 과녁에서 먹 불꽃이 터지고 속에 인주가 한 번 비친다. 시침 베기는 획이 나간 쪽으로 먹이 뿜는다 */
   function strikeHit(g,x,y,ang,u,size,cutting){
     var K=finishKit();if(!K||u<.02)return;var k=u-.02,e=1-Math.pow(1-Math.min(1,k/.13),3),dry=Math.max(0,(k-.12)/.26);
     inkLater(g,function(c){c.save();c.globalAlpha=strikeFade(u);
-      if(cutting){K.splash(c,x,y,size*(.5+.62*e+.2*k),{rot:ang+Math.PI/2,dry:dry});K.splash(c,x,y,size*(.36+.4*e+.2*k),{rot:ang-Math.PI/2+.35,flip:true,dry:dry});}
-      else{K.bloom(c,x,y,size*(.46+.6*e+.25*k),{rot:ang*3+1,dry:dry});if(k<.2)K.bloom(c,x,y,size*(.3+.32*e),{rot:ang*3+2.2,tone:inkRed?RED_INK:null,alpha:1-k/.2,flip:true});}
+      if(cutting){K.splash(c,x,y,size*(.46+.56*e+.2*k),{rot:ang+Math.PI/2,dry:dry,tone:inkRed?RED_INK:null});K.splash(c,x,y,size*(.32+.36*e+.2*k),{rot:ang-Math.PI/2+.35,flip:true,dry:dry,tone:inkRed?RED_INK:null});}
+      else{K.bloom(c,x,y,size*(.38+.5*e+.22*k),{rot:ang*3+1,dry:dry,tone:inkRed?RED_INK:null});if(k<.2)K.bloom(c,x,y,size*(.24+.26*e),{rot:ang*3+2.2,tone:inkRed?'#f6dcc6':null,alpha:1-k/.2,flip:true});}
       c.restore();});
   }
   function strikeGather(g,x,y,k,size){ // 쏘기 직전: 먹이 총구로 빨려 들며 짙어진다
@@ -445,9 +449,9 @@
       else K.put(g,part,x+Math.cos(q)*r,y+Math.sin(q)*r,(part==='bolt'?58:40)+lv*3+16*rnd(seed+k*5),{mid:true,rot:q+Math.PI/2,flip:!!(k%4),alpha:a,tone:tone});}
   }
   function stormClocks(o,W,H){
-    var lv=o.lv,n=7+lv*2,list=[],i,k,px=o.px,py=o.py;
-    for(i=0;i<n;i++){var x,y,tries=0;do{k=i*7.31+tries*3.7+lv;x=18+hash01(k)*(W-36);y=40+hash01(k+.5)*(H*.84-40);tries++;}while(tries<8&&(Math.abs(x-px)<70&&Math.abs(y-py)<90||list.some(function(c){return Math.abs(c.x-x)<44&&Math.abs(c.y-y)<44;})));
-      list.push({x:x,y:y,r:(i<1+(lv>=5?1:0)?42+lv*3:i<4?28+lv*1.5:14+hash01(k+.9)*10+lv*1.2),born:.18+i*(.42/n),dir:i%2?1:-1,ph:hash01(k+.3)*TAU,sp:7+hash01(k+.7)*5+lv*.8});}
+    var lv=o.lv,n=4+Math.ceil(lv*.6),list=[],i,k,px=o.px,py=o.py,bx=o.bossAt?o.bossAt[0]:-999,by=o.bossAt?o.bossAt[1]:-999; // 큰 것 하나가 주인공이고 나머지는 작고 옅다(12-31 심사: 같은 농도의 시계 열몇 개가 뿌옇게 쌓였다). 보스 몸 앞에는 세우지 않는다
+    for(i=0;i<n;i++){var x,y,tries=0;do{k=i*7.31+tries*3.7+lv;x=18+hash01(k)*(W-36);y=40+hash01(k+.5)*(H*.84-40);tries++;}while(tries<14&&(Math.abs(x-px)<70&&Math.abs(y-py)<90||Math.abs(x-bx)<86&&Math.abs(y-by)<92||list.some(function(c){return Math.abs(c.x-x)<44&&Math.abs(c.y-y)<44;})));
+      list.push({x:x,y:y,r:(i<1?52+lv*4:i<3?24+lv*1.5:14+hash01(k+.9)*9+lv),dim:i<1?1:i<3?.62:.44,born:.18+i*(.42/n),dir:i%2?1:-1,ph:hash01(k+.3)*TAU,sp:7+hash01(k+.7)*5+lv*.8});}
     return list;
   }
   function clockFace(g,c,age,kick,fade,lv){
@@ -484,7 +488,7 @@
   function paintStorm(g,K,o,age,W,H,t,S){
     var lv=o.lv,cx=W/2,cy=H*.4,tone=kitTone(false),deep=inkRed?RED_DARK:null,i,k,c,out=Math.max(0,Math.min(1,(S.hit-.14)/.6)),still=S.hit>0?Math.sin(S.hit*62)*.045*Math.exp(-S.hit*8):0; // 열두 시를 친 바늘이 부르르 떨다 멈춘다
     if(lv>=3)for(i=0;i<Math.min(4,lv-2);i++){ // 3단계부터 화면 가장자리에서 큰 톱니가 맞물려 돈다
-      var side=i%2?1:-1,gr=62+lv*5-i*6;K.put(g,'gear',side<0?-6:W+6,H*(.2+.17*i),gr*2,{rot:side*age*(1.5+i*.3)*(1+S.kick*.3),alpha:.62*S.fade*S.end,tone:washTone()});}
+      var side=i%2?1:-1,gr=62+lv*5-i*6;K.put(g,'gear',side<0?-6:W+6,H*(.2+.17*i),gr*2,{rot:side*age*(1.5+i*.3)*(1+S.kick*.3),alpha:.4*S.fade*S.end,tone:washTone()});}
     if(age>SWEEP_START){
       var a=-Math.PI/2+S.ease*TAU+still,b=-Math.PI/2-S.ease*TAU-still,d=Math.PI/2+S.ease*TAU*1.5+still,v=Math.min(1.25,S.speed);
       if(lv>=7&&Brush&&Brush.ready()){g.save();g.globalAlpha*=.6*S.end;for(i=0;i<12;i++){var u=TAU*i/12-Math.PI/2-S.ease*.5,q0=i%3?190:178,q1=i%3?214:236;Brush.seg(g,cx+Math.cos(u)*q0,cy+Math.sin(u)*q0,cx+Math.cos(u)*q1,cy+Math.sin(u)*q1,i%3?5:9,{tone:'red',seed:i,under:0,one:true});}g.restore();} // 7단계: 전장을 두른 큰 시각 눈금(붓으로 찍은 열두 획)
@@ -494,7 +498,7 @@
       if(lv>=7)K.hand(g,cx,cy,d,205,{fat:.95,tone:tone,alpha:.9*S.end});
     }
     for(i=0;i<o.clocks.length;i++){c=o.clocks[i];var a0=age-c.born;if(a0<0)continue;
-      var grow=Math.min(1,a0/.2),pop=1-Math.pow(1-grow,3)*(1-grow*.6),r=c.r*(.3+.7*pop)*(1+.14*S.kick),spin=c.dir*(a0*c.sp+a0*a0*1.6)+c.ph+S.kick*.55*c.dir,al=S.fade*Math.min(1,a0/.1),stop=S.hit>0;if(stop)spin=-Math.PI/2+still*3; // 마지막 박자에 모든 시계가 한꺼번에 열두 시를 친다
+      var grow=Math.min(1,a0/.2),pop=1-Math.pow(1-grow,3)*(1-grow*.6),r=c.r*(.3+.7*pop)*(1+.14*S.kick),spin=c.dir*(a0*c.sp+a0*a0*1.6)+c.ph+S.kick*.55*c.dir,al=S.fade*Math.min(1,a0/.1)*(c.dim||1),stop=S.hit>0;if(stop)spin=-Math.PI/2+still*3; // 마지막 박자에 모든 시계가 한꺼번에 열두 시를 친다
       if(a0<.22)K.put(g,'burst',c.x,c.y,c.r*(1.6+a0*6),{rot:c.ph,alpha:al*(1-a0/.22)*.7,tone:washTone()}); // 먹 방울이 떨어진 자리에서 시계가 피어난다
       if(out>0){ // 끝: 시계가 깨져 바늘과 파편이 흩어진다(6단계부터 더 멀리, 더 많이)
         var far=(lv>=6?78:46)*out,parts=lv>=6?6:4,left=1-out;
@@ -505,7 +509,7 @@
       if(lv>=3&&c.r>30)K.put(g,'gear',c.x,c.y,r*2.36,{rot:-spin*.18,alpha:al*.5,tone:washTone()}); // 큰 시계 뒤에서 거꾸로 도는 톱니
       K.clock(g,c.x,c.y,r,spin,stop?spin:spin*.25,{alpha:al,tone:washTone(),blur:stop?0:.2*c.dir,plate:.5,turn:stop?0:-spin*.03});K.put(g,'minute',c.x,c.y,r*.93,{tone:tone,rot:spin+Math.PI/2,alpha:al}); // 도는 긴 바늘 하나만 인주색
     }
-    if(lv>=2&&age>.3&&age<STORM_LIFE-.3)for(i=0;i<4+lv*3;i++){var rx=20+hash01(i*3.3+lv)*(W-40),rt=(age*(.55+hash01(i+.2)*.4)+hash01(i*1.7))%1,ry=-20+rt*(H*.78); // 2단계부터 시곗바늘 비
+    if(lv>=2&&age>.3&&age<STORM_LIFE-.3)for(i=0;i<3+lv*1.6;i++){var rx=20+hash01(i*3.3+lv)*(W-40),rt=(age*(.55+hash01(i+.2)*.4)+hash01(i*1.7))%1,ry=-20+rt*(H*.78); // 2단계부터 시곗바늘 비
       K.put(g,i%3?'minute':'hour',rx,ry,(i%3?30:24)+lv*2,{mid:true,rot:Math.PI,alpha:Math.sin(Math.PI*rt)*.85*S.end,tone:tone});}
     for(i=0;i<o.strikes.length;i++){var st=o.strikes[i],sa=t-st.t;if(sa<0||sa>.42)continue;var su=sa/.42,hit=sa>.09; // 과녁마다 바늘 셋이 꽂히고 먹이 튄다
       for(k=0;k<3;k++){var sr=st.r+k*2.09,sd=hit?9:9+(.09-sa)*520;K.put(g,'hour',st.x+Math.cos(sr)*sd,st.y+Math.sin(sr)*sd,30+lv*2.4,{rot:sr-Math.PI/2,alpha:(1-su)*1,tone:deep});}
@@ -517,7 +521,7 @@
   }
   function drawTimeBomb(g,o,age,W,H,t,s){
     if(age>STORM_LIFE)return;var lv=o.lv,fade=age<.15?age/.15:1,i,kick=0,cx=W/2,cy=H*.4;
-    if(!o.clocks)o.clocks=stormClocks(o,W,H);
+    if(!o.clocks){o.bossAt=s&&s.boss&&s.boss.present?[s.boss.x,s.boss.y]:null;o.clocks=stormClocks(o,W,H);}
     for(i=0;i<o.kicks.length;i++){var ka=t-o.kicks[i];if(ka>=0&&ka<.25)kick=Math.max(kick,1-ka/.25);}
     raw(1);g.save();g.globalCompositeOperation='source-over';
     if(kick>0){g.globalAlpha=kick*(inkOn()?.16:.12)*(o.kicks.length>=7?1.5:1);g.fillStyle=timeColor(false);g.fillRect(-12,-12,W+24,H+24);} // 피해 박자마다 전장이 한 번 먹빛으로 숨 쉰다
