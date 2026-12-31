@@ -1,13 +1,14 @@
 'use strict';
 /* 잡몹 구간의 박자(12-25). 사용자: "잡몹 구간이 보스전에 비해 지나치게 한가하지 않게", "일반몹 탄환이 보스보다 많이 나와 밸런스가 역전된 문제".
  * 한 스테이지를 처음부터 끝까지 실제 설정으로 돌려, 잡몹 구간의 화면 탄이 그 스테이지 보스전의 몇 할인지와 할 일 없이 비는 시간을 잰다.
- * 전 스테이지는 node tools/audit-wave-rhythm-v43.cjs --check 로 잰다(여기서는 시간이 덜 드는 표본만). */
+ * 12-31: 보스 고유 공격까지 켠 실제 게임 판으로 잰다(그 전에는 꺼진 판이라 실제로는 잡몹이 더 붐비는 스테이지 72곳을 놓쳤다). 기준값은 그대로다.
+ * 전 스테이지는 node tools/audit-wave-rhythm-v43.cjs --v44 --check 로 잰다(여기서는 시간이 덜 드는 표본만). */
 const test=require('node:test'),assert=require('node:assert/strict');
 const {measure}=require('../tools/audit-wave-rhythm-v43.cjs');
 const SAMPLES=[[1,'normal','mobile','memory'],[8,'gentle','mobile','seoha-b'],[17,'normal','desktop','memory'],[28,'normal','mobile','memory'],[33,'hell','desktop','seoha-b'],[44,'hell','mobile','memory'],[52,'gentle','desktop','memory']];
 
 for(const [stage,difficulty,device,hero] of SAMPLES)test(`${stage}스테이지 ${difficulty} ${device} ${hero}: 잡몹 구간이 비지도, 보스전보다 붐비지도 않는다`,()=>{
-  const r=measure(stage-1,{difficulty,hero,device}),say=`비율 ${r.ratio.toFixed(2)} · 할 일 없음 ${(r.idle*100).toFixed(0)}% · 가장 긴 빈틈 ${r.idleGap.toFixed(1)}초`;
+  const r=measure(stage-1,{difficulty,hero,device,v44:true}),say=`비율 ${r.ratio.toFixed(2)} · 할 일 없음 ${(r.idle*100).toFixed(0)}% · 가장 긴 빈틈 ${r.idleGap.toFixed(1)}초`;
   assert.equal(r.end,'won','끝까지 가지 못했다');
   assert(r.ratio>=.36,'보스전에 비해 너무 성기다: '+say);
   assert(r.ratio<=.9,'보스전보다 붐빌 위험: '+say);

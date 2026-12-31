@@ -69,3 +69,19 @@ test('한 보스전 안에서 같은 특수 구간·같은 문양을 되풀이�
     for(let i=1;i<at.length;i++)assert(at[i][0]!==at[i-1][0]||at[i][1]-at[i-1][1]>=1500,'같은 페이즈의 문양 사이');
   }
 });
+
+test('체력이 다한 뒤의 막대는 멈추지 않고 줄며, 0은 정말 쓰러질 때만이고, 보스는 판 가장자리로 나가지 않는다(심사 12-31)',()=>{
+  const s=A.createRun({ability:7,entranceAll:true,difficulty:'normal',seed:11,stage:3,stages:1,hero:'memory',compact:true,growth:true,pacing:true,rhythm:true,bossV44:true,distort:false});
+  let last=1,seg=-1,falls=0,early=0,out=0,ticks=0;const finals=new Set();
+  for(let i=0;i<60*240&&s.stage!=='won';i++){
+    s.player.hp=99;s.bombs=0;s.player.invulnerableUntil=s.tick+999;s.events.length=s.cancelled.length=s.pops.length=0;
+    A.step(s,{dx:Math.max(-3,Math.min(3,s.boss.x-s.player.x)),dy:Math.max(-3,Math.min(3,540-s.player.y))});
+    const g=A.SEGMENTS[s.seg];if(s.stage!=='card'||g.mid||!s.boss.present||s.boss.leaving)continue;
+    const v=A.holdLeft(s);if(s.seg!==seg){seg=s.seg;last=1;}
+    assert(v<=last+1e-9,'막대가 도로 찼다');if(v<last)falls++;last=v;
+    if(v===0&&!A.finalPhase(s))early++;if(A.finalPhase(s))finals.add(s.seg);
+    if(s.segTick>120){ticks++;if(s.boss.x<60||s.boss.x>300)out++;}
+  }
+  assert.equal(s.stage,'won');assert(falls>60);assert.equal(early,0,'다음 페이즈가 남았는데 막대가 비었다');assert.equal(finals.size,1);
+  assert(out<ticks*.02,'가장자리에 머문 틱 '+out+'/'+ticks);
+});

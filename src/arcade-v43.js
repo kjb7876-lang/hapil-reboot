@@ -1212,7 +1212,7 @@
     return i;
   }
   /* 빠진 페이즈 몫을 남은 페이즈가 나눠 갖는 배율. what: 'hp'|'exp'|'named'. 체력은 그대로 옮기지 않고 PHASE_KEEP 만큼만 남겨 보스전 전체를 짧게 한다. */
-  var PHASE_KEEP={gentle:.85,normal:.85,hell:.75};
+  var PHASE_KEEP={gentle:1.25,normal:1,hell:.9};
   function phaseShare(s,g,what){
     if(!s.paced||s.spellOnly||!g||g.kind!=='card')return 1;var p=PHASE_POOL[g.stage+'|'+g.actor+'|'+(g.mid?1:0)],was=p&&(s.difficulty==='hell'?p.hell:p.old);
     if(!p||!p.now[what]||!was[what]||p.cut.indexOf(g)>=0)return 1;
@@ -1490,13 +1490,14 @@
      체력이 먼저 다해도 한 소절(CARD_MIN)은 채우고, 소절 경계·광선·문양·특수 페이즈가 끝난 뒤에야 쓰러진다. 기다리는 동안 체력은 1로 붙든다(무한 대기 방지 상한 CARD_DOWN_MAX) */
   var CARD_MIN=Math.round(420*1.5),CARD_DOWN_MAX=Math.round(420*1.5)+180,RL_DOWN_MAX=1100; // RL_DOWN_MAX: 레이저 장단 구간(예고 90 + 최대 600 + 꼬리)을 다 보이는 상한
   var CAST_DOWN_MAX=1500; // 시전이 끝나길 기다리는 상한(가장 긴 고유 공격 719틱의 두 배쯤): 멈춤 방지
+  function cardMin(s){return s.bossV44&&s.paced?450:CARD_MIN;} // 페이즈 최소 시간: 고유 공격이 있는 보스전은 7.5초
   function cardMayFall(s){
     var t=s.segTick-cardFireDelay(s);
     if(hasVolley(s))return false;
     if(rlPending(s)&&s.cardDown&&(s.difficulty!=='hell'||s.tick-s.cardDown-(s.sp.heldDown||0)<RL_DOWN_MAX))return false;
     if(s.entranceAll&&s.sp&&s.sp.cur==='laser')return false;
-    if(t<CARD_MIN)return false;
-    if(s.entranceAll&&(s.sp&&s.sp.cur||bossV44Casting(s)||bossV44Owed(s)||s.figPend||s.weaponDue&&s.weaponDue.owed)&&!(s.cardDown&&s.tick-Math.max(s.cardDown,s.castFrom||0)>=CAST_DOWN_MAX))return false; // 시작한 특수 페이즈·고유 공격은 끝까지(12-25), 밀린 것은 한 번 보이고(12-31)
+    if(t<cardMin(s))return false;
+    if(s.entranceAll&&(s.sp&&s.sp.cur||bossV44Casting(s)||bossV44Owed(s)||s.bossV44&&phase2Native()?.owes?.(s)||s.figPend||s.weaponDue&&s.weaponDue.owed)&&!(s.cardDown&&s.tick-Math.max(s.cardDown,s.castFrom||0)>=CAST_DOWN_MAX))return false; // 시작한 특수 페이즈·고유 공격은 끝까지(12-25), 밀린 것은 한 번 보이고(12-31)
     if(s.cardDown){
       if(t<s.downEnd)return false;
       return !beamsOrFiguresLive(s)||(s.difficulty==='hell'&&s.tick-s.cardDown>=CARD_DOWN_MAX);
@@ -1510,6 +1511,10 @@
   /* 체력 소진(외부 심사 11-20 "이미 예고된 공격은 끝까지, 소진 뒤에는 다음 발사 묶음을 시작하지 않도록 … 봉인 보너스 금액을 확정하고 마지막 공격까지 살아남으면 지급"):
      소진한 틱에 봉인 보너스를 굳히고(bonusLock), 지금 소절은 끝까지 쏘되(사용자 11-19 '시전한 패턴은 모두 나오게') 다음 소절·특수 페이즈·반사탄·중앙 견제·배경 압박은 새로 시작하지 않는다. */
   function downFiring(s){if(!s.cardDown)return true;return s.segTick-cardFireDelay(s)<s.downEnd;}
+  /* 화면에 보일 몫: 체력이 다한 뒤 쓰러질 때까지 남은 버티기(1→0). 밀린 공격이 언제 끝날지 모르므로 멈추지 않고 점점 느리게 줄어, 빈 막대를 보며 기다리는 시간이 없다. 정말 쓰러지는 순간에만 0이 된다. */
+  function holdLeft(s){return s.cardEnding&&!s.cardEnding.stays?0:s.cardDown?Math.exp(-Math.max(0,s.segTick-cardFireDelay(s)-(s.downFrom||0))/300):1;}
+  // 이 보스의 마지막 페이즈인가: '마지막 공격'이라는 글은 여기서만 쓴다
+  function finalPhase(s){return lastMainPhase(s);}
   // 체력이 다한 뒤에도 지금 소절이 끝날 때까지는 평소처럼 싸운다. 끝나기 DOWN_LAST 틱 앞부터는 새 기믹을 열지 않고 있던 것만 마무리한다.
   var DOWN_LAST=120;
   function downClosing(s){return !!s.cardDown&&s.segTick-cardFireDelay(s)>=s.downEnd-DOWN_LAST;}
@@ -1519,9 +1524,12 @@
   function downIdle(s){
     if(!s.bossV44)return;
     s.downQuiet=s.calm&&!pendingProjectiles(s)&&!beamsOrFiguresLive(s)&&!groundLive(s)?(s.downQuiet||0)+1:0;
-    if(s.downQuiet>=DOWN_IDLE)s.downEnd=Math.min(s.downEnd,Math.max(CARD_MIN,s.segTick-cardFireDelay(s)));
+    if(s.downQuiet>=DOWN_IDLE)s.downEnd=Math.min(s.downEnd,Math.max(cardMin(s),s.segTick-cardFireDelay(s)));
   }
-  function markDown(s){s.downQuiet=0;var card=segment(s),L=phraseLen(s),t=Math.max(0,s.segTick-cardFireDelay(s));s.cardDown=s.tick||1;s.downEnd=spQuiet(s)?t:Math.max(CARD_MIN,Math.ceil((t+1)/L)*L); // 특수 페이즈 중에 다 깎으면 본 공격을 다시 열지 않는다
+  /* 체력이 다한 뒤 평균 11~17초를 더 기다려 '마지막 공격'이 보스전의 40%였다(심사 12-31 "4~5초로 줄이고 끝 파도 뒤 1초 안에"). 소절이 끝날 때까지가 아니라 DOWN_PLAY 틱만 더 쏜다.
+     이미 쏘기 시작한 묶음(hasVolley)·광선·고유 공격·밀린 특수 구간은 전처럼 끝까지 나온다. 줄인 만큼 체력(PHASE_KEEP)을 올려 싸우는 시간으로 돌렸다. */
+  var DOWN_PLAY=150;
+  function markDown(s){s.downQuiet=0;var card=segment(s),L=phraseLen(s),t=Math.max(0,s.segTick-cardFireDelay(s));s.cardDown=s.tick||1;s.downEnd=spQuiet(s)?t:Math.max(cardMin(s),Math.min(Math.ceil((t+1)/L)*L,s.bossV44&&s.paced?t+DOWN_PLAY:Infinity));s.downFrom=t; // 특수 페이즈 중에 다 깎으면 본 공격을 다시 열지 않는다
     s.bonusLock=card&&card.spell?spellBonus(s):0;if(s.entranceAll)weaponOwed(s);}
   /* 같은 보스의 다음 패턴으로 넘어갈 때는 화면의 탄·광선·문양을 지우거나 가속하지 않는다(사용자 11-19 "피하는중인데 탄이 갑자기 사라져서 맥이 빠지거나… 흐름이 끊겨"): 남은 탄은 제 길로 맵 밖까지 날아간다.
      보스가 떠날 때(다른 보스·잡몹 구간으로 넘어감)만 예전처럼 탄을 가속해 내보낸다(사용자 11-19 "몹이나 보스가 없고 탄환만 있을때는 탄환을 가속") */
@@ -1534,8 +1542,10 @@
     cardEndingStep(s);
   }
   function cardEndingStep(s){s.boss.hp=Math.max(0,s.boss.hp);}
+  // 같은 보스의 다음 페이즈는 남은 탄이 모두 영웅 높이 아래로 내려가면 연다. 탄은 지우지도 빠르게 하지도 않고 제 길로 나간다. 빈 판에서 여는 큰 공격이 기다리는 페이즈는 예전처럼 다 나간 뒤에 연다
+  function tailPassing(s){if(!s.bossV44||!s.paced||!s.cardEnding.stays||s.tick-s.cardEnding.tick<CARD_BREAK_PAUSE||s.weapons.length||s.cannons.length||phase2Native()?.slotFor?.(nextSegmentIndex(s)))return false;for(var i=0;i<s.n;i++)if(s.by[i]<H*.7)return false;return true;}
   function cardEndingDone(s){var e=s.cardEnding;
-    if(s.entranceAll&&(pendingProjectiles(s)||s.bombPulse&&!e.stays))return false; // 마지막 순간에 쓴 필살기의 연출이 격파·등장 연출에 지워지지 않게 다 보인 뒤 넘어간다(12-31)
+    if(s.entranceAll&&(pendingProjectiles(s)&&!tailPassing(s)||s.bombPulse&&!e.stays))return false; // 마지막 순간에 쓴 필살기의 연출이 격파·등장 연출에 지워지지 않게 다 보인 뒤 넘어간다(12-31)
     if(s.entranceAll&&!e.stays&&groundLive(s)&&s.tick-e.tick<GROUND_MAX)return false; // 떨어지던 조각·솟던 그림도 제 길을 다 간다(12-25)
     if(s.tick-e.tick>=CARD_ENDING_MAX)return true;
     if(e.stays?s.tick-e.tick<CARD_BREAK_PAUSE:s.n&&!cardKeepsBullets(s))return false;
@@ -1779,14 +1789,14 @@
    *  구간의 끝(WAVE_HUSH)에는 새로 쏘지 않아, 남은 탄이 빠지기를 기다리는 시간이 짧다. ── */
   var MOB_ENTER=30,MOB_GROW=[1,1,1,1.1,1.3,1.55,1.85,2.2],SEOHA_GROW=.4,WAVE_AIR=18,WAVE_SKIP=6,VOLLEY_SCATTER=.3;
   var WAVE_SHARE={gentle:.8,normal:.92,hell:.92},WAVE_LEAST={gentle:3.5,normal:6.5,hell:9},WAVE_LIFE={gentle:9,normal:6.6,hell:5.6},WAVE_PAIR=1.6,WAVE_PULL=1.6,WAVE_FULL=1.2,WAVE_BANK=4,WAVE_DEBT=3,WAVE_HUSH=.9,WAVE_TAIL=420,WAVE_STAY=.55,WAVE_HELD=.05,WAVE_REACH=300,WAVE_LAST=2,VOLLEY_DENSITY={gentle:.5,normal:.62,hell:.8},VOLLEY_MAX={mobile:{gentle:6,normal:8,hell:11},desktop:{gentle:8,normal:11,hell:15}};
-  // 보스전에서 화면에 떠 있는 적 탄의 평균(스테이지 순서). node tools/audit-wave-rhythm-v43.cjs --field 로 잰다. 보스 탄을 바꾸면 다시 잰다(검사 arcade-v43-wave-rhythm 이 어긋남을 잡는다).
+  // 보스전에서 화면에 떠 있는 적 탄의 평균(스테이지 순서). node tools/audit-wave-rhythm-v43.cjs --field --v44 로 잰다(12-31: 고유 공격까지 켠 실제 판. 그 전 표보다 큰 값은 올리지 않고 낮은 쪽만 받아, 잡몹이 보스보다 붐비던 스테이지를 풀었다). 보스 탄을 바꾸면 다시 잰다(검사 arcade-v43-wave-rhythm 이 어긋남을 잡는다).
   var BOSS_FIELD={
-    mobile:{gentle:{memory:[5,5,8,8,6,7,6,8,7,6,9,10,6,6,7,8,9,8,9,12,10,7,6,8,10,9,6,7,10,13,11,10,9,13,9,14,11,12,11,10,11,9,10,9,9,10,9,11,12,11,12,8],seoha:[8,5,9,11,9,9,8,8,9,7,12,13,9,9,11,11,11,10,11,13,12,9,6,10,12,11,8,9,12,15,13,12,9,14,11,16,14,14,13,13,13,10,12,11,12,12,10,14,15,13,13,9]},
-      normal:{memory:[11,11,12,14,12,14,14,14,14,12,17,17,12,12,14,15,16,15,17,20,19,15,16,15,19,20,15,14,21,22,18,18,21,18,16,22,20,22,19,19,22,19,14,23,25,25,19,22,23,23,22,15],seoha:[14,14,16,18,14,17,17,16,18,13,19,20,15,16,17,18,20,16,20,20,23,19,19,20,20,21,17,18,22,26,24,23,19,22,21,28,22,26,25,20,24,18,17,27,30,29,24,26,28,27,24,19]},
-      hell:{memory:[19,17,21,22,21,17,18,19,18,19,26,22,17,17,18,19,22,19,22,21,24,23,21,20,24,28,21,18,28,31,30,28,28,31,25,33,31,27,24,26,35,21,24,32,33,25,26,24,22,23,31,19],seoha:[25,23,32,30,28,25,24,30,26,28,32,32,24,27,26,26,33,26,34,29,37,35,27,29,35,33,33,26,40,48,41,37,30,39,32,42,45,36,39,31,51,28,30,39,41,31,34,31,28,30,37,28]}},
-    desktop:{gentle:{memory:[8,7,8,10,9,9,9,10,9,9,15,13,9,10,12,11,14,10,13,16,14,11,10,12,14,13,10,12,15,22,16,17,17,19,15,24,19,19,17,17,20,15,19,18,16,19,14,21,21,23,20,13],seoha:[11,9,11,13,12,12,10,13,12,11,18,18,11,12,15,14,18,14,16,18,19,14,11,16,19,16,13,16,19,26,20,21,16,23,20,28,24,24,22,22,22,16,23,20,23,22,16,25,25,25,22,15]},
-      normal:{memory:[17,18,18,19,18,21,17,19,22,17,27,26,18,20,23,21,25,19,28,25,31,25,25,21,32,28,22,25,28,38,29,31,35,32,28,41,34,38,35,34,39,27,23,29,35,33,23,30,27,33,27,26],seoha:[21,23,21,22,23,26,22,24,27,22,33,33,23,25,29,27,34,23,35,29,39,33,28,26,37,30,26,33,34,47,34,41,34,40,35,51,41,47,47,37,42,30,29,36,42,43,29,37,33,41,34,33]},
-      hell:{memory:[25,21,26,26,28,23,20,28,22,27,31,34,20,24,26,24,34,24,32,25,35,33,24,27,36,33,28,27,37,51,43,33,40,41,37,49,53,40,38,35,59,28,35,44,44,37,30,33,29,35,38,31],seoha:[34,29,35,35,36,32,28,38,36,38,45,44,29,34,36,31,45,30,45,34,49,48,32,41,52,42,42,40,55,73,58,48,44,55,51,65,66,54,58,45,72,35,45,54,57,46,41,44,37,44,48,42]}}};
+    mobile:{gentle:{memory:[5,5,8,8,6,4,6,8,7,6,9,10,6,6,6,7,9,8,6,9,10,7,6,3,10,6,6,7,9,13,11,10,5,13,9,13,3,7,11,10,11,6,10,8,8,6,7,11,5,10,11,4],seoha:[8,5,6,9,9,5,8,6,8,7,12,12,9,9,11,9,11,9,8,12,12,9,6,5,12,7,8,9,12,14,12,12,8,13,11,15,7,14,13,13,13,10,12,11,12,7,10,14,9,13,13,5]},
+      normal:{memory:[11,10,10,14,11,8,12,8,14,12,17,15,9,12,12,13,16,13,11,16,19,15,16,10,18,14,14,14,20,18,14,18,14,18,14,22,9,16,19,19,22,18,14,23,24,16,15,20,10,17,16,11],seoha:[12,14,14,15,11,9,12,12,18,13,19,19,10,11,14,12,19,11,14,20,23,16,17,14,18,14,15,12,21,21,24,23,19,22,21,28,16,19,20,20,24,18,17,27,27,16,19,23,18,17,24,10]},
+      hell:{memory:[16,17,15,22,19,13,16,13,18,16,26,19,17,16,17,15,22,17,14,21,24,18,21,11,19,25,17,18,28,23,23,28,21,30,23,33,12,26,24,26,34,21,20,28,28,23,16,24,12,23,21,16],seoha:[25,22,27,20,23,18,16,25,21,20,30,32,19,19,19,19,26,19,19,29,37,24,24,18,23,23,20,19,32,38,32,34,30,38,31,40,25,27,27,31,51,28,29,36,41,23,28,31,22,25,29,12]}},
+    desktop:{gentle:{memory:[8,7,8,10,9,5,9,10,8,9,15,12,9,10,12,11,14,10,9,12,14,11,10,5,14,7,10,12,12,20,13,17,10,19,15,21,6,12,17,15,20,11,19,17,16,11,10,21,14,19,18,8],seoha:[11,9,10,13,12,7,10,9,12,11,18,17,11,12,15,14,18,14,11,17,19,14,11,11,18,9,12,15,19,23,19,21,14,20,19,25,11,20,19,22,22,16,23,20,23,12,15,25,18,25,22,11]},
+      normal:{memory:[17,14,15,19,18,12,16,13,21,17,27,24,15,20,22,20,25,15,17,25,31,25,24,16,32,16,18,24,28,31,25,31,26,29,24,37,15,34,35,30,39,27,23,26,34,20,16,27,14,33,17,19],seoha:[19,20,20,21,20,16,16,21,20,19,32,25,18,17,24,20,26,15,22,29,31,29,24,19,29,16,19,24,30,32,34,38,34,40,35,51,30,39,39,32,42,27,24,36,42,27,26,37,23,32,29,22]},
+      hell:{memory:[21,18,17,22,22,15,19,20,22,19,30,29,17,21,24,18,33,13,18,25,35,24,23,16,30,23,18,22,35,39,27,33,33,41,31,42,19,40,38,35,59,28,29,34,40,26,16,31,18,35,22,19],seoha:[28,26,30,21,32,24,19,33,21,26,38,37,21,24,25,24,34,17,25,32,48,30,28,23,40,27,21,28,36,48,38,48,44,54,41,65,39,42,42,39,72,34,30,46,57,33,31,42,30,35,35,23]}}};
   function mobIn(s,m){return !s.entranceAll||s.stage!=='wave'||m.brood||(m.rise?m.y<H-8:m.y>=MOB_ENTER&&m.x>=-6&&m.x<=W+6);}
   // 무늬 하나의 탄 수. 난수·쏜 횟수를 건드리지 않고 세기만 한다.
   function volleySize(s,m,density){var rng=s.rng,srng=s.srng,d=s.density;s.density=density;s.volleyDry={n:0};try{MOB_FIRE[m.fire](s,m);return s.volleyDry.n;}finally{s.volleyDry=null;s.density=d;s.rng=rng;s.srng=srng;}}
@@ -2935,7 +2945,7 @@
    *  · 그 페이즈의 첫 특수 구간은 반드시 레이저다. 보스 체력이 반 아래로 내려가면(또는 16초가 되면) 시작하고, 구간이 끝나기 전에는 쓰러지지 않는다(체력 1로 붙든다).
    *    체력을 너무 빨리 깎아 구간이 시작도 못 했으면 쓰러지기 전에 마지막 장단으로 낸다.
    *  · 중간보스는 그대로다. 영웅별 비중 등으로 몫을 바꾸려면 laserShare 를 고친다. ── */
-  var LASER_SHARE=.6,RL_EARLIEST=360,RL_HP=.5,LIVE_PHASES={};
+  var LASER_SHARE=.6,RL_EARLIEST=360,RL_HP=.5,RL_EARLIEST_V44=240,RL_HP_V44=.75/* 체력이 다한 뒤에야 장단이 시작돼 '마지막 공격'이 길어지지 않게 일찍 연다 */,LIVE_PHASES={};
   function laserShare(s){return LASER_SHARE;}
   function livePhaseOf(s,segIndex){var key=s.paced?s.difficulty:'all',T=LIVE_PHASES[key];
     if(!T){T=LIVE_PHASES[key]=[];var groups={},list=s.paced?plannedSegments(s.difficulty):SEGMENTS.map(function(g,i){return i;});
@@ -2966,7 +2976,7 @@
   function rlPull(s){
     var sp=s.sp;
     if(sp.cur||s.segTick>=sp.start-SP_LEAD)return;
-    if(s.difficulty==='hell'){sp.start=s.segTick+SP_LEAD;return;}
+    if(s.difficulty==='hell'||s.bossV44&&s.paced){sp.start=s.segTick+SP_LEAD;return;}
     // Do not cut the ongoing phrase when HP drops. Fire through the next boundary.
     var delay=cardFireDelay(s),phrase=phraseLen(s),elapsed=Math.max(0,s.segTick-delay);
     var boundary=delay+(s.cardDown?s.downEnd:Math.ceil(elapsed/phrase)*phrase);
@@ -3129,7 +3139,7 @@
   function bossSpecials(s){
     if(!s.sp)spReset(s);
     if(s.sp.drain&&s.floor&&!s.floor.pieces.length){s.floor.clearing=1;s.sp.drain=false;}
-    if(s.sp.need&&!s.sp.done&&!s.cardEnding&&s.stage==='card'&&(s.cardDown||s.segTick-cardFireDelay(s)>=RL_EARLIEST&&s.boss.hp<=s.boss.maxHp*RL_HP))rlPull(s); // 레이저 장단 페이즈: 체력이 반 아래면 장단 구간을 당겨 시작한다(쓰러진 뒤라면 마지막 장단으로)
+    if(s.sp.need&&!s.sp.done&&!s.cardEnding&&s.stage==='card'&&(s.cardDown||s.segTick-cardFireDelay(s)>=(s.bossV44&&s.paced?RL_EARLIEST_V44:RL_EARLIEST)&&s.boss.hp<=s.boss.maxHp*(s.bossV44&&s.paced?RL_HP_V44:RL_HP)))rlPull(s); // 레이저 장단 페이즈: 체력이 반 아래면 장단 구간을 당겨 시작한다(쓰러진 뒤라면 마지막 장단으로)
     if(s.cardEnding||s.cardDown&&!rlPending(s)&&!(s.entranceAll&&s.sp.cur)){if(s.sp.cur){s.sp.cut=!!s.cardEnding;spEnd(s);s.sp.cut=false;}s.spHold=0;s.sp.q.length=0;return;} // 소진 뒤에는 특수 페이즈·중앙 견제를 새로 열지 않는다(이미 켠 광선은 제 수명대로)
     var sp=s.sp,w=spWindow(s),i;if(!(w&&w.local===SP_LEAD&&!sp.cur))s.spHold=0;
     // 서하 시간제어 중에는 광선의 예고·켜짐이 적의 시계로만 흐른다(#154). 레이저 구간의 악보도 같은 시계로 넘겨야 박과 광선이 어긋나 겹쳐 켜지지 않는다
@@ -3476,7 +3486,7 @@
     return {fresh:fresh,migrate:migrate,sanitize:sanitize,record:record,unlocked:unlocked,canPlay:canPlay,resume:resume,totalStars:totalStars};
   })();
   var api={revision:43,HANDICAP_SPEED_MAX:HANDICAP_SPEED_MAX,handicapSpeed:handicapSpeed,LIVE_MOBILE:LIVE_MOBILE,STAGE_PRESS:STAGE_PRESS,LIVE_LIVES_PC:LIVE_LIVES_PC,livesFor:livesFor,BOMB_CAP:BOMB_CAP,bombCap:bombCap,BOMB_REWARD:BOMB_REWARD,bombRewardKind:bombRewardKind,partFinalStage:partFinalStage,POWER_SHOTS:POWER_SHOTS,MOB_CUE_LEAD:MOB_CUE_LEAD,spellBonus:spellBonus,spellBonusBase:spellBonusBase,jackpotCount:jackpotCount,JACKPOT_MID:JACKPOT_MID,JACKPOT_BOSS:JACKPOT_BOSS,JACKPOT_SCORE_MAX:JACKPOT_SCORE_MAX,pointValue:pointValue,heartWorth:heartWorth,clearBonus:clearBonus,LIFE_PIECES:LIFE_PIECES,SPELL_DECAY_FROM:SPELL_DECAY_FROM,SPELL_DECAY_OVER:SPELL_DECAY_OVER,POINT_BASE:POINT_BASE,POINT_MAX:POINT_MAX,CALM_SOFT:CALM_SOFT,composeLasers:composeLasers,beamFor:beam,LADDER_N:LADDER_N,SWEEP_N:SWEEP_N,CARD_ENDING_MAX:CARD_ENDING_MAX,CARD_MIN:CARD_MIN,DESCEND_HOLD:DESCEND_HOLD,LIVE_FAST:LIVE_FAST,BEAM_MIN:BEAM_MIN,FAN_APEX:FAN_APEX,CALM_BELOW:CALM_BELOW,CALM_LASER_EVERY:CALM_LASER_EVERY,LIVE_TABLE:LIVE_TABLE,COMPACT_DENSITY:COMPACT_DENSITY,CARD_BREAK_PAUSE:CARD_BREAK_PAUSE,bossStays:bossStays,LAYOUT:LAYOUT,AWAKE_AS:AWAKE_AS,AWAKE_TEMPO:AWAKE_TEMPO,AWAKE_HELL_DENSITY:AWAKE_HELL_DENSITY,awakeNow:awakeNow,segArt:segArt,actorName:actorName,FORM_HOLD:FORM_HOLD,ACTOR_TITLES:ACTOR_TITLES,MOB_BELOW_SPEED:MOB_BELOW_SPEED,BOSS_REST:BOSS_REST,BOSS_SWAY:BOSS_SWAY,WALL_KICK_Y:WALL_KICK_Y,CARD_DOWN_MAX:CARD_DOWN_MAX,EXIT_TURN:EXIT_TURN,WAVE_LINGER:WAVE_LINGER,LAYER_CAP:LAYER_CAP,layersBut:layersBut,phraseLen:phraseLen,flushBullets:flushBullets,heroProfile:heroProfile,bombName:bombName,isCinematicBoss:isCinematicBoss,nextSegmentIndex:nextSegmentIndex,Progress:Progress,SCENES:SCENES,WIDTH:W,HEIGHT:H,CAP:CAP,COMPACT_CAP:COMPACT_CAP,LASER_CAP:LASER_CAP,MOB_CAP:MOB_CAP,ITEM_CAP:ITEM_CAP,GOLDEN_ANGLE:GOLDEN_ANGLE,GAUGE_FULL:GAUGE_FULL,AUTO_COLLECT_Y:AUTO_COLLECT_Y,
-    PACING:PACING,stageTargetSeconds:stageTargetSeconds,plannedSegments:plannedSegments,offRoute:function(i){return !!OFF_ROUTE[i];},onRoute:onRoute,phaseShare:phaseShare,PHASE_CUT:PHASE_CUT,PHASE_KEEP:PHASE_KEEP,pacingReport:pacingReport,waveDuration:waveDuration,cardDuration:cardDuration,cardHp:cardHp,SEGMENTS:SEGMENTS,EMITTER_KINDS:EMITTER_KINDS,emit:emit,refireEvery:refireEvery,MOB_DROP_EVERY:MOB_DROP_EVERY,ELITE_DROPS:ELITE_DROPS,CARD_DROPS:CARD_DROPS,MODE_REAIM:MODE_REAIM,MODE_TURN:MODE_TURN,MODE_SPLIT:MODE_SPLIT,MODE_BRANCH:MODE_BRANCH,STAGES:STAGES,ACTORS:ACTORS,MOBS:MOBS,PROPS:PROPS,PROP_RIMS:PROP_RIMS,PALETTE:PALETTE,CARD_TOTAL:CARD_TOTAL,DIFFICULTY:DIFFICULTY,PROP_LONG:PROP_LONG,propHitPoints:propHitPoints,propBody:propHitOf,propRenderSpan:propRenderSpan,bulletRenderSpan:bulletRenderSpan,MOBILE_BOSS_COVER:MOBILE_BOSS_COVER,fieldBulletArea:fieldBulletArea,BULLET_BREAK_MIN_SPAN:BULLET_BREAK_MIN_SPAN,isBulletBreakable:isBulletBreakable,ORB_HP:ORB_HP,ORB_BREAK_EVERY:ORB_BREAK_EVERY,ORB_FRAGMENT_COUNT:ORB_FRAGMENT_COUNT,ORB_FRAGMENT_GRACE:ORB_FRAGMENT_GRACE,ORB_FRAGMENT_SPEED:ORB_FRAGMENT_SPEED,CURVE_START:CURVE_START,CURVE_END:CURVE_END,applyCurve:applyCurve,SIZE_RADIUS:SIZE_RADIUS,SHAPE_PROP:SHAPE_PROP,
+    PACING:PACING,stageTargetSeconds:stageTargetSeconds,plannedSegments:plannedSegments,offRoute:function(i){return !!OFF_ROUTE[i];},holdLeft:holdLeft,finalPhase:finalPhase,onRoute:onRoute,phaseShare:phaseShare,PHASE_CUT:PHASE_CUT,PHASE_KEEP:PHASE_KEEP,pacingReport:pacingReport,waveDuration:waveDuration,cardDuration:cardDuration,cardHp:cardHp,SEGMENTS:SEGMENTS,EMITTER_KINDS:EMITTER_KINDS,emit:emit,refireEvery:refireEvery,MOB_DROP_EVERY:MOB_DROP_EVERY,ELITE_DROPS:ELITE_DROPS,CARD_DROPS:CARD_DROPS,MODE_REAIM:MODE_REAIM,MODE_TURN:MODE_TURN,MODE_SPLIT:MODE_SPLIT,MODE_BRANCH:MODE_BRANCH,STAGES:STAGES,ACTORS:ACTORS,MOBS:MOBS,PROPS:PROPS,PROP_RIMS:PROP_RIMS,PALETTE:PALETTE,CARD_TOTAL:CARD_TOTAL,DIFFICULTY:DIFFICULTY,PROP_LONG:PROP_LONG,propHitPoints:propHitPoints,propBody:propHitOf,propRenderSpan:propRenderSpan,bulletRenderSpan:bulletRenderSpan,MOBILE_BOSS_COVER:MOBILE_BOSS_COVER,fieldBulletArea:fieldBulletArea,BULLET_BREAK_MIN_SPAN:BULLET_BREAK_MIN_SPAN,isBulletBreakable:isBulletBreakable,ORB_HP:ORB_HP,ORB_BREAK_EVERY:ORB_BREAK_EVERY,ORB_FRAGMENT_COUNT:ORB_FRAGMENT_COUNT,ORB_FRAGMENT_GRACE:ORB_FRAGMENT_GRACE,ORB_FRAGMENT_SPEED:ORB_FRAGMENT_SPEED,CURVE_START:CURVE_START,CURVE_END:CURVE_END,applyCurve:applyCurve,SIZE_RADIUS:SIZE_RADIUS,SHAPE_PROP:SHAPE_PROP,
     BOSS_ENTRANCE_GRACE:BOSS_ENTRANCE_GRACE,BOSS_ENTRANCE_SPEECH:BOSS_ENTRANCE_SPEECH,BOSS_ENTRANCE_MID:BOSS_ENTRANCE_MID,BOSS_CLEAR_TICKS:BOSS_CLEAR_TICKS,prepareBossEntrance:prepareBossEntrance,phaseOf:phaseOf,phaseKind:phaseKind,entrancePhase:entrancePhase,skipEntrance:skipEntrance,ENTRANCE_CUTIN:ENTRANCE_CUTIN,BLOOM_TICKS:BLOOM_TICKS,HAND_WARN:HAND_WARN,SIGNATURES:SIGNATURES,GLYPHS:GLYPHS,BOSS_FORMS:BOSS_FORMS,FORM_BASE:FORM_BASE,bossArtOf:bossArtOf,BOSS_SHOTS:BOSS_SHOTS,SHOT_KINDS:SHOT_KINDS,bossShotOf:bossShotOf,figureSegments:figureSegments,figurePhase:figurePhase,FIGURE_ON_TICKS:FIGURE_ON_TICKS,FIGURE_OFF_TICKS:FIGURE_OFF_TICKS,FIGURE_CHARGE_TICKS:FIGURE_CHARGE_TICKS,RUNE_AT:RUNE_AT,RISER_HP:RISER_HP,RISER_SCORE:RISER_SCORE,riserHp:riserHp,shotHitsRiser:shotHitsRiser,PIECE_HP:PIECE_HP,PIECE_SCORE:PIECE_SCORE,BURST_TICKS:BURST_TICKS,pieceHp:pieceHp,RUNE_TIMES:RUNE_TIMES,RUNE_RADII:RUNE_RADII,SIGIL_EVERY:SIGIL_EVERY,SIGIL_AT:SIGIL_AT,RUNE_WARN:RUNE_WARN,RUNE_ACTIVE:RUNE_ACTIVE,RUNE_OUTER:RUNE_OUTER,RUNE_GROW:RUNE_GROW,RUNE_INNER:RUNE_INNER,WIPE_COOLDOWN:WIPE_COOLDOWN,BEAM_FADE:BEAM_FADE,BEAM_HIT:BEAM_HIT,Shapes:Shapes,createRun:createRun,songNext:songNext,step:step,movePlayer:movePlayer,floorPlan:floorPlan,BOSS_DESCEND:BOSS_DESCEND,SP_START:SP_START,spStart:function(s){return s.sp?s.sp.start:SP_START;},SP_CYCLE:SP_CYCLE,SP_LEAD:SP_LEAD,SP_BEAT:SP_BEAT,SP_LAYBACK:SP_LAYBACK,SP_LEN:SP_LEN,SP_KINDS:SP_KINDS,SP_ORDER:SP_ORDER,spitMotif:spitMotif,SPIT_FORM:SPIT_FORM,SP_INFO:SP_INFO,CAMP_HALF:CAMP_HALF,CAMP_NEED:CAMP_NEED,spWindow:spWindow,MOTIFS:MOTIFS,MOTIF_MOVING:MOTIF_MOVING,MOTIF_WEST:MOTIF_WEST,MOTIF_STORY:MOTIF_STORY,STAGE_STORY:STAGE_STORY,stageStory:stageStory,stageMotifs:stageMotifs,motifPlan:motifPlan,riserHits:riserHits,RISER_WARN:RISER_WARN,RISER_FADE:RISER_FADE,floorTop:floorTop,FLOOR_KINDS:FLOOR_KINDS,FLOOR_COLS:FLOOR_COLS,FLOOR_CELL:FLOOR_CELL,FLOOR_CYCLE:FLOOR_CYCLE,FLOOR_ON:FLOOR_ON,FLOOR_LINE_Y:FLOOR_LINE_Y,timeLeft:timeLeft,bulletRadius:bulletRadius,dropItem:dropItem,
     POWER_EXP:POWER_EXP,BOMB_FILLS:BOMB_FILLS,chapterFloor:chapterFloor,POWER_SHOTS:POWER_SHOTS,POWER_DPS:POWER_DPS,SHOT_DAMAGE:SHOT_DAMAGE,SLOW_FIELD:SLOW_FIELD,DESCEND_AGE:DESCEND_AGE,DESCEND_Y:DESCEND_Y,FOCUS_SKILL_CHANCE:FOCUS_SKILL_CHANCE,FOCUS_SKILL_GAP:FOCUS_SKILL_GAP,SWORD_DELAY:SWORD_DELAY,SWORD_POWER:SWORD_POWER,REVERSAL_POWER:REVERSAL_POWER,FOCUS_SLOW:FOCUS_SLOW,FOCUS_SLOW_MAX:FOCUS_SLOW_MAX,COVER_REACH:COVER_REACH,BOMB_POWER:BOMB_POWER,BOMB_NAMES:BOMB_NAMES,BOMB_PULSES:BOMB_PULSES,BOMB_PULSE_START:BOMB_PULSE_START,BOMB_PULSE_EVERY:BOMB_PULSE_EVERY,DISTORT_CHANCE:DISTORT_CHANCE,DISTORT_BASE:DISTORT_BASE,DISTORT_FRUIT:DISTORT_FRUIT,FRUIT_SLOTS:FRUIT_SLOTS,fruitCount:fruitCount,DISTORT_TICKS:DISTORT_TICKS,distortChance:distortChance,HASTE_TICKS:HASTE_TICKS,MAX_LEVEL:MAX_LEVEL,clockState:clockState,slowField:slowField,gainExp:gainExp,ABILITY_MAX:ABILITY_MAX,ABILITY_POWER:ABILITY_POWER,ABILITY_HASTE:ABILITY_HASTE,ABILITY_SLOW:ABILITY_SLOW,FOCUS_POWER:FOCUS_POWER,FOCUS_GAUGE:FOCUS_GAUGE,SEOHA_FOCUS_SHOT:SEOHA_FOCUS_SHOT,SEOHA_FOCUS_TB:SEOHA_FOCUS_TB,SEOHA_FOCUS_TB_EVERY:SEOHA_FOCUS_TB_EVERY,HERO_TUNE:HERO_TUNE,heroLaserBias:heroLaserBias,shotStrike:shotStrike,updateTimeBombs:updateTimeBombs,SEEK_R:SEEK_R,SEEK_STEER:SEEK_STEER,LOCK_R:LOCK_R,LOCK_STEER:LOCK_STEER,LOCK_BOSS:LOCK_BOSS,SEEK_BOSS:SEEK_BOSS,CHAIN_GAP:CHAIN_GAP,CHAIN_HOPS:CHAIN_HOPS,CHAIN_REACH:CHAIN_REACH,CHAIN_DMG:CHAIN_DMG,CHAIN_DECAY:CHAIN_DECAY,seekShot:seekShot,chainBolt:chainBolt,CHARGE_EVERY:CHARGE_EVERY,CHARGE_ARC:CHARGE_ARC,CHARGE_REACH:CHARGE_REACH,TIMEBOMB_EVERY:TIMEBOMB_EVERY,TIMEBOMB_FUSE:TIMEBOMB_FUSE,TIMEBOMB_MULT:TIMEBOMB_MULT,TIMEBOMB_SPLASH:TIMEBOMB_SPLASH,TIMEBOMB_R:TIMEBOMB_R,abilityOf:abilityOf,setAbility:setAbility,abilityMax:abilityMax,SEOHA_ABILITY_MAX:SEOHA_ABILITY_MAX,SEOHA_HEART:SEOHA_HEART,SEOHA_EXP:SEOHA_EXP,bigHeartLife:bigHeartLife,shotDamage:shotDamage,FIG_HURRY:FIG_HURRY,FIG_WAIT_MAX:FIG_WAIT_MAX,LINE_GUARD_FIRST:LINE_GUARD_FIRST,LINE_GUARD_EVERY:LINE_GUARD_EVERY,LINE_SWEEP_GAP:LINE_SWEEP_GAP,lineSweep:lineSweep,MID_HP_MORE:MID_HP_MORE};
    rhythmContext={WIDTH:W,HEIGHT:H,ACTORS:ACTORS,SIGNATURES:SIGNATURES,PROPS:PROPS,SEGMENTS:SEGMENTS,SHAPE_PROP:SHAPE_PROP,spawn:spawn,beam:beam,isCinematicBoss:isCinematicBoss};

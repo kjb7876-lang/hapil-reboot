@@ -3,7 +3,13 @@
 // nothing in this fixture replaces render, Ink, geometry, or collision.
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 module.exports=async function phase2Browser(browser,url,out,options={}){
- const cases=Object.entries(require('../src/arcade-phase2-native-v43.js').slots).filter(([id])=>!options.only||options.only.includes(id));
+ // 12-31: 큰 공격은 보스전마다 한 번씩, 여정에 남은 페이즈에 나눠 놓인다. 표(slots)의 자리가 아니라 실제로 놓인 자리(slotFor)를 따라가되, 표의 공격이 모두 어딘가에 있어야 한다.
+ const Native=require('../src/arcade-phase2-native-v43.js'),Engine=require('../src/arcade-v43.js'),cases=[];
+ for(const [id,slot] of Object.entries(Native.slots).filter(([id])=>!options.only||options.only.includes(id))){
+  const left=new Set(slot.themes),stage=Engine.SEGMENTS[slot.segment].stage;
+  Engine.SEGMENTS.forEach((g,segment)=>{const at=g.stage===stage&&!Engine.offRoute(segment)&&Native.slotFor(segment),themes=at?at.themes.filter(t=>left.has(t)):[];if(themes.length){themes.forEach(t=>left.delete(t));cases.push([id,{...slot,segment,themes}]);}});
+  assert.deepEqual([...left],[],id+': 여정에 없는 큰 공격');
+ }
  const data=[],errors=[],page=await browser.newPage(options.mobile?{viewport:{width:390,height:790},isMobile:true,hasTouch:true,deviceScaleFactor:1}:{viewport:{width:940,height:780}});
  page.on('pageerror',e=>errors.push(e.message));
  try{

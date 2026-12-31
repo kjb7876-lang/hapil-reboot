@@ -123,7 +123,7 @@
     return allSlots.get(segment)||null;
   }
   const EXPANDED_OPENING_MAX=480;
-  const DRAIN_LIMIT=300,PENDING_MAX=480,BUSY_LIMIT=900; // BUSY_LIMIT: 끝나지 않는 것 때문에 영영 기다리지 않게 하는 상한
+  const DRAIN_LIMIT=300,PENDING_MAX=480,BUSY_LIMIT=900,OWED_MAX=600; // BUSY_LIMIT: 끝나지 않는 것 때문에 영영 기다리지 않게 하는 상한
   const expandedOpening=slot=>slot.p1&&slot.actor==='p1_staff'&&slot.stage===9&&slot.scene==='09-1'&&
     (slot.segment===103||slot.segment===105);
   const encounters=new WeakMap(),overrides=new WeakMap(); // not serialized; no save schema change.
@@ -197,7 +197,8 @@
       if(alive)rec.finishedAt=s.segTick;
       return false;
     }
-    if(s.cardDown)return false; // A committed cast finishes, but a defeated card never starts a new one.
+    const owed=owes(s);if(owed)rec.owedWait=(rec.owedWait||0)+1;
+    if(s.cardDown&&!owed)return false; // A committed cast finishes, but a defeated card never starts a new one (except the one big attack this card still owes).
     const theme=slot.themes[rec.index];
     if(!theme)return false;
     const residual=s.n>0||s.mobs?.length||s.floor?.pieces?.length||s.floor?.warns?.length||s.ripples?.length||s.brood||s.bossVolley?.queue?.length;
@@ -207,7 +208,7 @@
     // 큰 공격이 둘인 카드(7·15스테이지): 둘째는 첫째가 끝나고 반 초 뒤에 잇는다. 본 공격이 판을 채우거나 체력이 다하기 전이라 빠지지도, 탄과 겹치지도 않는다
     const due=rec.index&&rec.finishedAt!==undefined?Math.min(48+rec.index*96,rec.finishedAt+30):48+rec.index*96;
     if(!rec.blocked&&!expandedOpening(slot)&&(slot.extra||slot.p1?c.preFire&&(c.legacyBusy||residual||s.calm):c.legacyBusy&&s.segTick>=due))rec.blocked=true;
-    const reserve=slot.sheet||slot.late||slot.encore||rec.blocked;
+    const reserve=slot.sheet||slot.late||slot.encore||rec.blocked||owed;
     if(reserve){
       if(!visualReady((overrides.get(s)||getSpec)(theme),theme)){rec.tardy=true;return false;} // 그림이 늦는 사이 보통 공격이 시작된다
       if(s.sp?.cur||s.formHold>s.tick||s.wrathTraverse&&!s.wrathTraverse.done)return false;
@@ -274,6 +275,11 @@
     if(!theme||!visualReady((overrides.get(s)||getSpec)(theme),theme))return false;
     if(r.heldAt!==s.tick){r.heldAt=s.tick;r.held=(r.held||0)+1;}
     return r.held<PENDING_MAX;
+  }
+  /* 체력은 다했는데 이 페이즈의 큰 공격을 아직 못 보였다: 판이 비면 한 번 보이고 쓰러진다. 큰 공격은 보스전에 한 번뿐이라 여기서 놓치면 되살릴 곳이 없다(12-31, 헬 26스테이지). */
+  function owes(s){
+    const r=encounters.get(s),slot=r&&r.seg===s.seg&&!r.event&&s.bossV44&&s.paced&&s.cardDown&&!s.cardEnding&&slotFor(s.seg),theme=slot&&slot.themes[r.index];
+    return !!theme&&!expandedOpening(slot)&&(r.owedWait||0)<OWED_MAX&&visualReady((overrides.get(s)||getSpec)(theme),theme);
   }
   function active(s){const r=encounters.get(s);return !!r?.event&&r.seg===s.seg&&s.stage==='card'&&!s.cardEnding&&s.boss?.present&&!s.boss.leaving;}
   function holding(s){const r=encounters.get(s);return !!r&&r.seg===s.seg&&r.openingTick===s.tick&&!r.openingFallback&&!r.event&&
@@ -509,7 +515,7 @@
       coverage:p?.cuts?p.coverage:null,maxClip:p&&!p.cuts?p.coverage:null,cuts:P.cutStatus(p,ph),safeLane:p?.safeLane??null,origin:p?.origin??null,timing:p?.timing??null}:null;
   }
   function fixtureAtlas(s,get){overrides.set(s,get);} // test-only injection, not a browser hook.
-  const api={slots,slotFor,preload,step,holding,pending,active,hit,paint,inspect,firstContactAt,touch,landed,cue};
+  const api={slots,slotFor,preload,step,holding,pending,owes,active,hit,paint,inspect,firstContactAt,touch,landed,cue};
   if(typeof module==='object'&&module.exports){api.fixtureAtlas=fixtureAtlas;}
   return Object.freeze(api);
 });

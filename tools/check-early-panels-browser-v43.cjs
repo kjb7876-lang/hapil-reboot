@@ -62,7 +62,10 @@ module.exports=async function earlyPanels(browser,uri,out,only){
    assert.equal(r.hurt,1);assert.deepEqual(r.damage,[1,0,0]);
   }
   // 실제 게임 화면: 배경과 보스 위에서도 맞는 먹이 뚜렷하고, 오류 없이 끝까지 그린다
-  for(const q of list){
+  // 12-31: 되풀이라 여정에서 빠진 페이즈(offRoute)로는 갈 수 없다. 그 공격은 여정에 남은 페이즈에서 재고, 한 가지도 빠지지 않았는지 확인한다
+  const Engine=require('../src/arcade-v43.js'),route=list.filter(q=>!Engine.offRoute(q.seg));
+  assert.deepEqual([...new Set(list.map(q=>q.theme))].filter(t=>!route.some(q=>q.theme===t)),[],'여정에서 사라진 큰 공격');
+  for(const q of route){
    await page.evaluate(q=>HapilArcadeApp.debugState().jumpSegment(q.seg,true),q);
    for(let i=0;i<3&&await page.evaluate(()=>HapilArcadeApp.getState().mode)==='story';i++)await page.locator('#story-skip').click();
    // 조각이 판 안에 넉넉히 들어온 바로 그 순간의 화면을 잰다(기다리는 함수 안에서 한 번에: 다음 걸음과 섞이지 않게)
