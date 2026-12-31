@@ -135,12 +135,38 @@
     });
   }
 
+  /* 솟은 지형의 겉(12-31 4차 심사: 가장자리가 톱니처럼 고르게 갈라져 보였다). 떨어지는 블록과 같은 돌 겉면으로 채우고, 능선과 벼랑을 정으로 쪼은 듯 어긋난 간격으로 깎는다.
+     깎는 쪽은 늘 안쪽이라 판정보다 넓어 보이지 않는다. 솟는 동안에는 바로 그리고, 멈추면 한 번 구워 둔 그림을 쓴다. 돌 그림이 아직 안 왔으면 아래의 붓결로 그린다 */
+  var bluff={key:'',cv:null,seen:0};
+  function cliff(c,p,top,C,S){
+    if(!stoneReady()||!root.document)return false;var N=p.length,key=S+'|',i,k,y0=H-top-10,g=c,lit=false;for(i=0;i<N;i++)key+=(p[i][2]*2|0)+',';
+    if(bluff.key===key)bluff.seen++;else{bluff.key=key;bluff.seen=0;}
+    function face_(q){
+      var pts=[[-9,H+9]],px=-9,py=p[0][1];pts.push([px,py]);
+      function to(x,y,seed){ // 두 점 사이를 어긋난 간격으로 쪼갠다: 가파른 벼랑도 곧은 줄이 되지 않는다
+        var dx=x-px,dy=y-py,L=Math.hypot(dx,dy),n=Math.max(1,Math.round(L/(7+5*noise(seed)))),nx=-dy/L,ny=dx/L;if(ny<0||(!ny&&nx<0)){nx=-nx;ny=-ny;}
+        for(var j=1;j<n;j++){var t=(j+(noise(seed+j*1.7)-.5)*.7)/n,deep=noise(seed+j*3.1);deep=deep>.78?5.5*deep:2.2*deep;pts.push([px+dx*t+(Math.abs(dy)>Math.abs(dx)?(dy<0?1:-1)*deep:nx*deep),py+dy*t+Math.abs(ny)*deep]);}
+        pts.push([x,y]);px=x;py=y;}
+      for(i=0;i<N;i++){to(i*C+2,p[i][1]+(p[i][2]>4?3*noise(i+4):0),i*5+1);to((i+1)*C-2,p[i][1]+(p[i][2]>4?3*noise(i+9):0),i*5+3);}
+      pts.push([W+9,py],[W+9,H+9]);q.lineJoin='round';q.lineCap='round';
+      ring(q,[pts],0,0);q.strokeStyle=PAPER;q.globalAlpha=.95;q.lineWidth=6;q.stroke();slab(q,[pts],{seed:7,bevel:1.5});
+      q.save();ring(q,[pts],0,0);q.clip();var m=q.createLinearGradient(0,H-top,0,H);m.addColorStop(0,'rgba(196,184,166,0)');m.addColorStop(.55,'rgba(196,184,166,.12)');m.addColorStop(1,'rgba(196,184,166,.66)');q.globalAlpha=1;q.fillStyle=m;q.fillRect(-9,H-top-9,W+18,top+18); // 밑동은 안개에 잠긴다
+      q.restore();ring(q,[pts],0,0);q.globalAlpha=1;q.strokeStyle=STONE_EDGE;q.lineWidth=2.6;q.stroke();
+    }
+    c.save();raw(1);
+    try{
+      if(bluff.seen<2)face_(c);
+      else{if(bluff.seen===2||!bluff.cv){var cv=bluff.cv=bluff.cv||root.document.createElement('canvas');cv.width=Math.ceil(W*S);cv.height=Math.ceil((H-y0)*S);g=cv.getContext('2d');g.setTransform(S,0,0,S,0,-y0*S);face_(g);}
+        c.globalAlpha=1;c.drawImage(bluff.cv,0,y0,W,H-y0);}
+    }finally{raw(-1);c.restore();}
+    return true;
+  }
   /* 솟은 지형: 능선에서 비탈을 타고 흘러내리는 긴 붓결(피마준)로 바위 결을 낸다. 붓결의 자리와 길이는 칸으로만 정해져 솟는 동안에도 능선에 붙어 있다.
      밑동은 안개에 잠기듯 옅어지고, 능선은 밟을 수 있는 경계라 한지 테와 짙은 획으로 또렷하게. */
   function hill(c,B,F,o){
     var C=o.cell,N=o.cols,p=[],top=0,i,k,h;
     for(i=0;i<N;i++){h=F.hill[i];top=Math.max(top,h);p.push([(i+.5)*C,H-h+(h>4?((i*37)%7-3)*1.6:0),h]);}
-    if(top<.5)return;
+    if(top<.5)return;if(cliff(c,p,top,C,o.scale||2))return;
     function ridge(){c.beginPath();c.moveTo(-6,p[0][1]);for(i=0;i<N;i++){var q=p[Math.min(N-1,i+1)];c.lineTo(p[i][0]-6,p[i][1]+1.5);c.quadraticCurveTo(p[i][0],p[i][1]-2,(p[i][0]+q[0])/2,(p[i][1]+q[1])/2);}c.lineTo(W+6,p[N-1][1]);}
     function fibres(tone,from,reach,every,wide,seed){ // 비탈을 따라 흘러내리는 붓결. 가파를수록 옆으로 눕고, 길이와 굵기는 가닥마다 다르다
       for(i=0;i<N;i++){if(p[i][2]<7)continue;

@@ -412,7 +412,7 @@
     for(pass=0;pass<2;pass++){share=pass?dye:1-dye;if(share<.02)continue;t=mistTexture(pass?Hue.mistColor(s,Arcade.STAGES):'252,248,238'); // 채색이 짙으면 안개도 그 부의 옅은 색을 띤다
       for(L=0;L<2;L++){off=(s.tick*(L?1.05:.62))%h;g.globalAlpha=(L?.32:.5)*mistK*share;sx=-40+Math.sin(s.tick*.004+L*2)*18;for(y=off-h*Math.ceil((off-y0)/h);y<y1;y+=h)g.drawImage(t,0,0,256,512,L?sx+w:sx,y,L?-w:w,h+.5);}}
   }
-  function drawMidMist(s){if(!Ink||lite||!Ink.raw)return;mistK+=((s.stage==='card'?0:1)-mistK)*.03;if(s.stage==='card'||mistK<.02){if(partLight){ctx.save();Ink.raw(1);ctx.globalCompositeOperation='source-over';layLight(ctx,offsetX||offsetY?SHAKE_PAD:0);Ink.raw(-1);ctx.restore();}return;} /* 보스전에는 안개를 걷는다: 보스 구름·장판이 주인공이고, 장판 대비 검사(9스테이지 점 318,414)가 배경 밝기 5 차이로도 갈린다 */var dye=Hue&&s.hue?Hue.mist(s,mode==='playing'?Math.min(.05,drawnFor||0):0):0,P=SHAKE_PAD;mistDye=dye;
+  function drawMidMist(s){if(!Ink||lite||!Ink.raw)return;mistK+=((s.stage==='card'?0:1)-mistK)*.03;if(s.stage==='card'||mistK<.02){if(partLight){ctx.save();Ink.raw(1);ctx.globalCompositeOperation='source-over';layLight(ctx,SHAKE_PAD);Ink.raw(-1);ctx.restore();}return;} /* 보스전에는 안개를 걷는다: 보스 구름·장판이 주인공이고, 장판 대비 검사(9스테이지 점 318,414)가 배경 밝기 5 차이로도 갈린다 */var dye=Hue&&s.hue?Hue.mist(s,mode==='playing'?Math.min(.05,drawnFor||0):0):0,P=SHAKE_PAD;mistDye=dye;
     if(!mistLayer)mistLayer=offscreen(Math.ceil((W+P*2)*MIST_K),Math.ceil((H+P*2)*MIST_K));var g=mistLayer.getContext('2d');Ink.raw(1);
     g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='copy';g.globalAlpha=0;g.fillStyle='#000000';g.fillRect(0,0,mistLayer.width,mistLayer.height);g.globalCompositeOperation='source-over';g.setTransform(MIST_K,0,0,MIST_K,P*MIST_K,P*MIST_K);layLight(g,P);
     mistTiles(g,s,dye,-P,H+P);
@@ -433,8 +433,8 @@
   /* 부마다 다른 빛(ink-light-v43.js). 양옆 먹 그늘(drawEdgeShade)도 같은 작은 판에 섞고, 잡몹 구간에서는 안개 판에 실어 보내 화면을 덮는 덧칠을 늘리지 않는다 */
   var lastLight={image:null,alpha:0,at:-1},partLight=null,partLightOpt={edge:function(g,w,h,k){sideShade(g,w,h,Math.min(1,k*Math.min(.42,edgeK)));}};
   function drawPartLight(s){var L=global.HapilInkLight,g=Arcade.STAGES[s.stageIndex],o=partLightOpt;partLight=null;if(!L||!Ink||!Ink.raw||lite||!g)return;edgeStep(s);
-    o.part=g.part;o.flip=!!(s.stageIndex&1);o.now=visual;o.boss=!!(s.boss&&s.boss.present&&!s.boss.mid);o.calm=!!(Phase2&&Phase2.active&&Phase2.active(s));o.raw=Ink.raw;partLight=L.mixed(o);}
-  function layLight(g,pad){if(!partLight)return;lastLight.image=partLight.image;lastLight.alpha=partLight.alpha;lastLight.at=visual;g.globalAlpha=partLight.alpha;g.drawImage(partLight.image,-pad,-pad,W+pad*2,H+pad*2);partLight=null;}
+    o.part=g.part;o.flip=!!(s.stageIndex&1);o.spot=(s.stageIndex>>1)+g.part;o.near=landNear;o.now=visual;o.boss=!!(s.boss&&s.boss.present&&!s.boss.mid);o.calm=!!(Phase2&&Phase2.active&&Phase2.active(s));o.raw=Ink.raw;partLight=L.mixed(o);}
+  function layLight(g,pad){if(!partLight)return;lastLight.image=partLight.image;lastLight.alpha=partLight.alpha;lastLight.at=visual;lastLight.pad=pad;g.globalAlpha=partLight.alpha;g.drawImage(partLight.image,-pad,-pad,W+pad*2,H+pad*2);partLight=null;}
   function drawForeground(s){var g=Arcade.STAGES[s.stageIndex],part=g?g.part:0;if(!Ink||lite||!part)return;var key=FG_STAGE[s.stageIndex]||part+'l'+part+'r';loadForeground(key);if(s.stage!=='wave')loadForeground(FG_STAGE[s.stageIndex+1]);
     var card=s.stage==='card'||s.stage==='intro',px=s.player.x,want; // 보스 고유 장판이 깔리면 근경은 물러선다(브라우저 검사: 짙은 근경 위에서 장판 대비 20 미만이던 점 318,414)
     fgK+=((card?.72:.94)-fgK)*.04;fgPanel+=((Phase2&&Phase2.active&&Phase2.active(s)?.42:1)-fgPanel)*.07;ctx.save(); // 큰 공격 동안에는 옅게만 물러선다(한 순간에 벽이 사라지면 화면이 끊겨 보였다)
@@ -699,9 +699,10 @@
       var y0=p.y0-SHAKE_PAD,h=p.y1-p.y0+SHAKE_PAD*2;ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
       if(!(Hue&&s.hue&&Hue.groundOn(ctx,hueSeen)))rollBackground(background,backgroundTall);
       if(a>0){ctx.globalAlpha=a;rollBackground(oldBackground,oldTall);}
+      if(veilNow>0&&washStrips['238,230,2120.62']){Ink.raw(1);ctx.globalAlpha=veilNow;ctx.drawImage(washStrips['238,230,2120.62'],0,0,W,8,-SHAKE_PAD,y0,W+SHAKE_PAD*2,h);Ink.raw(-1);}
       if(lite){ctx.globalAlpha=1;return;}
       if(!i)layLand(s);
-      if(lastLight.image&&lastLight.at===visual){ctx.save();ctx.translate(0,i?H*2:0);ctx.scale(1,-1);ctx.globalAlpha=lastLight.alpha;ctx.drawImage(lastLight.image,-SHAKE_PAD,-SHAKE_PAD,W+SHAKE_PAD*2,H+SHAKE_PAD*2);ctx.restore();} // 빛은 판 끝에서 거울처럼 접어 잇는다
+      if(lastLight.image&&lastLight.at===visual){ctx.save();ctx.translate(0,i?H*2:0);ctx.scale(1,-1);ctx.globalAlpha=lastLight.alpha;ctx.drawImage(lastLight.image,-lastLight.pad,-lastLight.pad,W+lastLight.pad*2,H+lastLight.pad*2);ctx.restore();} // 빛은 판 끝에서 거울처럼 접어 잇는다
       if(s.stage!=='card'&&mistK>=.02)mistTiles(ctx,s,mistDye,y0,y0+h);
       if(g)fgTiles(s,key,y0,y0+h);
     });
@@ -934,7 +935,7 @@
     else{var tall=backgroundTall,y=way%tall;for(var yy=y-tall;yy<H;yy+=tall)ctx.drawImage(background,0,Math.floor(yy),W,tall+1);} // 위아래가 이어진 그림을 겹치지 않게 이어 붙인다(1px 겹쳐 틈을 막음)
     if(oldBackground){var a=oldFade*oldFade*(3-2*oldFade);ctx.globalAlpha=a;rollBackground(oldBackground,oldTall);ctx.globalAlpha=1;oldFade-=Math.min(.05,drawnFor||0)/.8;if(oldFade<=0){dropCanvas(oldBackground);oldBackground=null;}}
     // 보스 장판(어두운 판)이 깔리는 동안은 배경의 농묵을 한지빛으로 걷는다: 장판과 배경이 겹쳐 판정 자리가 묻히지 않게. 틱 기준이라 화면 빠르기와 무관하다
-    var veil=panelVeil(s);if(veil>0){if(Ink.raw)Ink.raw(1);fieldWash(veil,'238,230,212',.62);if(Ink.raw)Ink.raw(-1);}
+    veilNow=panelVeil(s);if(veilNow>0){if(Ink.raw)Ink.raw(1);fieldWash(veilNow,'238,230,212',.62,true);if(Ink.raw)Ink.raw(-1);}
   }
   /* 보스전의 장소(12-31 4차 심사 공간: 보스가 나와도 장소가 바뀌지 않는다). 보스가 다가오면 바닥과 벽이 한 번 빠르게 밀려 내려가 '그곳'에 닿고,
      멈춘 자리 뒤로 그 스테이지의 큰 먹 풍경(tools/build-landmarks-v43.py)이 안개를 걷고 선다. 벽은 밖으로 물러서 터가 열린다.
@@ -2515,7 +2516,7 @@
     if(Ink){stone='#4c463f';stoneEdge=PAPER;live=PIECE;} // 수묵: 먹 바위, 한지색 테, 인주색 경고(이 함수는 HapilInk.raw 안에서 돌아 색이 그대로 찍힌다)
     ctx.save();
     for(c=0;c<N;c++)if(F.hill[c]>.5){hill=true;break;}
-    var hz=hazardBrush();if(hill&&hz){hz.hill(ctx,Brush,F,{cell:C,cols:N});hill=false;if(mode==='playing')for(c=0;c<N;c++)if(F.goal[c]>F.hill[c]+1&&Math.random()<.25)addParticle((c+Math.random())*C,H-F.hill[c],(Math.random()-.5)*1.2,-.6-Math.random()*1.2,22,stoneEdge,2.2);}
+    var hz=hazardBrush();if(hill&&hz){hz.hill(ctx,Brush,F,{cell:C,cols:N,scale:scale});hill=false;if(mode==='playing')for(c=0;c<N;c++)if(F.goal[c]>F.hill[c]+1&&Math.random()<.25)addParticle((c+Math.random())*C,H-F.hill[c],(Math.random()-.5)*1.2,-.6-Math.random()*1.2,22,stoneEdge,2.2);}
     if(hill){ // 지형: 기둥 높이를 곡선으로 잇고, 장면 색 바위에 밝은 능선
       ctx.beginPath();ctx.moveTo(-4,H+4);ctx.lineTo(-4,H-F.hill[0]);
       for(c=0;c<N;c++){var jag=F.hill[c]>4?((c*37)%7-3)*1.6:0,x=(c+.5)*C,y=H-F.hill[c]+jag,nx=(c+1.5)*C,ny=H-F.hill[Math.min(N-1,c+1)];ctx.lineTo(x-6,y+Math.abs(jag)*.5);ctx.quadraticCurveTo(x,y-2,(x+nx)/2,(y+ny)/2);} // 바위 윤곽이 매끈한 돔이 되지 않게 기둥마다 조금씩 깬다
@@ -3370,11 +3371,12 @@
   function stepAlarm(s,dt){var on=alarmed(s);alarm+=((on?1:0)-alarm)*Math.min(1,dt*(on?14:5));if(alarm<.01)alarm=0;if(HeroFx&&HeroFx.yieldTo)HeroFx.yieldTo(alarm);}
   /* 한지빛 막(12-24 1차 심사: 큰 공격마다 양옆 벽화까지 하얗게 바랬다): 탄과 영웅이 다니는 가운데 길은 다 걷고, 벽으로 갈수록 옅다. wall = 벽 쪽에 남기는 비율 */
   var washStrips={};
-  function fieldWash(alpha,color,wall){
+  var veilNow=0; // 장판이 깔린 동안 바닥을 걷는 한지빛. 풍경과 벽보다 밑이라 여백에서도 같은 차례로 칠한다(aroundScene)
+  function fieldWash(alpha,color,wall,under){
     var key=color+wall,c=washStrips[key];
     if(!c){c=washStrips[key]=offscreen(W,8);var g=c.getContext('2d'),gr=g.createLinearGradient(0,0,W,0),e='rgba('+color+','+wall+')';gr.addColorStop(0,e);gr.addColorStop(.1,e);gr.addColorStop(.3,'rgba('+color+',1)');gr.addColorStop(.7,'rgba('+color+',1)');gr.addColorStop(.9,e);gr.addColorStop(1,e);g.fillStyle=gr;g.fillRect(0,0,W,8);}
     var o=offsetX||offsetY?SHAKE_PAD:0;ctx.save();ctx.globalCompositeOperation='source-over';ctx.globalAlpha=alpha;ctx.drawImage(c,0,0,W,8,-o,-o,W+o*2,H+o*2);ctx.restore();
-    if(aroundOn)aroundOver.push([null,alpha,function(g,y,h){g.drawImage(c,0,0,W,8,-SHAKE_PAD,y,W+SHAKE_PAD*2,h);}]);
+    if(aroundOn&&!under)aroundOver.push([null,alpha,function(g,y,h){g.drawImage(c,0,0,W,8,-SHAKE_PAD,y,W+SHAKE_PAD*2,h);}]);
   }
   function drawCrowdWash(s){
     if(mode==='playing')stepAlarm(s,Math.min(.05,drawnFor||.016));if(mode==='playing')crowd+=(crowdTarget(s)-crowd)*(crowdTarget(s)>crowd?.12:.05); // 몰릴 때는 빨리, 풀릴 때는 천천히

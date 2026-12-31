@@ -234,6 +234,7 @@
       if(J)p[i*4]=Math.max(p[i*4],255*.27*ramp(.06,.5,J[i])); // 조각 사이에 번진 옅은 먹(몸으로 치는 .28 아래 값에 싣는다. panelInk 의 join)
     }
   }
+  /* 12-31 4차 심사: 붓결이 가장자리에 수직으로 서면 톱니처럼 고르게 갈라졌다. 가장자리는 느린 흔들림 위주로, 속의 붓털은 덜 거세게 */
   /* 붓결의 방향(12-25 두 번째 심사: 192px 칸을 화면 가득 늘려 획 속이 뿌옇게 뭉개졌다). 4px 마다 밝기가 가장 덜 변하는 쪽을 16방향으로 적는다. panelInk 가 이 쪽으로 누운 붓털 무늬로 뿌연 농담을 또렷한 갈필로 바꾼다. */
   function panelGrain(p,w,h,cw,ch){
     var B=4,bw=Math.floor(w/B),bh=Math.floor(h/B),n=bw*bh,xx=new Float32Array(n),yy=new Float32Array(n),xy=new Float32Array(n),out=new Uint8Array(n),cb=Math.floor(cw/B),hb=Math.floor(ch/B),x,y,i,o,a,b,u,v,q,X0,Y0;
@@ -264,8 +265,8 @@
     var hair=grain?panelFiber():null,f=.5,gx=grain?grain.w/w:0,gy=grain?grain.h/h:0;
     for(y=0,o=0;y<h;y++)for(x=0;x<w;x++,o+=4){
       if(hair){if(!p[o]&&!p[o+1])f=.5;else{q=5*Math.sin(x*.19+Math.sin(y*.11)*2)*Math.sin(y*.17+Math.sin(x*.07)*2);f=hair[grain.d[Math.min(grain.h-1,Math.max(0,(y+q)*gy|0))*grain.w+Math.min(grain.w-1,Math.max(0,(x-q)*gx|0))]][(y&127)*128+(x&127)];}}
-      k=p[o];if(k>40){u=Math.abs((x+1<w?p[o+4]:k)-k)+Math.abs((y+1<h?p[o+w*4]:k)-k);k+=(hair?(f-.5)*92:Z[(y&255)*N+(x&255)])*(u>14?1:u/14)|0;if(hold&&k<107&&p[o]>=107)k=107;} /* hold: 맞는 자리는 거친 가장자리에도 깎이지 않는다(12-25) *//* 짙기가 바뀌는 가장자리에서만 거칠게(옅은 예고 칸이 점박이가 되지 않게) */var a=p[o]?R[k<0?0:k>255?255:k]:0,rim=E[hair&&p[o+1]?Math.max(0,Math.min(255,p[o+1]+(f-.5)*30|0)):p[o+1]]*(1-a),sum=a+rim,wet=join?Math.min(1,p[o]/68):0;
-      if(hair){v=p[o+2]/255;u=step(f-.27,f+.27,v*1.12-.07);p[o+2]=255*Math.min(1,v*.3+u*.7+.16*step(.88,1,f));} // 뿌연 농담 → 붓털 굵기의 또렷한 흑백. 짙은 자리에도 마른 털 몇 가닥
+      k=p[o];if(k>40){u=Math.abs((x+1<w?p[o+4]:k)-k)+Math.abs((y+1<h?p[o+w*4]:k)-k);k+=(hair?(f-.5)*40+Z[(y&255)*N+(x&255)]*.8:Z[(y&255)*N+(x&255)])*(u>14?1:u/14)|0;if(hold&&k<107&&p[o]>=107)k=107;} /* hold: 맞는 자리는 거친 가장자리에도 깎이지 않는다(12-25) *//* 짙기가 바뀌는 가장자리에서만 거칠게(옅은 예고 칸이 점박이가 되지 않게) */var a=p[o]?R[k<0?0:k>255?255:k]:0,rim=E[hair&&p[o+1]?Math.max(0,Math.min(255,p[o+1]+(f-.5)*12|0)):p[o+1]]*(1-a),sum=a+rim,wet=join?Math.min(1,p[o]/68):0;
+      if(hair){v=p[o+2]/255;u=step(f-.42,f+.42,v*1.12-.07);p[o+2]=255*Math.min(1,v*.5+u*.5+.1*step(.9,1,f));} // 뿌연 농담 → 붓털 굵기의 또렷한 흑백. 짙은 자리에도 마른 털 몇 가닥
       if(wet>0&&a<.98){ // 번진 먹 위에 한지 테, 그 위에 몸
         wet*=.5*wet;rim*=.7;u=wet*(1-rim)+rim;m=u*(1-a)+a;v=(.05+p[o+2]*.00235294)*K[p[o+1]];
         for(k=0;k<3;k++)p[o+k]=(((INK[k]*.62+PAPER[k]*.38)*wet*(1-rim)+PAPER[k]*rim)*(1-a)+(INK[k]+(PAPER[k]-INK[k])*v)*a)/Math.max(.001,m);
