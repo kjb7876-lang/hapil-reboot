@@ -82,24 +82,36 @@
   function canvasOf(w,h){var c=document.createElement('canvas');c.width=w;c.height=h;return c;}
   var rawDraw=proto.drawImage;
   /* 인물·몹·소품: 담채. 색은 조금만 남기고 먹 농담으로, 바깥 윤곽에는 붓선을 두른다. 영웅은 색을 더 빼 먹그림에 가깝게. */
-  function spritePx(p,w,h,hero){ // 담채 굽기의 픽셀 계산(워커에서도 같은 글로 돈다: 바깥 이름은 mono·INK·PAPER만 쓴다)
+  function spritePx(p,w,h,hero,mob){ // 담채 굽기의 픽셀 계산(워커에서도 같은 글로 돈다: 바깥 이름은 mono·INK·PAPER만 쓴다)
     var i,x,y,v,r,gg,b,keep=mono?0:hero?.12:.14,n=w*h,A=new Uint8Array(n);
     for(i=0;i<n;i++)A[i]=p[i*4+3];
+    /* 잡몹(12-31 심사 다섯 명 "먹 얼룩으로 보인다"): 원화가 어두운 몹은 위 곡선에서 통째로 먹이 됐다. 한 장마다 가장 어두운 곳·가운데·밝은 곳을 재서 농담을 고르게 펴고, 잔선은 한 번 문질러 면으로 묶는다. */
+    var tone=null;if(mob){var Y=new Float32Array(n),M=new Float32Array(n),Q=new Float32Array(n),R=new Float32Array(n),T=new Float32Array(n),hs=new Uint32Array(256),tot=0,ac=0,lo=-1,mi=-1,hi=255,rd=Math.max(1,Math.round(h/75)),ps,sa,sb;
+      for(i=0;i<n;i++){M[i]=R[i]=A[i]>40?1:0;Y[i]=Q[i]=M[i]*(p[i*4]*.299+p[i*4+1]*.587+p[i*4+2]*.114);}
+      for(ps=0;ps<2;ps++){for(y=0;y<h;y++){sa=sb=0;for(x=-rd;x<w;x++){if(x+rd<w){sa+=Q[y*w+x+rd];sb+=R[y*w+x+rd];}if(x-rd-1>=0){sa-=Q[y*w+x-rd-1];sb-=R[y*w+x-rd-1];}if(x>=0){T[y*w+x]=sa;M[y*w+x]=sb;}}}
+        for(x=0;x<w;x++){sa=sb=0;for(y=-rd;y<h;y++){if(y+rd<h){sa+=T[(y+rd)*w+x];sb+=M[(y+rd)*w+x];}if(y-rd-1>=0){sa-=T[(y-rd-1)*w+x];sb-=M[(y-rd-1)*w+x];}if(y>=0){Q[y*w+x]=sa;R[y*w+x]=sb;}}}
+        for(i=0;i<n;i++){Q[i]=R[i]>.5&&A[i]>40?Q[i]/R[i]:0;R[i]=A[i]>40?1:0;}}
+      for(i=0;i<n;i++)if(A[i]>110){hs[Math.max(0,Math.min(255,Q[i]|0))]++;tot++;}
+      for(i=0;i<256;i++){ac+=hs[i];if(lo<0&&ac>=tot*.06)lo=i;if(mi<0&&ac>=tot*.5)mi=i;if(ac<=tot*.97)hi=i;}
+      var span=Math.max(26,hi-lo),gm=Math.max(.35,Math.min(1.6,Math.log(.28)/Math.log(Math.max(.05,Math.min(.95,(mi-lo)/span)))));
+      tone=function(at){var u=Math.pow(Math.max(0,Math.min(1,(Q[at]-lo)/span)),gm)*4,f=Math.floor(u),z=Math.max(0,Math.min(1,(u-f-.25)*2));return Math.max(0,Math.min(.97,(f+z)/4*.87+(Y[at]-Q[at])/span*.4));};}
     for(i=0;i<p.length;i+=4){if(!p[i+3])continue;r=p[i];gg=p[i+1];b=p[i+2];y=r*.299+gg*.587+b*.114;
-      v=y/255;v=v<.5?2*v*v:1-2*(1-v)*(1-v);v=Math.pow(v,hero?1.05:.78);var qb=v*5,qf=Math.floor(qb),qr=qb-qf;qr=qr<.25?0:qr>.75?1:(qr-.25)*2;v=(qf+qr)/5; // 농담을 다섯 단으로 묶는다(붓으로 겹쳐 칠한 면)
-      if(v>.72){k=Math.imul(i>>2^i>>13,2654435761);k=Math.imul(k^k>>>15,1597334677);if((k^k>>>14)>>>0<429496730)v=1;} // 밝은 면의 비백(마른 붓이 남긴 흰 자리). 규칙적인 점 격자로 보이지 않게 섞는다
+      v=y/255;if(tone)v=tone(i>>2);else{v=v<.5?2*v*v:1-2*(1-v)*(1-v);v=Math.pow(v,hero?1.05:.78);var qb=v*5,qf=Math.floor(qb),qr=qb-qf;qr=qr<.25?0:qr>.75?1:(qr-.25)*2;v=(qf+qr)/5;} // 농담을 다섯 단으로 묶는다(붓으로 겹쳐 칠한 면)
+      if(!tone&&v>.72){k=Math.imul(i>>2^i>>13,2654435761);k=Math.imul(k^k>>>15,1597334677);if((k^k>>>14)>>>0<429496730)v=1;} // 밝은 면의 비백(마른 붓이 남긴 흰 자리). 규칙적인 점 격자로 보이지 않게 섞는다
       var ir=INK[0]+(PAPER[0]-INK[0])*v,ig=INK[1]+(PAPER[1]-INK[1])*v,ib=INK[2]+(PAPER[2]-INK[2])*v,lift=y?v*255/y:1;
       p[i]=Math.min(255,ir*(1-keep)+r*lift*keep);p[i+1]=Math.min(255,ig*(1-keep)+gg*lift*keep);p[i+2]=Math.min(255,ib*(1-keep)+b*lift*keep);}
     // 윤곽 붓선: 투명한 곳과 맞닿은 살을 먹으로 누른다(굵기는 그림 크기에 맞춘다)
-    var t=Math.max(1,Math.round(Math.min(w,h)/(hero?150:170))),o,k,q,edge;
+    var t=mob?Math.max(2,Math.round(h/64)):Math.max(1,Math.round(Math.min(w,h)/(hero?150:170))),o,k,q,edge;
     for(y=0;y<h;y++)for(x=0;x<w;x++){o=y*w+x;if(A[o]<110)continue;edge=0;
       for(k=1;k<=t&&!edge;k++){if(x-k<0||x+k>=w||y-k<0||y+k>=h||A[o-k]<50||A[o+k]<50||A[o-k*w]<50||A[o+k*w]<50)edge=1-(k-1)/t;}
       if(edge){q=o*4;k=.88*edge;p[q]=p[q]*(1-k)+INK[0]*k;p[q+1]=p[q+1]*(1-k)+INK[1]*k;p[q+2]=p[q+2]*(1-k)+INK[2]*k;}}
   }
+  /* 잡몹 그림인가: 이름표는 앱이 알려 준다(HapilInk.mobArt=[…]) */
+  function isMob(img){var m=/\/arcade-v43\/([^\/@?]+)(?:@[^\/]*)?\.webp/.exec(img.src),L=global.HapilInk.mobArt;return !!(mono&&m&&L&&L.indexOf(m[1])>=0);}
   function washSprite(img,f){
     f=f||1;var w=Math.max(1,Math.round(img.naturalWidth*f)),h=Math.max(1,Math.round(img.naturalHeight*f)),c=canvasOf(w,h),g=c.getContext('2d',{willReadFrequently:true});rawDraw.call(g,img,0,0,w,h);
     var data;try{data=g.getImageData(0,0,w,h);}catch(e){return img;}
-    spritePx(data.data,w,h,/gunner/.test(img.src));
+    spritePx(data.data,w,h,/gunner/.test(img.src),isMob(img));
     g.putImageData(data,0,0);return c;
   }
   /* 배경: 한지 위 채색 수묵(12-24). 가운데 통로는 비우고(탄이 읽힌다) 양옆으로 갈수록 농묵·담채가 깊어진다. 위아래는 이어진다.
@@ -306,7 +318,7 @@
     return 'var mono='+mono+',INK='+JSON.stringify(INK)+',PAPER='+JSON.stringify(PAPER)+';\n'+toInk+'\n'+spritePx+'\n'+paperPx+'\n'+glowPx+'\n'+panelMap+'\n'+panelGrain+'\n'+panelFiber+'\n'+panelInk+'\n'+panelBake+'\n'+
       // 그림 풀기(디코딩)도 워커에서: 주 스레드의 createImageBitmap(img) 는 풀기를 그 자리에서 해 0.5초 멈췄다(12-22 측정). 받기가 안 되면(file:// 등) 주 스레드가 넘긴 bmp 를 쓴다.
       'function work(d,bmp){if(d.kind==="panel"){var b=panelBake(bmp,d.z,function(w,h){return new OffscreenCanvas(w,h);}).transferToImageBitmap();if(bmp.close)bmp.close();postMessage({id:d.id,bmp:b},[b]);return;}var c=new OffscreenCanvas(d.w,d.h),g=c.getContext("2d",{willReadFrequently:true});g.imageSmoothingQuality="high";g.drawImage(bmp,0,0,d.w,d.h);if(bmp.close)bmp.close();'+
-      'var im=g.getImageData(0,0,d.w,d.h);if(d.kind==="alpha"){var A=new Uint8Array(d.w*d.h);for(var i=0;i<A.length;i++)A[i]=im.data[i*4+3];postMessage({id:d.id,alpha:A},[A.buffer]);return;}if(d.kind==="bg")paperPx(im.data,d.w,d.h,d.seed);else if(d.kind==="glow")glowPx(im.data);else spritePx(im.data,d.w,d.h,d.hero);'+
+      'var im=g.getImageData(0,0,d.w,d.h);if(d.kind==="alpha"){var A=new Uint8Array(d.w*d.h);for(var i=0;i<A.length;i++)A[i]=im.data[i*4+3];postMessage({id:d.id,alpha:A},[A.buffer]);return;}if(d.kind==="bg")paperPx(im.data,d.w,d.h,d.seed);else if(d.kind==="glow")glowPx(im.data);else spritePx(im.data,d.w,d.h,d.hero,d.mob);'+
       'g.putImageData(im,0,0);var out=c.transferToImageBitmap();postMessage({id:d.id,bmp:out},[out]);}'+
       'onmessage=function(e){var d=e.data,fail=function(err){postMessage({id:d.id,err:String(err),retry:!d.bmp});};try{if(d.bmp){work(d,d.bmp);return;}'+
       'fetch(d.url).then(function(r){if(!r.ok)throw r.status;return r.blob();}).then(function(b){return createImageBitmap(b);}).then(function(bmp){postMessage({id:d.id,got:1});work(d,bmp);}).catch(fail);}catch(err){fail(err);}};';
@@ -346,7 +358,7 @@
     var wk=getWorker();if(!wk)return Promise.resolve(img);
     var w=kind==='bg'?paperWide(img):img.naturalWidth,h=kind==='bg'?Math.round(img.naturalHeight*w/img.naturalWidth):img.naturalHeight,seed=rnd()*4294967296>>>0,z=kind==='panel'?panelSize(img):null;
     if(z){w=z.w;h=z.h;}
-    var msg={w:w,h:h,kind:kind,seed:seed,z:z,hero:/gunner/.test(img.src),url:img.src};
+    var msg={w:w,h:h,kind:kind,seed:seed,z:z,hero:/gunner/.test(img.src),mob:isMob(img),url:img.src};
     function send(m,t){return post(m,t,rank);}
     var job=send(msg).then(function(r){ // 워커가 주소로 못 받으면 한 번만 주 스레드에서 풀어 넘긴다
         if(!r||!r.retry||baked(img))return r;

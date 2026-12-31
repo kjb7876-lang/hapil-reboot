@@ -310,5 +310,6 @@
         m.putImageData(d,0,0);}catch(err){m.drawImage(img.dabs,i*CELL,0,CELL,CELL,0,0,N,N);}raw(-1);}
     var c=B[key]=make(N,N),h=c.getContext('2d');raw(1);h.drawImage(mask,0,0);h.globalCompositeOperation='source-in';h.fillStyle=color;h.fillRect(0,0,N,N);raw(-1);return c;
   }
-  global.HapilInkHue={easel:easel,start:start,ready:ready,reset:reset,ground:ground,under:under,foot:foot,shots:shots,mid:mid,count:count,tick:tick,onEvent:onEvent,partOf:partOf,tintSeam:tintSeam,margin:margin,strength:strength,hush:hush,mist:mist,mistColor:mistColor,PARTS:PARTS,images:img,state:st};
+  function stamp(g,part,x,y,rot,z,a){faceAt(g,PARTS[part].k,x,y,rot,z,a);} // 붓길 편대가 쓰는 꽃 도장
+  global.HapilInkHue={stamp:stamp,shed:shed,easel:easel,start:start,ready:ready,reset:reset,ground:ground,under:under,foot:foot,shots:shots,mid:mid,count:count,tick:tick,onEvent:onEvent,partOf:partOf,tintSeam:tintSeam,margin:margin,strength:strength,hush:hush,mist:mist,mistColor:mistColor,PARTS:PARTS,images:img,state:st};
 })(typeof window!=='undefined'?window:globalThis);

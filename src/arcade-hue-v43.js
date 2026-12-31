@@ -130,7 +130,7 @@
   function carry(s){return on(s)?{v:Math.round(s.hue.v),first:s.hue.first}:null;}
   function restore(s,c,note){if(!on(s)||!c)return;s.hue.first=c.first!==false;var v=Math.max(0,Math.min(FULL,Number(c.v)||0));s.hue.v=v;s.hue.lv=levelOf(v);s.hue.ready=v>=FULL;s.hue.readyAt=s.tick;}
   var api={FULL:FULL,STEPS:STEPS,GAIN:GAIN,FIRST:FIRST,POWER:POWER,BLOOM_POWER:BLOOM_POWER,SCORE:SCORE,BLOOM_SCORE:BLOOM_SCORE,LAST:LAST,AURA:AURA,AURA_MAX:AURA_MAX,EXTEND:EXTEND,EXTEND_MAX:EXTEND_MAX,SHOCK_R:SHOCK_R,SHOCK_TICKS:SHOCK_TICKS,GUARD:GUARD,LOCK:LOCK,PETAL_CAP:PETAL_CAP,AUTO_AFTER:AUTO_AFTER,NEAR:NEAR,FAR:FAR,
-    on:on,create:create,levelOf:levelOf,blooming:blooming,power:power,scoreMult:scoreMult,graze:graze,heart:heart,kill:kill,press:press,save:save,hurt:hurt,step:step,finish:finish,carry:carry,restore:restore};
+    on:on,create:create,levelOf:levelOf,blooming:blooming,power:power,scoreMult:scoreMult,gain:gain,graze:graze,heart:heart,kill:kill,press:press,save:save,hurt:hurt,step:step,finish:finish,carry:carry,restore:restore};
   if(typeof module==='object'&&module.exports)module.exports=api;
   root.HapilHue=api;
 })(typeof window!=='undefined'?window:globalThis);

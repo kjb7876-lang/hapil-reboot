@@ -158,20 +158,37 @@ def swell(pts, w0, w1, at, power=.85, push=1.14, thin=.84):
     return width
 
 
+def turn(pts, r, n=7):
+    """꺾인 길의 모서리를 붓이 도는 만큼 둥글린다(r px). 자로 꺾은 마이터 모서리는 벡터 그림처럼 보였다(12-31 심사)"""
+    P = [np.array(p, np.float32) for p in pts]
+    out = [P[0]]
+    for a, b, c in zip(P, P[1:], P[2:]):
+        u, v = a - b, c - b
+        la, lb = np.hypot(*u), np.hypot(*v)
+        k = min(r, la * .45, lb * .45)
+        s, e = b + u / la * k, b + v / lb * k
+        out += [(1 - t) ** 2 * s + 2 * t * (1 - t) * b + t * t * e for t in np.linspace(0, 1, n)]
+    return [tuple(map(float, p)) for p in out + [P[-1]]]
+
+
 def bolt(dry):
     """총구(왼쪽)에서 과녁(3분의 2 자리, 가장 굵다)까지 한 붓으로 이어진 번개. 곧은 긴 마디와 짧게 꺾는 마디가 번갈아 앞으로만 나아가고, 뚫고 나간 끝은 뾰족하다.
-    마디마다 따로 그은 획을 겹쳤더니 휜 칼날 여러 자루나 꺾인 다리로 읽혔다(12-25 심사) → 붓결이 모서리에서 끊기지 않고 꺾인다. 먹 속의 굵은 인주 결로 적의 검은 무기와 한눈에 갈린다"""
+    마디마다 따로 그은 획을 겹쳤더니 휜 칼날 여러 자루나 꺾인 다리로 읽혔다(12-25 심사) → 붓결이 모서리에서 끊기지 않고 꺾인다. 먹 속의 가는 인주 결로 적의 검은 무기와 한눈에 갈린다.
+    모서리는 붓이 돌아 나간 만큼 둥글고, 몸은 마른 결로 갈라진다. 넓은 인주 면과 자로 꺾은 모서리는 벡터 도형처럼 보였다(12-31 심사)"""
     s, core = Sheet(1024, 330), Sheet(1024, 330)
-    pts = [(6, 206), (306, 184), (374, 262), (668, 82), (736, 184), (1018, 146)]
-    width = swell(pts, 35, 140, .68)
+    bend = [(6, 206), (300, 178), (376, 264), (664, 92), (738, 190), (1018, 146)]
+    pts = turn(bend, 11, 5)
+    width = swell(bend, 30, 124, .68, 1., 1.16, .74)
     if not dry:  # 모서리에서 갈라져 나간 가는 번개. 저마다 두 번 꺾이며 앞으로 뻗고, 획 아래에 깔린다
-        for i, (path, w) in enumerate((([(640, 92), (762, 40), (790, 76), (916, 22)], 34), ([(352, 246), (470, 292), (492, 262), (612, 308)], 26), ([(716, 170), (800, 236), (826, 212), (930, 258)], 24))):
-            s.ribbon(np.random.default_rng(1700 + i), path, lambda t, w=w: w * max(0, 1 - t) ** .8 + 1.2, (-.2, .1), 4)
-    wet, late = (.04, .34) if not dry else (.36, .86)
-    s.ribbon(np.random.default_rng(1731), pts, width, (wet, late), 120)
-    wet, late = (.06, .44) if not dry else (.34, .86)
-    core.ribbon(np.random.default_rng(1802), pts, lambda t: width(t) * .56, (wet, late), 150, -.1)
-    return s.paint(.8 if not dry else .5, SOFT, core)
+        for i, (path, w) in enumerate((([(640, 98), (758, 48), (792, 80), (920, 24)], 26), ([(352, 244), (466, 290), (496, 264), (616, 312)], 20), ([(716, 170), (800, 236), (828, 214), (934, 262)], 18), ([(250, 184), (330, 128), (356, 146), (430, 104)], 13))):
+            s.ribbon(np.random.default_rng(1700 + i), turn(path, 5, 4), lambda t, w=w: w * max(0, 1 - t) ** .8 + 1.4, (-.05, .4), 30)
+        for i, (p, q, w) in enumerate((((386, 214), (664, 44), 15), ((400, 286), (650, 146), 13), ((676, 60), (770, 178), 14), ((302, 160), (392, 236), 10), ((760, 214), (1000, 172), 11), ((30, 186), (290, 158), 7))):  # 본획에서 삐져나온 갈필 가닥
+            s.stroke(np.random.default_rng(1750 + i), p, q, press(w, w * .3, .1, .5, .9), 5, (.2, .8), 60)
+    wet, late = (.0, .42) if not dry else (.38, .88)
+    s.ribbon(np.random.default_rng(1731), pts, width, (wet, late), 160)
+    wet, late = (.26, .62) if not dry else (.46, .95)
+    core.ribbon(np.random.default_rng(1802), pts, lambda t: width(t) * .3, (wet, late), 200, -.2)
+    return s.paint(.7 if not dry else .4, SOFT, core)
 
 
 def slash(dry):

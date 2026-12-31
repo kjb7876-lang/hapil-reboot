@@ -363,7 +363,7 @@
     html.ink #arcade-party-settings input[type=checkbox]:checked::after,html.ink #arcade-pause input[type=checkbox]:checked::after{content:"";width:9px;height:5px;border:2px solid #f2e9d6;border-top:0;border-right:0;transform:rotate(-45deg) translateY(-1px)}
     html.ink #arcade-bleed{background-image:url("media/arcade-v43-party/expedition-landscape.webp");background-color:#e9dfc8;filter:grayscale(1) sepia(.25) brightness(.93) blur(1.5px)}
     html.ink #arcade-bleed.washed{filter:sepia(.12) brightness(.86) blur(1.2px)}
-    @media(min-aspect-ratio:1/1){html.ink #arcade-bleed.washed{background-position:50% 38%;filter:sepia(.08) contrast(.5) brightness(1.04) blur(5px)}} /* PC 양옆은 맵 그림 한 장을 크게 펼쳐 판보다 옅고 조용하게. 옆으로 이어 붙이면 이음매가 세로 금으로 보였다(12-24 1차 심사) */
+    @media(min-aspect-ratio:1/1){html.ink #arcade-bleed.washed{background-position:50% 38%;filter:sepia(.1) contrast(.66) brightness(1.02) blur(2.2px)}} /* PC 양옆은 맵 그림 한 장을 크게 펼쳐 판보다 옅고 조용하게. 옆으로 이어 붙이면 이음매가 세로 금으로 보였다(12-24 1차 심사) */
     html.ink #arcade-title>.row:not(.diff):not(.speedx):not(.pick){display:grid;grid-template-columns:1fr 1fr;width:min(100%,320px);gap:7px}html.ink #arcade-title>.row:not(.diff):not(.speedx):not(.pick)>*{min-width:0}
     /* 12-06 심사(UX: HUD 글자 9~11px·보스 체력 2px 선·초능력/폭탄 단추 60×32·폭탄 잔량 없음) */
     html.ink .mobile-boss .name{font-size:14px}html.ink .mobile-boss .name.long{font-size:12.5px}html.ink .mobile-boss .name.longer{font-size:11.5px}html.ink .mobile-boss .name.wrap2{font-size:11px}
@@ -687,6 +687,7 @@
   <script src="src/arcade-boss-profiles-v44.js?v=20270109-skill"></script>
   <script src="src/arcade-swamp-hands-v44.js?v=20270109-skill"></script>
   <script src="src/arcade-hue-v43.js?v=20270109-skill"></script>
+  <script src="src/arcade-glyph-v43.js?v=20270109-skill"></script>
   <script src="src/arcade-v43.js?v=20270109-skill"></script>
   <script src="src/arcade-skins-v43.js?v=20270109-skill"></script>
   <script src="src/ink-v43.js?v=20270109-skill"></script>
@@ -749,6 +750,8 @@
   <script src="src/arcade-bosscut-v43.js?v=20270109-skill"></script>
   <script src="src/arcade-living-ink-v43.js?v=20270109-skill"></script>
   <script src="src/ink-hue-v43.js?v=20270109-skill"></script>
+  <script src="src/ink-glyph-v43.js?v=20270109-skill"></script>
+  <script src="src/ink-light-v43.js?v=20270109-skill"></script>
   <script src="src/arcade-grove-v43.js?v=20270109-skill"></script>
   <script src="src/arcade-hero-select-v43.js?v=20270109-skill"></script>
   <script src="src/arcade-hero-visibility-v43.js?v=20270109-skill"></script>

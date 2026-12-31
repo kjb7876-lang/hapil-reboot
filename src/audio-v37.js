@@ -52,6 +52,9 @@
     hueShield:{gap:300,level:.34,rank:5},
     hueDown:{gap:400,level:.2,rank:3},
     hueEnd:{gap:600,level:.22,rank:4},
+    // 붓길 편대(12-31): 한 획을 다 잡으면 붓이 스치며 두 음이 오르고, 이어 잡을수록 높아진다. 글자를 다 쓰면 한 가락이 맺힌다.
+    inkStroke:{gap:160,level:.24,rank:4},
+    inkGlyph:{gap:600,level:.32,rank:5},
     // 영웅 공격 손맛(사용자 11-20 "기억사수 모든공격 롤제리 느낌", "서하 … 시간폭탄"): 짧은 고역 지지직·작은 째깍·낮은 터짐. 배경음보다 크되 적 위험음보다 작게, 귀 아픈 고음은 대역 필터로 깎는다.
     // 적중음(사용자 11-20): 빗소리 조각을 무작위로 번갈아 튼다. 오래 들어도 피곤하지 않게 간격을 두고 음량은 낮게(배경음보다 크되 적 위험음보다 작게).
     rainHitMemory:{gap:90,level:.1,rank:0},
@@ -358,6 +361,8 @@
     VOICE.hueUp=function(d,l,c){var b=Math.max(0,Math.min(3,(c.step||1)-1));[0,2,4].forEach(function(n,i){pluck(d,l*(.8+i*.12),b+n,i*.07,.6);});janggu(d,'deok',l*1.1,1+b*.06);};
     VOICE.hueReady=function(d,l){[0,1,2,3,4,5,7,9].forEach(function(n,i){pluck(d,l*(.62+i*.06),n,i*.055,i===7?1.6:.5);});bell(d,1174.7,1.4,l*.26,.42);janggu(d,'deok',l*.9);};
     VOICE.hueBloom=function(d,l){janggu(d,'kung',l*.9);janggu(d,'deok',l*1.05);[9,7,5,4,2,4,5,7,9].forEach(function(n,i){pluck(d,l*(.42+(i>4?.07*(i-4):.04*(4-i))),n,.03+i*.045,i===8?1.8:.45);});noise(d,'bandpass',500,3200,.7,.5,l*.34,0,.09);bell(d,587.3,1.6,l*.3,.05);};
+    VOICE.inkStroke=function(d,l,c){var b=Math.max(0,Math.min(6,(c.step||1)-1));noise(d,'bandpass',900,2600,.8,.2,l*.4,0,.03);pluck(d,l*.8,b,.02,.5);pluck(d,l,b+2,.1,.9);janggu(d,'deok',l*.7);};
+    VOICE.inkGlyph=function(d,l){janggu(d,'kung',l*.8);[0,2,4,5,7,9].forEach(function(n,i){pluck(d,l*(.6+i*.07),n,i*.075,i===5?1.7:.55);});bell(d,587.3,1.3,l*.24,.42);janggu(d,'deok',l*.9,1.05);};
     VOICE.hueShield=function(d,l){bell(d,880,.9,l*.6);noise(d,'highpass',2400,5200,.8,.22,l*.3,0,.004);[9,7,9].forEach(function(n,i){pluck(d,l*.5,n,i*.05,.4);});};
     VOICE.hueDown=function(d,l){[3,1,0].forEach(function(n,i){pluck(d,l*(.8-i*.15),n,i*.09,.5);});};
     VOICE.hueEnd=function(d,l){[7,5,4,2].forEach(function(n,i){pluck(d,l*(.8-i*.12),n,i*.1,.7);});};

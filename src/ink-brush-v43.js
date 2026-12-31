@@ -196,11 +196,14 @@
     c.save();var a=c.globalAlpha*opt(o,'alpha',1);
     if(vertical)c.transform(1,0,0,back?-1:1,x0,back?y1:y0);else c.transform(0,1,back?-1:1,0,back?x1:x0,y0);
     if(!opt(o,'brushOnly',false)){
-      c.globalAlpha=a*.5;stain(c,'paper',short,long,seed+1,head);
-      c.globalAlpha=a*(.68+.22*t);stain(c,hot,short,long,seed,head);
+      /* 12-31 심사("붉은 판이 화면을 덮는다, 정작 맞을 때 옅어진다"): 속은 배경이 비치게 옅은 물, 맞을 자리의 끝은 양쪽에 진한 붓 획. 다 차오를수록 획이 굵고 진해진다 */
+      var broad=short>64?Math.max(.62,64/short):1,rimW=Math.min(2.7,1.2+short*.018)*(.85+.4*t);
+      c.globalAlpha=a*.36*broad;stain(c,'paper',short,long,seed+1,head);
+      c.globalAlpha=a*(.4+.2*t)*broad;stain(c,hot,short,long,seed,head);
+      c.globalAlpha=a*(.66+.3*t);seg(c,1.2,head?3:-6,1.2,long-3,rimW,{tone:hot,under:0,seed:seed+2,one:long<420});seg(c,short-1.2,long-3,short-1.2,head?3:-6,rimW,{tone:hot,under:0,seed:seed+5,one:long<420});
     }
     if(t>.02&&!opt(o,'wash',false)){
-      c.globalAlpha=a*(.42+.18*t)*calm;
+      c.globalAlpha=a*(.4+.24*t)*calm;
       var n=Math.max(1,Math.round(short/opt(o,'brush',54)));combs(c,hot,short,n,{seed:seed,y:-4,h:Math.min(long,long*t+6)+4,join:opt(o,'join',null),ragged:n>1?.05:0});
     }
     c.restore();

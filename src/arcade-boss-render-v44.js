@@ -306,8 +306,8 @@
     var words=TEXT[lang]||TEXT.ko,colour=live||penalty?PAPER:'#d5cbbc';
     var progress=sg.cmd?sg.cmd.f:penalty?ratio(penalty.age,penalty.warn):
       live?1-ratio(sg.age-sg.warn,sg.active):ratio(sg.age,sg.warn);
-    // Prefer the upper margin below the card ribbon. Never cover the avatar.
-    var p=s.player,x=point(p)&&p.y<162?(p.x<W/2?W-92:92):W/2,y=120;
+    // 판 맨 아래 가운데(12-31 심사: 보스 가슴을 덮었다). 영웅이 그 자리에 있으면 옆으로 비킨다. 다가오는 탄의 길은 가리지 않는다.
+    var p=s.player,low=point(p)&&p.y>576&&Math.abs(p.x-W/2)<130,x=low?(p.x<W/2?W-92:92):W/2,y=618;
     start(c);
     try{
       c.translate(x,y);

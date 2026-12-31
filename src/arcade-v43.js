@@ -28,6 +28,7 @@
   var PARTY=typeof module==='object'&&module.exports&&typeof require==='function'?require('./arcade-party-v43.js'):root.HapilArcadeParty;
   // 채색·만개(12-30): 탄을 스칠수록 색이 차고, 다 차면 필살 단추가 만개가 된다. createRun({hue:true}) 일 때만
   var HUE=typeof module==='object'&&module.exports&&typeof require==='function'?require('./arcade-hue-v43.js'):root.HapilHue;
+  var GLYPH=typeof module==='object'&&module.exports&&typeof require==='function'?require('./arcade-glyph-v43.js'):root.HapilGlyph; // 붓길 편대(12-31): 잡몹이 날며 붓글씨를 쓴다. createRun({glyph:true})일 때만
   var partyTools={hitFoe:hitFoe,removeBullet:removeBullet};
   var P2_NATIVE=typeof module==='object'&&module.exports&&typeof require==='function'?require('./arcade-phase2-native-v43.js'):null;
   function bossV44Rules(s,g){return V44&&s.bossV44?V44.rules(s,g||segment(s),livePhaseOf(s,s.seg)):null;}
@@ -788,6 +789,7 @@
     if(s.sideRun>=SIDE_CAMP){s.sideRun=0;s.sideFlip=SIDE_CAMP;s.sideFrom=m.side;}
   }
   function mob(s,kind,x,y,o){
+    if(s.castDry){s.castDry.push({t:s.castAt,kind:kind,x:x,y:y,o:o||{},elite:!!MOBS[kind].elite});return;} // 대본을 미리 읽는 중(붓길 편대)
     if(s.mobs.length>=MOB_CAP)return;
     var spec=MOBS[kind],flip=1;o=o||{};
     if(s.entranceAll&&s.stage==='wave'&&!spec.elite&&s.sideFlip>0&&sideDoor(x)===s.sideFrom){s.sideFlip--;x=W-x;flip=-1;}
@@ -1209,6 +1211,7 @@
     if(PARTY&&options.party)s.party=PARTY.create(options.party,s.player,options.partyAuto);
     if(V44&&options.bossV44===true&&s.entranceAll)s.bossV44=true;
     if(HUE&&options.hue===true)s.hue=HUE.create();
+    if(GLYPH&&options.glyph===true)s.glyph=GLYPH.create();
     if(options.song===true)s.song={on:false,key:'',origin:0,step:9,cut:3,bar:12,half:1,size:5,carry:0,shot:-1,shots:0};
     setAbility(s,options.ability|0);
     if(Number.isInteger(options.stages)&&options.stages>0)s.lastStage=Math.min(STAGES.length-1,s.stageIndex+options.stages-1);
@@ -1325,7 +1328,7 @@
     fillGauge(s);
   }
   function killMob(s,k){var m=s.mobs[k];if(m.hp>0)m.hp=0; // 1e-6 이하 잔여 체력(부동소수점)으로 죽은 몹도 체력 0으로 남긴다
-    s.score+=m.score;s.kills++;if(s.hue)HUE.kill(s,note);if(!m.tail)gainExp(s,m.elite?5:1);if(m.side!==undefined&&!m.tail)campedSide(s,m);s.pops.push(m.x,m.y,m.elite?1:0);note(s,'kill');
+    s.score+=m.score;s.kills++;if(s.hue)HUE.kill(s,note);if(!m.tail)gainExp(s,m.elite?5:1);if(m.side!==undefined&&!m.tail)campedSide(s,m);s.pops.push(m.x,m.y,m.elite?1:0);note(s,'kill');if(s.glyph)GLYPH.drop(s,m,true,glyphTools);
     if(m.elite)for(var i=0;i<ELITE_DROPS;i++)dropItem(s,m.x+(i-1)*12,m.y,i===1?1:0);else if(!m.dry&&++s.mobDrops%MOB_DROP_EVERY===0)dropItem(s,m.x,m.y,0);s.mobs.splice(k,1);}
   /* 시공간 왜곡 확률: 공격 단계마다 5%씩, 1단계 7% → 7단계 37%(사용자: 기본 7%, 풀강화 37% 이하). 탄 패턴의 난수와 따로 굴려 패턴이 바뀌지 않게 한다 */
   /* 시공간 왜곡(사용자 11-25 "기본7프로 … 헬난이도에서도 적용", "개당7프로 … 모두장착시77프로"): 기본 7% 고정 + 성장나무 시공간 열매 장착 1개당 7%(최대 10개 = 77%). 공격 단계와 무관, 헬 포함 */
@@ -1875,6 +1878,23 @@
     return m.y>H+MOB_EXIT_MARGIN || (m.vy<0&&m.y<-MOB_EXIT_MARGIN) ||
       (m.vx<0&&m.x<-MOB_EXIT_MARGIN) || (m.vx>0&&m.x>W+MOB_EXIT_MARGIN);
   }
+  /* 붓길 편대: 구간에 들어설 때 대본을 끝까지 미리 읽어 누가 몇 마리 나오는지만 얻고(난수는 제자리로 돌려놓는다), 그 배역을 획에 나누어 띄운다. */
+  var GLYPH_LEAVE=260; // 줄 서서 들어오는 중에는 화면 밖에 있어도 빼지 않는다
+  var glyphTools={gain:function(s,n){if(s.hue)HUE.gain(s,n,note);},note:function(s,k){note(s,k);},item:function(s,x,y,k){dropItem(s,x,y,k);}};
+  function readCast(s,seg,duration){
+    var rng=s.rng,srng=s.srng,cast=s.castDry=[];
+    try{for(var t=0;t<duration;t++){s.castAt=t;seg.script(s,t);}}finally{s.castDry=null;s.castAt=0;s.rng=rng;s.srng=srng;}
+    return cast;
+  }
+  function glyphMob(s){return function(c,squad){var n=s.mobs.length;mob(s,c.kind,c.x,c.y,c.o);return s.mobs.length>n?s.mobs[n]:null;};}
+  function waveScript(s,seg,w,duration){
+    if(s.glyph&&s.entranceAll){
+      if(s.glyph.seg!==s.seg)GLYPH.begin(s,s.seg,seg.stage,GLYPH.waveOf(SEGMENTS,s.seg),readCast(s,seg,duration),duration);
+      if(GLYPH.active(s,s.seg)){GLYPH.step(s,w,duration,MOB_CAP,glyphMob(s));return;}
+    }
+    if(w<duration)seg.script(s,w);
+  }
+  function glyphWaits(s){return !!s.glyph&&GLYPH.active(s,s.seg)&&GLYPH.pending(s);}
   function updateMobs(s){
     var formation=s.entranceAll&&s.stage==='wave',beat=MOB_VOLLEY_BEAT[s.difficulty];
     if(formation)watchStill(s);
@@ -1890,13 +1910,14 @@
         if(m.elite)m.y+=4;
         else{
           var length=Math.hypot(m.vx,m.vy);
-          if(length){
+          if(m.sq!==undefined)GLYPH.move(s,m,GLYPH.HASTE);
+          else if(length){
             var scale=Math.max(2.6,length*(belowHero(s,m)?MOB_BELOW_SPEED:1.7))/length;
             m.baseX+=m.vx*scale;m.y+=m.vy*scale;
             m.x=m.baseX+(m.sway?Math.sin(m.age*m.swayRate)*m.sway*22:0);
           }else m.y+=2.6;
         }
-        if(pastMobExit(m))s.mobs.splice(i,1);
+        if(pastMobExit(m)){if(s.glyph)GLYPH.drop(s,m,false,glyphTools);s.mobs.splice(i,1);}
         continue;
       }
       var inRange;
@@ -1909,7 +1930,7 @@
         // 진입은 대본 속도 그대로. 플레이어가 겨눌 수 있는 상단을 지날 때만 진행 속도를 늦춘다.
         var engage=formation&&!m.rise&&m.baseX>=0&&m.baseX<=W&&m.y>=24&&m.y<300;
         var speed=engage?MOB_ENGAGE_SPEED:belowHero(s,m)?MOB_BELOW_SPEED:1; // 영웅보다 아래로 내려간 몹은 가던 방향 그대로 빨리 빠져나간다(실플레이 심사 11-19)
-        m.baseX+=m.vx*speed;m.y+=m.vy*speed;m.x=m.baseX+(m.sway?Math.sin(m.age*m.swayRate)*m.sway*22:0);
+        if(m.sq!==undefined)GLYPH.move(s,m);else{m.baseX+=m.vx*speed;m.y+=m.vy*speed;m.x=m.baseX+(m.sway?Math.sin(m.age*m.swayRate)*m.sway*22:0);}
         // 화면 위쪽에 있을 때만 쏜다(영웅 코앞 기습 방지).
         inRange=(m.y<300||m.rise&&m.y<H-30&&Math.abs(m.x-s.player.x)>40)&&m.y>0;
         if(inRange&&m.rise&&s.entranceAll&&Math.hypot(m.x-s.player.x,m.y-s.player.y)<MOB_NEAR_HOLD)inRange=false; // 아래에서 솟는 몹은 영웅 코앞(120px 안)에서는 쏘지 않는다: 발밑 기습 금지(11-19 탄막 규칙 2·15, docs/v43/danmaku-rules.md)
@@ -1922,7 +1943,7 @@
         if(m.quick)quickShot(s,m);
         if(formation&&m.burst>0&&m.age>=m.burstAt){m.burst--;if(inRange&&m.x>=0&&m.x<=W)fireWaveMob(s,m,true);else m.burst=0;}
         if(m.relayAt&&m.age>=m.relayAt&&((clear=muzzleClear(s,m,m.relayRoom))||m.age>m.relayAt+RELAY_HOLD)){m.relayAt=0;if(clear&&formation&&inRange&&m.x>=0&&m.x<=W)fireWaveMob(s,m,true);}
-        if(pastMobExit(m))s.mobs.splice(i,1);
+        if(pastMobExit(m)&&!(m.sq!==undefined&&(m.d<GLYPH_LEAVE||GLYPH.again(s,m)))){if(s.glyph)GLYPH.drop(s,m,false,glyphTools);s.mobs.splice(i,1);}
       }
       if(!shooters||!inRange||m.x<0||m.x>W)continue;
       if(m.next===undefined)m.next=m.first+(m.elite?60:0);
@@ -3274,10 +3295,10 @@
     }
     else if(s.stage==='wave'&&s.entranceAll&&s.segTick===0&&!s.mobs.length&&s.n>0){} // 앞 구간 탄이 저절로 다 나갈 때까지 첫 몹을 미룬다(11-20: 걷지 않음) // 앞 구간 탄이 다 나간 뒤에 첫 몹이 나온다(사용자 11-19)
     else if(s.stage==='wave'){
-      var w=s.segTick++,duration=waveDuration(s,seg);if(w<duration)seg.script(s,w);
+      var w=s.segTick++,duration=waveDuration(s,seg);if(w<duration||glyphWaits(s))waveScript(s,seg,w,duration);
       if(s.entranceAll&&w<duration*FILL_END)fillFlight(s);
-      if(s.entranceAll){s.waveAir=s.mobs.length?0:(s.waveAir||0)+1;if(s.waveAir>WAVE_AIR)for(var skip=0;skip<WAVE_SKIP&&!s.mobs.length&&s.segTick<duration;skip++)seg.script(s,s.segTick++);}
-      if(w>=duration){
+      if(s.entranceAll){s.waveAir=s.mobs.length?0:(s.waveAir||0)+1;if(s.waveAir>WAVE_AIR)for(var skip=0;skip<WAVE_SKIP&&!s.mobs.length&&s.segTick<duration;skip++)waveScript(s,seg,s.segTick++,duration);}
+      if(w>=duration&&!glyphWaits(s)){
         if(!s.mobs.length&&s.entranceAll){if(!s.n&&!s.bombPulse&&!((beamsOrFiguresLive(s)||groundLive(s))&&(s.groundWait=(s.groundWait||0)+1)<=WAVE_GROUND_MAX)){s.groundWait=0;clearNonBullets(s);note(s,'waveClear');advance(s);}else{s.waveLinger=(s.waveLinger||0)+1;s.segTick--;tailFlight(s);}} // 11-20: 몹이 다 사라져도 남은 탄은 걷지 않고 다 나간 뒤에 다음으로 // 몹이 다 사라지면 남은 탄을 가속해 내보내고, 다 나간 뒤에 다음으로
         else if(!s.mobs.length){s.score+=breakWipe(s)*10;note(s,'waveClear');advance(s);}
         else if(w-duration>=(s.entranceAll?MOB_STAY:s.paced?30:WAVE_GRACE)||!s.n&&onlyTail(s)){
