@@ -81,7 +81,9 @@
       if(cover>.01){
         var back=step(.15,.75,-u),deep=clamp(inside/edge)*(1-back)+back*.5,lake=.2-.75*u+.62*(n1-.5)+.2*(n2-.5)-.4*v*F.bend,pale=step(.0,.75,lake)*step(.14,.46,deep),tide=step(.02,.12,lake)*(1-step(.12,.3,lake))*step(.14,.34,deep);
         L=.04+pale*(.13+.12*n3)*(1-.55*back)+.045*tide;
-        if(big>.8){var well=step(.3,.72,deep+.3*(n1-.5)-.22*u)*step(-.3,.35,lake+.25);L=.045+well*(.2+.22*n1+.1*n3)*(1-.5*back)+.05*tide;} // 큰 방울: 속이 비어 옅다
+        // 큰 방울: 붓을 눌러 끌고 간 결. 털이 지나간 자리로 한지가 가늘게 비친다(1-1: 가운데를 고르게 옅게 했더니 흐린 볼링공처럼 보였다)
+        if(big>.8){var bow=v*(1+.34*u)+.1*F.bend*u,ply=grain(bow*8.5+f[6],u*.5+f[7]),thin=grain(bow*24+f[8],u*.8+f[2]),rib=step(.55,.63,ply*.46+thin*.6-.03)*step(-.5,.12,-u+.42*(n1-.5)+.3*(thin-.5)),lip=step(.09,.2,deep);
+          L=.042+.035*n1+rib*lip*(.3+.3*n3);}
       }else L=.055+.12*q+.05*n3;
       var g=clamp(L)*255;for(var c=0;c<3;c++)p[k+c]=Math.min(255,g*t[c]);p[k+3]=(cover>=hairs?body:body*(1-.12*q))*255;
     }
