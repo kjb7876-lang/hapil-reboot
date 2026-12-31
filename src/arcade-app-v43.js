@@ -33,7 +33,7 @@
   var PROP_GLOW={'sword-violet':2,cleaver:5,'sword-balrog':0,obelisk:2,spire:4,'twin-blade':8,crescent:4,tissue:6,money:6,heel:0,feather:8,hexagram:6,gear:4};
   var ART_DIR='media/arcade-v43/';
   var SERIF='"Noto Serif KR","Nanum Myeongjo","Apple SD Gothic Neo",serif',SANS='system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif';
-  var SLOW_FRAME_MS=21,VERY_SLOW_FRAME_MS=28,STALL_FRAME_MS=250,IDLE_REDRAW_S=.1,MAX_PARTICLES=320,FINGER_LIFT=64,TOAST_SECONDS=1.6;
+  var SLOW_FRAME_MS=21,VERY_SLOW_FRAME_MS=28,STALL_FRAME_MS=250,IDLE_REDRAW_S=.1,MAX_PARTICLES=320,FINGER_LIFT=64,TOAST_SECONDS=1.8;
   var SHAPE_RICE=3,SHAPE_BUBBLE=4,SHAPE_PROP=Arcade.SHAPE_PROP;
   var I18n=global.HapilI18n||{t:function(k){return k;},apply:function(){}},T=I18n.t;
   // Only translate at the point of display. Spell records and stage IDs use their canonical keys.
@@ -1580,7 +1580,7 @@
       else if(e==='card'){spellDim=1;inkBloom(s);play(/시간|시계|초침|째깍|태엽/.test(Arcade.SEGMENTS[s.seg].name||'')?'clockTick':'charge',s.boss.x);showBanner(Arcade.SEGMENTS[s.seg].name,s.boss.name,true);if(s.entranceAll)bannerSub=phaseLabel(s,true);}
       else if(e==='formShift'){beginFormShift(s);wantFx(sheetWho(s));}
       else if(e==='plain'){var ppi=shownPhase(s);if(ppi&&ppi.count>1&&s.entranceAll)showBanner(localText('PHASE {n}/{total}',{n:ppi.no,total:ppi.count}),phaseLabel(s,false),false);}
-      else if(e==='wave'){var g=Arcade.STAGES[s.stageIndex];if(g.first===s.seg){showBanner(g.name,localText('제{n}부 · STAGE {stage}',{n:g.part,stage:s.stageIndex+1}));play('seal');}}
+      else if(e==='wave'){var g=Arcade.STAGES[s.stageIndex];if(g.first===s.seg&&bannerAhead===s.stageIndex)bannerAhead=-1;else if(g.first===s.seg){bannerAhead=-1;showBanner(g.name,localText('제{n}부 · STAGE {stage}',{n:g.part,stage:s.stageIndex+1}));play('seal');}}
       else if(e==='stageClear'){
         var r=s.results[s.results.length-1],live=s.expeditionId&&campaign.read();
         if(s.expeditionId&&(!live||live.id!==s.expeditionId||live.stage!==r.stage+1||live.status!=='battle')){discardSupersededSortie();return;}
@@ -3407,7 +3407,7 @@
   /* 판 끝에 붙어도 몸이 잘리지 않게, 끝에서는 그림만 안쪽으로 비켜 선다. 맞는 자리(붉은 점)는 그대로다(12-31 심사) */
   function heroNudge(x,room,wide){return x<room?room-x:x>wide-room?wide-room-x:0;}
   function drawPlayer(s){
-    var p=s.player,struck=hurtBeat>0,push=struck?hurtPush():0,blink=!struck&&!(s.hue&&s.tick<s.hue.until)&&!(Ink&&HeroFx&&HeroFx.poseBeat&&HeroFx.poseBeat(s,visual))&&s.tick<p.invulnerableUntil&&Math.floor(s.tick/4)%2,seen=heroOpacity;if(struck)heroOpacity=1;if(push){ctx.save();ctx.translate(hurtRing.dx*push,hurtRing.dy*push);} // 맞은 순간에는 영웅이 온전히 보이고 맞은 쪽 반대로 밀린다
+    var p=s.player,struck=hurtBeat>0,push=struck?hurtPush():0,blink=!struck&&s.stage!=='bossClear'&&!(s.hue&&s.tick<s.hue.until)&&!(Ink&&HeroFx&&HeroFx.poseBeat&&HeroFx.poseBeat(s,visual))&&s.tick<p.invulnerableUntil&&Math.floor(s.tick/4)%2,seen=heroOpacity;if(struck)heroOpacity=1;if(push){ctx.save();ctx.translate(hurtRing.dx*push,hurtRing.dy*push);} // 맞은 순간에는 영웅이 온전히 보이고 맞은 쪽 반대로 밀린다
     var nudgeX=heroNudge(p.x,s.union?34:22,W),nudgeY=aroundOn?0:Math.min(0,Math.max(-18,602-p.y));if(nudgeX||nudgeY){ctx.save();ctx.translate(nudgeX,nudgeY);}
     if(HeroFx)HeroFx.field(ctx,s,visual,heroOpacity); // 영웅 둘레 시간 둔화(먹 붓끝, 원 고리 없음)
     // 영웅 뒤 어두운 빛무리: 밝은 광선·배경 사이에서도 영웅 자리가 먼저 보인다(심사 6.36). 수묵화풍에서는 잿빛 얼룩이 되어 쓰지 않고 한지 테가 대신한다
@@ -3533,22 +3533,27 @@
     ctx.restore();
   }
   /* 수묵판의 결산: 찢은 한지 쪽지에 기념물을 먹으로 찍고 이름·별·결산을 쓴다. 위에서 툭 내려앉아 살짝 비뚤게 놓인다(12-24, 반투명 네모와 가는 선 둘이던 것) */
-  function noteStar(x,y,r,on,i){ // 결산 별: 글꼴의 ★ 대신 붓으로 찍은 다섯 갈래. 못 얻은 별은 옅은 먹 테만 남는다
-    ctx.save();ctx.translate(x,y);ctx.rotate(-.12+i*.13);ctx.beginPath();for(var k=0;k<10;k++){var a=-Math.PI/2+k*Math.PI/5,q=r*(k%2?.46:1-.07*((k*7+i*3)%3));ctx[k?'lineTo':'moveTo'](Math.cos(a)*q,Math.sin(a)*q);}ctx.closePath();ctx.lineJoin='round';
+  /* u: 도장이 떨어진 뒤의 박자(0 보다 작으면 아직 빈 자리, 0~1 내려찍는 중, 1~3 먹이 튀는 중) */
+  function noteStar(x,y,r,on,i,u){ // 결산 별: 글꼴의 ★ 대신 붓으로 찍은 다섯 갈래. 못 얻은 별은 옅은 먹 테만 남는다
+    if(u===undefined)u=9;if(on&&u<1)noteStar(x,y,r,false,i);if(on&&u<0)return;var v=on&&u<1?(1-u)*(1-u):0,q0,a0;
+    if(on&&u>=1&&u<3){ctx.save();ctx.globalAlpha*=1-(u-1)/2;ctx.strokeStyle='#a86f10';ctx.lineCap='round';for(q0=0;q0<9;q0++){a0=q0*.698+i*.5;ctx.lineWidth=1.7-.5*(q0%3);ctx.beginPath();ctx.moveTo(x+Math.cos(a0)*r*(1.15+.4*(u-1)),y+Math.sin(a0)*r*(1.15+.4*(u-1)));ctx.lineTo(x+Math.cos(a0)*r*(1.3+.62*(u-1)+.2*(q0%2)),y+Math.sin(a0)*r*(1.3+.62*(u-1)+.2*(q0%2)));ctx.stroke();}ctx.restore();}
+    ctx.save();ctx.translate(x,y);ctx.rotate(-.12+i*.13-v*.7);if(on&&u<1){ctx.globalAlpha*=.35+.65*u;ctx.scale(1+1.5*v,1+1.5*v);}ctx.beginPath();for(var k=0;k<10;k++){var a=-Math.PI/2+k*Math.PI/5,q=r*(k%2?.46:1-.07*((k*7+i*3)%3));ctx[k?'lineTo':'moveTo'](Math.cos(a)*q,Math.sin(a)*q);}ctx.closePath();ctx.lineJoin='round';
     if(on){ctx.fillStyle='#a86f10';ctx.fill();ctx.strokeStyle='#a86f10';ctx.lineWidth=1.8;ctx.stroke();}else{ctx.strokeStyle='rgba(60,50,40,.36)';ctx.lineWidth=1.2;ctx.stroke();}ctx.restore();}
+  var STAR_AT=.34,STAR_GAP=.2,STAR_FALL=.13;
   function drawClearNote(t,y){
-    var haul=Spirit&&Spirit.haul?Spirit.haul():null,x=34,w=W-68,h=(toast.tally?88:70)+(haul?20:0),land=Math.min(1,(1-t)/.09),drop=(1-land)*(1-land),tx=x+80,room=x+w-14-tx,name=localText(toast.name),size=18,k;
+    var haul=Spirit&&Spirit.haul?Spirit.haul():null,x=34,w=W-68,h=(toast.tally?94:76)+(haul?20:0),e=(1-t)*TOAST_SECONDS,land=Math.min(1,(1-t)/.09),drop=(1-land)*(1-land),tx=x+80,room=x+w-14-tx,name=localText(toast.name),size=18,k;
     ctx.translate(W/2,y+h/2-14*drop);ctx.rotate(-.014-.03*drop);ctx.scale(1+.06*drop,1+.06*drop);ctx.translate(-W/2,-y-h/2);
     if(Ink.raw)Ink.raw(1);
     try{Brush.note(ctx,x,y,w,h,{seed:toast.key.length});
       if(toast.img){Ink.raw(-1);try{var ih=60,iw=ih*cellRatio(toast.key,toast.img);if(iw>62){ih*=62/iw;iw=62;}drawCell(toast.key,toast.img,0,false,x+10+(62-iw)/2,y+h/2-ih/2,iw,ih);}finally{Ink.raw(1);}}
       ctx.textAlign='left';ctx.textBaseline='alphabetic';ctx.fillStyle='#1d1a20';ctx.font='700 '+size+'px '+SERIF;while(size>11&&ctx.measureText(name).width>room)ctx.font='700 '+(--size)+'px '+SERIF;ctx.fillText(name,tx,y+28,room);
-      for(k=0;k<3;k++)noteStar(tx+k*21+8,y+45,8.4,k<toast.stars,k);
+      for(k=0;k<3;k++)noteStar(tx+k*27+11,y+48,11,k<toast.stars,k,(e-STAR_AT-k*STAR_GAP)/STAR_FALL); // 받은 별이 하나씩 찍힌다
+      if(toast.beat===undefined)toast.beat=0;while(toast.beat<toast.stars&&e>=STAR_AT+toast.beat*STAR_GAP+STAR_FALL){toast.beat++;play('seal',tx+toast.beat*27);if(toast.beat===3)shake=Math.max(shake,3);}
       if(toast.tally){
-        Brush.seg(ctx,tx,y+60,x+w-16,y+60,1.6,{one:true,under:0,alpha:.4,seed:1});
-        var bonus=/\+[\d,.]+$/.exec(toast.tally),label=bonus?toast.tally.slice(0,bonus.index):toast.tally,lw,all;
+        Brush.seg(ctx,tx,y+66,x+w-16,y+66,1.6,{one:true,under:0,alpha:.4,seed:1});
+        var bonus=/\+[\d,.]+$/.exec(toast.tally),label=bonus?toast.tally.slice(0,bonus.index):toast.tally,lw,all,up=Math.max(0,Math.min(1,(e-.2)/.6));if(bonus)bonus=['+'+Spirit.comma(Math.round(+bonus[0].replace(/[^\d]/g,'')*(1-(1-up)*(1-up))))]; // 결산 점수는 올라가며 센다
         ctx.font='600 11px '+SERIF;lw=ctx.measureText(label).width;ctx.font='700 13px '+SERIF;all=lw+(bonus?ctx.measureText(bonus[0]).width:0);
-        ctx.save();ctx.translate(tx,y+76);if(all>room)ctx.scale(room/all,1);
+        ctx.save();ctx.translate(tx,y+82);if(all>room)ctx.scale(room/all,1);
         ctx.font='600 11px '+SERIF;ctx.fillStyle='rgba(29,26,32,.82)';ctx.fillText(label,0,0);if(bonus){ctx.font='700 13px '+SERIF;ctx.fillStyle='#8a5a00';ctx.fillText(bonus[0],lw,0);}ctx.restore();
       }
       if(haul)drawHaul(haul,tx,room,y+h-11,Math.min(1,land*1.4-.4));
@@ -3637,7 +3642,22 @@
     if(drill)drawDrill(s);
     drawToast(); // 토스트(저장·알림)는 남긴다
   }
+  /* 다음 무대로 넘어가기(12-31 4차 심사 연출: 앞 무대에서 새 이름이 뜨고 몹이 나온 뒤에야 바닥이 바뀌었다): 보스를 깬 여운의 끝자락, 판이 비어 있는 SCENE_LEAD 틱에
+     새 이름과 새 바닥이 함께 들어오고, 몹은 그다음에 온다. 그림만 앞당긴다. 판정·저장은 엔진의 때 그대로다. 부가 바뀌는 자리는 장 표지가 맡는다. */
+  var SCENE_LEAD=66,aheadWant=-1,bannerAhead=-1;
+  function lookAhead(s){
+    var c=s.bossClear,q,n,g;if(!Ink||lite||!s.hue||s.stage!=='bossClear'||!c||s.expeditionId||s.party)return -1;
+    q=Arcade.SEGMENTS[c.nextSegment];n=q?q.stage:-1;if(n<0||n===s.stageIndex||Arcade.STAGES[n].part!==Arcade.STAGES[s.stageIndex].part)return -1;
+    if(aheadWant!==n){aheadWant=n;stageKeys(n).forEach(function(key){want[key]=true;loadImage(key);});}
+    if(c.readyTick-s.tick>SCENE_LEAD)return -1;
+    if(loadedStage!==n){if(mode!=='playing')return -1;loadStage(n);g=Arcade.STAGES[n];showBanner(g.name,localText('제{n}부 · STAGE {stage}',{n:g.part,stage:n+1}));bannerAhead=n;play('seal');}
+    return n;
+  }
   function draw(elapsed){
+    var s=state,n=s&&s.stage==='bossClear'?lookAhead(s):-1,was;if(n<0){drawFrame(elapsed);return;}
+    was=s.stageIndex;s.stageIndex=n;try{drawFrame(elapsed);}finally{s.stageIndex=was;}
+  }
+  function drawFrame(elapsed){
     if(state&&orbs.length){var tn=bossTint(state);if(orbTint!==tn){orbTint=tn;buildOrbs();}}
     var s=state;ctx.setTransform(scale,0,0,scale,0,0);
     if(!s){heroOpacity=1;ctx.fillStyle='#07070f';ctx.fillRect(0,0,W,H);return;}
@@ -3669,7 +3689,7 @@
     if(banner>0&&fallHold())bannerTick=s.tick;
     if(banner>0)banner=Math.max(0,1-(s.tick-bannerTick)/BANNER_TICKS); // 게임 틱 기준: 화면이 느리거나 빨라도 1.3초 뒤에 걷힌다
     if(bannerSpell&&banner>0)banner=Math.max(0,1-(s.tick-bannerTick)/(Ink&&dots.beam?SPELL_DECLARE_TICKS:SPELL_BANNER_TICKS)); // 스펠 이름 띠는 0.7초: 보스·문양이 뜨는 순간을 오래 가리지 않는다(이름은 오른쪽 위 받침에 남는다) // 게임 틱 기준: 화면이 느리거나 빨라도 1.3초 뒤에 걷힌다
-    if(toast&&mode==='playing'&&!fallHold()){/* 다음 스테이지 이름 띠가 뜨면 결산 쪽지는 빨리 물러난다(같은 자리라 글이 겹쳤다) */toast.t-=Math.min(.05,elapsed)*(banner>0&&!bannerSpell?4:1);var hl=Spirit&&Spirit.haul&&Spirit.haul();if(hl&&hl.busy&&!(banner>0&&!bannerSpell))toast.t=Math.max(toast.t,TOAST_SECONDS*.5); /* 하트가 다 들어올 때까지 쪽지를 들고 있는다 */if(toast.t<=0)toast=null;}
+    if(toast&&mode==='playing'&&!fallHold()){/* 다음 스테이지 이름 띠가 뜨면 결산 쪽지는 빨리 물러난다(같은 자리라 글이 겹쳤다) */toast.t-=Math.min(.05,elapsed)*(banner>0&&!bannerSpell?4:1);var hl=Spirit&&Spirit.haul&&Spirit.haul();if(hl&&hl.busy&&!(banner>0&&!bannerSpell))toast.t=Math.max(toast.t,TOAST_SECONDS*.4); /* 하트가 다 들어올 때까지 쪽지를 들고 있는다 */if(toast.t<=0)toast=null;}
   }
 
   function inputForStep(){
