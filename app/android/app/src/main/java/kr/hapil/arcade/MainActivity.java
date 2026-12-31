@@ -26,6 +26,23 @@ public class MainActivity extends BridgeActivity {
         super.onCreate(savedInstanceState);
         // 편대 자동 회피나 이야기 읽기처럼 한동안 손을 떼도 화면이 꺼지지 않게 한다(앱이 앞에 있을 때만 듣는다).
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        askForSixty();
+    }
+
+    // 게임은 1초에 60번 움직인다. 90Hz 화면에서는 60번을 90칸에 나눠 담느라 움직임이 고르지 않으니(1칸, 2칸, 1칸…) 60Hz 를 부탁한다.
+    // 화면이 60Hz 를 못 내면 아무 일도 하지 않는다. 부탁일 뿐이라 기기가 무시할 수 있다.
+    private void askForSixty() {
+        try {
+            for (float rate : getWindowManager().getDefaultDisplay().getSupportedRefreshRates()) {
+                if (Math.abs(rate - 60f) < 1f) {
+                    WindowManager.LayoutParams wish = getWindow().getAttributes();
+                    wish.preferredRefreshRate = rate;
+                    getWindow().setAttributes(wish);
+                    return;
+                }
+            }
+        } catch (RuntimeException ignored) {
+        }
     }
 
     // 전체 화면: 상태 표시줄과 아래 이동 막대를 숨긴다. 가장자리를 쓸면 잠깐 나왔다 사라진다.

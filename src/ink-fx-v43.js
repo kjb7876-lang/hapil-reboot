@@ -17,7 +17,7 @@
   function load(){
     if(img||typeof root.Image!=='function'||typeof root.document==='undefined')return;
     img=new root.Image();img.decoding='async';img.src=SRC;
-    fin=new root.Image();fin.decoding='async';fin.src=FINISH_SRC;
+    fin=new root.Image();fin.decoding='async';fin.src=FINISH_SRC;fin.inkAtlas=rects(FINISH);
   }
   function ready(){return !!(img&&img.complete&&img.naturalWidth>=SIZE[0]&&SIZE[0]>0);}
   /* 색을 입힌 판. tone 이 없으면 구운 먹 그대로, 있으면 그 색을 얹되 쇠의 결은 남긴다. 색마다 한 번만 만든다.
@@ -34,8 +34,9 @@
         for(var k in CELLS)if(k.slice(-1)!=='~'){var q=CELLS[k];g.fillRect(q[0],q[1],q[2],q[3]);}
       }
     }finally{raw(-1);}
-    return sheets[key]=c;
+    c.inkAtlas=rects(CELLS);return sheets[key]=c;
   }
+  function rects(map){return Object.keys(map).map(function(k){return map[k].slice(0,4);});} // 칸 표: 먹 화풍(ink-v43.js trim)이 큰 판 대신 쓰는 칸만 떼어 찍는다
   function opt(o,k,d){return o&&o[k]!=null?o[k]:d;}
   /* 한 점을 찍는다. 축이 (x,y)에 놓이고 h 는 그림 높이(화면 px).
      rot 돌림 · alpha · tone 색 · flip 좌우 뒤집기 · wide 가로 배율 · mid 그림 한가운데를 축으로 · rim 한지 테의 진하기(0 이면 없음) */
@@ -129,7 +130,7 @@
     var c=root.document&&root.document.createElement?root.document.createElement('canvas'):null,g;if(!c)return null;
     c.width=DYE[2];c.height=DYE[3];g=c.getContext('2d');if(!g)return null;raw(1);
     try{g.drawImage(fin,DYE[0],DYE[1],DYE[2],DYE[3],0,0,DYE[2],DYE[3]);g.globalCompositeOperation='source-atop';g.globalAlpha=.9;g.fillStyle=tone;g.fillRect(0,0,DYE[2],DYE[3]);}finally{raw(-1);}
-    return dyed[tone]=c;
+    c.inkAtlas=rects(FINISH).map(function(q){return [q[0]-DYE[0],q[1]-DYE[1],q[2],q[3]];}).filter(function(q){return q[1]>=0;});return dyed[tone]=c;
   }
   function reset(){sheets={};dyed={};}
   load();
