@@ -15,6 +15,7 @@ const server=http.createServer((req,res)=>{
   if(!file.startsWith(root+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile()){res.writeHead(404).end();return;}
   let body=fs.readFileSync(file);
   if(path.basename(file)==='arcade-app-v43.js')body=body.toString().replace('function adaptQuality(elapsedMs){','function adaptQuality(elapsedMs){return;');
+  if(E.PERF_OFF&&file.endsWith('.js'))for(const f of E.PERF_OFF.split(','))body=body.toString().replace(new RegExp('function '+f+'\\(([^)]*)\\)\\{'),m=>m+'return;'); // 그 층을 끄고 재 본다
   res.writeHead(200,{'Content-Type':mime[path.extname(file)]||'application/octet-stream'});res.end(body);
 });
 const r1=n=>Math.round(n*10)/10,pick=(a,q)=>a.length?r1(a[Math.min(a.length-1,Math.floor(a.length*q))]):0;
