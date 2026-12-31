@@ -3325,6 +3325,7 @@
     ctx.save();ctx.translate(W+8,y);ctx.rotate(Math.PI/2);
     ctx.globalAlpha=a*.6;Brush.put(ctx,'paper','flat',2,-h/2-3,-6,h+6,len+12);ctx.globalAlpha=a;
     Brush.put(ctx,'ink','flat',2,-h/2,0,h,len);Brush.put(ctx,'ink','flat',0,-h*.45,0,h*.9,len*.96);ctx.restore();
+    var x0=W-Math.max(tw,len-60)-26,core=ctx.createLinearGradient(x0,0,x0+34,0);core.addColorStop(0,'rgba(30,26,24,0)');core.addColorStop(1,'rgba(30,26,24,.96)');ctx.fillStyle=core;ctx.fillRect(x0,y-14,W+8-x0,31); // 글자 자리만 먹을 한 번 더 먹인다: 비백이 글자를 가로질러 지운 줄처럼 보였다(12-31)
     ctx.shadowColor='rgba(0,0,0,.8)';ctx.shadowBlur=4;
     ctx.font='600 18px '+SERIF;ctx.fillStyle='#f6ecd6';ctx.fillText(name,W-14,y+3,W-52);
     ctx.font='600 10px '+SANS;ctx.fillStyle='rgba(246,236,214,.84)';ctx.fillText(sub,W-14,y+16,W-52);ctx.shadowBlur=0;
