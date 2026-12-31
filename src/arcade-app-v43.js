@@ -734,10 +734,10 @@
     var tone=Hue&&s.hue&&Hue.mist(s,0)>.6?Hue.mistColor(s,Arcade.STAGES):'240,231,211';
     eachPad(function(p,i){
       var j,o,y0=p.y0-SHAKE_PAD,h=p.y1-p.y0+SHAKE_PAD*2,g;
+      ctx.save();ctx.globalAlpha=1;ctx.setTransform(scale,0,0,scale,p.e,p.f);g=ctx.createLinearGradient(0,i?H:0,0,i?p.y1:p.y0);g.addColorStop(0,'rgba('+tone+',0)');g.addColorStop(.5,'rgba('+tone+','+PAD_PAPER*.62+')');g.addColorStop(1,'rgba('+tone+','+PAD_PAPER+')');ctx.fillStyle=g;ctx.fillRect(p.x0,p.y0,p.x1-p.x0,p.y1-p.y0);ctx.restore(); // 한지빛이 먼저, 판을 덮은 어둠과 빛이 그 위에: 등장 컷에서 화면 위아래 끝만 허옇게 남지 않는다
       for(j=0;j<aroundOver.length;j++){o=aroundOver[j];ctx.globalAlpha=o[1];if(o[2]){o[2](ctx,y0,h);continue;}ctx.fillStyle=o[0];ctx.fillRect(-SHAKE_PAD*2,y0,W+SHAKE_PAD*4,h);}
       ctx.globalAlpha=1;ctx.setTransform(scale,0,0,scale,p.e,p.f);
       if(i&&s.player.y>H-52&&mode!=='title')drawPlayer(s); // 맨 아래까지 내려온 영웅의 발과 구름이 잘리지 않는다
-      g=ctx.createLinearGradient(0,i?H:0,0,i?p.y1:p.y0);g.addColorStop(0,'rgba('+tone+',0)');g.addColorStop(.5,'rgba('+tone+','+PAD_PAPER*.62+')');g.addColorStop(1,'rgba('+tone+','+PAD_PAPER+')');ctx.fillStyle=g;ctx.fillRect(p.x0,p.y0,p.x1-p.x0,p.y1-p.y0);
       if(Ink.grain)Ink.grain(ctx,W,H,!!i);
     });
     aroundOver.length=0;if(Ink.rim)Ink.rim(0); // 판 가장자리의 먹 번짐은 걷는다: 이제 판에는 가장자리가 없다
