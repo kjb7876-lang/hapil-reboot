@@ -11,7 +11,6 @@
   {seg:13,actor:'mb_02',role:'mid',stage:2,scene:'02',plain:'cardioid',card:'',form:undefined,formNo:undefined,theme:'eggkeeper-silk',artId:'stage2-eggkeeper-silk'},
   {seg:16,actor:'violet',role:'main',stage:2,scene:'02',card:'흰 날개',form:undefined,formNo:0,theme:'violet-white-wings',artId:'stage2-violet-wings'},
   {seg:3,actor:'mb_01',role:'mid',stage:1,scene:'01',plain:'hypocycloid',card:'',form:undefined,formNo:undefined,theme:'root-tracer',artId:'root-tracer-r1'},
-  {seg:6,actor:'p1_tree',role:'main',stage:1,scene:'01',card:'다가오는 뿌리',form:undefined,formNo:0,theme:'sequential-rootlets',artId:'p1-approaching-roots'},
   {seg:8,actor:'p1_tree',role:'main',stage:1,scene:'01',card:'가장 굵은 뿌리',form:undefined,formNo:0,theme:'single-heavy-root',artId:'p1-thick-root'},
   {seg:115,actor:'lucifer',role:'episode',stage:10,scene:'11',card:'존재를 지우는 힘',form:'p1_seraph',formNo:0,theme:'feather-erasure',artId:'lucifer-feather-erasure'},
   {seg:119,actor:'lucifer',role:'episode',stage:10,scene:'11',card:'검은 숫자 666',form:'lucifer',formNo:1,theme:'inscription-collapse',artId:'lucifer-black-inscription'},
@@ -36,10 +35,6 @@
  function rank(theme,x,y){
   switch(theme){
   case 'root-tracer':return Math.min(Math.abs(x-.44-.13*Math.sin(y*7.3)),.05+Math.abs(x-.70-.1*Math.sin(y*9-1.6)))+.026*Math.sin(y*36+x*15);
-  case 'sequential-rootlets':{
-   const k=Math.min(2,Math.floor(y*3)), f=y*3-k, c=[.31,.68,.48][k]+.09*Math.sin(f*5.2+k*1.8);
-   return Math.min(Math.abs(x-c),.095+Math.abs(x-(1-c)*.75))+.022*Math.cos(f*9.2+x*24);
-  }
   case 'single-heavy-root':return Math.abs(x-.54-.12*Math.sin(y*5.8+.42)-.10*y)+.028*Math.cos(y*29+x*18);
   case 'feather-erasure':return Math.min(Math.abs(x-.64-.32*(y-.5)+.09*Math.sin(y*8)),.065+Math.abs(x-.38-.26*(y-.5)))+.021*Math.cos(x*28-y*17);
   case 'inscription-collapse':return Math.min(Math.abs(y-.21-.19*x),Math.abs(y-.61-.19*x),.07+Math.abs(x-.66+.14*y))+.017*Math.sin(x*33+y*12);
@@ -48,7 +43,7 @@
  }
  function plan(seg,tier,side=1){
   const q=identity(seg);if(!q||!Object.hasOwn(B.target,tier))return null;if(q.stage===2)return stage2Plan(q,{difficulty:tier},side);if(q.stage===3)return stage3Plan(q,{difficulty:tier},side);if(q.stage===9)return stage9Plan(q,{difficulty:tier},side);
-  const easy=tier==='gentle'||tier==='easy', sequential=q.theme==='sequential-rootlets';
+  const easy=tier==='gentle'||tier==='easy';
   side=side>=0?1:-1;
   const lane=q.stage===1&&easy?64:q.stage===1&&tier==='normal'?49:42;
   const keep=side>0?[area.x0,area.x0+lane]:[area.x1-lane,area.x1];
@@ -69,12 +64,8 @@
    if(st>=0)l.push(area.x0+st,area.x1);spans.push(Object.freeze(l));
   }
   if(count!==wanted)throw Error('mask size mismatch');
-  // P0's unchanged active-group selector acts every seven ticks. Rootlets rise in three
-  // consecutive rows: warned union keeps target %, instantaneous active group is smaller.
-  const blank=Object.freeze([]);
-  const landings=sequential?Object.freeze([0,1,2].map(k=>Object.freeze(spans.map((l,y)=>Math.min(2,Math.floor(y*3/H))===k?l:blank)))):null;
   const warn=q.stage===1&&easy?180:easy?154:tier==='normal'?145:136;
-  return Object.freeze({ok:true,theme:q.theme,difficulty:tier,area,rows:Object.freeze(spans),landings,coverage:count/N,cells:count,target:B.target[tier],safeLane:Object.freeze(keep),side,timing:Object.freeze([warn,sequential?21:easy?12:tier==='normal'?15:17,easy?33:tier==='normal'?35:36])});
+  return Object.freeze({ok:true,theme:q.theme,difficulty:tier,area,rows:Object.freeze(spans),landings:null,coverage:count/N,cells:count,target:B.target[tier],safeLane:Object.freeze(keep),side,timing:Object.freeze([warn,easy?12:tier==='normal'?15:17,easy?33:tier==='normal'?35:36])});
  }
  function make(s,{art,side=1,priorEvent=null,blocked=false}={}){
   if((!offlineOnly&&!nativeOnly)||!s||blocked||s.stage!=='card'||s.cardEnding||s.cardDown||s.calm||s.formHold>s.tick||s.bossEntrance?.readyTick>s.tick||!(s.boss?.hp>0))return null;
@@ -192,34 +183,7 @@
  }
  function paint(ctx,event,s){
   if(event?.stage2Source||event?.stage3Source||event?.stage9Source)return stage2Paint(ctx,event,s);
-  if(event?.plan.theme!=='sequential-rootlets')return B.paint(ctx,event,s);
-  const ph=B.phaseAt(event.plan,s.tick-event.start),group=B.impactIndex(event.plan,ph);
-  const shim=new Proxy(ctx,{
-   get(o,k){
-    if(k==='drawImage')return (img,sx,sy,sw,sh,dx,dy,dw,dh)=>{
-     // Reproject the already approved decal inside the correct sequential burst rows.
-     // Native drawImage remains the immediate call; B's exact geometry clip stays in force.
-     const groups=group===null?[0,1,2]:[group], newH=dh/3;
-     for(const z of groups){
-      if(sw===320&&sh===320){
-       // Exactly the existing roots, enlarged within each native sequential band.
-       // Only transparent donor margins are cropped. Collision replays the same draw.
-       const wind=ph?.name==='telegraph';
-       if(ph?.name==='active'){
-        // Each of the three actual bursts gets a complete source growth beat,
-        // rather than beginning the later groups from the old group's fade.
-        const cell=8+Math.round((ph.local%7)*7/6);
-        sx=(cell%event.art.columns)*sw;sy=Math.floor(cell/event.art.columns)*sh;
-       }
-       o.drawImage(img,sx+24,sy+145,262,112,dx+dw*.06,dy+z*newH+newH*(wind?.24:.11),dw*.88,newH*(wind?.52:.78));
-      }else o.drawImage(img,sx,sy,sw,sh,dx,dy+z*newH,dw,newH);
-     }
-    };
-    const v=Reflect.get(o,k,o);return typeof v==='function'?v.bind(o):v;
-   },
-   set(o,k,v){return Reflect.set(o,k,v,o);}
-  });
-  return B.paint(shim,event,s);
+  return B.paint(ctx,event,s);
  }
  return Object.freeze({specs,verified,identity,plan,make,hit:(e,s)=>(e?.stage2Source||e?.stage3Source||e?.stage9Source)?stage2Hit(e,s):B.hit(e,s,paint),paint,held:!nativeOnly});
 });

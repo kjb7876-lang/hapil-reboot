@@ -64,8 +64,9 @@
       p1Bundle();
       early=bindEarly(native(),{source:Source,soak,pour,looseEnds,more:[late,far,last,rest].filter(Boolean)});
       earlySlots=Object.values(early.specs).filter(e=>panels[e.theme]).map(e=>Object.freeze({...e,segment:e.seg,role:e.role==='mid'?'midboss':e.role,mid:e.role==='mid',themes:Object.freeze([e.theme]),p1:true,early:true}));
-      // 새로 그린 구간에서는 옛 공격(26스테이지 문짝·좌표)이 물러난다
+      // 새로 그린 구간에서는 옛 공격(26스테이지 문짝·좌표, 1스테이지 잔뿌리)이 물러난다
       extraSlots=(extraSlots||[]).filter(e=>!earlySlots.some(n=>n.segment===e.segment));
+      p1Slots=(p1Slots||[]).filter(e=>!earlySlots.some(n=>n.segment===e.segment)); // 1스테이지의 잔뿌리(1-1)
       const counts=new Map();
       for(const e of [...bySegment.values(),...(extraSlots||[]),...(p1Slots||[]),...earlySlots]){
         if(e.encore)continue;
@@ -294,7 +295,7 @@
     'meteor':446,'spatial-slash':446,'time-acceleration':406,'gravity':406,'falling-vehicles':507,
     'split-fire-corridor':454,'asymmetric-memory-gates':544,'return-coordinate-grid':420,
     'asymmetric-noiron-cables':520,'reversing-rooftop-route':495,'cause-lock-shutters':478,
-    'root-tracer':406,'sequential-rootlets':538,'single-heavy-root':502,
+    'root-tracer':406,'single-heavy-root':502,
     'feather-erasure':542,'inscription-collapse':530,'hope-mask-peel':498
   });
   function bottomProjection(e){
@@ -331,7 +332,7 @@
   // These windups grow from smaller artwork. Foreshadow the actual incoming ink
   // in the bottom 56px, where their early frames otherwise offer no local tell.
   const hintBeat=Object.freeze({
-    'sequential-rootlets':.90,'single-heavy-root':.37,'giant-kiss':.3,
+    'single-heavy-root':.37,'giant-kiss':.3,
     'flame-cone':.28,'machine-tentacles':.26,'return-coordinate-grid':.67,
     'asymmetric-noiron-cables':.33
   });

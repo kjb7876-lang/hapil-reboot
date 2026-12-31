@@ -2,10 +2,12 @@
 const {test}=require('node:test'),a=require('node:assert/strict'),fs=require('node:fs'),hash=require('node:crypto');
 const A=require('../src/arcade-v43.js'),N=require('../src/arcade-phase2-native-v43.js'),P=require('../src/arcade-phase2-signatures-v43.js'),art=require('../src/arcade-phase2-p1-art-v43.js');
 const bind=require('../src/arcade-phase2-p1-v43.js'),assets=Object.fromEntries(Object.values(art).map(d=>[d.artId,d]));
-const E=bind(P,A,{assets,nativeOnly:true}),ids=[3,6,8,115,119,123],tiers={gentle:.5,normal:.6,hell:.7};
+const E=bind(P,A,{assets,nativeOnly:true}),ids=[3,8,115,119,123],tiers={gentle:.5,normal:.6,hell:.7};
 const {atlas,prepareAtlas,contact}=require('./helpers/phase2-source-image.cjs');
-test.before(async()=>{for(const d of Object.values(art))await prepareAtlas(d);});
-const spec=k=>atlas(art[k]);
+// 1스테이지 보스의 첫 공격(6)은 새 그림(arcade-phase2-rest)이 맡는다. 제 검사는 arcade-v43-rest-panels-c 에, 앞 카드에서 넘어오는 때는 여기서 함께 본다
+const next=require('../src/arcade-phase2-rest-art-v43.js')['tree-marching-roots'];
+test.before(async()=>{for(const d of [...Object.values(art),next])await prepareAtlas(d);});
+const spec=k=>k===next.theme?atlas(next):atlas(art[k]);
 function init(seg,d,load=true){
  const s=A.createRun({seed:12,hero:'seoha',entranceAll:true,difficulty:d,pacing:true,segment:seg,compact:true,distort:false});
  if(load)N.fixtureAtlas(s,spec);s.bombs=0;return s;
@@ -13,7 +15,7 @@ function init(seg,d,load=true){
 function tick(s,input={}){s.events.length=0;A.step(s,input);}
 function until(s,p,limit=1000){for(let i=0;i<limit;i++){tick(s);const q=N.inspect(s);if(q&&p(q))return q;}throw Error('native stage failed '+s.seg+' '+s.tick);}
 test('P1 exact mid/normal/episode quotas, canonical roles and Lucifer forms',()=>{
- a.deepEqual(ids.map(i=>N.slotFor(i).role),['midboss','main','main','episode','episode','episode']);
+ a.deepEqual(ids.map(i=>N.slotFor(i).role),['midboss','main','episode','episode','episode']);
  a.deepEqual([115,119,123].map(i=>E.identity(i).form),['p1_seraph','lucifer','lucifer_alt11']);
  a.equal(E.identity(3).plain,'hypocycloid');
  for(const id of ids){
@@ -44,18 +46,6 @@ test('vulnerable actual stage-1 root hit once using native stocks and native ifr
  [s.player.x,s.player.y]=probe;tick(s);a.equal(s.hits,0);a.equal(s.bombs,0);
  until(s,q=>q.phase==='active');a.equal(s.hits,1);a(s.player.invulnerableUntil>s.tick);tick(s);a.equal(s.hits,1);
 });
-test('rootlets group authoring has exact union but only the current seven-tick group is dangerous',()=>{
- const s=init(6,'hell'),w=until(s,q=>q.phase==='telegraph'),p=E.plan(6,'hell',w.safeLane[0]<180?1:-1);
- let coverage=0;
- const points=p.landings.map(rows=>{for(const l of rows)for(let i=0;i<l.length;i+=2)coverage+=l[i+1]-l[i];const i=rows.findIndex(r=>r.length);return [rows[i][0]+.5,i+p.area.y0+.5];});
- a.equal(coverage,p.cells);s.player.invulnerableUntil=99999;
- for(let g=0;g<3;g++){
-  until(s,q=>q.phase==='active'&&q.local===g*7);
-  const ink=contact((x,y)=>{s.player.x=x;s.player.y=y;return N.hit(s);},55,620);
-  a(ink,'actual painted rootlet for group '+g);
-  [s.player.x,s.player.y]=points[(g+1)%3];a(!N.hit(s));
- }
-});
 test('missing art or wrong Lucifer form fails closed without changing save/state schema',()=>{
  const absent=init(119,'hell',false);absent.player.invulnerableUntil=99999;
  for(let i=0;i<440;i++)tick(absent);
@@ -67,7 +57,7 @@ test('missing art or wrong Lucifer form fails closed without changing save/state
 });
 test('native preceding tree/Lucifer cards drain honest bullet stock before phase-one signatures and preserve form keys',()=>{
  const plan=A.plannedSegments('hell');
- for(const id of ids.slice(1)){
+ for(const id of [6,...ids.slice(1)]){
   const prev=plan[plan.indexOf(id)-1],s=init(prev,'hell');s.player.invulnerableUntil=99999;
   let fired=0,first;
   for(let i=0;i<4000;i++){
@@ -78,6 +68,6 @@ test('native preceding tree/Lucifer cards drain honest bullet stock before phase
   a(fired>0&&first,'expected real native adjacent-card transition for '+id);a.equal(s.n,0);
   // 모습이 바뀌는 페이즈는 대사를 띄우고 쉬는 동안(FORM_HOLD)이 끝나는 틱에 연다
   a(s.segTick<=(A.SEGMENTS[prev].formNo===A.SEGMENTS[id].formNo?0:A.FORM_HOLD),id+' '+s.segTick);
-  const q=E.identity(id);a.equal(s.formKey,q.stage-1+'|'+q.actor+'|'+q.formNo);
+  const q=E.identity(id)||{stage:1,actor:'p1_tree',formNo:0};a.equal(s.formKey,q.stage-1+'|'+q.actor+'|'+q.formNo);
  }
 });

@@ -132,6 +132,12 @@
       if(i%3&&show.piece&&show.piece(c,x,y,h*(.13+.035*(i%4)),spin,fade))continue;
       K.put(c,'shard'+i%5,x,y,h*(.055+.02*(i%4)),{mid:true,rot:spin,alpha:fade*.95});}
   }
+  /* 판 밖 여백에 이어 그리는 획과 불꽃: 종이와 몸은 빼고, 판 안과 같은 순간의 같은 그림만 */
+  function beyond(c){
+    var K=kit(),q=show,o;if(!K||!q)return;c.save();c.globalAlpha=1;
+    if(stillOn()){o=1-ease((q.t-q.k.still)/q.k.fade);K.bloom(c,q.x,q.y,q.tall*q.k.rays*(.86+.2*out(q.t/.2)),{dry:1,alpha:.42*o,rot:q.turn+2});}
+    stroke(c,K,true);if(stillOn())stroke(c,K,false);c.restore();draw(c);
+  }
   /* 몸 뒤: 어두운 배경에서도 갈라진 그림자가 읽히게 한지 빛이 옅게 남고, 마르며 걷히는 획이 있다. 앱이 몸보다 먼저 부른다 */
   function under(c){
     var K=kit(),q=show,ink=root.HapilInk,a,g,r;if(!K||!q)return;
@@ -142,5 +148,5 @@
   function pending(){return !!show&&show.t<show.k.end;} // 큰 불꽃이 아직이다: 잭팟 하트는 그 불꽃에서 튀어나온다
   function loot(){return show?ease((show.t-show.k.end-.06)/.22):1;} // 보스에게서 나온 하트가 보이는 정도
   function busy(){return !!show&&show.t<show.k.clear;}
-  return {start:start,stop:stop,on:on,isMid:isMid,aim:aim,tick:tick,next:next,fall:fall,body:body,gather:gather,stain:stain,light:light,wash:wash,cut:cut,under:under,still:still,stillOn:stillOn,draw:draw,pending:pending,loot:loot,busy:busy,KIND:KIND};
+  return {start:start,stop:stop,on:on,isMid:isMid,aim:aim,tick:tick,next:next,fall:fall,body:body,gather:gather,stain:stain,light:light,wash:wash,cut:cut,under:under,still:still,stillOn:stillOn,draw:draw,beyond:beyond,pending:pending,loot:loot,busy:busy,KIND:KIND};
 });

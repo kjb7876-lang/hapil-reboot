@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""합일 v43 · 옛 그림으로 남아 있던 26·39스테이지의 새 큰 공격 조각(12-26 최종 점검)
+"""합일 v43 · 옛 그림으로 남아 있던 26·39스테이지(12-26 최종 점검)와 1스테이지(1-1)의 새 큰 공격 조각
 굽는 법과 다듬는 도구는 build-early/late/far/last-panels-v43.py 를 그대로 빌린다. 움직임은 src/arcade-phase2-rest-v43.js.
     PYTHONDONTWRITEBYTECODE=1 python3 tools/build-rest-panels-v43.py <m0 저장소> <원화 폴더 ink-art-1222/masters> <원화 폴더 aaa-1224/masters> [--only 이름,…] [--preview 그림.jpg] [--js src/arcade-phase2-rest-art-v43.js]
 결과: media/phase2-rest/<이름>.webp, 자리표는 src/arcade-phase2-rest-art-v43.js(--js)."""
@@ -89,8 +89,36 @@ def pendulum():
     return {'bob': (bob, (.5, .5), 'y', 'bleed'), 'rod': (pale(np.maximum(rod, knot) * .9), (.5, 1), 'y'), 'dust': dust(130)}
 
 
+def roots():
+    """땅을 뚫고 솟는 뿌리(1-1 5차 심사: 게임의 첫 보스 첫 공격인데 붉은 예고만 크고 뿌리는 잔가지였다). 원화의 마른 나무가 땅에서 할퀴듯 솟은 뿌리 손이고, 굵은 것은 같은 보스의 굵은 뿌리를 뒤집어 세운 것이다"""
+    rng = np.random.default_rng(6)
+    d, a = biggest(master('nature', 2, 2))
+    hand = shape((d, a), w=150, dark=.5, gain=1.5)
+    thick = kit.blur(hand[1], 1.5 * K)
+    hand = (np.maximum(hand[0], .8 * (hand[1] < .5)), smooth(.2, .44, thick))  # 가는 가지 끝도 먹 획으로 읽히게 한 겹 두른다
+    im = Image.open(os.path.join(kit.ROOT, 'media/phase2-p1/p1-seg8-thick-root-r1.webp')).convert('RGBA').crop((0, 640, 320, 960)).rotate(180)
+    px = np.asarray(im, np.float32)
+    spike = shape(biggest(kit.trim(1 - px[..., :3].mean(2) / 255, px[..., 3] / 255)), h=142, dark=.42, gain=1.7)
+    out = {}
+    for name, (d, a) in (('hand', hand), ('spike', spike)):  # 밑동은 곧게 잘리지 않고 흙 속으로 뜯겨 들어간다
+        h, w = a.shape
+        y = np.arange(h, dtype=np.float32)[:, None]
+        if name == 'hand':
+            a = a * smooth(0, 1.4 * K, y - 5 * K * noise(rng, w, 1, 5, 2)[0][None])  # 원화가 칸 끝에 닿은 가지 끝
+        out[name] = ((d, a * smooth(1.2 * K, -1.2 * K, y - (h - (1 + 7 * noise(rng, w, 1, 9, 2)[0]) * K)[None])), (.5, .97), 'y', 'bleed')
+    W, H = 104, 30  # 땅속으로 다가오는 길: 흙이 터진 금. 맞지 않는다
+    x, y = grid(W, H)
+    mid = H / 2 + 7 * (noise(rng, W * K, H * K, 22 * K, 80 * K) - .5)
+    gap = np.abs(y - mid) - 3.4 * np.sin(np.pi * np.clip(x / W, 0, 1)) ** .6 + 3 * (noise(rng, W * K, H * K, 5 * K, 5 * K) - .5)
+    crumbs = smooth(.74, .8, noise(rng, W * K, H * K, 3.4 * K, 3.4 * K)) * smooth(11, 4, np.abs(y - mid)) * smooth(0, 9, x) * smooth(W, W - 9, x)
+    out['seam'] = (pale(np.maximum(smooth(.6, -.6, gap) * .95, crumbs * .8)), (0, .5), 'x')
+    out['dust'] = dust(120)
+    return out
+
+
 # 이름: (구간 번호, src/arcade-phase2-rest-v43.js 의 theme, 만드는 함수)
 ATTACKS = {
+    'stage1-marching-roots': (6, 'tree-marching-roots', roots),
     'stage26-rolling-gears': (319, 'gate-rolling-gears', gears),
     'stage26-turning-key': (321, 'gate-turning-key', key),
     'stage26-homeward-arrows': (325, 'gate-homeward-arrows', arrows),

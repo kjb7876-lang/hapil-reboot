@@ -201,11 +201,13 @@
   const q=e.art.pieces[name],L=size(e,name,layer).long,far=w.from>0||w.to<1,nib=long||NIB,tip=Math.min(nib/L,g*(long?.9:.7)),blunt=fit01((1-g)*L/nib),back=w.from>0;
   if(!q.mid||!far||!(tip>0)){cell(ctx,e,name,layer,at,w.from,w.to);return;}
   if(back)cell(ctx,e,name,layer,at,w.from+tip,w.to);else cell(ctx,e,name,layer,at,w.from,w.to-tip);
-  const pale=ctx.globalAlpha<.99,lap=pale?0:1.5/size(e,name,layer).px; // 진한 먹은 토막끼리 한 픽셀 남짓 겹친다: 맞댄 금이 비치지 않게. 옅은 것은 겹치면 사다리 무늬가 선다
+  const base=ctx.globalAlpha,pale=base<.99,lap=pale?0:1.5/size(e,name,layer).px,forked=/^crack/.test(name); // 갈래가 멀리 벌어진 획은 가운데로 모으면 갈래가 층계로 끌려온다: 모으지 않고 번지듯 옅어진다 // 진한 먹은 토막끼리 한 픽셀 남짓 겹친다: 맞댄 금이 비치지 않게. 옅은 것은 겹치면 사다리 무늬가 선다
   for(let i=0;i<CUTS;i++){
    const a=i/CUTS,b=(i+1)/CUTS,u=(i+.5)/CUTS,z=1-blunt*(long?u*(pale?1:.76):1-Math.sqrt(1-u*u)),from=back?w.from+tip*(1-b):w.to-tip*(1-a),to=back?w.from+tip*(1-a):w.to-tip*(1-b);
-   cell(ctx,e,name,layer,at,back?from:Math.max(0,from-lap),back?Math.min(1,to+lap):to,[middle(q,(from+to)/2),z]);
+   if(forked)ctx.globalAlpha=base*(1-blunt*u*u);
+   cell(ctx,e,name,layer,at,back?from:Math.max(0,from-(forked?0:lap)),back&&!forked?Math.min(1,to+lap):to,forked?null:[middle(q,(from+to)/2),z]);
   }
+  ctx.globalAlpha=base;
  }
  function piece(ctx,e,k,q,layer){
   const g=q.up!==undefined?q.up:q.grow;
