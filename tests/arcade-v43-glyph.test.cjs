@@ -50,7 +50,8 @@ test('the drawing layers follow the frame-cost rules: one picture on the field, 
   const glyph=read('src/ink-glyph-v43.js'),light=read('src/ink-light-v43.js'),app=read('src/arcade-app-v43.js'),page=read('arcade.html');
   assert(!/multiply|'lighter'/.test(glyph.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm,'')));assert(!/multiply|'lighter'/.test(light));
   assert(!/#c23|#b83|#a72c/i.test(glyph),'the red of danger and help is not used');
-  const order=['drawBackground(s);drawPartLight(s);','GlyphInk.draw(','drawMobs(s);','drawBullets(s);'].map(q=>app.lastIndexOf(q));assert(order.every((v,i)=>v>0&&(!i||v>order[i-1])),String(order));
+  const scene=/function scenery\(s\)\{[^\n]*/.exec(app)[0];assert(scene.indexOf('drawBackground(s);')>0&&scene.indexOf('drawBackground(s);')<scene.indexOf('drawPartLight(s);'),'the light lies on the ground picture');
+  const order=['drawScenery(s);','GlyphInk.draw(','drawMobs(s);','drawBullets(s);'].map(q=>app.lastIndexOf(q));assert(order.every((v,i)=>v>0&&(!i||v>order[i-1])),String(order));
   const at=f=>page.indexOf('src/'+f+'?v=');assert(at('arcade-glyph-v43.js')>0&&at('arcade-glyph-v43.js')<at('arcade-v43.js'));for(const f of ['ink-glyph-v43.js','ink-light-v43.js'])assert(at(f)>at('ink-v43.js')&&at(f)<at('arcade-app-v43.js'));
 });
 test('the brush sheet and the painter agree on where every stroke picture lies',()=>{

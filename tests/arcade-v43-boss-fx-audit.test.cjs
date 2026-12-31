@@ -33,7 +33,7 @@ test('ink style turns a plain white fill dark, unless it is wrapped in Ink.raw',
 });
 
 test('the full-screen flash stays bright under the ink style (it used to dim the paper to ink grey)',()=>{
-  const d=app.match(/function draw\(elapsed\)\{([\s\S]*?)\n  \}/);assert(d,'draw found');
+  const d=app.match(/function drawFrame\(elapsed\)\{([\s\S]*?)\n  \}/);assert(d,'drawFrame found');
   const f=d[1].match(/if\(flash>0\)\{([^\n]*?)flash-=\.04;\}/);assert(f,'flash block found');
   const body=f[1];
   assert.match(body,/Ink&&Ink\.raw\)Ink\.raw\(1\)/,'flash colour is not remapped to ink');

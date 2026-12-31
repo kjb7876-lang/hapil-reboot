@@ -21,12 +21,12 @@ test('round bullets keep one of four ink-dot shapes for life, also when the pool
 });
 test('only an ultimate the player pressed turns the page white; the automatic one stays faint',()=>{
   const fx=read('src/hero-memory-v43.js');assert.equal((fx.match(/auto:!!b\.auto\}\);/g)||[]).length,2,'both heroes remember who fired');
-  assert.match(APP,/if\(at\.auto\)k\*=\.34;/);assert.match(fx,/if\(!bombs\[i\]\.auto\)strikeAtNow\.auto=false/);
+  const auto=/if\(at\.auto\)k\*=ground\?(\.\d+):(\.\d+);/.exec(APP);assert(auto&&+auto[1]<=.5&&+auto[2]<=.34,'the automatic one is at most half as strong');assert.match(APP,/if\(!!ground!==!!at\.auto\)return;/,'and it only lights the ground, never the boss and the bullets');assert.match(fx,/if\(!bombs\[i\]\.auto\)strikeAtNow\.auto=false/);
 });
 test('a boss haul is told once, on the stage note; a midboss keeps its own tag',()=>{
   const sp=require('../src/arcade-spirit-v43.js'),texts=[],ctx=new Proxy({},{get:(t,k)=>k in t?t[k]:k==='measureText'?()=>({width:40}):k==='createRadialGradient'||k==='createLinearGradient'?()=>({addColorStop(){}}):k==='fillText'?x=>texts.push(String(x)):()=>{},set:(t,k,v)=>{t[k]=v;return true;}});
   const pour=mid=>{sp.reset();texts.length=0;const s=A.createRun({difficulty:'normal',seed:4});s.stageIndex=0;s.lastJackpot={mid,n:9,worth:500,total:4500,x:180,y:150,bombs:mid?1:2,bombsWanted:mid?1:2,bombKind:mid?'mid':'boss',bombsFull:false};sp.onEvent('jackpot',s,A);
-    for(let n=0;n<600;n++){s.tick++;sp.drawWorld(ctx,s,A,{mono:2},true,{});const j=sp.state().jackpot;if(!j||j.got===j.n)break;}return sp.haul();};
+    for(let n=0;n<600;n++){s.tick++;sp.drawWorld(ctx,s,A,{mono:2},true,{});sp.drawMid(ctx,s,{mono:2},true);const j=sp.state().jackpot;if(!j||j.got===j.n)break;}return sp.haul();};
   const big=pour(false);assert.equal(big.got,9);assert.equal(big.sum,4500);assert.equal(big.bombs,2);assert(!texts.some(t=>/잭팟/.test(t)),'no second paper for a boss');
   assert.equal(pour(true),null);assert(texts.some(t=>/하트 보상/.test(t)));assert.match(APP,/drawHaul\(haul,tx,room,/);
 });
