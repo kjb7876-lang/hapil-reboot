@@ -102,6 +102,7 @@
     var d=defOf(s);
     if(c.down&&!c.owed)return false; // 체력이 다한 뒤에는 밀린 한 번만 낸다
     if(!d||g.exclusive||!c.live||s.efire===false||c.special||g.dash||g.blink||g.signal||g.rings.length)return false;
+    if(c.climax&&s.sigShown===d.stage)return false; // 보스전의 끝에는 이미 보인 공격 대신 본 탄막
     if(g.nextSig==null)g.nextSig=d.first||130;
     if(g.clock<(c.owed?Math.min(40,g.nextSig):g.nextSig))return false;
     g.exclusive=EXCLUSIVE;g.sig={phase:'drain',age:0,strokes:[],total:0,stage:d.stage};
