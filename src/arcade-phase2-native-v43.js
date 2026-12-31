@@ -543,17 +543,17 @@
     return shape;
   }
   let layerFor=null,layerTick=-1,layerK=0;
-  const contactEdge=(e,tick)=>{const [warn,active]=e.plan.timing,age=tick-e.start;return age===warn||age===warn+active;};
+  const mayHurt=(e,tick)=>{const [warn,active]=e.plan.timing,age=tick-e.start;return age>=warn&&age<=warn+active;};
   function smooth(ctx,rec,whole,tick,kept){
     const doc=ctx.canvas?.ownerDocument,T=doc&&ctx.getTransform&&ctx.getTransform(),ink=globalThis.HapilInk,brush=globalThis.HapilInkBrush;
     if(!T||!(T.a>=1.4)||T.b||!ink?.on||!ink.raw||!brush?.ready?.()||!brush.pattern)return false;
     const W=native().WIDTH,H=native().HEIGHT,k=Math.min(2.2,T.a),w=Math.round(W*k),h=Math.round(H*k),e=rec.event;
     if(!layer)layer=doc.createElement('canvas');if(layer.width!==w||layer.height!==h){layer.width=w;layer.height=h;}
     const c=layer.getContext('2d');if(!c)return false;
-    // 판만 한 층을 새로 칠하는 값이 한 프레임에서 가장 컸다(12-31 렉): 한 틱 전에 칠한 것이면 그대로 한 번 더 얹는다. 맞기 시작하는 틱에는 늘 새로 칠한다
+    // 판만 한 층을 새로 칠하는 값이 한 프레임에서 가장 컸다(12-31 렉): 한 틱 전에 칠한 것이면 그대로 한 번 더 얹는다. 맞는 동안에는 늘 새로 칠한다: 그림 칸이 넘어가는 틱에 빈 자리에서 맞았다(1-1, 3스테이지)
     const top=areaTop(rec),y0=top>24&&!OPEN_TOP.has(e.art.style)?Math.floor(top)-2:0; // 이 위는 어차피 붓털로 지운다: 칠하지도 얹지도 않는다
     const lay=()=>{ink.raw(1);ctx.save();try{ctx.drawImage(layer,0,y0*k,w,h-y0*k,0,y0,W,H-y0);}finally{ctx.restore();ink.raw(-1);}};
-    if(layerFor===e&&tick>=layerTick&&tick-layerTick<=1&&layerK===k&&!contactEdge(e,tick)){lay();kept();return true;}
+    if(layerFor===e&&tick>=layerTick&&tick-layerTick<=1&&layerK===k&&!mayHurt(e,tick)){lay();kept();return true;}
     layerFor=null;layerTick=tick;layerK=k;
     c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='source-over';c.globalAlpha=1;c.clearRect(0,0,w,h);c.save();c.beginPath();c.rect(0,y0*k,w,h);c.clip();c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
     const mask=shapeMask(doc,rec,k,w,h,ink);
