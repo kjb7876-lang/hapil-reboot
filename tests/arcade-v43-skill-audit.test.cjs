@@ -108,6 +108,24 @@ test('앞 카드의 광선이 넘어와 여는 틈을 놓쳐도 그 카드의 �
   }
   assert.deepEqual(none,[]);
 });
+test('무자비 낙하: 다 자란 영웅이 가운데서 쏘아도 조각이 화면에 보인다',()=>{
+  // 고치기 전 이지에서는 8초 내내 조각이 하나도 안 보였다(들어오기도 전에 부서졌다)
+  const thin=[];
+  for(const d of ['gentle','normal','hell'])for(const hero of ['memory','seoha']){
+    const s=make(47,d,{hero,compact:true,seed:54});let on=0,seen=0;
+    for(let t=0;s.stage!=='won'&&t<60*60*9;t++){s.bombs=0;s.player.hp=99;s.player.invulnerableUntil=1e12;A.step(s,{dx:0,dy:0});calm(s);
+      if(s.sp&&s.sp.cur==='tetris'){on++;if(s.floor.pieces.some(p=>p.y>0))seen++;}}
+    assert(on>400,d+' '+hero+' 구간이 열린다');if(seen/on<.6)thin.push(d+' '+hero+' '+Math.round(100*seen/on)+'%');
+  }
+  assert.deepEqual(thin,[]);
+});
+test('고유 공격 그림: 뒤차의 예고는 지금 달리는 차보다 먼저 깔린다',()=>{
+  const def=Sigs.DEFS[42],art=def.art,order=[],c=new Proxy({},{get:(o,k)=>k in o?o[k]:()=>({addColorStop(){}}),set:(o,k,v)=>{o[k]=v;return true;}});
+  def.art=(g,st,i)=>order.push(i.live);
+  try{const q={stage:42,phase:'run',age:75,strokes:[{kind:'rect',t0:0,warn:60,active:90,x0:100,y0:0,x1:170,y1:100,vx:0,vy:4},{kind:'rect',t0:40,warn:60,active:90,x0:100,y0:0,x1:170,y1:100,vx:0,vy:4}]};
+    Sigs.paint(c,q,{ink:'#000',paper:'#fff',red:'#a00',gray:'#888'});}finally{def.art=art;}
+  assert.deepEqual(order,[false,true]);
+});
 test('첫 카드에서 고유 공격이 끝난 뒤 빈 화면으로 오래 쉬지 않는다',()=>{
   const long=[];
   for(const stage of [1,6,24])for(const hero of ['memory','seoha']){

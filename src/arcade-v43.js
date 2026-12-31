@@ -2642,21 +2642,25 @@
   // 내려오는 조각은 영웅 공격으로 깨진다(사용자 11-16 "테트리스 내려오는건 영웅공격으로 꺠부실수 있도록"). 칸마다가 아니라 조각 하나에 체력 하나.
   var PIECE_HP=9,PIECE_SCORE=150,BURST_TICKS=40;
   function pieceHp(s){return Math.round(PIECE_HP*(s.difficulty==='gentle'?.6:1.35));}
+  /* 다 자란 영웅의 화력에는 조각이 화면에 들어오기도 전에 부서져, 이지의 '무자비 낙하' 8초 동안 조각이 하나도 안 보였다(12-31 전수 점검: 480틱 중 480틱).
+     화면에 다 들어온 조각만 깎이고, 처음 맞은 뒤 PIECE_HOLD 틱은 버틴다. 약한 화력으로 깨는 데 드는 발 수는 그대로다. */
+  var PIECE_HOLD={gentle:90,normal:110,hell:110};
   function shotHitsPiece(s,x,y,dmg){var F=s.floor;if(!F||!F.pieces.length)return false;
-    for(var k=F.pieces.length-1;k>=0;k--){var q=F.pieces[k];
+    for(var k=F.pieces.length-1;k>=0;k--){var q=F.pieces[k],tall=0,z;for(z=0;z<q.cells.length;z++)tall=Math.max(tall,q.cells[z][1]+1);
+      if(q.y<tall*FLOOR_CELL)continue; // 아직 들어오는 중: 탄은 지나간다
       for(var j=0;j<q.cells.length;j++){var x0=(q.col+q.cells[j][0])*FLOOR_CELL,y1=q.y-q.cells[j][1]*FLOOR_CELL,y0=y1-FLOOR_CELL;
         if(x<x0||x>x0+FLOOR_CELL||y<y0-8||y>y1)continue;
-        if(q.hp===undefined){q.hp=pieceHp(s);q.maxHp=q.hp;}
-        q.hp-=dmg;q.hitTick=s.tick;if(s.tick-(F.pieceHitTick||-99)>=6){F.pieceHitTick=s.tick;note(s,'pieceHit');}
+        if(q.hp===undefined){q.hp=pieceHp(s);q.maxHp=q.hp;}if(q.struckAt===undefined)q.struckAt=s.tick;
+        q.hp=Math.max(q.hp-dmg,q.maxHp*(1-(s.tick-q.struckAt+1)/(PIECE_HOLD[s.difficulty]||PIECE_HOLD.normal)));q.hitTick=s.tick;if(s.tick-(F.pieceHitTick||-99)>=6){F.pieceHitTick=s.tick;note(s,'pieceHit');}
         if(q.hp<=1e-6){F.pieces.splice(k,1);F.broken++;s.score+=PIECE_SCORE;note(s,'pieceBreak');
           if(F.bursts.length<12)F.bursts.push({cells:q.cells,col:q.col,y:q.y,color:q.color,age:0});}
         return true;}}
     return false;}
-  function dropPiece(s,F,most){
+  function dropPiece(s,F,most,aim){ // aim: 구간을 여는 첫 조각은 영웅 쪽 칸으로(가장자리에서만 시작하면 빈 구간으로 보인다, 12-31 심사)
     var rows=floorRows(s);if(F.pieces.length>=(most||pick(s,2,3,3)))return; // 한 번에 떨어지는 조각 수 제한(심사 1차: 과밀)
     for(var tries=0;tries<5;tries++){
       var shape=FLOOR_PIECES[Math.floor(floorRand(F)*FLOOR_PIECES.length)],wide=0,tall=0,k;for(k=0;k<shape.length;k++){wide=Math.max(wide,shape[k][0]+1);tall=Math.max(tall,shape[k][1]+1);}
-      var col=Math.floor(floorRand(F)*(FLOOR_COLS-wide+1)),land=0;if(tries<2&&floorRand(F)<.5)col=Math.max(0,Math.min(FLOOR_COLS-wide,Math.floor(s.player.x/FLOOR_CELL)-(wide>>1))); // 절반은 영웅 쪽 칸을 겨눠 바닥 가운데 골이 숨을 곳이 되지 않게(심사 3차)
+      var col=Math.floor(floorRand(F)*(FLOOR_COLS-wide+1)),land=0;if(aim&&!tries||tries<2&&floorRand(F)<.5)col=Math.max(0,Math.min(FLOOR_COLS-wide,Math.floor(s.player.x/FLOOR_CELL)-(wide>>1))); // 절반은 영웅 쪽 칸을 겨눠 바닥 가운데 골이 숨을 곳이 되지 않게(심사 3차)
       for(k=0;k<shape.length;k++)land=Math.max(land,stackHeight(F,col+shape[k][0])-shape[k][1]);
       if(land+tall>rows)continue; // 쌓이면 상한을 넘는 자리는 고르지 않는다
       var hp=pieceHp(s);F.pieces.push({cells:shape,col:col,y:-tall*FLOOR_CELL,land:land,color:1+Math.floor(floorRand(F)*5),hp:hp,maxHp:hp,hitTick:-99});F.dropped++;return;
@@ -3020,7 +3024,7 @@
       else if(lvl===0&&pos===2&&spRisers(s)<3)pushRiser(s);
     }else if(k==='tetris'){
       var drop=lvl===0?pos%4===0:lvl===1?pos%2===0:true;
-      if(drop)dropPiece(s,spFloor(s),[3,5,7][lvl]);
+      if(drop)dropPiece(s,spFloor(s),[3,5,7][lvl],bar===0&&pos===0);
     }else if(k==='stones'){
       var F=spFloor(s),dirs=lvl===0?['up','down']:['up','right','down','left'],d=dirs[(bar+sp.cycle)%dirs.length],off=bar%2?62:-62; // 마디마다 나침반이 한 칸 돈다
       var place=function(dir,o){return dir==='left'||dir==='right'?{dir:dir,at:0,atY:p.y+o}:{dir:dir,at:p.x+o};}; // 영웅의 행·열을 사이에 두고 비껴 지나간다

@@ -354,7 +354,9 @@
     try{
       c.lineJoin='round';c.lineCap='round';c.setLineDash([]);c.globalCompositeOperation='source-over';
       if(def.scene){c.save();try{def.scene(c,q,q.age,K);}finally{c.restore();}}
-      for(var i=0;i<q.strokes.length;i++)paintStroke(c,q.strokes[i],q.age,K,def);
+      // 예고는 땅의 얼룩이라 먼저 깔고, 지금 맞는 먹은 그 위에 그린다: 뒤차의 붉은 예고가 달리는 차를 덮어 붉게 묻혔다(12-31 심사). 대피 자리는 제 차례를 지킨다
+      var under=function(st){return st.kind!=='safe'&&stateOf(st,q.age)===1;};
+      for(var pass=0;pass<2;pass++)for(var i=0;i<q.strokes.length;i++)if(under(q.strokes[i])===!pass)paintStroke(c,q.strokes[i],q.age,K,def);
     }finally{c.restore();}
   }
   // 열린 문 자리: 붓판에서는 대피 원과 같은 한 붓 고리(예고 시간만큼 이어진다), 선 그림판에서는 네 귀퉁이 꺾쇠.
