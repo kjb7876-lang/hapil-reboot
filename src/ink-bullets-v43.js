@@ -54,16 +54,18 @@
   function pearl(p,w,h,R,big,shade,seed){
     var t=TONES[shade&3],cx=w/2,cy=h/2,s=seed||1,x,y,k,f=[],tuft=[];
     function rnd(){s=(s*16807+11)%2147483647;return s/2147483647;}
-    for(k=0;k<9;k++)f.push(rnd()*6.283);for(k=0;k<21;k++)tuft.push(rnd());
-    function dryAt(z){z=(z+1.25)*8.2;var n=Math.floor(z),q=z-n;q=q*q*(3-2*q);return tuft[(n+21)%21]*(1-q)+tuft[(n+22)%21]*q;} // 털마다 다른 마름
+    for(k=0;k<9;k++)f.push(rnd()*6.283);for(k=0;k<64;k++)tuft.push(rnd());
+    var hairs=7+6*big; // 큰 점일수록 붓털이 많이 보인다
+    function lane(z,m,o){z=(z+1.4)*m+o;var n=Math.floor(z),q=z-n;q=q*q*(3-2*q);return tuft[n&63]*(1-q)+tuft[n+1&63]*q;} // 털마다 다른 마름
     for(y=0;y<h;y++)for(x=0;x<w;x++){
       var dx=x+.5-cx,dy=y+.5-cy,r=Math.sqrt(dx*dx+dy*dy);k=(y*w+x)*4;if(r>R*1.34+1){p[k+3]=0;continue;}
-      var a=Math.atan2(dy,dx),u=dx/R,v=dy/R,back=step(.35,1,-Math.cos(a)),hair=dryAt(v+.1*Math.sin(u*3+f[5]));
-      var edge=R*(1+.03*Math.sin(2*a+f[0])+.022*Math.sin(3*a+f[1])+.014*Math.sin(5*a+f[2])-.05*back+back*(.1+.13*Math.cos(1.5*v))*Math.pow(1-hair,1.2)),cover=clamp(edge-r+.5);
+      var a=Math.atan2(dy,dx),u=dx/R,v=dy/R,bow=v+.08*Math.sin(u*2.4+f[5]),back=step(.1,1,-Math.cos(a)),hair=lane(bow,hairs*.62,0),fine=lane(bow,hairs*1.7,29);
+      // 몸: 앞은 둥글고 옆은 조금 눌리고, 뒤는 털이 뜨는 만큼 들쭉날쭉하게 빠진다
+      var edge=R*(1.03-.07*Math.sin(a)*Math.sin(a)+.022*Math.sin(2*a+f[0])+.018*Math.sin(3*a+f[1])+back*back*(.27*hair*hair-.1*fine-.02)),cover=clamp((edge-r)*(1-.45*back)+.5);
       if(!cover){p[k+3]=0;continue;}
-      var q=r/edge,pool=step(.6,.96,q)*(1-.75*back),stain=.5+.25*Math.sin(u*3.1+f[3]+1.4*Math.sin(v*2.3+f[4]))+.25*Math.sin(v*4.1+f[5]+1.2*Math.sin(u*2.9+f[7])),thin=step(-.55,.95,-u); // 뒤로 갈수록 묽다
-      var L=(.05+(.1+.14*big)*stain+(.2+.06*big)*thin*(.6+.4*stain))*(1-.72*pool);
-      var sp=step(.05,1.05,-u)*step(.5,.9,hair)*(.6-.12*big),g=clamp(L)*255; // 마른 털 사이로 비치는 종이
+      var stain=.5+.25*Math.sin(u*2.6+f[3]+1.4*Math.sin(v*2.1+f[4]))+.25*Math.sin(v*3.3+f[5]+1.2*Math.sin(u*2.4+f[7]));
+      var L=.055+(.05+.05*big)*stain+(.07+.05*big)*step(-.2,1,-u)*(.35+.65*fine); // 납작한 먹. 둥글게 밝히거나 테를 두르면 구슬·열매로 보인다
+      var sp=step(.56,.86,fine*.7+hair*.3+.3*step(-.3,1.1,-u)-.12)*step(-.35,.75,-u)*(.72-.1*big),g=clamp(L)*255; // 비백: 털이 지나간 결만 종이가 비친다
       for(var c=0;c<3;c++)p[k+c]=Math.min(255,g*t[c])*(1-sp)+PAPER[c]*sp;
       p[k+3]=cover*255;
     }
