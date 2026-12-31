@@ -2836,19 +2836,19 @@
     if(live&&allowAmbientStart(s)){var t=s.riserT++;
       if(t>=120&&(t-120)%every===0&&s.riserDue<2)s.riserDue++; // 자리가 없으면 미뤘다가 자리가 나면 솟는다
       if(s.riserDue>0&&R.length<(s.floor&&s.floor.kind?1:pick(s,1,2,2))){s.riserDue--;pushRiser(s);}}
-    var struck=false;
+    var struck=false,rush=s.entranceAll&&s.stage==='card'&&s.cardEnding&&!s.cardEnding.stays?1.5:1; // 보스가 쓰러진 뒤 남은 그림은 탄처럼 빨라져 제 길을 다 간다(특수 구간 끝에 솟던 바위가 다 솟기 전에 지워지던 것, 12-31)
     for(k=R.length-1;k>=0;k--){var r=R[k];r.age++;
       if(r.fade){if(++r.fade>RISER_FADE)R.splice(k,1);continue;}
       if(!live&&!(s.entranceAll&&(flyingInk(r)||s.stage==='break'))){r.fade=1;continue;} // 같은 보스의 카드 사이 짧은 쉼에도 솟던 그림은 제 길을 다 간다
       if(r.age>=RISER_WARN){var rd=r.dir||'up';
         if(rd==='spit'){r.x+=r.vx;r.y+=r.vy;if(r.x<-r.size||r.x>W+r.size||r.y<-r.size||r.y>H+r.size)r.fade=1;}
         else if(rd==='down'){
-          if(s.entranceAll){r.y+=r.vy*1.3;if(r.y>H+r.size)r.fade=1;}
+          if(s.entranceAll){r.y+=r.vy*1.3*rush;if(r.y>H+r.size)r.fade=1;}
           else if(r.y<r.ay)r.y=Math.min(r.ay,r.y+r.vy*1.3);else{r.fade=1;r.broken=true;}
         }
         else if(rd==='left'){if(r.x<r.ax)r.x=Math.min(r.ax,r.x+r.vy*1.5);else if(++r.held>RISER_HOLD)r.fade=1;}
         else if(rd==='right'){if(r.x>r.ax)r.x=Math.max(r.ax,r.x-r.vy*1.5);else if(++r.held>RISER_HOLD)r.fade=1;}
-        else if(r.y>r.apex)r.y=Math.max(r.apex,r.y-r.vy);else if(++r.held>RISER_HOLD)r.fade=1;}
+        else if(r.y>r.apex)r.y=Math.max(r.apex,r.y-r.vy*rush);else if(++r.held>RISER_HOLD)r.fade=1;}
       if(riserHits(s,r,p.x,p.y))struck=true;}
     return struck;
   }
