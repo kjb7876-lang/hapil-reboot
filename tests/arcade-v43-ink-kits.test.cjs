@@ -148,7 +148,7 @@ test('붓 길: 모든 보스의 대응이 붓 도구로도 오류나 잘못된 �
     // 고유 대응과 따로 도는 것들(잔상·이중창·톱니·포격·늪의 손·추격)은 엔진을 돌려 실제 순간을 그린다
     const seen=new Set(),own={2:1,3:1,4:1,10:1,20:1,31:1},first={};
     A.SEGMENTS.forEach((g,i)=>{
-      if(g.kind!=='card'||g.mid||!own[g.stage]&&(first[g.stage]=(first[g.stage]||0)+1)>1)return;
+      if(g.kind!=='card'||g.mid||A.offRoute(i)||!own[g.stage]&&(first[g.stage]=(first[g.stage]||0)+1)>1)return;
       const s=A.createRun({segment:i,difficulty:'normal',entranceAll:true,bossV44:true,compact:true,seed:7,rhythm:true,pacing:true,growth:true,hero:'memory'});
       for(let t=0;t<900&&s.seg===i;t++){
         s.player.invulnerableUntil=1e12;s.boss.hp=s.boss.maxHp;A.step(s,{x:0,y:0,fire:false});

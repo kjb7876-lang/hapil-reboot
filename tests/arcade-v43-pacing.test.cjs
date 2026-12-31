@@ -1,13 +1,11 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),A=require('../src/arcade-v43.js');
-test('campaign pacing retains all named attacks and stable indices while trimming repeated plain attacks',()=>{
- for(const difficulty of ['gentle','normal','hell']){
-  const ids=A.plannedSegments(difficulty);assert.equal(new Set(ids).size,ids.length);
-  assert.deepEqual(ids.filter(i=>A.SEGMENTS[i].spell),A.SEGMENTS.map((g,i)=>i).filter(i=>A.SEGMENTS[i].spell));
-  if(difficulty==='hell')assert.equal(ids.length,A.SEGMENTS.length);else assert(ids.length<A.SEGMENTS.length);
-  const counts=new Map();for(const i of ids){const g=A.SEGMENTS[i];if(g.kind==='card'&&!g.spell){const k=g.stage+':'+g.actor;counts.set(k,(counts.get(k)||0)+1);}}
-  if(difficulty!=='hell')assert([...counts.values()].every(n=>n===1));
- }
+test('campaign pacing keeps stable indices and walks the same trimmed boss phases on every difficulty (사용자 12-31 "보스당 페이즈가 너무많은거 같아 중복패턴 줄여")',()=>{
+ const base=A.plannedSegments('normal');assert.equal(new Set(base).size,base.length);assert(base.length<A.SEGMENTS.length);
+ for(const difficulty of ['gentle','hell','handicap'])assert.deepEqual(A.plannedSegments(difficulty),base,difficulty);
+ // 빠지는 것은 보스 카드뿐이고, 잡몹 구간은 모두 남는다
+ assert.deepEqual(base.filter(i=>A.SEGMENTS[i].kind==='wave'),A.SEGMENTS.map((g,i)=>i).filter(i=>A.SEGMENTS[i].kind==='wave'));
+ for(let i=0;i<A.SEGMENTS.length;i++)assert.equal(A.offRoute(i),!base.includes(i));
 });
 test('paced live durations use difficulty budgets without altering authored projectile speeds or practice lengths',()=>{
  const wave=A.SEGMENTS.find(g=>g.kind==='wave'),card=A.SEGMENTS.find(g=>g.spell),dur=[];
@@ -85,7 +83,7 @@ test('the live midboss clock counts firing ticks, but reaching it no longer ends
  const s=A.createRun({difficulty:'hell',stage:0,bossOnly:true,entranceAll:true,rhythm:true,seed:12});
  s.player.invulnerableUntil=1e6;
  const ids=A.plannedSegments('hell').filter(i=>A.SEGMENTS[i].stage===0&&A.SEGMENTS[i].mid);
- assert.equal(ids.length,2);
+ assert.equal(ids.length,1); // 중간보스는 한 페이즈(사용자 12-31)
  for(const [phase,id] of ids.entries()){
   const g=A.SEGMENTS[id],duration=A.cardDuration(s,g),delay=phase?40:0;
   while(s.stage!=='card'){assert.equal(A.timeLeft(s),0);assert(s.tick<20000);A.step(s,{dx:-4});}
@@ -96,7 +94,7 @@ test('the live midboss clock counts firing ticks, but reaching it no longer ends
   assert.equal(s.seg,id);assert.equal(s.stage,'card');
   s.boss.hp=0;while(s.seg===id){A.step(s,{dx:-4});assert(s.tick<20000);}
  }
- assert.equal(s.timeouts,0);assert.equal(s.cleared,2);
+ assert.equal(s.timeouts,0);assert.equal(s.cleared,1);
 });
 test('live PC lives are 3/2/1 while phones keep 5/3/2, and every refill/extend uses that maximum (사용자 11-20 "피시는 이지 목숨3 노멀목숨2 헬 목숨1로하자 모바일은 지금그대로")',()=>{
  for(const [difficulty,pc,phone] of [['gentle',3,5],['normal',2,3],['hell',1,2]]){

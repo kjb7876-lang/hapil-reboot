@@ -8,10 +8,11 @@
   else root.HapilGearLinkV44=api;
 })(typeof globalThis!=='undefined'?globalThis:this,function(){
   'use strict';
-  var STAGE=31,SEG=406,ACTOR='p5_common',EXCLUSIVE='gear32';
+  var STAGE=31,SEG=406,FIRST=407,ACTOR='p5_common',EXCLUSIVE='gear32';
   var PI=Math.PI,TAU=2*PI,DX=44,R=68,JOIN=Math.sqrt(R*R-DX*DX);
   function clamp(x,a,b){return Math.max(a,Math.min(b,x));}
-  function matches(s,r){return s.stageIndex===STAGE&&s.seg===SEG&&s.bossV44&&s.entranceAll&&!s.spellOnly&&
+  // FIRST: 이름 없는 여는 페이즈(406)를 건너뛰는 실제 여정에서 이 보스가 처음 치르는 페이즈
+  function matches(s,r){return s.stageIndex===STAGE&&(s.seg===SEG||s.paced&&s.seg===FIRST)&&s.bossV44&&s.entranceAll&&!s.spellOnly&&
     s.stage==='card'&&s.boss.present&&!s.boss.mid&&s.boss.actor===ACTOR&&r.act===0&&r.gimmicks.indexOf('gear_link')>=0;}
   function cuts(x,y,theta,half){
     var strokes=[],j,k;

@@ -129,7 +129,7 @@ test('actual A.step player contact: attack reduces life only on visible source',
 test('untouched 101/102/104/106/107 still fire actual native bullets',()=>{
  for(const i of [97,98,99]){assert.equal(A.SEGMENTS[i].kind,'wave');assert.equal(N.slotFor(i),null);}
  for(const i of [101,102,104,106,107])assert.equal(N.slotFor(i),null);
- assert.deepEqual(N.slotFor(77).themes,['meteor','spatial-slash']);
+ assert.deepEqual(N.slotFor(77).themes,['meteor']);
  assert.equal(A.STAGES[8].scene,'09-1');assert.equal(A.STAGES[9].scene,'11');assert.equal(A.STAGES.some(t=>t.scene==='09-2'),false);
  for(const i of [108,109,110,111,112,113,114])assert.equal(N.slotFor(i),null);
  for(const i of [115,119,123]){assert.equal(N.slotFor(i).actor,'lucifer');assert.equal(N.slotFor(i).scene,'11');}
@@ -192,7 +192,7 @@ test('expanded Mask-staff cards retain two exact paced HUD phases across every t
  for(const tier of ['gentle','normal','hell']){
   const s=A.createRun({stage:8,entranceAll:true,pacing:true,difficulty:tier});
   const p=A.livePhaseOf(s,103),q=A.livePhaseOf(s,105);
-  assert.equal(p.no,2);assert.equal(q.no,tier==='hell'?4:3);
+  assert.equal(p.no,1);assert.equal(q.no,2);assert.equal(p.count,3); // 이름 없는 여는 페이즈가 빠져 모든 난이도가 같다(12-31)
   assert.equal(A.SEGMENTS[103].actor,'p1_staff');assert.equal(A.SEGMENTS[105].actor,'p1_staff');
   assert.equal(A.SEGMENTS[103].formNo,A.SEGMENTS[105].formNo);
  }
@@ -236,7 +236,7 @@ test('both mirrored bent 105 corridors can be followed vulnerable with legal mot
 test('one seeded paced fight reaches both expanded cards on gentle and normal without health overrides',async()=>{
  await early.prepare();
  // The left-side route keeps the legacy card alive long enough for the boss to descend.
- for(const [diff,y,goal] of [['gentle',540,180],['normal',580,180],['normal',540,80]]){
+ for(const [diff,y,goal] of [['gentle',540,180],['normal',580,180],['normal',580,240]]){
   const s=A.createRun({segment:102,entranceAll:true,pacing:true,rhythm:true,difficulty:diff,compact:true,seed:5815,distort:false,hero:'seoha',growth:true});
   N.fixtureAtlas(s,t=>atlases.get(t)||early.atlases.get(t));s.bombs=0;const seen=new Set();let way=null,held=0,inheritedHold=0,released=false;for(let i=0;i<15500&&s.stage!=='lost';i++){
    if(N.inspect(s)?.phase==='active')seen.add(s.seg);
@@ -268,7 +268,7 @@ test('one seeded paced fight reaches both expanded cards on gentle and normal wi
   assert.deepEqual([...seen],[103,105]);
   assert.equal(s.boss.actor,'p1_staff');assert.equal(s.stageIndex,8);assert(s.player.hp>0);
   assert.equal(s.bombsUsed,s.autoBombs,'no manual or injected stock use; native ordinary-hit refills still apply');
-  if(goal===80){
+  if(goal===240){
    assert(inheritedHold>0,'the real boss descent carries into card 105');
    assert(held>=inheritedHold&&held<=480);assert(released);
   }
@@ -362,7 +362,7 @@ test('actual focused Hell transition from legacy card104 reaches expanded card10
    A.step(s,{dx,dy,bomb,focus:false});s.events.length=0;
   }
   assert.deepEqual([...seen],[105]);assert.equal(s.seg,105);assert.equal(s.boss.actor,'p1_staff');
-  assert.equal(A.livePhaseOf(s,105).no,4);assert(s.player.hp>0);
+  assert.equal(A.livePhaseOf(s,105).no,2);assert(s.player.hp>0);
 });
 
 // 9스테이지: 터지는 약병(중간보스)과 주사실

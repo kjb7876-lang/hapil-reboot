@@ -7,16 +7,17 @@ const root=path.resolve(__dirname,'..'),read=f=>fs.readFileSync(path.join(root,f
 const bossCards=i=>A.SEGMENTS.map((g,k)=>({g,k})).filter(x=>x.g.stage===i&&x.g.kind==='card'&&!x.g.mid);
 const spells=i=>bossCards(i).filter(x=>x.g.spell);
 
-test('the merged Lucifer fights six phases on screen (opening + five named), goblin and insomnia keep six named phases, each phase with its own look',()=>{
+test('the merged Lucifer fights four phases on screen, goblin and insomnia four of their six named patterns, and every look stays (사용자 12-31 "보스당 페이즈가 너무많은거 같아")',()=>{
  assert.equal(A.STAGES.length,52);
  const plan=new Set(A.plannedSegments('normal'));
  for(const [stage,actor,forms,titles,shown] of [
-  [9,'lucifer',['p1_seraph','lucifer','lucifer','lucifer_alt11','lucifer_alt11'],['초천사','루시퍼','루시퍼','루시퍼','루시퍼'],6],
-  [26,'goblin',['goblin_alt31','goblin_alt31','goblin_alt31','goblin','goblin','goblin'],null,7],
-  [28,'insomnia',['insomnia_alt34','insomnia_alt34','insomnia_alt34','insomnia','insomnia','insomnia'],null,7]]){
+  [9,'lucifer',['p1_seraph','lucifer','lucifer','lucifer_alt11','lucifer_alt11'],['초천사','루시퍼','루시퍼','루시퍼','루시퍼'],4],
+  [26,'goblin',['goblin_alt31','goblin_alt31','goblin_alt31','goblin','goblin','goblin'],null,4],
+  [28,'insomnia',['insomnia_alt34','insomnia_alt34','insomnia_alt34','insomnia','insomnia','insomnia'],null,4]]){
   const sp=spells(stage);assert.equal(sp.length,forms.length,'named phases at stage '+(stage+1));
   assert.equal(bossCards(stage).filter(x=>plan.has(x.k)).length,shown,'phases the game shows (보스 n / N 페이즈) at stage '+(stage+1));
   assert(bossCards(stage).every(x=>x.g.actor===actor),'one boss all the way');
+  assert.deepEqual(new Set(sp.filter(x=>plan.has(x.k)).map(x=>A.segArt(x.g))),new Set(forms),'no look is lost');
   assert.deepEqual(sp.map(x=>A.segArt(x.g)),forms);
   if(titles)assert.deepEqual(sp.map(x=>x.g.title),titles);
   assert.equal(new Set(sp.map(x=>x.g.name)).size,forms.length,'no named pattern repeats');
@@ -78,10 +79,11 @@ test('stage 42 uses the nightmare captain from arrival to defeat before handing 
  assert(chief.length&&chief.every(({g})=>g.actor==='chief'&&A.segArt(g)==='chief_alt50'));
  assert(bossCards(39).every(({g})=>A.segArt(g)==='chief_swarm'));
  assert(bossCards(40).every(({g})=>g.actor==='p6_demons'));
- const first=A.SEGMENTS.indexOf(mids[0]),last=A.SEGMENTS.indexOf(mids[1]);
+ // 중간보스는 한 페이즈(사용자 12-31): 여는 카드는 건너뛰고 이름 패턴 하나로 두 대열을 다 보인다
+ const first=A.SEGMENTS.indexOf(mids[0]),last=A.SEGMENTS.indexOf(mids[1]);assert(A.offRoute(first)&&!A.offRoute(last));
  for(const difficulty of Object.keys(A.DIFFICULTY)){
-  const s=A.createRun({segment:first,difficulty,compact:true,pacing:true,entranceAll:true,rhythm:true,seed:42});
-  const seen=new Set(),firing=new Set(),commandDelays=[new Set(),new Set()];
+  const s=A.createRun({segment:last,difficulty,compact:true,pacing:true,entranceAll:true,rhythm:true,seed:42});
+  const seen=new Set(),firing=new Set(),commandDelays=new Set();
   let defeat;
   for(let i=0;i<18000;i++){
    // Keep the observer alive and follow the boss. Player fire and native boss HP decide both defeats.
@@ -91,17 +93,16 @@ test('stage 42 uses the nightmare captain from arrival to defeat before handing 
    if(s.events.includes('bossDown'))defeat=s.boss.down;
    s.events.length=0;
    if(s.stage!=='card')continue;
-   if(s.seg===chief[0].k)break;
+   if(s.seg===chief.find(({k})=>!A.offRoute(k)).k)break;
    assert.equal(s.boss.actor,actor,difficulty);
    assert.equal(s.boss.name,'악몽분대장',difficulty);
    seen.add(s.seg);
    if(s.enemyShotsBorn>previous)firing.add(s.seg);
-   if(s.boss.commandFireTick===s.tick)commandDelays[s.seg===first?0:1].add(s.tick-s.boss.commandTick);
+   if(s.boss.commandFireTick===s.tick)commandDelays.add(s.tick-s.boss.commandTick);
   }
-  assert.deepEqual([...seen],[first,last],difficulty+' visits both captain cards');
-  assert.deepEqual([...firing],[first,last],difficulty+' fires in both captain cards');
-  assert.deepEqual(commandDelays[0],new Set([30]),difficulty+' teaches one rank after its signal');
-  assert.deepEqual(commandDelays[1],new Set([30,{gentle:70,normal:64,hell:58,handicap:58}[difficulty]]),difficulty+' adds the delayed opposite flank');
+  assert.deepEqual([...seen],[last],difficulty+' visits the captain card');
+  assert.deepEqual([...firing],[last],difficulty+' fires in the captain card');
+  assert.deepEqual(commandDelays,new Set([30,{gentle:70,normal:64,hell:58,handicap:58}[difficulty]]),difficulty+' adds the delayed opposite flank');
   assert(defeat&&defeat.actor===actor&&defeat.seg===last,difficulty+' defeats the captain in his own form');
   assert.equal(s.boss.actor,'chief',difficulty);
  }

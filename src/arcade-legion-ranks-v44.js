@@ -7,9 +7,10 @@
   else root.HapilLegionRanksV44=api;
 })(typeof globalThis!=='undefined'?globalThis:this,function(){
   'use strict';
-  var W=360,H=640,STAGE=20,SEG=259,ACTOR='p3_legion',EXCLUSIVE='legion21',SOURCE=-9;
+  var W=360,H=640,STAGE=20,SEG=259,FIRST=260,ACTOR='p3_legion',EXCLUSIVE='legion21',SOURCE=-9;
+  // FIRST: 이름 없는 여는 페이즈(259)를 건너뛰는 실제 여정에서 이 보스가 처음 치르는 페이즈
   function matches(s,r){
-    return s.stageIndex===STAGE&&s.seg===SEG&&s.bossV44&&s.entranceAll&&!s.spellOnly&&s.stage==='card'&&
+    return s.stageIndex===STAGE&&(s.seg===SEG||s.paced&&s.seg===FIRST)&&s.bossV44&&s.entranceAll&&!s.spellOnly&&s.stage==='card'&&
       s.boss.present&&!s.boss.mid&&s.boss.actor===ACTOR&&r.act===0&&r.gimmicks.indexOf('artillery_ranks')>=0;
   }
   function build(p,compact,lv){
