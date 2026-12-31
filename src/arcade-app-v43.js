@@ -246,6 +246,7 @@
   // 흰빛에 가까운 탄은 흰 테두리·센 빛무리면 겹칠 때 하얀 덩어리로 번진다(7전문가 심사 11-14). 짙은 테두리, 옅은 빛무리로 낱알을 지킨다.
   var HeroFx=global.HapilHeroFx||null; // 기억사수 성장형 공격·필살기·시계 그림(src/hero-memory-v43.js)
   var Ink=global.HapilInk&&global.HapilInk.on&&global.HapilInk.sprite?global.HapilInk:null; // 수묵화풍(기본, ?ink=0 이면 꺼짐): 탄 그림을 붓 자국으로 굽는다
+  if(Ink)SANS=SERIF; // 수묵 화면에서는 잔글씨도 명조로 쓴다(글꼴은 hero-memory-v43.js 가 싣는다)
   if(Ink)Ink.mobArt=(function(){var L=[],put=function(k){if(L.indexOf(k)<0)L.push(k);};Arcade.STAGES.forEach(function(g,i){(skinsOf(i)||g.cast||[]).concat(g.cast||[]).forEach(function(k){if(Arcade.MOBS[k]||/^m0_/.test(k))put(k);});});return L;})(); // 잡몹 그림의 이름표: 이 그림들은 농담을 고르게 펴서 굽는다
   var PALE_RIM='#41506e';
   function paleOf(color){var n=parseInt(String(color).slice(1,7),16);if(n!==n)return false;return ((n>>16&255)*.299+(n>>8&255)*.587+(n&255)*.114)>200;}
@@ -3250,6 +3251,9 @@
     ctx.restore();
   }
   /* 수묵판의 결산: 찢은 한지 쪽지에 기념물을 먹으로 찍고 이름·별·결산을 쓴다. 위에서 툭 내려앉아 살짝 비뚤게 놓인다(12-24, 반투명 네모와 가는 선 둘이던 것) */
+  function noteStar(x,y,r,on,i){ // 결산 별: 글꼴의 ★ 대신 붓으로 찍은 다섯 갈래. 못 얻은 별은 옅은 먹 테만 남는다
+    ctx.save();ctx.translate(x,y);ctx.rotate(-.12+i*.13);ctx.beginPath();for(var k=0;k<10;k++){var a=-Math.PI/2+k*Math.PI/5,q=r*(k%2?.46:1-.07*((k*7+i*3)%3));ctx[k?'lineTo':'moveTo'](Math.cos(a)*q,Math.sin(a)*q);}ctx.closePath();ctx.lineJoin='round';
+    if(on){ctx.fillStyle='#a86f10';ctx.fill();ctx.strokeStyle='#a86f10';ctx.lineWidth=1.8;ctx.stroke();}else{ctx.strokeStyle='rgba(60,50,40,.36)';ctx.lineWidth=1.2;ctx.stroke();}ctx.restore();}
   function drawClearNote(t,y){
     var x=34,w=W-68,h=toast.tally?88:70,land=Math.min(1,(1-t)/.09),drop=(1-land)*(1-land),tx=x+80,room=x+w-14-tx,name=localText(toast.name),size=18,k;
     ctx.translate(W/2,y+h/2-14*drop);ctx.rotate(-.014-.03*drop);ctx.scale(1+.06*drop,1+.06*drop);ctx.translate(-W/2,-y-h/2);
@@ -3257,13 +3261,13 @@
     try{Brush.note(ctx,x,y,w,h,{seed:toast.key.length});
       if(toast.img){Ink.raw(-1);try{var ih=60,iw=ih*cellRatio(toast.key,toast.img);if(iw>62){ih*=62/iw;iw=62;}drawCell(toast.key,toast.img,0,false,x+10+(62-iw)/2,y+h/2-ih/2,iw,ih);}finally{Ink.raw(1);}}
       ctx.textAlign='left';ctx.textBaseline='alphabetic';ctx.fillStyle='#1d1a20';ctx.font='700 '+size+'px '+SERIF;while(size>11&&ctx.measureText(name).width>room)ctx.font='700 '+(--size)+'px '+SERIF;ctx.fillText(name,tx,y+28,room);
-      ctx.font='19px '+SANS;for(k=0;k<3;k++){ctx.fillStyle=k<toast.stars?'#b07a12':'rgba(60,50,40,.24)';ctx.fillText('★',tx+k*21-1,y+51);}
+      for(k=0;k<3;k++)noteStar(tx+k*21+8,y+45,8.4,k<toast.stars,k);
       if(toast.tally){
         Brush.seg(ctx,tx,y+60,x+w-16,y+60,1.6,{one:true,under:0,alpha:.4,seed:1});
         var bonus=/\+[\d,.]+$/.exec(toast.tally),label=bonus?toast.tally.slice(0,bonus.index):toast.tally,lw,all;
-        ctx.font='600 11px '+SANS;lw=ctx.measureText(label).width;ctx.font='700 13px '+SANS;all=lw+(bonus?ctx.measureText(bonus[0]).width:0);
+        ctx.font='600 11px '+SERIF;lw=ctx.measureText(label).width;ctx.font='700 13px '+SERIF;all=lw+(bonus?ctx.measureText(bonus[0]).width:0);
         ctx.translate(tx,y+76);if(all>room)ctx.scale(room/all,1);
-        ctx.font='600 11px '+SANS;ctx.fillStyle='rgba(29,26,32,.82)';ctx.fillText(label,0,0);if(bonus){ctx.font='700 13px '+SANS;ctx.fillStyle='#8a5a00';ctx.fillText(bonus[0],lw,0);}
+        ctx.font='600 11px '+SERIF;ctx.fillStyle='rgba(29,26,32,.82)';ctx.fillText(label,0,0);if(bonus){ctx.font='700 13px '+SERIF;ctx.fillStyle='#8a5a00';ctx.fillText(bonus[0],lw,0);}
       }
     }finally{if(Ink.raw)Ink.raw(-1);}
   }

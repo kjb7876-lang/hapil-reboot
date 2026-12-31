@@ -261,8 +261,24 @@ def haze(a, r):
     return np.fft.irfft2(f * k, a.shape).astype(np.float32)
 
 
+def bristle(n, angle, seed=5):
+    """마른 붓이 스친 결(0~1): 한쪽으로 길게 끊기는 털 자국. 밝은 곳을 매끈하게 밝히지 않고 이 결로 긁어 낸다."""
+    key = (n, round(angle, 2), seed)
+    if key not in bristle.kept:
+        f = np.fft.rfft2(np.random.default_rng(seed).standard_normal((n, n)).astype(np.float32))
+        fy, fx = np.fft.fftfreq(n)[:, None], np.fft.rfftfreq(n)[None]
+        along, across = fx * math.cos(angle) + fy * math.sin(angle), -fx * math.sin(angle) + fy * math.cos(angle)
+        a = np.fft.irfft2(f * np.exp(-2 * math.pi ** 2 * ((along * 13 * SS) ** 2 + (across * .85 * SS) ** 2)), (n, n))
+        bristle.kept[key] = np.argsort(np.argsort(a, axis=None)).reshape(n, n).astype(np.float32) / (n * n)  # 고르게 편 값
+    return bristle.kept[key]
+
+
+bristle.kept = {}
+
+
 def carve(mask, groove, base=.13, bright=.5, spec=.55, bulge=(3, 7, 14, 24), power=26, mean=.17):
-    """실루엣(mask)을 부풀려 덩이로 만들고, 결(groove 0~1)을 파낸 뒤 왼쪽 위에서 빛을 준다."""
+    """실루엣(mask)을 부풀려 덩이로 만들고, 결(groove 0~1)을 파낸 뒤 왼쪽 위의 밝은 면을 마른 붓결로 긁어 낸다.
+    매끈한 반사광은 쇠나 플라스틱으로 보였다(12-31): 빛은 옅은 농담 한 겹과 끊기는 붓결로만 낸다."""
     h = sum(haze(mask, r * SS) * mask for r in bulge) / len(bulge)
     h = np.sqrt(np.clip(h, 0, 1)) - .10 * groove
     gy, gx = np.gradient(haze(h, 1.0 * SS))
@@ -272,10 +288,11 @@ def carve(mask, groove, base=.13, bright=.5, spec=.55, bulge=(3, 7, 14, 24), pow
     nx, ny, nz = nx / s, ny / s, nz / s
     lx, ly, lz = -.52, -.62, .59
     d = np.clip(nx * lx + ny * ly + nz * lz, 0, 1)
-    m = math.sqrt(lx * lx + ly * ly + (lz + 1) ** 2)
-    sp = np.clip((nx * lx + ny * ly + nz * (lz + 1)) / m, 0, 1) ** power
-    back = np.clip(nx * .6 + ny * .62 + .1, 0, 1) ** 3 * .16
-    v = (.04 + base * (.4 + .6 * d) + bright * d ** 3.2 + spec * sp + back) * (1 - .55 * groove)
+    hair = bristle(mask.shape[0], -.62)
+    lit = np.clip((d - .52) / .44, 0, 1)
+    dry = np.clip((hair - 1 + .74 * lit) / .16, 0, 1) * lit ** .6 * (bright * .8 + spec * .22)
+    stain = .5 + .5 * np.clip((haze(hair, 7 * SS) - .5) * 9, -1, 1)
+    v = (.05 + base * (.35 + .45 * d + .35 * stain) + bright * .16 * d ** 2.4 + dry) * (1 - .72 * groove)
     return ink(half(gray(v, mask)), mean)
 
 

@@ -132,12 +132,12 @@
       side=p.x<W/2?1:-1,py=Math.max(118,Math.min(H-150,p.y-22)),title=localText(J.mid?'하트 보상':J.bkind==='chapter'?'챕터 잭팟':'잭팟'),cnt=localText('하트 ×{n}',{n:J.got}),sum='+'+comma(J.got*J.worth),
       bl=J.bwant>0?(J.bs.length?localText(J.bfull?'필살기 +{n} (가득)':'필살기 +{n}',{n:J.bs.length}):localText('필살기 가득')):'',ex=bl?16:0;
       ctx.save();ctx.globalAlpha=fade;ctx.textAlign='center';ctx.textBaseline='alphabetic';ctx.lineJoin='round';
-      ctx.font='700 '+Math.round((J.mid?17:23)*pop)+'px '+SERIF;var w1=ctx.measureText(title).width;ctx.font='700 '+Math.round((J.mid?13:15)*pop)+'px '+SANS;var w2=ctx.measureText(cnt).width,w3=bl?ctx.measureText(bl).width+18:0,bw=Math.max(w1,w2,w3)+28,px=Math.max(bw/2+6,Math.min(W-bw/2-6,p.x+side*(bw/2+34))); // 하트는 위에서 영웅 머리로 내려온다: 표는 영웅 옆, 넓은 쪽에 둔다
+      ctx.font='700 '+Math.round((J.mid?17:23)*pop)+'px '+SERIF;var w1=ctx.measureText(title).width;ctx.font='700 '+Math.round((J.mid?13:15)*pop)+'px '+SERIF;var w2=ctx.measureText(cnt).width,w3=bl?ctx.measureText(bl).width+18:0,bw=Math.max(w1,w2,w3)+28,px=Math.max(bw/2+6,Math.min(W-bw/2-6,p.x+side*(bw/2+34))); // 하트는 위에서 영웅 머리로 내려온다: 표는 영웅 옆, 넓은 쪽에 둔다
       ctx.globalAlpha=fade*(ex?.96:.9);py-=ex;plate(ctx,px-bw/2,py-(J.mid?36:42),bw,(J.mid?58:66)+ex,8,c);ctx.globalAlpha=fade;
       ctx.font='700 '+Math.round((J.mid?17:23)*pop)+'px '+SERIF;ctx.lineWidth=3;ctx.strokeStyle=c.halo;ctx.strokeText(title,px,py-(J.mid?18:20));ctx.fillStyle=c.gold;ctx.fillText(title,px,py-(J.mid?18:20));
-      ctx.font='700 '+Math.round((J.mid?13:15)*pop)+'px '+SANS;ctx.fillStyle=c.text;ctx.fillText(cnt,px,py);
-      ctx.font='700 '+(J.mid?11:12)+'px '+SANS;ctx.fillStyle=c.gold;ctx.fillText(sum,px,py+(J.mid?14:16));
-      if(bl){ctx.font='700 '+(J.mid?12:13)+'px '+SANS;ctx.lineWidth=3;ctx.strokeStyle=c.halo;var by2=py+(J.mid?30:33);var bw3=ctx.measureText(bl).width,bx=px-9;ctx.strokeText(bl,bx,by2);ctx.fillStyle=c.jade;ctx.fillText(bl,bx,by2);bloom(ctx,bx+bw3/2+11,by2-4.5,7.5,0,fade,c);} // 글자 ✦ 대신 그린 별(글꼴에 따라 십자로 읽히지 않게)
+      ctx.font='700 '+Math.round((J.mid?13:15)*pop)+'px '+SERIF;ctx.fillStyle=c.text;ctx.fillText(cnt,px,py);
+      ctx.font='700 '+(J.mid?11:12)+'px '+SERIF;ctx.fillStyle=c.gold;ctx.fillText(sum,px,py+(J.mid?14:16));
+      if(bl){ctx.font='700 '+(J.mid?12:13)+'px '+SERIF;ctx.lineWidth=3;ctx.strokeStyle=c.halo;var by2=py+(J.mid?30:33);var bw3=ctx.measureText(bl).width,bx=px-9;ctx.strokeText(bl,bx,by2);ctx.fillStyle=c.jade;ctx.fillText(bl,bx,by2);bloom(ctx,bx+bw3/2+11,by2-4.5,7.5,0,fade,c);} // 글자 ✦ 대신 그린 별(글꼴에 따라 십자로 읽히지 않게)
       ctx.restore();}
   }
   /* 판 위에 그리는 것(흔들림을 같이 탄다): 수집선 · 받은 값 · 보스 위치 표식 */

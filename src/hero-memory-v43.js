@@ -48,7 +48,10 @@
   // 컷인 제목·성장 글자용 명조 조각(tools/build-cutin-font-v43.py, Noto Serif KR OFL). 캔버스 글자는 글꼴을 스스로 불러오지 않으므로 미리 읽는다.
   // 기기에 한글 명조가 없으면(아이폰·헤드리스) 고딕으로 떨어지던 문제(11-16 실검증). 못 읽으면 아래 글꼴 줄의 다음 글꼴을 쓴다.
   var SERIF='"HapilSerif","Noto Serif KR","Noto Serif CJK KR","Nanum Myeongjo",serif';
-  try{if(global.FontFace&&global.document&&global.document.fonts){var face=new global.FontFace('HapilSerif','url(media/fonts/hapil-serif-v43.woff2) format("woff2")',{weight:'100 900'});global.document.fonts.add(face);face.load().catch(function(){});}}catch(e){}
+  try{if(global.FontFace&&global.document&&global.document.fonts){var face=new global.FontFace('HapilSerif','url(media/fonts/hapil-serif-v43.woff2) format("woff2")',{weight:'100 900'});global.document.fonts.add(face);face.load().catch(function(){});
+    /* 화면 글꼴은 모두 "Noto Serif KR" 로 시작하는데 휴대폰에는 한글 명조가 거의 없어 스펠 이름과 메뉴가 고딕으로 떨어졌다(12-31). 게임이 쓰는 한글만 담은 조각을 같은 이름으로 싣는다.
+       한글·숫자·문장부호에만 건다: 다른 언어의 글자는 저마다 제 글꼴로 이어진다. 굽기: tools/build-field-font-v43.py */
+    [['500','100 599'],['700','600 900']].forEach(function(w){var kr=new global.FontFace('Noto Serif KR','url(media/fonts/hapil-serif-kr-'+w[0]+'.woff2) format("woff2")',{weight:w[1],display:'swap',unicodeRange:'U+AC00-D7A3, U+20-40, U+5B-60, U+7B-7E, U+B7, U+D7, U+2013-2014, U+2018-2019, U+201C-201D, U+2026'});global.document.fonts.add(kr);kr.load().catch(function(){});});}}catch(e){}
   function ready(k){var i=img[k];return i&&i.complete&&i.naturalWidth>0;}
   function raw(d){if(global.HapilInk&&global.HapilInk.raw)global.HapilInk.raw(d);} // 수묵판은 이미 구운 먹 그림이라 색 바꾸기를 건너뛴다
   // Build one tinted copy per attack atlas. Source-atop keeps the texture and alpha of the original frames.

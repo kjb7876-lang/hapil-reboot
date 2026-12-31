@@ -634,3 +634,4 @@ span.leaf.blank{aspect-ratio:2/3;background:none!important;box-shadow:none!impor
 #scroll-canvas{grid-row:1/span 3;max-height:calc(100dvh - 20px)}
 #arcade-result:has(#result-art:not([hidden]))>#result-scroll{grid-column:2/-1}.album{grid-template-columns:repeat(8,1fr);max-width:640px}
 }
+html.ink .score{font:700 34px/1 "Noto Serif KR","Nanum Myeongjo",serif;font-variant-numeric:lining-nums tabular-nums;letter-spacing:.04em}

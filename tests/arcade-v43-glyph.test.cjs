@@ -53,3 +53,12 @@ test('the drawing layers follow the frame-cost rules: one picture on the field, 
   const order=['drawBackground(s);drawPartLight(s);','GlyphInk.draw(','drawMobs(s);','drawBullets(s);'].map(q=>app.lastIndexOf(q));assert(order.every((v,i)=>v>0&&(!i||v>order[i-1])),String(order));
   const at=f=>page.indexOf('src/'+f+'?v=');assert(at('arcade-glyph-v43.js')>0&&at('arcade-glyph-v43.js')<at('arcade-v43.js'));for(const f of ['ink-glyph-v43.js','ink-light-v43.js'])assert(at(f)>at('ink-v43.js')&&at(f)<at('arcade-app-v43.js'));
 });
+test('the brush sheet and the painter agree on where every stroke picture lies',()=>{
+  const py=read('tools/build-glyph-brush-v43.py'),js=read('src/ink-glyph-v43.js'),nums=t=>t.match(/\d+/g).map(Number);
+  const layout=/^LAYOUT\s*=\s*\{([\s\S]*?)\n?\}/m.exec(py),cell=/CELL=\{dry:(\[\[.*?\]\]),wet:(\[\[.*?\]\]),tip:(\[\[.*?\]\])\}/.exec(js);assert(layout&&cell);
+  for(const [i,k] of ['dry','wet','tip'].entries()){const row=new RegExp("'"+k+"'\\s*:\\s*(\\[.*\\])").exec(layout[1]);assert(row,k);assert.deepEqual(nums(row[1]),nums(cell[i+1]),k);}
+});
+test('the seventh-level character is written stroke by stroke with the same brush and stays inside the field',()=>{
+  const hero=read('src/hero-memory-v43.js'),list=JSON.parse(/var MEMORY=(\[\[.*?\]\]),WRITE_A/.exec(hero)[1]);assert.equal(list.length,16,'憶 has sixteen strokes');
+  const P={};for(const raw of list){const T=G.path(raw,180-116,640*.42-118,232);assert(T.to>10&&T.from===0&&T.len===T.to);for(let d=0;d<=T.to;d+=4){G.at(T,d,P);assert(P.x>40&&P.x<A.WIDTH-40&&P.y>130&&P.y<400);}}
+});
