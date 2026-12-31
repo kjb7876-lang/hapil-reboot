@@ -54,7 +54,7 @@
     '口火弓','小心血','口公己','冬小白','火光人','公人光入','化心己乙','弓人行','死光仁','不己公北','門口公','心光入','門入今久',
     '弓刀山門','光刀亡化','水心夕久','入今光之','門山入北','今久亡小','不門口弓','刀火己公','川化光心','夕亡久死','亡火不死','今久門之','水月江己',
     '入血公門','人心不化','心光今人','小夕心','日化亡','水白江','川己之久','夕心爪','公火行','日今光','夕入門之','心今行光','永夕心光'];
-  var BOX={x:180,y:62,sx:2.62,sy:2.42},V_IN=2.9,V_WRITE=1.34,V_OUT=2.3,GAP=3.2,ZIG=2.1,SIDE=2.3,LEAST=3,MOST=8,TWO=34,HASTE=2.2;
+  var BOX={x:180,y:62,sx:2.62,sy:2.42},V_IN=2.9,V_WRITE=1.34,V_OUT=2.3,GAP=3.55,ZIG=2.1,SIDE=2.3,LEAST=3,MOST=8,TWO=34,HASTE=2.2;
   var TOUGH={memory:1.9,seoha:1.45},FEW=4,NEXT=46; // 획을 쓰는 동안 버티는 정도(영웅의 화력이 다르다), 화면에 이만큼 이하로 남으면 다음 획이 곧 온다, 그래도 편대 사이는 이만큼(틱) 띄운다
   var tables={};
   function on(s){return !!(s&&s.glyph);}
@@ -157,7 +157,7 @@
     if(q.live>0)return;
     var c=g.chars[q.c];q.tick=s.tick;q.x=m.x;q.y=m.y;
     if(q.miss){q.state=3;c.lost++;}
-    else{q.state=2;c.won++;g.won++;g.run=(g.run||0)+1;q.pay=800+200*Math.min(9,g.run);s.score+=q.pay;tools.gain(s,2);tools.note(s,'stroke');}
+    else{q.state=2;c.won++;g.won++;g.run=(g.run||0)+1;q.pay=g.last=800+200*Math.min(9,g.run);s.score+=q.pay;tools.gain(s,2);tools.note(s,'stroke');}
     if(q.miss)g.run=0;
     if(c.won+c.lost===c.all){c.tick=s.tick;c.done=c.lost?1:2;
       if(!c.lost){g.full=(g.full||0)+1;s.score+=5000;tools.gain(s,5);for(var i=0;i<3;i++)tools.item(s,BOX.x+(i-1)*46,BOX.y+120,i===1?1:0);tools.note(s,'glyph');}}

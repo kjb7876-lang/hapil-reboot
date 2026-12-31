@@ -159,7 +159,8 @@
       var near=on||la>0?1:Math.max(0,Math.min(1,(y0+150-p.y)/90)),B=Ink&&ctx.canvas&&global.HapilInkBrush;
       if(playing)lineReach+=(near-lineReach)*.14;
       if(B&&B.ready&&B.ready()){
-        var len=34+(W/2-38)*lineReach;ctx.globalAlpha=a*(.55+.4*lineReach);
+        var len=34+(W/2-38)*lineReach;ctx.globalAlpha=a*.95*lineReach; // 멀리 있을 때는 끝동도 남기지 않는다(12-31 심사: 글이 지워진 뒤 남은 찌꺼기로 읽혔다)
+        
         B.seg(ctx,5,y0,5+len,y0,2.7,{tone:'ink',under:.7,seed:2,one:true});B.seg(ctx,W-5,y0,W-5-len,y0,2.7,{tone:'ink',under:.7,seed:4,one:true});
         if(on){ctx.globalAlpha=a*.95;ctx.strokeStyle=c.gold;ctx.lineWidth=1.3;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(9,y0-.4);ctx.lineTo(9+(W-18)*lineReach,y0-.4);ctx.stroke();}
       }else{
@@ -177,10 +178,10 @@
     // 받은 값: 영웅 머리 위로 띄운다(영웅 그림에 가리지 않게)
     ctx.textAlign='center';ctx.textBaseline='alphabetic';
     for(i=popups.length-1;i>=0;i--){var q=popups[i],u=q.t/POPUP_TICKS;if(playing)q.t++;if(q.t>POPUP_TICKS){popups.splice(i,1);continue;}
-      ctx.globalAlpha=u<.7?1:(1-u)/.3;ctx.font=(q.top?'700 14px ':'600 12px ')+SANS;var txt='+'+comma(q.v),sub=q.n>1?' '+localText('{n}개',{n:q.n}):'',half=(ctx.measureText(txt).width+(sub?ctx.measureText(sub).width*.8:0))/2+4;
+      ctx.globalAlpha=u<.7?1:(1-u)/.3;ctx.font=(q.top?'800 14px ':'700 12px ')+(Ink?SERIF:SANS);var txt='+'+comma(q.v),sub=q.n>1?' '+localText('{n}개',{n:q.n}):'',half=(ctx.measureText(txt).width+(sub?ctx.measureText(sub).width*.8:0))/2+4;
       var py=Math.max(54,Math.min(q.y,p.y)-46-16*Math.sqrt(u)),px=Math.max(half,Math.min(W-half,q.x));
-      ctx.lineJoin='round';ctx.lineWidth=2.6;ctx.strokeStyle='rgba(44,30,14,.9)';ctx.textAlign='left';var x0=px-half+4,tw=ctx.measureText(txt).width;ctx.strokeText(txt,x0,py);ctx.fillStyle=q.top?'#e8b530':PAPER;ctx.fillText(txt,x0,py);
-      if(sub){ctx.font='600 10px '+SANS;ctx.strokeText(sub,x0+tw,py);ctx.fillStyle=PAPER;ctx.fillText(sub,x0+tw,py);}ctx.textAlign='center';} // 합계를 크게, 개수는 작게(합계×개수로 읽히지 않게)
+      ctx.lineJoin='round';ctx.lineWidth=Ink?3:2.6;ctx.strokeStyle=Ink?c.halo:'rgba(44,30,14,.9)';ctx.textAlign='left';var x0=px-half+4,tw=ctx.measureText(txt).width;ctx.strokeText(txt,x0,py);ctx.fillStyle=Ink?(q.top?c.gold:c.text):q.top?'#e8b530':PAPER; // 획 점수와 같은 붓글씨로ctx.fillText(txt,x0,py);
+      if(sub){ctx.font='600 10px '+(Ink?SERIF:SANS);ctx.strokeText(sub,x0+tw,py);ctx.fillStyle=Ink?c.text:PAPER;ctx.fillText(sub,x0+tw,py);}ctx.textAlign='center';} // 합계를 크게, 개수는 작게(합계×개수로 읽히지 않게)
     if(lifePop){var la=s.tick-lifePop.t0-LIFE_POP_DELAY; // 게임 시간 기준(일시정지·느린 기기에서도 같은 박자)
       if(la>LIFE_POP_TICKS)lifePop=null;else if(la>=0){
       /* 서하 보스 격파 큰 하트 = 목숨 +1(심사 1차 7.49 반영): 잭팟 판이 먼저 뜨고 LIFE_POP_DELAY 뒤, 영웅 머리 바로 위에 인주 도장처럼 '찍힌다'

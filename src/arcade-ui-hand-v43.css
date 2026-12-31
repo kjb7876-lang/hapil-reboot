@@ -491,6 +491,13 @@ html.ink #arcade-hud-low[data-at="mobile"][data-beat="b"]::before{animation:life
 @keyframes lifePaperB{0%,70%{opacity:1}100%{opacity:0}}
 @media(prefers-reduced-motion:reduce){html.ink #arcade-hud-low[data-beat]{animation:none}}
 html.ink #arcade-hud-low[data-at="side"] .hud-life b{width:27px;height:27px}
+/* 처음 겪는 순간의 안내 한두 줄. 판 밖(휴대폰은 두 단추 사이, PC 는 목숨 표시 아래)에만 쓴다 */
+#arcade-tip{position:fixed;z-index:5;margin:0;pointer-events:none;opacity:0;transform:translateY(4px);transition:opacity .22s,transform .22s;white-space:pre-line;text-align:center;word-break:keep-all;overflow-wrap:break-word;
+  font:800 13.5px/1.36 "HapilSerif","Noto Serif KR","Nanum Myeongjo",serif;color:#231d1c;text-shadow:0 0 3px #f6eedc,0 0 3px #f6eedc,0 0 5px #f6eedc,0 0 8px #f6eedc}
+#arcade-tip.on{opacity:1;transform:none}
+#arcade-tip[data-at="side"]{padding:11px 18px 12px;text-align:start;font-size:16px;text-shadow:none;isolation:isolate}
+#arcade-tip[data-at="side"]::before{content:"";position:absolute;inset:0;z-index:-1;background:rgba(246,238,220,.92);-webkit-mask:url("../media/arcade-v43-ink/hud/paper.webp") 50%/100% 100% no-repeat;mask:url("../media/arcade-v43-ink/hud/paper.webp") 50%/100% 100% no-repeat}
+@media(prefers-reduced-motion:reduce){#arcade-tip{transition:none;transform:none}}
 /* 멈춤: 돌에 새긴 네모 도장. 뒤에 찢은 종이 한 조각을 깔아 어두운 맵에서도 읽힌다 */
 html.ink #arcade-stage[data-mode="playing"] #arcade-pause-button{background:none;border:0;box-shadow:none;color:transparent;isolation:isolate}
 html.ink #arcade-stage[data-mode="playing"] #arcade-pause-button::before,html.ink #arcade-stage[data-mode="playing"] #arcade-pause-button::after{content:"";position:absolute;inset:3px;pointer-events:none;
@@ -508,13 +515,13 @@ html.ink #arcade-stage.compact-combat .pad:is(:active,[aria-pressed="true"]){bac
 html.ink #arcade-stage.compact-combat .pad:is(:active,[aria-pressed="true"]) .pad-label{background:none;color:#1d1a20;text-shadow:none;transform:translateY(1px) scale(1.05)}
 html.ink #arcade-stage.compact-combat .pad:is(:active,[aria-pressed="true"]) .pad-label::before{background:#e8c878} /* 누르는 동안은 획이 금박으로 뒤집혀 켜진 것이 한눈에 보인다(12-31 심사) */
 /* 채색: 필살 단추의 붓 획이 그 부의 꽃 색으로 왼쪽부터 차오른다. 세 모습이 한눈에 갈린다
-   차는 중 = 색이 오르는 획 / 다 참 = 꽃 도장이 찍히고 한지빛 테를 두른 채 크게 숨 쉰다(필살 수는 숨긴다: 만개는 필살을 쓰지 않는다) / 만개 중 = 꽃 도장이 떨어지고 남은 시간만큼 색이 줄어든다 */
+   차는 중 = 색이 오르는 획 / 다 참 = 꽃 도장이 찍히고 한지빛 테를 두른 채 크게 숨 쉰다(필살 수는 작게 물러난다: 만개는 필살을 쓰지 않는다) / 만개 중 = 꽃 도장이 떨어지고 남은 시간만큼 색이 줄어든다 */
 html.ink #arcade-stage.compact-combat #arcade-bomb .pad-label{font-family:"HapilSerif","Noto Serif KR","Nanum Myeongjo","AppleMyungjo","Batang",serif}
 html.ink #arcade-stage.compact-combat #arcade-bomb .pad-label::before{background:linear-gradient(90deg,var(--hue-ink,#184031) var(--hue-fill,0%),rgba(24,62,49,.92) calc(var(--hue-fill,0%) + 5%))}
 html.ink #arcade-stage.compact-combat #arcade-bomb.empty .pad-label::before{background:linear-gradient(90deg,var(--hue-ink,#46423f) var(--hue-fill,0%),rgba(70,66,64,.55) calc(var(--hue-fill,0%) + 5%))}
 html.ink #arcade-stage.compact-combat #arcade-bomb.hue-ready .pad-label::before{background:var(--hue-ink)}
 html.ink #arcade-stage.compact-combat #arcade-bomb.hue-on .pad-label::before{background:linear-gradient(90deg,var(--hue-ink) var(--hue-fill,100%),rgba(29,26,32,.7) calc(var(--hue-fill,100%) + 2%))}
-html.ink #arcade-stage.compact-combat #arcade-bomb.hue-ready .bcnt{opacity:0}
+html.ink #arcade-stage.compact-combat #arcade-bomb.hue-ready .bcnt{bottom:auto;top:2px;right:-9px;z-index:2;min-width:23px;width:23px;height:23px;font-size:14px;line-height:23px}
 html.ink #arcade-stage.compact-combat #arcade-bomb.hue-ready .pad-label::after{content:"";position:absolute;left:-25px;top:50%;width:48px;height:48px;margin-top:-24px;background:url("../media/arcade-v43-hue/bloom.webp?v=20270111-stroke") var(--hue-face,0% 0%)/400% 200% no-repeat}
 html.ink #arcade-stage.compact-combat #arcade-bomb.hue-ready .pad-label{animation:hueBreath .62s ease-in-out infinite alternate;color:#fffaf0;font-size:18px;filter:drop-shadow(0 0 1px #fff7e4) drop-shadow(0 0 1px #fff7e4) drop-shadow(0 0 5px #fff3d2)}
 html.ink #arcade-stage.compact-combat #arcade-bomb.hue-on .pad-label{color:#fffaf0;filter:drop-shadow(0 0 1px #fff7e4)}

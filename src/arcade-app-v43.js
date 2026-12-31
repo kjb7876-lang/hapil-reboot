@@ -421,7 +421,7 @@
     for(var sd=0;sd<2;sd++){var im=sd?f.right:f.left;if(!im)continue;want=Math.max(0,Math.min(1,((sd?W-px:px)-34)/56));fgNear[sd]+=(.4+.6*want*want*(3-2*want)-fgNear[sd])*.12; // 영웅이 그 가장자리로 들어가면 근경이 비켜 준다(탄·영웅이 먼저 읽힌다)
       ctx.globalAlpha=fgK*fgPanel*fgNear[sd];for(y=off-h-(off-h>-SHAKE_PAD?h:0);y<H+SHAKE_PAD;y+=h)ctx.drawImage(im,sd?W-w+14:-14,y,w,h+.5);}
     if(Ink.raw)Ink.raw(-1);ctx.restore();ctx.globalAlpha=1;}
-  function loadDots(){if(!Ink||typeof Image==='undefined')return;if(Hue)Hue.start();if(Brush)Brush.load();Object.keys(DOTS_FILES).forEach(function(k){try{var im=new Image(),left=3;im.onerror=function(){if(left-->0)setTimeout(function(){im.src=DOTS_DIR+DOTS_FILES[k]+'.webp';},2000);};im.onload=function(){dots[k]=im;if(k==='bullets'||k==='shots'){skinSprites={};dotOrbs={};}};im.src=DOTS_DIR+DOTS_FILES[k]+'.webp';}catch(e){}});}
+  function loadDots(){if(!Ink||typeof Image==='undefined')return;if(Hue)Hue.start();if(Brush)Brush.load();if(GlyphInk)GlyphInk.load();Object.keys(DOTS_FILES).forEach(function(k){try{var im=new Image(),left=3;im.onerror=function(){if(left-->0)setTimeout(function(){im.src=DOTS_DIR+DOTS_FILES[k]+'.webp';},2000);};im.onload=function(){dots[k]=im;if(k==='bullets'||k==='shots'){skinSprites={};dotOrbs={};}};im.src=DOTS_DIR+DOTS_FILES[k]+'.webp';}catch(e){}});}
   function dotsBullet(row,radius,kind,color){
     var compactShape=kind==='nib'||kind==='hook'||kind==='split'||kind==='facet',u=radius*(compactShape?1.35:kind==='star'?STAR_U:1.9),half=u*1.75,c=offscreen(half*2*scale,half*2*scale),g=c.getContext('2d',BAKE);
     g.translate(half*scale,half*scale);if(!(SHOT_UPRIGHT[kind]||SHOT_SPIN[kind]||kind==='star'))g.rotate(Math.PI/2); // 시트는 위쪽(−Y)이 앞, 게임 그림은 +X 가 앞
@@ -889,7 +889,7 @@
     }else{
       for(i=0;i<2;i++)if(pads[i])pads[i].style.cssText=(hudBombBadge?'':'visibility:hidden');
     }
-    shadeFrame(0,0);moodKey='';
+    tipPlace(r,vw,safeBottom+(global.innerHeight-r.bottom>66?12:5));shadeFrame(0,0);moodKey='';
     hudText={};if(state&&mode==='playing')domHud(state);else hi.hidden=lo.hidden=true;
   }
   var hudAt={},HUD_LITE_MS=120; // Light graphics: the HUD text changes with every score tick, and each change rebuilds it and measures it. Phones that need light graphics take at most about 8 changes a second.
@@ -918,19 +918,22 @@
   function hueMark(k){hueLearn()[k]++;try{global.localStorage.setItem(HUE_KEY,JSON.stringify(hueKnown));}catch(e){}}
   function hueTeach(e,s){
     var k=hueLearn();if(devMode||drill)return;
-    if(e==='hueBloom'){if(!s.hue.auto)hueMark('r');if(k.b<2){hueTip={text:'탄막 속으로! 가까운 탄이 꽃잎이 됩니다',more:'큰 공격은 피하세요',t:4.6};hueMark('b');}else hueTip=null;}
-    else if(e==='hueReady'){if(k.r<2)hueTip={text:'색이 가득 찼습니다. 만개를 누르세요',t:4.5,ready:true};}
+    if(e==='hueBloom'){if(!s.hue.auto)hueMark('r');if(k.b<2){hueTip={text:'탄막 속으로! 가까운 탄이 꽃잎이 됩니다',more:'큰 공격은 피하세요',t:3.4};hueMark('b');}else{hueTip=null;tipShow('');}}
+    else if(e==='hueReady'){if(k.r<2)hueTip={text:'색이 가득 찼습니다. 만개를 누르세요',t:3.2,ready:true};}
     else if(e==='graze'&&k.g<2&&!hueTip&&s.hue.v>4&&!s.hue.told){s.hue.told=true;hueTip={text:'탄을 스칠수록 세상에 색이 돌아옵니다',t:2.8};hueMark('g');}
   }
+  /* 안내 글은 판 밖에 쓴다(12-31 2차 심사: 판 아래를 덮어 피할 자리를 가렸다). 휴대폰은 두 단추 사이, PC 는 목숨 표시 아래. 판 밖에 자리가 없는 중간 크기 화면에서만 판 맨 아래 */
+  function tipBox(){var el=$('arcade-tip');if(!el&&document.createElement&&document.body&&document.body.appendChild){el=document.createElement('p');el.id='arcade-tip';if(el.setAttribute)el.setAttribute('aria-live','polite');document.body.appendChild(el);}return el;}
+  function tipShow(text){var el=tipBox();if(!el||!el.classList)return;if(!text){el.classList.toggle('on',false);return;}if(el.textContent!==text)el.textContent=text;el.classList.toggle('on',true);}
+  function tipPlace(r,vw,bottom){
+    var el=tipBox();if(!el||!el.style)return;var px=function(n){return Math.round(n)+'px';},f=$('arcade-focus'),b=$('arcade-bomb'),fr=f&&f.getBoundingClientRect&&f.getBoundingClientRect(),br=b&&b.getBoundingClientRect&&b.getBoundingClientRect(),l=fr&&fr.width?fr.right:r.left+112,q=br&&br.width?br.left:r.right-100;
+    if(el.setAttribute)el.setAttribute('data-at',hudOut);
+    el.style.cssText=hudOut==='side'?'left:'+px(r.right+18)+';top:'+px(r.top+70)+';max-width:'+px(Math.min(250,vw-r.right-36)):hudOut==='mobile'?'left:'+px(l+2)+';width:'+px(Math.max(120,q-l-4))+';bottom:'+px(bottom+6):'left:'+px(r.left+20)+';width:'+px(r.width-40)+';top:'+px(r.bottom-44);
+  }
   function drawHueTip(s,dt){
-    if(!hueTip)return;if(hueTip.ready&&!s.hue.ready){hueTip=null;return;}if(!hueTip.ready&&!hueTip.more&&(s.stage!=='wave'||HeroFx&&HeroFx.cutting&&HeroFx.cutting(visual)))return;hueTip.t-=dt; // 스침 안내는 잡몹 구간에서만: 보스 얼굴과 필살 이름을 덮지 않고 다음 구간까지 기다린다(12-31 심사)
-    if(hueTip.t<=0){hueTip=null;return;}
-    if(hueTip.top===undefined)hueTip.top=s.player.y>H-66;var size=15,a=Math.min(1,hueTip.t*2.2),y,rows;ctx.save();if(Ink&&Ink.raw)Ink.raw(1);
-    ctx.font='800 '+size+'px '+INK_SERIF;rows=wrapText(localText(hueTip.text)+(hueTip.ready&&!compact?' ['+keyLabel(settings.keyBomb)+']':''),W-46);if(hueTip.more)rows=rows.concat(wrapText(localText(hueTip.more),W-46));y=hueTip.top?82+(rows.length-1)*20:H-(compact?18:30); // 영웅이 아래 끝에 있으면 위쪽, 아니면 판 맨 아래: 피하는 길을 가리지 않는다
-    ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';ctx.lineWidth=5;ctx.globalAlpha=a;
-    var wide=0,top;rows.forEach(function(q){wide=Math.max(wide,ctx.measureText(q).width);});wide=Math.min(W-14,wide+34);top=y-(rows.length-1)*20-17;if(Brush&&Brush.note)try{ctx.globalAlpha=a*.94;Brush.note(ctx,(W-wide)/2,top,wide,rows.length*20+14,{seed:hueTip.text.length});ctx.globalAlpha=a;}catch(e){}
-    for(var i=0;i<rows.length;i++){var yy=y-(rows.length-1-i)*20;ctx.strokeStyle='rgba(248,241,225,.95)';ctx.strokeText(rows[i],W/2,yy);ctx.fillStyle='#231d1c';ctx.fillText(rows[i],W/2,yy);}
-    if(Ink&&Ink.raw)Ink.raw(-1);ctx.restore();
+    if(!hueTip)return;if(hueTip.ready&&!s.hue.ready){hueTip=null;tipShow('');return;}if(!hueTip.ready&&!hueTip.more&&(s.stage!=='wave'||HeroFx&&HeroFx.cutting&&HeroFx.cutting(visual)))return;hueTip.t-=dt; // 스침 안내는 잡몹 구간에서만: 보스 얼굴과 필살 이름을 덮지 않고 다음 구간까지 기다린다(12-31 심사)
+    if(hueTip.t<=0){hueTip=null;tipShow('');return;}
+    if(!hueTip.said){hueTip.said=true;tipShow(localText(hueTip.text)+(hueTip.ready&&!compact?' ['+keyLabel(settings.keyBomb)+']':'')+(hueTip.more?'\n'+localText(hueTip.more):''));}
   }
   /* 맞은 순간 목숨 표시가 한 번 크게 뛰고, 휴대폰에서도 찢은 종이가 뒤에 잠깐 깔린다(arcade-ui-hand-v43.css 의 [data-beat]): 가장자리가 인주색으로 물들어 같은 색 하트가 묻혔다(12-25 심사).
      같은 동작을 잇달아 다시 틀려면 이름이 달라야 해서 a·b 를 번갈아 쓴다. */
@@ -952,7 +955,7 @@
   }
   function domHud(s){
     var hi=$('arcade-hud-high'),lo=$('arcade-hud-low');if(!hi||!lo)return;
-    if(mode!=='playing'){hi.hidden=lo.hidden=true;if(lo.removeAttribute)lo.removeAttribute('data-beat');return;} // 숨겼다 다시 보이면 지난 동작이 또 틀어진다
+    if(mode!=='playing'){hi.hidden=lo.hidden=true;tipShow('');if(hueTip)hueTip.said=false;if(lo.removeAttribute)lo.removeAttribute('data-beat');return;} // 숨겼다 다시 보이면 지난 동작이 또 틀어진다
     var b=s.boss,card=s.stage==='card'&&b.present&&!b.leaving,down=card&&!!(s.cardDown||s.cardEnding);
     hi.hidden=!card;lo.hidden=false;
     if(card){
