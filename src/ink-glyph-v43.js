@@ -142,7 +142,7 @@
         if(e<len-2)tips.push({T:T,d:Math.max(4,e),tex:strip('tip',m.seed&1,B,A),a:.9});
       }
       if(full&&p.bloom<0){var ripe=true;for(k=0;k<g.squads.length;k++)if(g.squads[k].c===q.c){var o1=p.strokes[k],T1=G.table(g.squads[k].ch,g.squads[k].k);if(!o1||o1.won<T1.to-T1.from-1.5)ripe=false;}
-        if(ripe){p.bloom=clock;for(k=0;k<sums.length;k++)sums[k].t=Math.max(sums[k].t,.55);if(sums.length<8)sums.push({x:G.BOX.x,y:G.BOX.y+102,v:5000+(g.last||0),t:-.06,big:true});
+        if(ripe){p.bloom=clock;for(k=0;k<sums.length;k++)sums[k].t=Math.max(sums[k].t,.55);if(sums.length<8)sums.push({x:G.BOX.x,y:p.box[3]+24,v:5000+(g.last||0),t:-.06,big:true});
           for(k=0;k<g.squads.length;k++){var b=g.squads[k];if(b.c!==q.c)continue;var N1=G.table(b.ch,b.k);[0,.5,1].forEach(function(u,h){G.at(N1,N1.from+(N1.to-N1.from)*u,P);pop(P.x,P.y,h===1?34:27,.16+.05*k+.06*h);});}}}
       // 놓친 획이 있는 글자: 물든 획만 꽃잎으로 흩어지고 먹은 배경에 스며든다
       if(C.done===1&&p.over===undefined)p.over=clock;
@@ -160,12 +160,16 @@
     }
     pages.length=n;for(i=0;i<tips.length;i++)head(c,tips[i].T,tips[i].d,tips[i].tex,tips[i].a);c.globalAlpha=1;c.globalCompositeOperation='source-over';
     var H=hue(),l=pops;n=0;if(H&&H.ready&&H.ready()&&H.stamp)for(i=0;i<l.length;i++){q=l[i];q.t+=dt;if(q.t<0){l[n++]=q;continue;}if(q.t>1.15)continue;var o=ease(q.t/.22);H.stamp(c,view.part,q.x,q.y+q.t*5,q.x*.7+q.t*.5,q.z*(.3+.75*o-.05*clamp(q.t*4-1)),clamp((1.15-q.t)/.45));l[n++]=q;}
-    l.length=n;n=0; // 얻은 점수: 획이 끝난 자리에서 붓글씨로 떠오른다
+    l.length=n;c.globalAlpha=1;raw(-1);
+  }
+  /* 얻은 점수: 획이 끝난 자리에서 붓글씨로 떠오른다. 몹 위, 탄 아래(몹에 가려 '+2,0' 만 보였다) */
+  function scores(c,dt){
+    if(!sums.length)return;var i,q,n=0;c.save();raw(1);
     if(sums.length){c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';for(i=0;i<sums.length;i++){q=sums[i];q.t+=dt;if(q.t<0){sums[n++]=q;continue;}var life=q.big?1.2:.8;if(q.t>life)continue;
       c.save();c.globalAlpha=clamp(q.t/.08)*clamp((life-q.t)/.3);c.translate(Math.max(48,Math.min(W-48,q.x)),Math.max(74,Math.min(470,q.y))-q.t*20);var z1=1+.5*Math.pow(1-clamp(q.t/.16),2);c.scale(z1,z1);c.font='800 '+(q.big?24:16)+'px "HapilSerif","Noto Serif KR","Nanum Myeongjo",serif';
       var txt='+'+String(q.v).replace(/\B(?=(\d{3})+$)/g,',');c.lineWidth=q.big?5:4;c.strokeStyle='rgba(251,246,232,.95)';c.strokeText(txt,0,0);c.fillStyle='#2a211c';c.fillText(txt,0,0);c.restore();sums[n++]=q;}
       sums.length=n;}
-    c.globalAlpha=1;raw(-1);
+    raw(-1);c.restore();
   }
-  global.HapilInkGlyph={load:load,nib:function(i){return strip('tip',i&1,INK,INK);},scribe:scribe,draw:draw,reset:reset,pages:pages,pops:pops};
+  global.HapilInkGlyph={load:load,nib:function(i){return strip('tip',i&1,INK,INK);},scribe:scribe,draw:draw,scores:scores,reset:reset,pages:pages,pops:pops};
 })(typeof window!=='undefined'?window:globalThis);

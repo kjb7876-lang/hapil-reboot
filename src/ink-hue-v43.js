@@ -144,7 +144,7 @@
   }
   var rim={el:null,cv:null,key:''};
   /* 가로 화면(PC)의 여백은 CSS 필터(대비 .36)를 거치므로 그 안에 물감을 얹으면 회색으로 죽었다(12-31 3차 심사). 여기서는 같은 흐림을 그림에 먼저 먹이고, 필터 밖의 겹에 색을 얹는다 */
-  function margin(art,s,part){ // art: 여백에 깔린 먹그림. 화면이 돌아가거나 스테이지가 바뀔 때만 다시 그린다
+  function margin(art,s,part,now){ // art: 여백에 깔린 먹그림. 화면이 돌아가거나 스테이지가 바뀔 때만 다시 그린다
     var bleed=document.getElementById('arcade-bleed');if(!bleed||!bleed.appendChild)return;var lv=s&&s.hue?levelShown(s):0,vw=global.innerWidth,vh=global.innerHeight,key=art?[art.width,s.stageIndex,vw,vh].join():'';
     if(!rim.cv){rim.cv=document.createElement('canvas');rim.cv.id='arcade-hue-margin';rim.cv.setAttribute('aria-hidden','true');bleed.appendChild(rim.cv);}
     var wide=vw>=vh&&'filter' in rim.cv.getContext('2d'),home=wide?bleed.parentNode:bleed;if(rim.cv.parentNode!==home){rim.key='';if(wide){home.insertBefore(rim.cv,bleed.nextSibling);rim.cv.style.cssText='position:fixed;inset:-24px;width:calc(100% + 48px);height:calc(100% + 48px);z-index:-1;pointer-events:none';rim.o=undefined;}else{home.appendChild(rim.cv);rim.cv.style.cssText='';rim.o=undefined;}}
@@ -152,9 +152,12 @@
       rim.key=key;var w=vw+48,h=vh+48,land=vw>=vh;rim.cv.width=Math.round(w*.5);rim.cv.height=Math.round(h*.5);var g=rim.cv.getContext('2d'),f=Math.max(w/art.width,h/art.height)*.5,px=land?.5:.5,py=land?.38:.5;
       raw(1);if(wide)g.filter='sepia(.16) contrast(.5) brightness(1.24) blur(1.2px)';g.drawImage(art,(rim.cv.width-art.width*f)*px,(rim.cv.height-art.height*f)*py,art.width*f,art.height*f);if(wide)g.filter='none';wash(g,0,0,rim.cv.width,rim.cv.height,0,rim.cv.width,part,wide?1.7:1);g.globalCompositeOperation='source-over';raw(-1);
     }
-    var o=art&&rim.key===key?RIM[lv]:0;if(rim.o!==o){rim.o=o;rim.cv.style.opacity=o;}
+    var o=art&&rim.key===key?RIM[lv]:0;/* 판 안의 번짐과 같은 시계로 옅어지고 짙어진다(CSS 의 실제 시간으로 바꾸면 느려진 순간에 판 끝에서 색이 일직선으로 끊겼다, 12-31) */
+    var dt=now-rim.t;rim.t=now;if(rim.o===undefined||!(dt>=0&&dt<.5))rim.o=o;else rim.o=rim.o<o?Math.min(o,rim.o+dt/.9):Math.max(o,rim.o-dt/.7);
+    var q=RIM[lv];if(rim.s===undefined||!(dt>=0&&dt<.5))rim.s=q;else rim.s=rim.s<q?Math.min(q,rim.s+dt/.9):Math.max(q,rim.s-dt/.7);
+    var css=Math.round(rim.o*100)/100;if(rim.css!==css||!rim.cv.style.opacity){rim.css=css;rim.cv.style.opacity=css;}
   }
-  function strength(s){return s&&s.hue?RIM[levelShown(s)]:0;}
+  function strength(s){return s&&s.hue?rim.s!==undefined?rim.s:RIM[levelShown(s)]:0;}
   /* 가운데 길의 안개도 3단계부터 물든다. 앱이 한지빛 안개와 이 비율로 섞는다 */
   function mist(s,dt){var want=s&&s.hue&&ready()?[0,0,.25,.8,1,1][levelShown(s)]:0;st.mist+=(want-st.mist)*Math.min(1,dt*3);return Math.abs(want-st.mist)<.02?st.mist=want:st.mist;}
   function mistColor(s,stages){var c=rgb(PARTS[partOf(s,stages)].l);return c.map(function(v,i){return Math.round(v*.62+[252,248,238][i]*.38);}).join(',');}
