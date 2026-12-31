@@ -53,3 +53,19 @@ test('다음 구간은 빠진 페이즈를 건너뛰고, 예전 저장이 빠진
   A.SEGMENTS.forEach((g,i)=>{const to=A.onRoute(i),q=A.SEGMENTS[to];if(!A.offRoute(i))return assert.equal(to,i);assert(!A.offRoute(to));assert.deepEqual([q.stage,q.actor,!!q.mid,q.kind],[g.stage,g.actor,!!g.mid,'card']);});
   assert.match(require('node:fs').readFileSync('src/arcade-app-v43.js','utf8'),/run\.segment=Arcade\.onRoute\(run\.segment\)/);
 });
+test('한 보스전 안에서 같은 특수 구간·같은 문양을 되풀이하지 않는다',()=>{
+  // 22스테이지: 낙하 조각이 페이즈마다 나오던 보스. 무적 영웅이 보스 아래에서 계속 쏜다
+  for(const difficulty of ['normal','hell'])for(const stage of [21,12]){
+    const first=route.find(i=>A.SEGMENTS[i].stage===stage&&A.SEGMENTS[i].kind==='card'&&!A.SEGMENTS[i].mid);
+    const s=run(difficulty,{segment:first,compact:true,growth:true}),kinds={},sigils=new Set(),at=[];let was='';
+    for(let t=0;t<60*240&&s.stageIndex===stage&&s.stage!=='won';t++){
+      s.player.invulnerableUntil=1e12;s.bombs=0;const b=s.boss.present?s.boss.x:180;
+      A.step(s,{dx:Math.max(-3.4,Math.min(3.4,b+Math.sin(t/47)*66-s.player.x)),dy:0});s.events.length=0;
+      const cur=s.sp&&s.sp.cur||'';if(cur&&cur!==was)kinds[cur]=(kinds[cur]||0)+1;was=cur;
+      for(const f of s.figures)if((f.sigil||f.kind==='runes')&&!sigils.has(f)){sigils.add(f);at.push([s.seg,s.tick,!!f.sigil]);}
+    }
+    for(const k in kinds)if(k!=='laser')assert.equal(kinds[k],1,difficulty+' '+(stage+1)+' '+k);
+    for(let i=1;i<at.length;i++)assert(!(at[i][2]&&at[i-1][2]),'육망성 다음 문양은 한자 고리');
+    for(let i=1;i<at.length;i++)assert(at[i][0]!==at[i-1][0]||at[i][1]-at[i-1][1]>=1500,'같은 페이즈의 문양 사이');
+  }
+});
