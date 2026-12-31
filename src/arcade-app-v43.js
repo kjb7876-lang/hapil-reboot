@@ -118,6 +118,7 @@
     var art=manifest&&manifest[key+'.webp'];
     return nominal*(art&&art.fieldScale||1);
   }
+  function rankScale(key){var art=manifest&&manifest[key+'.webp'],c=art&&art.cell,wide=c&&c[1]?c[0]/c[1]*(art.fieldScale||1):1;return wide>1.05?Math.max(.74,1.05/wide):1;}
   /* 동작 그림: manifest의 <키>.webp 항목에 motions:['side','attack',…]가 있으면 <키>@side.webp 같은 스트립이 따로 있다. */
   function motionsOf(key){var e=manifest&&manifest[key+'.webp'];return e&&Array.isArray(e.motions)?e.motions:[];}
   function propLong(prop){return Arcade.propRenderSpan(prop);}
@@ -2170,7 +2171,7 @@
     for(k=0;k<order.length;k++){
       var i=order[k],m=s.mobs[i];
       if(m.x!==m.x||m.y!==m.y)continue;
-      var art=skinOf(s.stageIndex,m.kind),tl=fieldHeight(art,tallOf(m.kind));
+      var art=skinOf(s.stageIndex,m.kind),tl=fieldHeight(art,tallOf(m.kind))*(m.sq===undefined?1:rankScale(art)); // 붓길 편대의 몸이 넓은 몹은 이웃과 한 덩어리로 겹쳐 보여 조금 작게
       var under=hudOut!=='mobile'&&((m.y<56&&m.x<200)||(m.y<96&&m.x<64)||(m.y>H-116&&(m.x<96||m.x>W-112))),dim=under?.5:1; // 폰은 체력 줄과 단추가 판 밖에 있어 구석의 몹도 그대로 보인다
       if(!images[art]){
         var glow=orbs[2][tint],reach=m.r*1.5;
