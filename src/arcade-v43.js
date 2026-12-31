@@ -1573,7 +1573,7 @@
     // 이 보스의 마지막 패턴이 깨졌다(다른 보스나 잡몹 구간으로 넘어감): 화면은 이 자리에서 쓰러지는 동작을 그린다.
     if(defeated&&(b.leaving||s.stage==='won')){b.down={actor:who,seg:defeatedSeg,x:dx,y:dy,tick:s.tick};note(s,'bossDown');}
   }
-  var BOSS_DESCEND=342,DESCEND_HOLD=420;
+  var BOSS_DESCEND=342,DESCEND_HOLD=420,DESCEND_HOLD_V44=200;
   // 헬: 보스가 내려와 탄을 못 내는 동안 화면이 비지 않게 맵 끝에서 끝까지 닿는 가로·세로 광선을 판 가장자리에서 깐다(보스는 여전히 탄을 내지 않는다, 실플레이 심사 11-19)
   var CALM_LASER_EVERY=84,CALM_LASER_FIRST=12;
   /* 이지·노멀(11-19 탄막 규칙 9·16, 전수조사: 노멀 보스 카드 58장에서 보스가 내려와 쉬는 동안 화면이 3초 넘게 텅 빔):
@@ -1745,7 +1745,7 @@
     }
     if(!openingHeld&&s.stage==='card'&&b.actor!=='p6_nightmare_captain'&&s.segTick%150===0){b.targetX=W/2-BOSS_ROAM+rand(s)*BOSS_ROAM*2;var ty=BOSS_REST-6+rand(s)*BOSS_SWAY;if(!(s.entranceAll&&b.downHold>0))b.targetY=ty;}
     // 육망성·한자띠가 떠 있는 동안 보스가 화면 가운데보다 조금 아래까지 내려와 문양이 화면 아래 끝 가까이 닿는다(사용자 11-18). 끝나면 제자리로 돌아간다.
-    if(s.stage==='card'&&s.entranceAll){if(bossDescends(s))b.downHold=DESCEND_HOLD;else if(b.downHold>0)b.downHold--;if(b.downHold>0){var wob=bossWobble(s);b.targetX=W/2+wob[0];b.targetY=BOSS_DESCEND+wob[1];b.descended=true;}else if(b.descended){b.descended=false;b.targetY=BOSS_REST;}} // 사용자 11-19 "보스가 아래로왔다가 금방위로가고 하니까 정신없어": 내려오면 문양이 끝난 뒤에도 DESCEND_HOLD 동안 머문다(다음 문양까지 이어지면 계속 아래) // 심사 반복 지적: 화면 위에 붙어 체력 띠·스펠 이름과 겹쳤다. 조금 내려 둔다(위 3분의 1 안).
+    if(s.stage==='card'&&s.entranceAll){if(bossDescends(s))b.downHold=s.bossV44&&s.paced?DESCEND_HOLD_V44:DESCEND_HOLD;else if(b.downHold>0)b.downHold--;if(b.downHold>0){var wob=bossWobble(s);b.targetX=W/2+wob[0];b.targetY=BOSS_DESCEND+wob[1];b.descended=true;}else if(b.descended){b.descended=false;b.targetY=BOSS_REST;}} // 사용자 11-19 "보스가 아래로왔다가 금방위로가고 하니까 정신없어": 내려오면 문양이 끝난 뒤에도 DESCEND_HOLD 동안 머문다(다음 문양까지 이어지면 계속 아래) // 심사 반복 지적: 화면 위에 붙어 체력 띠·스펠 이름과 겹쳤다. 조금 내려 둔다(위 3분의 1 안).
     // 남은 탄을 기다리는 동안에는 보스 시계가 멈춰 내려온 자리에 붙박인다 → 제자리로 올려 보내 가벼운 공격(waitingJab)을 할 수 있게 한다
     if(s.entranceAll&&s.stage==='card'&&(s.cardEnding||s.spHold)&&!(b.downHold>0)&&!bossDescends(s)&&b.targetY>BOSS_REST+BOSS_SWAY)b.targetY=BOSS_REST;
     var ease=s.entranceAll?.022:.05;b.x+=(b.targetX-b.x)*.035;b.y+=(b.targetY-b.y)*ease; // 오르내림은 천천히
@@ -2447,7 +2447,8 @@
     if(q.seg!==s.seg||s.stage!=='card'||s.cardEnding||spQuiet(s)||s.cardDown&&!figureOwed(s,q)){s.figPend=null;return;}
     if(!pendingProjectiles(s)&&!figureBusy(s)){s.figPend=null;s.figHeldAt=s.tick;s.figRelease=true;try{(q.fn==="runes"?summonRunes:summonSigil).apply(null,[s].concat(q.args));}finally{s.figRelease=false;}s.figWaits=(s.figWaits||0)+1;}
   }
-  /* 문양이 뜨면 보스가 내려와 머무는 동안(12초쯤) 본 탄막이 쉰다. 페이즈가 길어지자 문양이 문양을 물고 이어져 같은 고리만 보다 끝났다(12-31 "중복패턴 줄여").
+  /* 내려온 보스가 문양이 끝난 뒤 머무는 시간은 고유 공격이 있는 보스전에서 7초 → 3.3초(DESCEND_HOLD_V44): 금방 올라가 정신없지는 않되(11-19), 쏘지 않는 보스를 오래 보지는 않게(12-31).
+     문양이 뜨면 보스가 내려와 머무는 동안(9초쯤) 본 탄막이 쉰다. 페이즈가 길어지자 문양이 문양을 물고 이어져 같은 고리만 보다 끝났다(12-31 "중복패턴 줄여").
      같은 페이즈의 다음 문양은 본 탄막이 다시 13초쯤 흐른 뒤에만 편다. */
   var FIG_GAP=1500;
   function figureTooSoon(s){var f=s.figTurn;return !!(s.bossV44&&s.paced&&f&&f.seg===s.seg&&s.tick-f.at<FIG_GAP);}
