@@ -139,7 +139,7 @@
         if(e<len-2)tips.push({T:T,d:Math.max(4,e),tex:strip('tip',m.seed&1,B,A),a:.9});
       }
       if(full&&p.bloom<0){var ripe=true;for(k=0;k<g.squads.length;k++)if(g.squads[k].c===q.c){var o1=p.strokes[k],T1=G.table(g.squads[k].ch,g.squads[k].k);if(!o1||o1.won<T1.to-T1.from-1.5)ripe=false;}
-        if(ripe){p.bloom=clock;for(k=0;k<sums.length;k++)sums[k].t=Math.max(sums[k].t,.55);if(sums.length<8)sums.push({x:G.BOX.x,y:G.BOX.y+132,v:5000+(g.last||0),t:-.06,big:true});
+        if(ripe){p.bloom=clock;for(k=0;k<sums.length;k++)sums[k].t=Math.max(sums[k].t,.55);if(sums.length<8)sums.push({x:G.BOX.x,y:G.BOX.y+102,v:5000+(g.last||0),t:-.06,big:true});
           for(k=0;k<g.squads.length;k++){var b=g.squads[k];if(b.c!==q.c)continue;var N1=G.table(b.ch,b.k);[0,.5,1].forEach(function(u,h){G.at(N1,N1.from+(N1.to-N1.from)*u,P);pop(P.x,P.y,h===1?34:27,.16+.05*k+.06*h);});}}}
       // 놓친 획이 있는 글자: 물든 획만 꽃잎으로 흩어지고 먹은 배경에 스며든다
       if(C.done===1&&p.over===undefined)p.over=clock;
