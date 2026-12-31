@@ -1517,8 +1517,36 @@
   function downFiring(s){if(!s.cardDown)return true;return s.segTick-cardFireDelay(s)<s.downEnd;}
   /* 화면에 보일 몫: 체력이 다한 뒤 쓰러질 때까지 남은 버티기(1→0). 밀린 공격이 언제 끝날지 모르므로 멈추지 않고 점점 느리게 줄어, 빈 막대를 보며 기다리는 시간이 없다. 쓰러지는 순간 막대가 사라진다. */
   function holdLeft(s){return s.cardDown?s.holdBar===undefined?1:s.holdBar:1;}
-  var HOLD_TAIL=110,HOLD_BEND=.85; // 다 쏜 뒤 마지막 탄이 나가는 시간. 막대는 그때까지 고르게 줄고, 예상보다 늦어지면 바닥 언저리에서 천천히 준다(심사 12-31 4차 "마지막에 막대가 기어간다")
-  function holdStep(s){if(!s.cardDown){s.holdBar=1;return;}var t=Math.max(0,s.segTick-cardFireDelay(s)-(s.downFrom||0)),p=t/(Math.max(60,s.downEnd-(s.downFrom||0))+HOLD_TAIL),v=p<HOLD_BEND?1-p:(1-HOLD_BEND)*Math.exp(-(p-HOLD_BEND)/(1-HOLD_BEND)*.7);s.holdBar=Math.min(s.holdBar===undefined?1:s.holdBar,v);}
+  /* 버티기가 얼마나 남았나(틱): 지금 하고 있는 것과 밀린 것이 끝날 때까지의 어림. 막대는 매 틱 남은 몫을 이 틱으로 나눈 만큼 준다 → 어림이 바뀌어도 바닥에 붙어 기다리지 않고 쓰러지는 순간에 맞춰 닿는다
+     (1-1 5차 심사 "막대가 빈 채 6초 넘게 싸운다": 소절 길이만 보고 줄여서 빛줄기 장단이나 고유 공격이 남은 페이즈의 셋 중 하나가 2~10초 바닥에 있었다). */
+  var HOLD_TAIL=110,HOLD_OWED=420;
+  // 떠 있는 탄 때문에 다음으로 넘어가지 못하는 틱(tailPassing 과 같은 잣대). 열 틱에 한 번만 센다
+  function holdTail(s){
+    if(s.holdTail===undefined||s.tick%10===0){var i,t,m=0,v,low=!s.boss.mid&&!bossStays(s);
+      for(i=0;i<s.n;i++){if(s.bexit[i]||s.bage[i]<0)continue;t=leaveTicks(s,i);if(!low){v=Math.sin(s.ba[i])*s.bs[i]*TICK;if(s.by[i]>=H*.7)continue;if(v>0)t=Math.min(t,(H*.7-s.by[i])/v);}else if(s.by[i]>s.player.y+40)t=Math.min(t,40);m=Math.max(m,t);}
+      s.holdTail=Math.min(480,m);}
+    return s.holdTail;
+  }
+  // 솟고 내려오고 뱉은 큰 그림이 판을 벗어날 때까지 남은 틱(마지막 단계는 이것까지 기다린다)
+  function holdRise(s){
+    var m=0,i,r,R=s.risers||[];if(bossStays(s))return 0;
+    for(i=0;i<R.length;i++){r=R[i];if(r.fade)continue;m=Math.max(m,r.dir==='down'?(H+r.size-r.y)/Math.max(.4,r.vy*1.3):r.dir==='spit'?exitTicks(r.x,r.y,Math.atan2(r.vy,r.vx),Math.hypot(r.vx,r.vy)*60):120);}
+    return m;
+  }
+  function holdRest(s){
+    var i,l,w,native,q,out=0,sp=s.sp;
+    if(s.cardEnding){w=s.cardEnding.stays?CARD_BREAK_PAUSE-(s.tick-s.cardEnding.tick):0;return Math.max(w,holdTail(s),groundLeft(s),Math.min(holdRise(s),GROUND_MAX-(s.tick-s.cardEnding.tick)),s.cannons.length?120:0);}
+    out=s.downEnd-(s.segTick-cardFireDelay(s));
+    if(sp&&sp.cur){w=spWindow(s);if(w)out=Math.max(out,SP_LEAD+w.len-w.local+(sp.cur==='laser'?0:150));}else if(rlPending(s))out=Math.max(out,Math.max(0,sp.start-s.segTick)+SP_LEN.normal);
+    if(sp&&sp.tail>s.tick)out=Math.max(out,sp.tail-s.tick);
+    for(i=0;i<s.lasers.length;i++){l=s.lasers[i];out=Math.max(out,l.warn+l.active-l.age);}
+    for(i=0;i<s.figures.length;i++){l=s.figures[i];out=Math.max(out,l.warn+(l.active||0)-l.age);}
+    q=s.v44&&s.v44.seg===s.seg&&s.v44.sig;if(q&&q.total)out=Math.max(out,q.total-q.age);else if(bossV44Owed(s))out=Math.max(out,HOLD_OWED);
+    native=s.bossV44&&phase2Native();if(native&&native.left)out=Math.max(out,native.left(s)||(native.owes(s)?HOLD_OWED:0));
+    if(s.figPend||s.weaponDue&&s.weaponDue.owed)out=Math.max(out,HOLD_OWED*.7);
+    return Math.max(out,groundLeft(s),0)+Math.max(HOLD_TAIL,holdTail(s),holdRise(s));
+  }
+  function holdStep(s){if(!s.cardDown){s.holdBar=1;return;}var v=s.holdBar===undefined?1:s.holdBar;s.holdBar=v*(1-1/Math.max(8,holdRest(s)));}
   // 이 보스의 마지막 페이즈인가: '마지막 공격'이라는 글은 여기서만 쓴다
   function finalPhase(s){return lastMainPhase(s);}
   // 마지막 페이즈에서는 앞 페이즈에서 이미 보인 고유 공격을 되풀이하지 않고 본 탄막을 끝까지 쏟는다(심사 12-31 3차 "마지막 단계 뒤쪽이 첫 단계보다 한산하다")
@@ -1536,14 +1564,14 @@
     if(fillsGround(s)){s.downFill=(s.downFill||0)+1;s.downEnd=Math.max(s.downEnd,t+2);}
     s.downQuiet=(s.calm?!pendingProjectiles(s):s.paced&&!hasVolley(s)&&fewBullets(s))&&!beamsOrFiguresLive(s)&&!groundLive(s)&&!bossV44Casting(s)?(s.downQuiet||0)+1:0;
     if(s.downQuiet>=DOWN_IDLE&&open)s.downEnd=Math.min(s.downEnd,Math.max(cardMin(s),t));
-    if(s.paced&&s.cardDown&&!s.boss.mid&&!bossStays(s)&&t>=s.downEnd)tailHurry(s);
+    if(s.paced&&s.cardDown&&!s.boss.mid&&t>=s.downEnd)tailHurry(s,bossStays(s));
   }
   /* 쏠 것을 다 쏜 보스의 마지막 몇 발: 영웅을 이미 지나간 탄은 빨라져 나가고, 몇 발만 남으면 위의 탄도 부드럽게 빨라진다(사용자 11-19 "탄환만 있을때는 탄환을 가속"). 방향과 판정은 그대로다. */
   var DOWN_FILL=300,GROUND_TAIL=130,FEW_BULLETS=6,TAIL_ACC=170,TAIL_MAX=300;
   function fillsGround(s){return !!(s.bossV44&&s.paced&&s.cardDown&&!s.calm&&!s.boss.mid&&!spQuiet(s)&&(s.downFill||0)<DOWN_FILL&&groundLeft(s)>GROUND_TAIL);}
   function fewBullets(s){for(var i=0,n=0;i<s.n;i++)if(!s.bexit[i]&&s.by[i]>-20&&s.by[i]<H-20&&++n>=FEW_BULLETS)return false;return true;}
   function groundLeft(s){var F=s.floor,m=0,k,v=pick(s,2.4,3.1,3.7)*mobileSpeed(s);if(!F)return 0;for(k=0;k<F.pieces.length;k++)m=Math.max(m,(H-F.pieces[k].land*FLOOR_CELL-F.pieces[k].y)/v);return m;}
-  function tailHurry(s){var few=fewBullets(s),p=s.player;
+  function tailHurry(s,past){var few=!past&&fewBullets(s),p=s.player; // past: 같은 보스가 이어 싸울 때. 영웅을 이미 지나간 탄만 빨라져 나간다
     for(var i=0;i<s.n;i++){if(s.bexit[i]||s.bsize[i]===SHAPE_PROP||s.bacc[i]===HURRY_ACC||s.bturn[i]||(s.bat[i]&&s.bage[i]<s.bat[i]))continue;
       if(s.by[i]>p.y+40&&Math.sin(s.ba[i])>-.1){s.bbounce[i]=0;s.bacc[i]=HURRY_ACC;if(s.bmax[i]<HURRY_MAX)s.bmax[i]=HURRY_MAX;s.blife[i]=65535;}
       else if(few&&s.bacc[i]<TAIL_ACC){s.bacc[i]=TAIL_ACC;if(s.bmax[i]<TAIL_MAX)s.bmax[i]=TAIL_MAX;}}}
@@ -1562,10 +1590,11 @@
     s.cardEnding={defeated:!!defeated,tick:s.tick,stays:bossStays(s)};
     cardEndingStep(s);
   }
-  function cardEndingStep(s){s.boss.hp=Math.max(0,s.boss.hp);if(s.bossV44&&s.paced&&s.entranceAll&&!s.boss.mid&&!s.cardEnding.stays)tailHurry(s);}
-  // 같은 보스의 다음 페이즈는 남은 탄이 모두 영웅 높이 아래로 내려가면 연다. 탄은 지우지도 빠르게 하지도 않고 제 길로 나간다. 빈 판에서 여는 큰 공격이 기다리는 페이즈는 예전처럼 다 나간 뒤에 연다.
+  function cardEndingStep(s){s.boss.hp=Math.max(0,s.boss.hp);if(s.bossV44&&s.paced&&s.entranceAll&&!s.boss.mid)tailHurry(s,s.cardEnding.stays);}
+  // 같은 보스의 다음 페이즈는 남은 탄이 모두 영웅 높이 아래로 내려가면 연다. 탄은 지우지도 빠르게 하지도 않고 제 길로 나간다. 빈 판에서 여는 큰 공격은 새 페이즈가 스스로 판이 빌 때까지 기다렸다가 연다(1-1: 빈 막대로 4초 넘게 서 있느니 새 단계 이름과 함께 숨을 고른다).
   // 중간보스가 쓰러지는 때도 같다: 마지막 탄이 영웅을 지나가면 바로 쓰러지고 그 탄은 제 길로 나간다(본 보스는 격파 연출이 판을 비우므로 탄이 다 나간 뒤에 쓰러진다). 다 피한 뒤에도 빈 막대로 몇 초 서 있던 것(심사 12-31 3차)
-  function tailPassing(s){if(!s.bossV44||!s.paced||!s.cardEnding.stays&&!cardKeepsBullets(s)||s.tick-s.cardEnding.tick<CARD_BREAK_PAUSE||s.weapons.length||s.cannons.length||s.cardEnding.stays&&phase2Native()?.slotFor?.(nextSegmentIndex(s)))return false;for(var i=0;i<s.n;i++)if(s.by[i]<H*.7)return false;return true;}
+  function tailPassing(s){if(!s.bossV44||!s.paced||!s.cardEnding.stays&&!cardKeepsBullets(s)||s.tick-s.cardEnding.tick<CARD_BREAK_PAUSE||s.weapons.length||s.cannons.length)return false;
+    for(var i=0;i<s.n;i++)if(s.by[i]<H*.7&&!(Math.sin(s.ba[i])<-.05&&!s.bbounce[i]&&!s.bturn[i]))return false;return true;} // 튕김이 끝나 위로 빠지는 탄은 기다리지 않는다: 느린 탄 한 발이 7초를 붙들던 것(1-1)
   function cardEndingDone(s){var e=s.cardEnding;
     if(s.entranceAll&&(pendingProjectiles(s)&&!tailPassing(s)||s.bombPulse&&!e.stays))return false; // 마지막 순간에 쓴 필살기의 연출이 격파·등장 연출에 지워지지 않게 다 보인 뒤 넘어간다(12-31)
     if(s.entranceAll&&!e.stays&&groundLive(s)&&s.tick-e.tick<GROUND_MAX)return false; // 떨어지던 조각·솟던 그림도 제 길을 다 간다(12-25)

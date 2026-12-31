@@ -1217,7 +1217,7 @@
       var HOLD_BAR=28,hp=Math.round(down?HOLD_BAR*Arcade.holdLeft(s):HOLD_BAR+(100-HOLD_BAR)*Math.max(0,Math.min(1,finite(b.hp/b.maxHp,0))));
       var turn=Arcade.livePhaseOf(s,s.seg),dots='',di;if(turn&&turn.count>1&&!b.mid)for(di=1;di<=turn.count;di++)dots+='<i class="'+(di<turn.no?'gone':di===turn.no?'now':'')+'"></i>';
       var title=esc(localText('보스 체력')),warning=dots?'<span class="hud-phases" role="img" aria-label="'+turn.no+' / '+turn.count+'">'+dots+'</span>':'';if(down&&Arcade.finalPhase(s))warning+='<span class="hud-last">'+esc(localText('마지막 공격'))+'</span>';
-      setHud(hi,'hi','<div class="hud-boss-meter" role="progressbar" aria-label="'+title+'" title="'+title+'" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+hp+'">'+barCut(s,hp,turn&&turn.no)+'</div>'+warning);
+      setHud(hi,'hi','<div class="hud-boss-meter" role="progressbar"'+(down?' data-held="1"':'')+' aria-label="'+title+'" title="'+title+'" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+hp+'">'+barCut(s,hp,turn&&turn.no)+'</div>'+warning);
     }else setHud(hi,'hi','');
     var lives=Math.max(0,s.player.hp|0),bombs=Math.max(0,s.bombs|0),lifeLabel=esc(T('lifeLabel')+' '+lives);
     var bombLabel=esc(T('bombLabel')+' '+bombs);

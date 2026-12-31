@@ -281,6 +281,7 @@
     const r=encounters.get(s),slot=r&&r.seg===s.seg&&!r.event&&s.bossV44&&s.paced&&s.cardDown&&!s.cardEnding&&slotFor(s.seg),theme=slot&&slot.themes[r.index];
     return !!theme&&!expandedOpening(slot)&&(r.owedWait||0)<OWED_MAX&&visualReady((overrides.get(s)||getSpec)(theme),theme);
   }
+  function left(s){const r=encounters.get(s),e=r?.event;return active(s)?Math.max(0,e.plan.timing[0]+e.plan.timing[1]+(e.plan.timing[2]||0)-(s.tick-e.start)):0;} // 지금 큰 공격이 끝날 때까지 남은 틱
   function active(s){const r=encounters.get(s);return !!r?.event&&r.seg===s.seg&&s.stage==='card'&&!s.cardEnding&&s.boss?.present&&!s.boss.leaving;}
   function holding(s){const r=encounters.get(s);return !!r&&r.seg===s.seg&&r.openingTick===s.tick&&!r.openingFallback&&!r.event&&
     s.stage==='card'&&!s.cardDown&&!s.cardEnding&&s.boss?.present&&s.boss.hp>0;}
@@ -589,7 +590,7 @@
       coverage:p?.cuts?p.coverage:null,maxClip:p&&!p.cuts?p.coverage:null,cuts:P.cutStatus(p,ph),safeLane:p?.safeLane??null,origin:p?.origin??null,timing:p?.timing??null}:null;
   }
   function fixtureAtlas(s,get){overrides.set(s,get);} // test-only injection, not a browser hook.
-  const api={slots,slotFor,preload,step,holding,pending,owes,active,hit,paint,inspect,firstContactAt,touch,landed,cue};
+  const api={slots,slotFor,preload,step,holding,pending,owes,left,active,hit,paint,inspect,firstContactAt,touch,landed,cue};
   if(typeof module==='object'&&module.exports){api.fixtureAtlas=fixtureAtlas;}
   return Object.freeze(api);
 });
