@@ -99,11 +99,12 @@
   function radius(s,n){return (s.compact ? .88 : 1)*n;}
   function fresh(s,r){
     return {seg:s.seg,act:r.act,clock:0,zones:[],marks:[],rings:[],dash:null,blink:null,escort:[],darkAlpha:0,signal:null,
-      wind:{vx:0,vy:0,mode:'',on:false},exclusive:'',grid:null,gridRounds:0,drain:0,again:0,nextZone:100,nextMark:126,nextExclusive:1,nextEscort:94,nextDash:84,nextBlink:Echo&&Echo.matches(s,r)&&r.act?92:190};
+      wind:{vx:0,vy:0,mode:'',on:false},exclusive:'',grid:null,gridRounds:0,drain:0,again:0,nextZone:100,nextMark:126,nextExclusive:r.move==='dash'?150:1,nextEscort:94,nextDash:84,nextBlink:Echo&&Echo.matches(s,r)&&r.act||Sigs&&s.sigShown===s.stageIndex?92:190}; // 고유 공격을 한 번 보인 뒤의 카드에서는 순간이동이 고유 공격 차례(130)보다 먼저 온다: 늘 뒤로 밀려 한 번도 안 나오던 보스가 셋 있었다(12-31)
   }
   function clear(s){if(s.v44)s.v44=null;}
   /* 이미 예고했거나 켜진 것이 남아 있는가(사용자 12-25 "패턴이 다 연출되기전에 사라지는 버그"). 남아 있으면 카드·큰 공격이 기다려 준다.
    * 빈 화면을 기다리기만 하던 차례(drain)는 아직 아무것도 보여 주지 않았으니 세지 않는다. */
+  function owes(s){return !!(Sigs&&Sigs.owes(s));}
   function aiming(g){return g.escort.some(function(a){return a.age>=0;})||!!(g.duet&&g.duet.active);}
   function casting(s){
     var g=s.v44;if(!g||g.seg!==s.seg)return false;
@@ -133,9 +134,10 @@
     var g=ensure(s,r);
     if(s.efire===false||!c.live)return g;
     g.clock++;
-    if(c.closing){ // 마무리만 한다: 기다리던 차례는 물리고 새로 열지 않는다
-      if(g.sig&&g.sig.phase==='drain'){g.sig=null;g.exclusive='';g.nextSig=g.clock+90;}
-      else if((g.exclusive==='ring'||g.exclusive==='signal'||g.exclusive==='grid')&&!g.signal&&!g.grid&&!g.rings.length){g.exclusive='';g.nextExclusive=g.clock+66;}
+    if(g.sig&&g.sig.phase==='drain'&&!c.owed&&(c.closing||c.down)){g.sig=null;g.exclusive='';g.nextSig=g.clock+90;}
+    if(c.closing){ // 마무리만 한다: 기다리던 차례는 물리고 새로 열지 않는다. 이 싸움에서 아직 못 보인 고유 공격 하나만은 연다(c.owed)
+      if((g.exclusive==='ring'||g.exclusive==='signal'||g.exclusive==='grid')&&!g.signal&&!g.grid&&!g.rings.length){g.exclusive='';g.nextExclusive=g.clock+66;}
+      if(c.owed&&Sigs)Sigs.admit(s,g,r,c);
       return g;
     }
     if(Gear&&Gear.admit(s,g,r,c))return g;
@@ -340,6 +342,6 @@
     if(!Duet||s.stageIndex!==10||s.boss.actor!=='p2_demons'||!g||g.seg!==s.seg||!g.duet)return null;
     return Duet.contact(s,g,x,y,X,Y,note);
   }
-  return {escortContact:escortContact,PROFILES:PROFILES,getProfile:getProfile,actIndex:actIndex,rules:rules,opening:opening,clear:clear,casting:casting,aiming:aiming,clock:clock,
+  return {escortContact:escortContact,PROFILES:PROFILES,getProfile:getProfile,actIndex:actIndex,rules:rules,opening:opening,clear:clear,casting:casting,owes:owes,aiming:aiming,clock:clock,
     move:move,fields:fields,wind:wind,ringTarget:ringTarget,segmentTouch:segmentTouch};
 });

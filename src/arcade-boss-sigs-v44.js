@@ -77,6 +77,8 @@
     for(var i=0;i<q.strokes.length;i++){var st=q.strokes[i];if(st.kind==='hold'&&stateOf(st,T)===2)return st;}
     return null;
   }
+  // 이 보스전에서 고유 공격을 아직 한 번도 못 보였는가. 체력이 빨리 다하면 빈 화면을 기다리다 끝나 버려, 이지 보스전 셋 중 하나는 고유 공격이 아예 안 나왔다(전수 측정 12-31).
+  function owes(s){var d=defOf(s);return !!d&&s.sigShown!==d.stage;}
   function stop(g,cool){g.sig=null;if(g.exclusive===EXCLUSIVE)g.exclusive='';if(cool)g.nextSig=g.clock+cool;}
   function fieldClear(s,c,age){
     // 빈 화면이 원칙. 다만 떠나는 탄 몇 발만 남았으면 예고를 겹쳐 시작해 보스가 멍하니 서 있는 시간을 줄인다.
@@ -91,14 +93,15 @@
       if(c.special||++q.age>DRAIN){stop(g,90);return false;}
       if(q.age<12||!fieldClear(s,c,q.age))return true;
       var def=defOf(s);if(!def){stop(g,0);return false;}
-      g.sigRound=(g.sigRound||0)+1;
+      g.sigRound=(g.sigRound||0)+1;s.sigShown=def.stage;
       g.sig=build(def,s.player,c.lvl,s.compact,r.act,g.sigRound-1);
       return true;
     }
     var d=defOf(s);
+    if(c.down&&!c.owed)return false; // 체력이 다한 뒤에는 밀린 한 번만 낸다
     if(!d||g.exclusive||!c.live||s.efire===false||c.special||g.dash||g.blink||g.signal||g.rings.length)return false;
     if(g.nextSig==null)g.nextSig=d.first||130;
-    if(g.clock<g.nextSig)return false;
+    if(g.clock<(c.owed?Math.min(40,g.nextSig):g.nextSig))return false;
     g.exclusive=EXCLUSIVE;g.sig={phase:'drain',age:0,strokes:[],total:0,stage:d.stage};
     return true;
   }
@@ -375,5 +378,5 @@
     return null;
   }
   return {W:W,H:H,EXCLUSIVE:EXCLUSIVE,GRACE:GRACE,DEFS:DEFS,define:define,defOf:defOf,kit:kit,build:build,stateOf:stateOf,
-    margin:margin,danger:danger,holding:holding,admit:admit,step:step,pose:pose,paint:paint,command:command,hint:hint,stamp:stamp,riser:riser,rectAt:rectAt,barAt:barAt,edge:edge,clamp:clamp};
+    margin:margin,danger:danger,holding:holding,admit:admit,owes:owes,step:step,pose:pose,paint:paint,command:command,hint:hint,stamp:stamp,riser:riser,rectAt:rectAt,barAt:barAt,edge:edge,clamp:clamp};
 });

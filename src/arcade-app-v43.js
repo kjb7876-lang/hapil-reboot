@@ -1343,6 +1343,7 @@
       else if(e==='extend')play('extend',s.player.x);
       else if(e==='capture'||e==='bombGain')play('seal');
       else if(e==='autoBomb'||e==='captureMiss')noteSpell(s);
+      else if(e==='bombEmpty')play('uiTap'); // 남은 필살기가 없다: 눌린 것은 알 수 있게 톡 소리만
       else if(e==='waveClear'){play('phaseBreak');flash=.3;}
       else if(e==='win'){play('win');flash=1;finish();}
       else if(e==='lose'){noteSpell(s);if(offerRevive(s)){s.events.length=0;return;}play('lose');finish();} // 광고가 있는 판: 먼저 '이 자리에서 부활'을 묻는다(12-22)
@@ -1357,6 +1358,7 @@
       else if(e==='bossSpit'){play('summon',s.boss.x);shake=Math.max(shake,2);}
       else if(e==='broodSummon'||e==='weaponWarn')play('summon',s.boss.x); // 그림 페이즈 졸개 부르기·큰 무기 꺼내기(11-20)
       else if(e==='broodGather')play('inkSwell',s.brood?s.brood.gx:W/2);
+      else if(e==='cannonWarn')play('charge',s.boss.x); // 먹 포탄이 겨누는 1초: 소리 예고가 빠져 있었다
       else if(e==='cannonFire'||e==='weaponThrow'){play(e==='cannonFire'?'cannon':'weaponThrow',s.boss.x);shake=Math.max(shake,e==='cannonFire'?5:3);}
       else if(e==='firework')play('skillCounter',s.boss.x);
     }
@@ -4023,6 +4025,12 @@
     if(typeof k==='string'&&k.length===1){var u=k.toUpperCase();return /^[A-Z]$/.test(u)?'Key'+u:/^[0-9]$/.test(u)?'Digit'+u:k;}
     return k||'';
   }
+  /* 움직이는 글쇠는 자리(e.code)로 읽는다: 한글 입력 상태에서는 e.key 가 'ㅈㅁㄴㅇ'나 'Process' 로 와서 WASD 로 움직일 수 없었다(12-31). 자리로 모르는 것(숫자판 화살표 등)만 글자로 읽는다. */
+  var MOVE_CODES={KeyW:'w',KeyA:'a',KeyS:'s',KeyD:'d'};
+  function moveKey(e){
+    var k=e.key||'';if(MOVE_CODES[e.code])return MOVE_CODES[e.code];
+    k=k.length===1?k.toLowerCase():k;return ['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','w','a','s','d'].indexOf(k)>=0?k:'';
+  }
   function keyOk(t){return typeof t==='string'&&t.length>0&&t.length<=24&&!KEY_RESERVED.test(t);}
   function keyLabel(t){
     var m;if(t==='Shift')return 'Shift';if(t==='Control')return 'Ctrl';if(t==='Alt')return 'Alt';
@@ -4190,7 +4198,7 @@
       finger.x=q.x;finger.y=q.y;
     });
     ['pointerup','pointercancel','lostpointercapture'].forEach(function(type){stage.addEventListener(type,function(e){if(e.pointerId===finger.id){finger.active=false;finger.id=null;}});});
-    document.addEventListener('keydown',function(e){var key=e.key.length===1?e.key.toLowerCase():e.key,form=e.target&&e.target.closest&&e.target.closest('input,select,textarea,button');
+    document.addEventListener('keydown',function(e){var key=!e.key?'':e.key.length===1?e.key.toLowerCase():e.key,form=e.target&&e.target.closest&&e.target.closest('input,select,textarea,button');
       if(mode==='scroll'&&key==='Escape'){e.preventDefault();if(!e.repeat)closeScroll();return;}
       if(mode==='save'&&key==='Escape'){e.preventDefault();if(!e.repeat)closeSave();return;}
       if(mode==='rules'&&key==='Escape'){e.preventDefault();if(!e.repeat)closeRules();return;}
@@ -4202,8 +4210,8 @@
       var tok=keyToken(e);
       if(tok===settings.keyBomb){e.preventDefault();if(!e.repeat)bombQueued=true;return;}
       if(tok===settings.keyFocus){e.preventDefault();keys.focus=true;syncFocusButton();return;}
-      if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','w','a','s','d'].indexOf(key)>=0){e.preventDefault();keys[key]=true;syncFocusButton();}});
-    document.addEventListener('keyup',function(e){delete keys[e.key.length===1?e.key.toLowerCase():e.key];if(keyToken(e)===settings.keyFocus)delete keys.focus;syncFocusButton();});
+      var mv=moveKey(e);if(mv){e.preventDefault();keys[mv]=true;syncFocusButton();}});
+    document.addEventListener('keyup',function(e){var mv=moveKey(e);if(mv)delete keys[mv];if(keyToken(e)===settings.keyFocus)delete keys.focus;syncFocusButton();});
     document.addEventListener('visibilitychange',function(){if(document.hidden){saveExpedition(state,true);pause();}});
     global.addEventListener('pagehide',function(){saveExpedition(state,true);});
     global.addEventListener('blur',function(){clearInput();pause();});global.addEventListener('resize',fit);

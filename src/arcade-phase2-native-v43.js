@@ -119,7 +119,7 @@
     return allSlots.get(segment)||null;
   }
   const EXPANDED_OPENING_MAX=480;
-  const DRAIN_LIMIT=300,REPEAT_AFTER=600;
+  const DRAIN_LIMIT=300,REPEAT_AFTER=600,BUSY_LIMIT=900; // BUSY_LIMIT: 끝나지 않는 것 때문에 영영 기다리지 않게 하는 상한
   const expandedOpening=slot=>slot.p1&&slot.actor==='p1_staff'&&slot.stage===9&&slot.scene==='09-1'&&
     (slot.segment===103||slot.segment===105);
   const encounters=new WeakMap(),overrides=new WeakMap(); // not serialized; no save schema change.
@@ -189,7 +189,7 @@
     if(rec.event){
       const img=rec.event.art,alive=visualReady(img,rec.event.plan.theme);
       if(alive&&phase(rec,s)){s.calm=false;return true;}
-      rec.index++;rec.event=null;rec.settle=0;
+      rec.index++;rec.event=null;rec.settle=0;rec.blocked=false;
       if(alive)rec.finishedAt=s.segTick;
       return false;
     }
@@ -201,23 +201,29 @@
     if(!theme)return false;
     const residual=s.n>0||s.mobs?.length||s.floor?.pieces?.length||s.floor?.warns?.length||s.ripples?.length||s.brood||s.bossVolley?.queue?.length;
     // Let already-launched attacks complete before taking the field. Unloaded art never reserves a turn.
-    const reserve=slot.sheet||slot.late||slot.encore||rec.repeated;
+    /* 12-31 전수 점검: 앞 카드에서 시작한 '내려와 쏘기' 광선이 넘어오면 여는 틈을 놓친 카드는 큰 공격이 끝내 안 나왔다(936판 1,949카드에서 47번).
+     * 정해진 틈에만 여는 카드도 그 틈에 앞 공격이 남아 있으면, 다른 카드처럼 손을 멈추고 판이 빌 때까지 기다렸다가 연다. */
+    // 큰 공격이 둘인 카드: 둘째 차례가 오기 전에 체력이 다할 것 같으면(셋 중 하나 아래) 첫째가 끝나고 반 초 뒤에 바로 잇는다
+    const due=rec.index&&rec.finishedAt!==undefined&&s.boss.hp<=s.boss.maxHp*.33?rec.finishedAt+30:48+rec.index*96;
+    if(!rec.blocked&&!expandedOpening(slot)&&(slot.extra||slot.p1?c.preFire&&(c.legacyBusy||residual||s.calm):c.legacyBusy&&s.segTick>=due))rec.blocked=true;
+    const reserve=slot.sheet||slot.late||slot.encore||rec.repeated||rec.blocked;
     if(reserve){
       if(!visualReady((overrides.get(s)||getSpec)(theme),theme)){rec.tardy=true;return false;} // 그림이 늦는 사이 보통 공격이 시작된다
       if(s.sp?.cur||s.formHold>s.tick||s.wrathTraverse&&!s.wrathTraverse.done)return false;
       if(c.legacyBusy||c.casting||residual||s.figPend||s.calm){
         if(rec.tardy&&!rec.repeated)return false; // 뒤늦게 온 그림 때문에 보스가 5초나 손을 놓지 않게: 판이 저절로 빌 때만 들어간다
-        if(rec.waitSince===undefined||c.casting)rec.waitSince=s.tick; // 시작한 고유 공격을 마저 보이는 동안은 기다린 시간으로 치지 않는다
+        if(rec.waitFrom===undefined)rec.waitFrom=s.tick;
+        if(rec.waitSince===undefined||c.casting||c.legacyBusy&&s.tick-rec.waitFrom<BUSY_LIMIT)rec.waitSince=s.tick; // 시작한 고유 공격·광선·문양을 마저 보이는 동안은 기다린 시간으로 치지 않는다(예전에는 75틱 남기고 포기했다)
         if(s.tick-rec.waitSince>=DRAIN_LIMIT){
-          rec.skipped.push(theme);rec.index++;delete rec.waitSince;
+          rec.skipped.push(theme);rec.index++;delete rec.waitSince;delete rec.waitFrom;rec.blocked=false;
         }else rec.openingTick=s.tick;
         return false;
       }
-      delete rec.waitSince;
+      delete rec.waitSince;delete rec.waitFrom;
     }
     // Other authored cards keep their exact original early admission rules.
     else if(!expandedOpening(slot)&&(c.legacyBusy||
-      (slot.extra||slot.p1?((slot.p1?!c.preFire:s.segTick>2)||residual):s.segTick<48+rec.index*96)))return false;
+      (slot.extra||slot.p1?((slot.p1?!c.preFire:s.segTick>2)||residual):s.segTick<due)))return false;
     const provider=overrides.get(s)||getSpec, spec=provider(theme);
     if(!visualReady(spec,theme)||(theme==='falling-vehicles'&&!spec?.alternateSpec)){
       if(rec.openingStart!==undefined)stopOpening(rec,s,true); // no wait for a lost/late source

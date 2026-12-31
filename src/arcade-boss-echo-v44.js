@@ -47,7 +47,8 @@
     if(q.phase==='settle'){
       // Preserve in-flight patterns. Yield briefly when their projected path crosses
       // the player’s escape area; distant bullets need not clear the whole display.
-      if(oldThreatAt(s,p)){if(++q.settle>=165)done(g);return false;}
+      // 165틱이 지나도 안 비면 예고(겨눔+굳힘)를 그대로 다 보이고 쏜다: 예전에는 떠난 몸이 나타났다가 아무것도 안 하고 사라졌다(12-31)
+      if(oldThreatAt(s,p)&&++q.settle<165)return false;
       q.phase='track';
     }
     if(q.age===0){
