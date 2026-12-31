@@ -40,7 +40,7 @@
     var c=canvas(SIZE[0],SIZE[1]),g=c.getContext('2d');if(!g)return null;
     raw(1);
     try{g.drawImage(img,0,0);g.globalCompositeOperation='source-in';g.fillStyle=TONES[tone]||TONES.ink;g.fillRect(0,0,SIZE[0],SIZE[1]);}finally{raw(-1);}
-    return sheets[tone]=c;
+    c.inkAtlas=Object.keys(CELLS).reduce(function(l,k){return l.concat(CELLS[k]);},[]);return sheets[tone]=c;
   }
   // 선·면에 입히는 결 무늬. grain 은 획의 마른 결, wash 는 넓은 번짐.
   function pattern(c,tone,kind){
