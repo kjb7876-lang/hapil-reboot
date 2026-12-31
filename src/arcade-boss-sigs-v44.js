@@ -79,6 +79,8 @@
   }
   // 이 보스전에서 고유 공격을 아직 한 번도 못 보였는가. 체력이 빨리 다하면 빈 화면을 기다리다 끝나 버려, 이지 보스전 셋 중 하나는 고유 공격이 아예 안 나왔다(전수 측정 12-31).
   function owes(s){var d=defOf(s);return !!d&&s.sigShown!==d.stage;}
+  // 페이즈가 길어진 만큼 같은 페이즈의 다음 고유 공격은 더 늦게 온다: 같은 그림이 12초마다 되풀이되고 그때마다 탄막이 비던 것(12-31 "중복패턴 줄여")
+  var AGAIN=2.2;
   function stop(g,cool){g.sig=null;if(g.exclusive===EXCLUSIVE)g.exclusive='';if(cool)g.nextSig=g.clock+cool;}
   function fieldClear(s,c,age){
     // 빈 화면이 원칙. 다만 떠나는 탄 몇 발만 남았으면 예고를 겹쳐 시작해 보스가 멍하니 서 있는 시간을 줄인다.
@@ -116,7 +118,7 @@
       if(l===0&&!st.mute)c.note(s,'v44Sig:'+(st.cueWarn||def.cueWarn||'countdown'));
       else if(l===st.warn&&!st.mute)c.note(s,'v44Sig:'+(st.cueLive||def.cueLive||'gateClang'));
     }
-    if(T>=q.total){stop(g,(def.every||[420,380,340])[c.lvl]);return false;}
+    if(T>=q.total){stop(g,Math.round((def.every||[420,380,340])[c.lvl]*(s.paced?AGAIN:1)));return false;}
     var p=s.player,hit=danger(q,T,p.x,p.y,p.r||0),h=holding(q,T);
     if(h){
       q.idle=c.travel>1.2?q.idle+1:0;
