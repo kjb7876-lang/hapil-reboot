@@ -36,24 +36,22 @@
     return WIDE*FINE*head*end*(1+.24*turn);
   }
   var P={x:0,y:0,ux:0,uy:0},Q={x:0,y:0,ux:0,uy:0};
-  /* 획 그림 한 장(tools/build-glyph-brush-v43.py): 마른 먹 셋, 물감 셋, 붓끝 둘. 비백은 짧게 끊기고 가장자리에는 물이 고인다. 못 받았으면 아래 brush() 의 털 가닥으로 긋는다 */
-  var SRC='media/arcade-v43-ink/glyph-brush.webp?v=20261231',CELL={dry:[[2,2,128,516],[134,2,128,516],[266,2,128,516]],wet:[[398,2,128,516],[530,2,128,516],[662,2,128,516]],tip:[[794,2,116,116],[794,122,116,116]]},art=null,strips={},kept=0;
+  /* 획 그림 한 장(tools/build-glyph-brush-v43.py): 마른 먹 넷, 물감 넷(앞 둘은 끝이 갈라지며 빠지고 뒤 둘은 눌러 멈춘다), 붓끝 둘. 못 받았으면 아래 brush() 의 털 가닥으로 긋는다 */
+  var SRC='media/arcade-v43-ink/glyph-brush.webp?v=20270112',CELL={dry:[[2,2,128,640],[134,2,128,640],[266,2,128,640],[398,2,128,640]],wet:[[530,2,128,640],[662,2,128,640],[794,2,128,640],[926,2,128,640]],tip:[[1058,2,116,116],[1058,122,116,116]]},art=null,strips={},kept=0;
   function load(){if(art||typeof global.Image!=='function'||typeof document==='undefined')return;art=new global.Image();art.decoding='async';art.src=SRC;}
   function ready(){return !!(art&&art.complete&&art.naturalWidth);}
   function rgb(hex){var n=parseInt(hex.slice(1),16);return [n>>16&255,n>>8&255,n&255];}
   function css(q,f,g){return 'rgb('+Math.round(q[0]*f+(g||0))+','+Math.round(q[1]*f*.97+(g||0))+','+Math.round(q[2]*f*.92+(g||0))+')';} // 한지빛을 미리 곱한 색: 화면에는 곱하지 않고 그냥 얹는다(docs/v43/frame-cost.md)
   /* 물들인 획 그림. 속은 비치지 않게 꽉 채우고 농담은 색의 짙고 옅음으로 낸다: 잘게 썰어 붙일 때 겹친 자리가 짙어져 가로줄이 지던 것을 없앤다. 물감은 첫머리에서 끝으로 가며 그 부의 두 빛깔이 섞인다 */
-  function strip(kind,i,from,to){
-    var key=kind+i%3+from+to;if(strips[key])return strips[key];if(!ready())return null;
+  function stops(T){var k=tailOf(T);return k==='stop'||k==='dot';}
+  function strip(kind,i,from,to,T){
+    if(kind!=='tip')i=(i&1)+(T&&stops(T)?2:0);var key=kind+i%4+from+to;if(strips[key])return strips[key];if(!ready())return null;
     if(kept>20){strips={};kept=0;}var q=CELL[kind][i%CELL[kind].length],w=q[2],h=q[3],c=document.createElement('canvas'),d=document.createElement('canvas');c.width=d.width=w;c.height=d.height=h;var g=c.getContext('2d'),e=d.getContext('2d'),k,A=rgb(from),B=rgb(to);raw(1);
     var pale=g.createLinearGradient(0,0,0,h),deep=e.createLinearGradient(0,0,0,h);if(kind==='dry'||kind==='tip'&&from===to){[pale,deep].forEach(function(z,n){z.addColorStop(0,n?css(A,1):css(A,1,46));z.addColorStop(1,n?css(B,1):css(B,1,46));});}
-    else{pale.addColorStop(0,css(A,1.02,20));pale.addColorStop(.35,css(A,1.02,20));pale.addColorStop(.85,css(B,1.02,20));deep.addColorStop(0,css(A,.6));deep.addColorStop(.35,css(A,.6));deep.addColorStop(.85,css(B,.6));}
+    else{pale.addColorStop(0,css(A,1,14));pale.addColorStop(.35,css(A,1,14));pale.addColorStop(.85,css(B,1,14));deep.addColorStop(0,css(A,.5));deep.addColorStop(.35,css(A,.5));deep.addColorStop(.85,css(B,.5));} // 옆으로 기운 그늘은 넣지 않는다: 양옆이 짙은 띠는 고무관으로 보였다(12-31 3차 심사)
     for(k=0;k<6;k++)g.drawImage(art,q[0],q[1],w,h,0,0,w,h);g.globalCompositeOperation='source-in';g.fillStyle=pale;g.fillRect(0,0,w,h);
     e.drawImage(art,q[0],q[1],w,h,0,0,w,h);e.globalCompositeOperation='source-in';e.fillStyle=deep;e.fillRect(0,0,w,h);
-    if(kind==='wet'){var lean=e.createLinearGradient(0,0,w,0);lean.addColorStop(0,'rgba(0,0,0,1)');lean.addColorStop(.3,'rgba(0,0,0,.9)');lean.addColorStop(.62,'rgba(0,0,0,.35)');lean.addColorStop(1,'rgba(0,0,0,.12)');e.globalCompositeOperation='destination-in';e.fillStyle=lean;e.fillRect(0,0,w,h);} // 물감은 붓이 누운 쪽에만 고인다. 양쪽이 똑같이 짙으면 둥근 관처럼 보였다
     g.globalCompositeOperation='source-atop';g.globalAlpha=.94;g.drawImage(d,0,0);
-    if(kind==='wet'){ // 비백: 물감이 다해 가는 뒤쪽은 마른 붓결로 갈라진다. 끝까지 꽉 찬 띠는 붓이 아니라 관처럼 보였다(12-31)
-      var z=CELL.dry[(i+1)%CELL.dry.length],full=e.createLinearGradient(0,0,0,h);e.globalCompositeOperation='source-over';e.clearRect(0,0,w,h);[[0,1],[.4,1],[.66,.66],[.88,.42],[1,.42]].forEach(function(v){full.addColorStop(v[0],'rgba(0,0,0,'+v[1]+')');});e.fillStyle=full;e.fillRect(0,0,w,h);for(k=0;k<7;k++)e.drawImage(art,z[0],z[1],w,h,0,0,w,h);g.globalAlpha=1;g.globalCompositeOperation='destination-in';g.drawImage(d,0,0);}
     raw(-1);kept++;return strips[key]=c;
   }
   /* 길의 a~b 구간을 털 가닥으로 긋는다(그림이 없을 때) */
@@ -75,14 +73,19 @@
     raw(-1);
   }
   /* 기필: 붓끝을 뾰족하게 대고 눌러 들어간다. 첫머리가 네모나면 비석처럼 보인다 */
-  function entry(d){var q=clamp(d/(13*FINE));return .12+.88*Math.sqrt(1-(1-q)*(1-q));}
-  function exit(T,d){var K=tailOf(T);if(K!=='stop'&&K!=='dot')return 1;var q=clamp((T.to-T.from-d)/((K==='dot'?16:11)*FINE));return .1+.9*Math.sqrt(1-(1-q)*(1-q));}
+  function entry(d){var q=clamp(d/(11*FINE));return .62+.38*Math.sqrt(1-(1-q)*(1-q));}
+  function exit(T,d){var K=tailOf(T);if(K!=='stop'&&K!=='dot')return 1;var q=clamp((T.to-T.from-d)/((K==='dot'?14:9)*FINE));return (K==='dot'?.4:.66)+(K==='dot'?.6:.34)*Math.sqrt(1-(1-q)*(1-q));}
+  /* 길의 거리 → 그림의 줄. 첫머리(비스듬한 붓자리)와 끝(갈라지거나 멈춘 자리)은 획의 길이와 상관없이 제 크기로 놓고, 가운데만 늘인다 */
+  function rowAt(T,d,h){
+    var len=T.to-T.from,stop=stops(T),a=Math.min(16*FINE,len*.22),b=Math.min((stop?16:64)*FINE,len*(stop?.24:.46)),ha=.09,hb=stop?.09:.36;
+    return h*(d<a?ha*d/a:d>len-b?1-hb*(len-d)/b:ha+(1-ha-hb)*(d-a)/Math.max(1,len-a-b));
+  }
   function widthAt(T,d){var len=T.to-T.from;G.at(T,T.from+d,P);G.at(T,T.from+Math.min(len,d+9),Q);return thick(T,d/len,clamp((1-(P.ux*Q.ux+P.uy*Q.uy))*7))*1.14*entry(d)*exit(T,d);}
   function lay(S,T,a,b,tex,seed,wet,color){
     if(!tex)return brush(S,T,a,b,color,seed,wet);if(b<=a)return;
-    var len=T.to-T.from,g=S.g,k=S.k,step=1.6,d,h=tex.height,w=tex.width,flip=seed&1?-1:1,cut=tailOf(T)==='stop'||tailOf(T)==='dot'?.8:.985;S.used=true;raw(1); // 멈추는 획은 갈라진 꼬리 그림을 쓰지 않는다(짧은 점이 찢긴 딱지처럼 보였다). 굵기가 빨리 변하는 머리와 끝은 더 잘게 썬다(톱니처럼 계단이 졌다)
+    var len=T.to-T.from,g=S.g,k=S.k,step=1.6,d,h=tex.height,w=tex.width,flip=seed&1?-1:1;S.used=true;raw(1); // 멈추는 획은 갈라진 꼬리 그림을 쓰지 않는다(짧은 점이 찢긴 딱지처럼 보였다). 굵기가 빨리 변하는 머리와 끝은 더 잘게 썬다(톱니처럼 계단이 졌다)
     for(d=a;d<b;d+=e){
-      var e=Math.min(d<15*FINE||len-d<17*FINE?.5:step,b-d),R=widthAt(T,d),x=P.x,y=P.y,th=Math.atan2(P.uy,P.ux),sy=d/len*h*cut,sh=(e+.8)/len*h*cut,i,n,t,co,si;
+      var e=Math.min(d<15*FINE||len-d<17*FINE?.5:step,b-d),R=widthAt(T,d),x=P.x,y=P.y,th=Math.atan2(P.uy,P.ux),sy=rowAt(T,d,h),sh=rowAt(T,Math.min(len,d+e+.8),h)-sy,i,n,t,co,si;
       G.at(T,T.from+d+e,Q);t=Math.atan2(Q.uy,Q.ux)-th;if(t>Math.PI)t-=TAU;else if(t<-Math.PI)t+=TAU;n=Math.max(1,Math.min(24,Math.ceil(Math.abs(t)*R/1.1))); // 꺾이는 곳은 각을 잘게 나눠 돌린다: 바깥쪽이 부챗살처럼 벌어지지 않게
       sh=Math.max(1,Math.min(h-sy,sh));for(i=0;i<n;i++){co=Math.cos(th+t*i/n);si=Math.sin(th+t*i/n);g.setTransform(-si*k*flip,co*k*flip,co*k,si*k,(x-X0+(Q.x-x)*i/n)*k,(y-Y0+(Q.y-y)*i/n)*k);g.drawImage(tex,0,sy,w,sh,-R,0,R*2,e/n+.8+(n>1?.5:0));}
     }
@@ -96,7 +99,7 @@
     var S=sheet(1.5),T=list.map(function(r){return G.path(r,x,y,size);}),total=0,done=[],i;for(i=0;i<T.length;i++){total+=T[i].to+size*.12;done.push(0);}
     return {free:function(){give(S);S=null;},draw:function(c,u,a){
       if(!S)return;load();var left=clamp(u)*total,tip=null,old=FINE;FINE=fine;
-      for(var k=0;k<T.length&&left>0;k++){var d=Math.min(T[k].to,left);if(d>done[k]+.4){lay(S,T[k],Math.max(0,done[k]-1.2),d,strip('wet',k,from,to),k*7+3,true,from);done[k]=d;}if(d<T[k].to-1&&d>3)tip=[T[k],d];left-=T[k].to+size*.12;}
+      for(var k=0;k<T.length&&left>0;k++){var d=Math.min(T[k].to,left);if(d>done[k]+.4){lay(S,T[k],Math.max(0,done[k]-1.2),d,strip('wet',k,from,to,T[k]),k*7+3,true,from);done[k]=d;}if(d<T[k].to-1&&d>3)tip=[T[k],d];left-=T[k].to+size*.12;}
       c.save();c.globalAlpha=a;c.drawImage(S.c,X0,Y0,LW,LH);c.restore();if(tip)head(c,tip[0],tip[1],strip('tip',0,to,to),a);FINE=old;
     }};
   }
@@ -123,17 +126,17 @@
       var T=G.table(q.ch,q.k),len=T.to-T.from,m=p.strokes[i]||(p.strokes[i]={ink:0,won:0,from:0,at:-1,seed:q.k*11+q.ch.charCodeAt(0)%97});
       // 본: 쓰일 글자를 아주 옅게 먼저 비춰 준다(습자의 본). 무엇을 쓰는지, 다음 획이 어디로 오는지 보인다
       if(!p.guide&&!view.lite){p.guide=sheet(p.k);p.todo=[];for(k=0;k<g.squads.length;k++)if(g.squads[k].c===q.c)p.todo.push(k);}
-      if(p.todo&&p.todo.length&&p.told!==clock){p.told=clock;k=p.todo.shift();var N=G.table(g.squads[k].ch,g.squads[k].k);lay(p.guide,N,0,N.to-N.from,strip('dry',k,INK,INK),k*5+2,true,INK);for(k=0;k<=8;k++){G.at(N,N.from+(N.to-N.from)*k/8,P);soil(p,P.x,P.y,60);}} // 한 프레임에 한 획씩만 그어 멈칫하지 않게
+      if(p.todo&&p.todo.length&&p.told!==clock){p.told=clock;k=p.todo.shift();var N=G.table(g.squads[k].ch,g.squads[k].k);lay(p.guide,N,0,N.to-N.from,strip('dry',k,INK,INK,N),k*5+2,true,INK);for(k=0;k<=8;k++){G.at(N,N.from+(N.to-N.from)*k/8,P);soil(p,P.x,P.y,60);}} // 한 프레임에 한 획씩만 그어 멈칫하지 않게
       // 글자가 둘인 구간: 둘째 글자의 첫 획이 시작되면 앞 글자는 물러난다
       if(q.c>0&&q.n)for(k=0;k<pages.length;k++)if(pages[k].seg===seg&&pages[k].c<q.c&&pages[k].bloom<0&&pages[k].gone<0&&g.chars[pages[k].c].done)pages[k].gone=clock;
       var to=q.state===3&&!q.n?len:Math.max(0,Math.min(len,q.lead-T.from));
-      if(to>m.ink+.5){if(!p.ink)p.ink=sheet(p.k);if(q.state===3&&!q.n)to=Math.min(to,m.ink+9);lay(p.ink,T,Math.max(0,m.ink-1.2),to,strip('dry',m.seed,INK,INK),m.seed,false,INK);smear(p,T,m.ink-2,to);m.ink=to;}
+      if(to>m.ink+.5){if(!p.ink)p.ink=sheet(p.k);if(q.state===3&&!q.n)to=Math.min(to,m.ink+9);lay(p.ink,T,Math.max(0,m.ink-1.2),to,strip('dry',m.seed,INK,INK,T),m.seed,false,INK);smear(p,T,m.ink-2,to);m.ink=to;}
       if(q.state===1&&to>3&&to<len-2)tips.push({T:T,d:to,tex:strip('tip',m.seed&1,INK,INK),a:.36});
       var C=g.chars[q.c],full=C.done===2;
       if(q.state===2||full&&!q.n){ // 일필: 물감 붓이 단숨에. 글자를 다 채우면 처음부터 놓여 있던 먹 획까지 함께 물든다(잿빛 획이 남은 채 끝나지 않게)
         var tone=tint(view.part),A=tone[i%2],B=tone[1-i%2];
         if(m.at<0){m.at=clock;m.dur=q.n?.16+len/1500:.14+len/2200;if(q.pay&&!(full&&q.tick===C.tick)&&sums.length<8)sums.push({x:q.x,y:q.y,v:q.pay,t:-m.dur*.6,big:false});}
-        var e=ease((clock-m.at)/m.dur)*len;if(e>m.won+.5||m.won===0&&dt>0){if(!p.won)p.won=sheet(p.k);lay(p.won,T,Math.max(0,m.won-1.2),Math.max(e,1),strip('wet',m.seed,A,B),m.seed,true,css(rgb(A),.94));smear(p,T,m.won-2,e);
+        var e=ease((clock-m.at)/m.dur)*len;if(e>m.won+.5||m.won===0&&dt>0){if(!p.won)p.won=sheet(p.k);lay(p.won,T,Math.max(0,m.won-1.2),Math.max(e,1),strip('wet',m.seed,A,B,T),m.seed,true,css(rgb(A),.94));smear(p,T,m.won-2,e);
           for(var z=Math.floor(m.won/54)+1;z*54<=e;z++){G.at(T,T.from+z*54,P);pop(P.x+(noise(z+i)-.5)*10,P.y+(noise(z*3+i)-.5)*10,20+noise(z*7+i)*15,0);}
           m.won=e;}
         if(e<len-2)tips.push({T:T,d:Math.max(4,e),tex:strip('tip',m.seed&1,B,A),a:.9});

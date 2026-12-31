@@ -171,7 +171,7 @@
     if(!w){if(view.idle)prepare(view);view.roll(st.cur,view.tall);return true;}
     var t=clamp((view.now-w.from)/w.last),far=780,r=w.up?40+far*Math.pow(t,w.big?.72:.86):far*Math.pow(1-t,1.25),under=w.up?st.prev:st.cur,over=w.up?st.cur:st.prev;
     view.roll(under,view.tall);raw(1);
-    for(var k=0;k<2;k++){g.save();blob(g,w.x,w.y,Math.max(1,r*(k?1:1.07)),w.from*9%6+1);g.clip();g.globalAlpha=k?1:.45;view.roll(over,view.tall);g.restore();}
+    for(var k=0;k<2;k++){g.save();blob(g,w.x,w.y,Math.max(1,r*(k?1:1.07)),w.from*9%6+1);g.clip();g.globalAlpha=(k?1:.45)*(w.up?1:clamp(r/300));view.roll(over,view.tall);g.restore();} // 빠질 때는 줄면서 옅어진다: 끝에 또렷한 동그라미가 남지 않게(12-31)
     if(!w.big&&!w.spent&&r>24)shore(g,w,r,t); // 만개의 물결은 꽃보다 앞서지 않게 테를 두르지 않는다
     raw(-1);return true;
   }

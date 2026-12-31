@@ -7,7 +7,7 @@
  else root.HapilPhase2Early=factory;
 })(typeof globalThis!=='undefined'?globalThis:this,function bind(A,options){
  'use strict';
- const {source=null,soak=null,pour=null,more=[]}=options||{}; // more: 다른 스테이지의 공격표(src/arcade-phase2-late-v43.js)
+ const {source=null,soak=null,pour=null,looseEnds=null,more=[]}=options||{}; // more: 다른 스테이지의 공격표(src/arcade-phase2-late-v43.js)
  const root=typeof globalThis!=='undefined'?globalThis:this,W=A.WIDTH,H=A.HEIGHT,RAD=Math.PI/180,DARK=140;
  const area=Object.freeze({x0:0,x1:W,y0:0,y1:H});
  // 예고 / 박자 사이. 이지는 길게, 헬은 노멀보다 조금 빠르게(난이도 규칙과 같다)
@@ -308,6 +308,7 @@
    g.globalCompositeOperation='destination-out';for(let i=0;i<8&&y+i*9<H;i++){const top=y+i*9,h=i<7?Math.min(9,H-top):H-top;g.globalAlpha=y?a*(i+.5)/8:a;g.drawImage(wet.mask,0,top,W,h,0,top,W,h);}g.globalCompositeOperation='source-over';
    pour(g,wet,fit01((n+k.lead+1)/k.lead),a,y);
   }
+  if(looseEnds)looseEnds(g); // 붉은 물이 판의 위아래 끝에서 자로 자른 듯 끝나지 않게(12-31)
   ctx.globalAlpha=1;ctx.drawImage(book.sheet,0,0);
  }
  /* free 의 붉은 예고. 튀고 휘돌고 되돌아오는 길이라 시간으로 썬다: BIN 틱마다 그동안 몸이 덮을 자리를 작은 그림에 찍어 두고, 맞을 때가 가까운 자리일수록 진하게 물들인다.
@@ -394,6 +395,7 @@
   };
   dye(null,1-mix,u=>.3+.3*u*u); // 물이 다 구워지기 전에도 첫 순간부터 또렷하게: 옅으면 두 겹이 자리를 바꾸는 동안 붉은빛이 꺼진다
   if(mix){dye(d.wet.pool,mix,u=>.5+.26*u);dye(d.wet.deep,mix,u=>.06+.7*Math.pow(u,2.2));if(!d.core)d.core=hollow(d);g.globalCompositeOperation='destination-out';g.globalAlpha=CORE*mix;g.drawImage(d.core,0,0,W,H);g.globalCompositeOperation='source-over';dye(null,mix,u=>.5*Math.pow(u,3));} // 붓결(strokes)은 넓은 물에 겹치면 세로줄 커튼이 된다: 번진 물 두 겹과, 닥칠수록 짙어지는 한 겹
+  if(looseEnds)looseEnds(g);
   ctx.globalAlpha=1;ctx.drawImage(d.sheet,0,0);
  }
  /* 붉은 예고: 맞을 자리 전체에 옅은 물, 그 위로 같은 붓이 차오른다. 다 차는 틱이 맞는 틱이다.
