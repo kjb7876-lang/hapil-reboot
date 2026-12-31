@@ -99,7 +99,7 @@
   function radius(s,n){return (s.compact ? .88 : 1)*n;}
   function fresh(s,r){
     return {seg:s.seg,act:r.act,clock:0,zones:[],marks:[],rings:[],dash:null,blink:null,escort:[],darkAlpha:0,signal:null,
-      wind:{vx:0,vy:0,mode:'',on:false},exclusive:'',grid:null,gridRounds:0,drain:0,again:0,nextZone:100,nextMark:126,nextExclusive:r.move==='dash'?150:1,nextEscort:94,nextDash:84,nextBlink:Echo&&Echo.matches(s,r)&&r.act||Sigs&&s.sigShown===s.stageIndex?92:190}; // 고유 공격을 한 번 보인 뒤의 카드에서는 순간이동이 고유 공격 차례(130)보다 먼저 온다: 늘 뒤로 밀려 한 번도 안 나오던 보스가 셋 있었다(12-31)
+      wind:{vx:0,vy:0,mode:'',on:false},exclusive:'',grid:null,gridRounds:0,drain:0,again:0,nextZone:100,nextMark:126,nextExclusive:r.move==='dash'?150:1,nextEscort:94,nextDash:84,nextBlink:Echo&&Echo.matches(s,r)&&r.act||Sigs&&s.sigShown===s.stageIndex||s.paced&&(s.stageIndex===37||s.stageIndex===41)?92:190}; // 고유 공격을 한 번 보인 뒤의 카드에서는 순간이동이 고유 공격 차례(130)보다 먼저 온다: 늘 뒤로 밀려 한 번도 안 나오던 보스가 셋 있었다(12-31). 38·42스테이지는 순간이동하는 막이 첫 페이즈 하나뿐이라 고유 공격보다 먼저 온다
   }
   function clear(s){if(s.v44)s.v44=null;}
   /* 이미 예고했거나 켜진 것이 남아 있는가(사용자 12-25 "패턴이 다 연출되기전에 사라지는 버그"). 남아 있으면 카드·큰 공격이 기다려 준다.
@@ -142,7 +142,7 @@
     }
     if(Gear&&Gear.admit(s,g,r,c))return g;
     if(Legion&&Legion.admit(s,g,r,c))return g;
-    if(Sigs&&Sigs.admit(s,g,r,c))return g;
+    if(Sigs&&!(c.big&&!g.sig)&&Sigs.admit(s,g,r,c))return g; // 이 페이즈의 큰 공격이 먼저 나온다
     var rules=has(r,'safe_ring')?'ring':has(r,'signal')?'signal':'';
     if(!g.exclusive&&!c.special&&rules&&!g.dash&&!g.blink&&g.clock>=g.nextExclusive){
       g.exclusive=rules;g.drain=0;g.nextExclusive=g.clock+(rules==='ring'?375:275);

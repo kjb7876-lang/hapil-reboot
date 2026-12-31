@@ -113,7 +113,7 @@ test('branching roots split once, adjacent gate openings overlap, and the twin s
   assert(first[0].y<120&&second[0].y>120);
 });
 
-test('trimmed midbosses answer the original opening with their skipped motif on Easy/Normal',()=>{
+test('trimmed midbosses answer the original opening with their skipped motif on every difficulty',()=>{
   const first=cardIndexes.find(i=>A.SEGMENTS[i].actor==='mb_02');
   const second=first+1;
   assert.equal(A.phaseKind(A.SEGMENTS[second],second).id,'branch');
@@ -125,7 +125,7 @@ test('trimmed midbosses answer the original opening with their skipped motif on 
     let openingBullets=0;
     // 사용자 11-19: 실제 게임 소절이 1.5배(본 공격 315틱). 이지는 문양·광선이 떠 있으면 본 공격이 쉬므로 첫 변주가 나오는 순간까지 본다
     const AU=Math.round(210*A.phraseLen(run)/420);
-    const done=()=>run.stage==='card'&&(difficulty==='hell'?run.segTick>=AU+1:run.variationTick>=1);
+    const done=()=>run.stage==='card'&&run.variationTick>=1;
     while(!done()){
       A.step(run,{dx:-4});A.step(untrimmed,{dx:-4});
       assert(run.tick<1400);
@@ -139,20 +139,10 @@ test('trimmed midbosses answer the original opening with their skipped motif on 
       }
     }
     assert(openingBullets>0);
-    if(difficulty==='hell'){
-      assert.equal(A.nextSegmentIndex(run),second);
-      assert.equal(run.variationTick,undefined);
-      run.boss.hp=0; // 시간으로는 넘어가지 않으니(사용자 11-19) 체력을 비워 다음 페이즈로
-      while(run.seg===first){A.step(run,{dx:-4});assert(run.tick<6000);}
-      assert.equal(run.seg,second);
-      assert.equal(A.phaseOf(run.seg).no,2);
-      while(!run.variationTick){A.step(run,{dx:-4});assert(run.tick<6600);}
-    }else{
-      assert(A.nextSegmentIndex(run)>second);
-      assert.equal(run.authoredTick,AU);
-      assert.equal(run.variationTick,1);
-      assert.equal(run.seg,first);
-    }
+    assert(A.nextSegmentIndex(run)>second); // 헬도 둘째 여는 페이즈를 건너뛴다(12-31)
+    assert.equal(run.authoredTick,AU);
+    assert.equal(run.variationTick,1);
+    assert.equal(run.seg,first);
     const roots=born(run).filter(i=>run.bmode[i]===A.MODE_TURN&&run.bat[i]===40);
     assert.equal(roots.length,2);
     assert.equal(run.barg[roots[0]],-run.barg[roots[1]]);

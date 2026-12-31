@@ -75,7 +75,9 @@ test('native preceding tree/Lucifer cards drain honest bullet stock before phase
    if(!fired&&s.seg===prev&&s.stage==='card'&&s.segTick>410&&s.n){fired=s.n;s.boss.hp=0;}
    if(s.seg===id&&N.inspect(s)?.phase==='telegraph'){first=N.inspect(s);break;}
   }
-  a(fired>0&&first,'expected real native adjacent-card transition for '+id);a.equal(s.n,0);a.equal(s.segTick,0);
+  a(fired>0&&first,'expected real native adjacent-card transition for '+id);a.equal(s.n,0);
+  // 모습이 바뀌는 페이즈는 대사를 띄우고 쉬는 동안(FORM_HOLD)이 끝나는 틱에 연다
+  a(s.segTick<=(A.SEGMENTS[prev].formNo===A.SEGMENTS[id].formNo?0:A.FORM_HOLD),id+' '+s.segTick);
   const q=E.identity(id);a.equal(s.formKey,q.stage-1+'|'+q.actor+'|'+q.formNo);
  }
 });

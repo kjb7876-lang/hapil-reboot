@@ -274,7 +274,7 @@ test('rune off frames retain complete authored ring geometry and letters without
 
 test('spider midboss enters normally; mainboss cut-in runs before Violet spawns and freezes impact and memory',()=>{
  const {h,w,nodes,calls,audio,storage}=harness({'hapil-arcade-story-seen-20261117':'{"1":true}'});
- const mid=A.SEGMENTS.findIndex(g=>g.stage===1&&g.kind==='card'&&g.mid),main=A.SEGMENTS.findIndex(g=>g.stage===1&&g.kind==='card'&&!g.mid);
+ const mid=A.SEGMENTS.findIndex(g=>g.stage===1&&g.kind==='card'&&g.mid),main=A.SEGMENTS.findIndex((g,i)=>g.stage===1&&g.kind==='card'&&!g.mid&&!A.offRoute(i));
  const s=A.createRun({difficulty:'normal',seed:77,segment:mid,pacing:true});h.prepare(s,audio);nodes.get('story-auto').checked=false;
  let stamp=1000;const frame=(dt=20)=>{stamp+=dt;h.frame(stamp);};frame();
  for(let i=0;i<150&&s.stage!=='card';i++){frame();assert.equal(w.HapilArcadeApp.getState().mode,'playing','midboss does not open a story');}

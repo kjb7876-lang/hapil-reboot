@@ -39,8 +39,9 @@
  const specs={},masks={};
  for(const d of Object.values(art||{})){
   const si=d.stage-1,st=A.STAGES[si];if(!st||!d.mask)continue;
-  const mine=[];
+  let mine=[];
   A.SEGMENTS.forEach((n,i)=>{if(n.kind==='card'&&n.stage===si&&n.spell&&!n.mid&&(n.actor===d.actor||art2(n)===d.actor)&&!taken.has(i))mine.push(i);});
+  if(mine.some(i=>!A.offRoute?.(i)))mine=mine.filter(i=>!A.offRoute?.(i)); // 실제 여정에서 빠진 페이즈에는 붙이지 않는다
   if(!mine.length)continue;
   const named=mine.find(i=>A.SEGMENTS[i].name&&String(d.topic||'').includes(A.SEGMENTS[i].name));
   const seg=named??mine[0],n=A.SEGMENTS[seg];

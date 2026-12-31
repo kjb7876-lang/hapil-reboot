@@ -3570,6 +3570,7 @@
       options.party=expeditionConfig(config,expedition);
       if(options.party){oneCreditEligible=false;preparePartySprites();}
     }
+    if(run.carry&&Number.isInteger(run.segment)&&Arcade.onRoute)run.segment=Arcade.onRoute(run.segment); // 예전 저장이 이제 건너뛰는 보스 페이즈를 가리킬 때
     if(Number.isInteger(run.segment))options.segment=run.segment;if(grown&&(grown.exp||grown.expRemainder||grown.fills||grown.union||typeof grown.stock==='number')){options.grown={exp:grown.exp|0,fills:grown.fills|0,expRemainder:grown.expRemainder};if(typeof grown.stock==='number')options.grown.stock=grown.stock;if(grown.union===true)options.grown.union=true;}
     if(state)bankSap(state);
     castBeat=null;casts.length=emblems.length=0;

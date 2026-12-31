@@ -45,7 +45,7 @@ test('each scheduled mobile boss signature visibly threatens the lowest playable
   const stages = new Set(), early = await Early.prepare();
   for (let segment = 0; segment < Arcade.SEGMENTS.length; segment++) {
     const slot = Native.slotFor(segment);
-    if (!slot || slot.encore) continue;
+    if (!slot || Arcade.offRoute(segment)) continue; // 실제 여정에서 나오는 자리에서 본다
     stages.add(slot.stage);
     if (!slot.early) for (const theme of slot.themes) await prepareAtlas(art[theme]);
     const state = Arcade.createRun({

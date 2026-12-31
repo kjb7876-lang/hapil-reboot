@@ -5,8 +5,10 @@ const artSrc=fs.readFileSync('src/arcade-phase2-art-v43.js','utf8'),sandbox={};v
 const art=sandbox.HapilPhase2Art;
 const {atlas:face,prepareAtlas,contact}=require('./helpers/phase2-source-image.cjs');
 test.before(async()=>{for(const d of Object.values(art))await prepareAtlas(d);});
+// 그 큰 공격이 실제 여정에서 나오는 페이즈(12-31: 한 보스전에서 한 번씩, 빠진 페이즈의 공격은 남은 페이즈로 옮긴다)
+function seat(id,theme){const at=A.plannedSegments('normal').filter(i=>{const q=N.slotFor(i);return q&&q.actor===id&&q.stage===N.slots[id].stage&&q.themes.includes(theme);});assert.equal(at.length,1,theme);return at[0];}
 function state(id,d,opts={}){
- const slot=N.slots[id],s=A.createRun({seed:12,entranceAll:true,difficulty:d,pacing:true,segment:opts.segment??slot.segment,compact:opts.compact||false,distort:false});
+ const slot=N.slots[id],s=A.createRun({seed:12,entranceAll:true,difficulty:d,pacing:true,segment:opts.segment??seat(id,opts.theme??slot.themes[0]),compact:opts.compact||false,distort:false});
  for(let k=0;k<1600&&s.stage!=='card';k++){A.step(s,{});s.events.length=0;}
  assert.equal(s.stage,'card');s.segTick=48;s.player.invulnerableUntil=0;s.bombs=0;
  if(opts.atlas!==false)N.fixtureAtlas(s,t=>face(art[t]));return s;
@@ -27,21 +29,19 @@ test('all staged web assets are exact digests and every declared role/scene/card
  for(const [id,slot] of Object.entries(N.slots)){
   const g=A.SEGMENTS[slot.segment];assert.equal(g.actor,id);assert.equal(g.stage+1,slot.stage);assert.equal(String(A.STAGES[g.stage].scene),slot.scene);
   assert.equal(slot.role,g.mid?'midboss':A.partFinalStage(A.STAGES[g.stage].part)===g.stage?'episode':'main');
-  for(const difficulty of ['gentle','normal','hell']){
-   const plan=A.plannedSegments(difficulty).filter(i=>{const x=A.SEGMENTS[i];return x.kind==='card'&&x.actor===id&&x.stage===g.stage&&!x.mid;});assert.equal(plan[slot.ordinal],slot.segment);
-  }
+  for(const tag of slot.themes)assert(Number.isInteger(seat(id,tag)),tag);
   for(const tag of slot.themes)assert(P.atlasSpec(face(art[tag]),tag),tag);
  }
 });
 test('native scheduling follows real four encounter slots and emits all available uniquely authored attacks',()=>{
  const seen=new Set();
  for(const [id,slot] of Object.entries(N.slots)){
-  const s=state(id,'normal');s.player.invulnerableUntil=100000;
   for(const theme of slot.themes){
+   const s=state(id,'normal',{theme});s.player.invulnerableUntil=100000;
    const p=until(s,v=>v.phase==='telegraph'&&v.theme===theme);
    if(theme==='spatial-slash')assert(p.coverage>.06&&p.coverage<.08);
    else assert(Math.abs(p.maxClip-.60)<1e-5,theme);
-   assert.equal(p.local,0);assert.equal(p.segment,slot.segment);seen.add(p.theme);
+   assert.equal(p.local,0);assert.equal(p.segment,seat(id,theme));seen.add(p.theme);
    until(s,v=>v.phase==='active'&&v.theme===theme);
   }
  }
@@ -91,8 +91,8 @@ test('each priority cast paints its real impact at the lowest mobile player posi
  const ctx=createCanvas(A.WIDTH,A.HEIGHT).getContext('2d'),floor=A.HEIGHT-14;
  assert.equal(N.hit({}),false);
  for(const [actor,slot] of Object.entries(N.slots)){
-  const s=state(actor,'gentle',{compact:true});s.player.invulnerableUntil=1e6;
   for(const theme of slot.themes){
+   const s=state(actor,'gentle',{compact:true,theme});s.player.invulnerableUntil=1e6;
    const cue=until(s,v=>v.theme===theme&&v.phase==='telegraph');
    const laneX=(cue.safeLane[0]+cue.safeLane[1])/2;
    s.player.x=laneX;s.player.y=floor;
