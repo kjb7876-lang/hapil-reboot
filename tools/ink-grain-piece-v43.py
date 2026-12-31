@@ -40,7 +40,7 @@ def main():
             cloud = noise(rng, h, w, 60, 60) * .6 + noise(rng, h, w, 18, 18) * .4
             fibre = noise(rng, h, w, 2, 30) * .5 + noise(rng, h, w, 30, 2) * .5
             wash = np.clip(1.62 - .95 * r ** 2.2 + .7 * (cloud - .5) + .34 * (fibre - .5), .55, 2.1)
-            lum = np.where(lum > .22, np.clip(lum * wash, 0, .9), lum)
+            lum = np.where(lum > .22, .22 + (np.clip(lum * wash, .22, .9) - .22) * .62, lum)  # 맞는 자리는 어두워야 한다: 휘도 150 을 넘으면 바닥으로 읽힌다(check-early-panels)
         tone = np.array([1.0, .955, .90])  # 한지에 앉은 먹빛
         part[..., :3] = np.clip(lum[..., None] * 255 * tone, 0, 255)
     Image.fromarray(im.astype('uint8'), 'RGBA').save(path, quality=90, method=6, exact=True)

@@ -1569,7 +1569,7 @@
   /* 쏠 것을 다 쏜 보스의 마지막 몇 발: 영웅을 이미 지나간 탄은 빨라져 나가고, 몇 발만 남으면 위의 탄도 부드럽게 빨라진다(사용자 11-19 "탄환만 있을때는 탄환을 가속"). 방향과 판정은 그대로다. */
   var DOWN_FILL=300,GROUND_TAIL=130,FEW_BULLETS=6,TAIL_ACC=170,TAIL_MAX=300;
   function fillsGround(s){return !!(s.bossV44&&s.paced&&s.cardDown&&!s.calm&&!s.boss.mid&&!spQuiet(s)&&(s.downFill||0)<DOWN_FILL&&groundLeft(s)>GROUND_TAIL);}
-  function fewBullets(s){for(var i=0,n=0;i<s.n;i++)if(!s.bexit[i]&&s.by[i]>-20&&s.by[i]<H-20&&++n>=FEW_BULLETS)return false;return true;}
+  function fewBullets(s){for(var i=0,n=0;i<s.n;i++)if(!s.bexit[i]&&s.bformation[i]!==2&&s.by[i]>-20&&s.by[i]<H-20&&++n>=FEW_BULLETS)return false;return true;}
   function groundLeft(s){var F=s.floor,m=0,k,v=pick(s,2.4,3.1,3.7)*mobileSpeed(s);if(!F)return 0;for(k=0;k<F.pieces.length;k++)m=Math.max(m,(H-F.pieces[k].land*FLOOR_CELL-F.pieces[k].y)/v);return m;}
   function tailHurry(s,past){var few=!past&&fewBullets(s),p=s.player; // past: 같은 보스가 이어 싸울 때. 영웅을 이미 지나간 탄만 빨라져 나간다
     for(var i=0;i<s.n;i++){if(s.bexit[i]||s.bsize[i]===SHAPE_PROP||s.bacc[i]===HURRY_ACC||s.bturn[i]||(s.bat[i]&&s.bage[i]<s.bat[i]))continue;
@@ -1700,10 +1700,13 @@
     var down=Math.max(0,H+36-s.by[i])/TICK,t=turns||s.bbounce[i]?down/speed:exitTicks(s.bx[i],s.by[i],s.ba[i],speed);
     return speed<EXPIRE_SPEED?Math.min(t,Math.max(0,s.blife[i]-s.bage[i])+down/EXPIRE_SPEED):t; // 수명이 다한 느린 탄은 EXPIRE_SPEED 로 빨라진다
   }
+  // 같은 보스의 다음 페이즈는 탄이 다 나가지 않아도 영웅 높이 아래로 내려가면 열린다(tailPassing). 그 잣대로 기다릴 틱
+  function waitsForPass(s){return !!(s.bossV44&&s.paced&&(s.cardEnding||s.cardDown)&&(s.cardEnding?s.cardEnding.stays:bossStays(s)||s.boss.mid));}
+  function passTicks(s,i){var v=Math.sin(s.ba[i]);if(s.by[i]>=H*.7||v<-.05&&!s.bbounce[i]&&!s.bturn[i])return 0;var t=leaveTicks(s,i),top=Math.max(s.bs[i],s.bacc[i]>0?s.bmax[i]:0)*TICK;return v>0?Math.min(t,(H*.7-s.by[i])/(top*v)):t;}
   // 기다림이 끝날 때까지 적어도 남은 틱. 고유 대응은 떠나는 탄이 JAB_KEEP발 이하면 시작하므로 그만큼 앞당겨 본다
   function waitTicks(s){
-    var out=[],keep=s.v44&&s.v44.exclusive==='sig'?JAB_KEEP:0;
-    for(var i=0;i<s.n;i++)if(!s.bexit[i])out.push(leaveTicks(s,i));
+    var out=[],keep=s.v44&&s.v44.exclusive==='sig'?JAB_KEEP:0,past=waitsForPass(s);
+    for(var i=0;i<s.n;i++)if(!s.bexit[i])out.push(past?passTicks(s,i):leaveTicks(s,i));
     if(out.length<=keep)return 0;
     return out.sort(function(a,b){return b-a;})[keep];
   }
@@ -1714,8 +1717,8 @@
     return {x:b.x+Math.cos(a)*out-Math.sin(angle)*side,y:b.y+20+Math.sin(a)*out+Math.cos(angle)*side};
   }
   function jabTicks(s,shape,angle){
-    var b=s.boss,most=0;
-    for(var i=0;i<shape.length;i++){var o=jabRoot(b,angle,shape[i][0],shape[i][1]);most=Math.max(most,exitTicks(o.x,o.y,angle+shape[i][0],JAB_SPEED[s.difficulty]*shape[i][1]*s.rules.speed));}
+    var b=s.boss,most=0,past=waitsForPass(s);
+    for(var i=0;i<shape.length;i++){var o=jabRoot(b,angle,shape[i][0],shape[i][1]),v=JAB_SPEED[s.difficulty]*shape[i][1]*s.rules.speed,down=Math.sin(angle+shape[i][0])*v*TICK,out=exitTicks(o.x,o.y,angle+shape[i][0],v);most=Math.max(most,past&&down>0?Math.min(out,Math.max(0,H*.7-o.y)/down):out);}
     return most+JAB_SLACK;
   }
   // 지금 떠 있는 이 보스의 탄 가운데 가장 흔한 모양을 그대로 쓴다. 너무 큰 탄·기물은 빼고, 남은 것이 없으면 보스 색의 중간 탄
