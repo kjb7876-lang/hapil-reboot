@@ -4,7 +4,7 @@
  *  - 그림은 스테이지가 바뀔 때 한 번만 굽고, 매 프레임에는 자리(transform)와 투명도만 바꾼다. 휴대폰 세로 화면과 가벼운 그림(lite)에서는 아무것도 하지 않는다. */
 (function(global){
   'use strict';
-  var ZOOM=1.72,ART_W=84,ART_H=336,LAP=.9,DRIFT=.62,EDGE=30,box=null,now=null,past=null,edgeKey='',edges=[];
+  var ZOOM=1.72,ART_W=84,ART_H=336,LAP=.9,SIZES=[1,.8,1.18],DRIFT=.62,EDGE=30,box=null,now=null,past=null,edgeKey='',edges=[];
   function raw(k){var I=global.HapilInk;if(I&&I.raw)I.raw(k);}
   function make(w,h){var c=document.createElement('canvas');c.width=Math.max(1,Math.round(w));c.height=Math.max(1,Math.round(h));return c;}
   function holder(){
@@ -12,12 +12,15 @@
     box=document.createElement('div');box.id='arcade-wings';box.setAttribute('aria-hidden','true');bleed.parentNode.insertBefore(box,document.getElementById('arcade-mood')||bleed.nextSibling);return box;
   }
   /* 벽 한 짝. right: 판의 오른쪽 벽. 그림의 빽빽한 쪽이 판에 붙고, 바깥은 스러진다 */
-  function wall(im,dense,right,k,tall,dpr){
-    var w=ART_W*ZOOM*k,h=ART_H*ZOOM*k,lap=h*LAP,c=make(w*dpr,(tall+lap)*dpr),g=c.getContext('2d'),y,q,flip=(dense==='l')!==right; // 왼쪽 원화는 왼쪽이 빽빽하다. 오른쪽 벽은 왼쪽 끝이 판에 붙는다
+  function wall(im,dense,right,k,tall,dpr,seed){
+    var w=ART_W*ZOOM*k*1.18,h=ART_H*ZOOM*k,turn=(seed||0)%SIZES.length,lap=0,c,g,y,q,n,z,flip=(dense==='l')!==right; // 왼쪽 원화는 왼쪽이 빽빽하다. 오른쪽 벽은 왼쪽 끝이 판에 붙는다
+    SIZES.forEach(function(z){lap+=h*LAP*z;});c=make(w*dpr,(tall+lap)*dpr);g=c.getContext('2d');
     raw(1);g.scale(dpr,dpr);g.imageSmoothingQuality='high';if(flip){g.translate(w,0);g.scale(-1,1);}
-    for(y=-h;y<tall+lap;y+=lap)g.drawImage(im,0,y,w,h);
-    if(flip){g.scale(-1,1);g.translate(-w,0);}
-    q=g.createLinearGradient(right?0:w,0,right?w:0,0);[[0,1],[.34,.94],[.66,.6],[.88,.18],[1,0]].forEach(function(p){q.addColorStop(p[0],'rgba(0,0,0,'+p[1]+')');});
+    /* 판 밖은 판보다 한 걸음 뒤다: 색을 반쯤 빼고 밝기 차이를 눌러 눈이 판에 머물게 한다. 세 토막의 크기와 자리를 달리해 같은 탑이 줄지어 서지 않는다 */
+    g.filter='saturate(.42) contrast(.82) brightness(1.06)';
+    for(y=-lap,n=0;y<tall+lap;n++){z=SIZES[(n+turn)%SIZES.length];g.drawImage(im,dense==='l'?0:w-w/1.18*z,y,w/1.18*z,h*z);y+=h*LAP*z;}
+    g.filter='none';if(flip){g.scale(-1,1);g.translate(-w,0);}
+    q=g.createLinearGradient(right?0:w,0,right?w:0,0);[[0,.86],[.3,.74],[.62,.42],[.86,.12],[1,0]].forEach(function(p){q.addColorStop(p[0],'rgba(0,0,0,'+p[1]+')');});
     g.globalCompositeOperation='destination-in';g.fillStyle=q;g.fillRect(0,0,w,tall+lap);raw(-1);
     c.style.cssText='position:absolute;top:0;width:'+w.toFixed(1)+'px;height:'+(tall+lap).toFixed(1)+'px;will-change:transform';return {el:c,w:w,lap:lap,right:right};
   }
@@ -41,7 +44,7 @@
     if(edgeKey!==place){edgeKey=place;edges.forEach(function(e){if(e.parentNode)e.parentNode.removeChild(e);e.width=e.height=0;});edges=[stroke(r.height,false,dpr),stroke(r.height,true,dpr)];edges[0].style.left=(r.left-EDGE).toFixed(1)+'px';edges[1].style.left=r.right.toFixed(1)+'px';edges.forEach(function(e){e.style.top=r.top.toFixed(1)+'px';e.style.zIndex=2;box.appendChild(e);});}
     if(!now||now.key!==key){
       drop(past);past=null;if(now&&o.ghost>0&&now.place===place)past=now;else drop(now);
-      now={key:key,place:place,walls:[wall(o.arts[0],o.dense[0],false,o.k,vh,dpr),wall(o.arts[1],o.dense[1],true,o.k,vh,dpr)]};
+      now={key:key,place:place,walls:[wall(o.arts[0],o.dense[0],false,o.k,vh,dpr,o.seed),wall(o.arts[1],o.dense[1],true,o.k,vh,dpr,(o.seed||0)+1)]};
       now.walls[0].el.style.left=(r.left-now.walls[0].w).toFixed(1)+'px';now.walls[1].el.style.left=r.right.toFixed(1)+'px';now.walls.forEach(function(w){box.insertBefore(w.el,past?past.walls[0].el:edges[0]);});
     }
     if(past&&!(o.ghost>0)){drop(past);past=null;}
