@@ -529,7 +529,7 @@ html.ink #arcade-stage.compact-combat #arcade-bomb .pad-label::before{background
 html.ink #arcade-stage.compact-combat #arcade-bomb.empty .pad-label::before{background:rgba(70,66,64,.55)}
 #arcade-bomb .hue-bud{display:none}
 html.ink #arcade-stage.compact-combat #arcade-bomb .hue-bud{display:block;position:absolute;left:-23px;bottom:-1px;width:40px;height:40px;pointer-events:none}
-html.ink #arcade-stage.compact-combat #arcade-bomb :is(.hue-bud i),html.ink #arcade-stage.compact-combat #arcade-bloom i{position:absolute;inset:0;background:url("../media/arcade-v43-hue/bloom.webp?v=20270115-peaks") var(--hue-face,0% 0%)/400% 200% no-repeat}
+html.ink #arcade-stage.compact-combat #arcade-bomb :is(.hue-bud i),html.ink #arcade-stage.compact-combat #arcade-bloom i{position:absolute;inset:0;background:url("../media/arcade-v43-hue/bloom.webp?v=20270117-motif") var(--hue-face,0% 0%)/400% 200% no-repeat}
 html.ink #arcade-stage.compact-combat #arcade-bomb .hue-bud i:first-child{filter:grayscale(1) brightness(.95) contrast(1.2)}
 html.ink #arcade-stage.compact-combat #arcade-bomb .hue-bud i:last-child{clip-path:inset(calc(90% - var(--hue-fill,0%)*.82) 0 0 0)}
 html.ink #arcade-stage.compact-combat #arcade-bomb:is(.hue-ready,.hue-none) .hue-bud{display:none}
@@ -543,7 +543,7 @@ html.ink #arcade-stage.compact-combat #arcade-bloom .pad-label::before{backgroun
 @media(prefers-reduced-motion:reduce){html.ink #arcade-stage.compact-combat #arcade-bloom,html.ink #arcade-stage.compact-combat #arcade-bloom i{animation:none}}
 /* PC·태블릿: 꽃 한 송이가 게이지다. 먹빛 꽃 위로 물든 꽃이 아래부터 차오른다 */
 html.ink .minimal-hud .hud-hue{position:relative;display:inline-flex;align-items:center;min-width:66px;height:66px;margin:-20px 0 -20px 10px;color:var(--hue-ink)}
-html.ink .minimal-hud .hud-hue i{position:absolute;left:0;top:0;width:66px;height:66px;background:url("../media/arcade-v43-hue/bloom.webp?v=20270115-peaks") var(--hue-face,0% 0%)/400% 200% no-repeat}
+html.ink .minimal-hud .hud-hue i{position:absolute;left:0;top:0;width:66px;height:66px;background:url("../media/arcade-v43-hue/bloom.webp?v=20270117-motif") var(--hue-face,0% 0%)/400% 200% no-repeat}
 html.ink .minimal-hud .hud-hue i:first-child{filter:grayscale(1) brightness(1.35) contrast(1.15);opacity:.5}
 html.ink .minimal-hud .hud-hue i:last-of-type{clip-path:inset(calc(92% - var(--hue-fill,0%)*.84) 0 0 0)}
 html.ink .minimal-hud .hud-hue b{padding-left:68px;font:800 20px/1 "HapilSerif","Noto Serif KR","Nanum Myeongjo",serif;white-space:nowrap}
