@@ -10,15 +10,16 @@
   var W=S.W,H=S.H,TAU=Math.PI*2,clamp=S.clamp,TOP=214,POSE=[W/2,118];
   function side(p){return p.x<W/2?1:-1;}
   function ed(c,K,col,w,under){S.edge(c,K,col,w,under);}
-  function alpha(i){return i.live?1:.35+.5*i.f;}
+  function alpha(i){return i.live?i.fade===undefined?1:i.fade:.35+.5*i.f;}
   function none(){}
 
   /* S40 교주 1차: 가운데로 돌진한 뒤 양옆 호위 장막이 내려온다 → 바깥으로 나갔다가 가운데로 돌아온다. */
   function spearArt(c,st,i,K){
     if(st.curtain){var r0=i.rect,d=st.curtain,ex=d>0?r0[2]:r0[0],arr=i.live?0:1;c.globalAlpha=alpha(i);
       if(!i.live){ex=d>0?st.x1+st.vx*st.active:st.x0+st.vx*st.active;c.beginPath();c.moveTo(d>0?6:W-6,TOP+40);c.lineTo(ex,TOP+40);c.moveTo(ex-d*10,TOP+32);c.lineTo(ex,TOP+40);c.lineTo(ex-d*10,TOP+48);c.setLineDash([5,6]);ed(c,K,K.ink,1.6);c.setLineDash([]);return;}
-      c.beginPath();for(var fx=ex-d*8;d>0?fx>r0[0]:fx<r0[2];fx-=d*22){c.moveTo(fx,TOP);for(var yy=TOP+30;yy<H;yy+=30)c.quadraticCurveTo(fx+((yy/30|0)%2?6:-6),yy-15,fx,yy);}ed(c,K,K.ink,1.6);
-      c.beginPath();c.moveTo(ex,TOP);for(var y2=TOP+18;y2<H;y2+=18)c.lineTo(ex+d*((y2/18|0)%2?6:-3),y2);ed(c,K,K.ink,2.6);return;}
+      // 장막: 천의 주름이 가장자리로 갈수록 촘촘하고, 앞선 끝단이 두껍게 접힌다
+      for(var fx=ex-d*20,fn=0;d>0?fx>r0[0]:fx<r0[2];fx-=d*(17+fn*6),fn++)S.taper(c,K,S.path(fx,TOP-6,fx-d*6,H+6,34,d*(6+S.chance(fn)*8)),function(t,q){return (.9+1.5*S.chance(fn+2))*(.45+.75*S.chance(q*3+fn));},{rim:0,dry:0,col:K.paper,fade:.62-.05*Math.min(8,fn)});
+      S.taper(c,K,S.path(ex-d*7,TOP-6,ex-d*7,H+6,22),function(t,q){return 6.6+(S.chance(q*7)-.5)*2.6;},{rim:4.4,dry:.6,flat:true,seed:3});return;}
     var r=i.rect,n=Math.max(1,Math.round((r[2]-r[0])/40)),tip=i.live?H-12:r[1]+(H-r[1])*(.18+.4*i.f);c.globalAlpha=alpha(i);
     var plunge=i.live?Math.min(1,(i.k+1)/7):0,ly=r[1]+34+22*i.f*(i.live?0:1)+plunge*(H-r[1]-120);
     if(S.stamp(c,K,'p6_lance',(r[0]+r[2])/2,ly+18,176,Math.PI/2)){for(var g=1;g<n;g++){var o=(g%2?-1:1)*Math.ceil(g/2)*34;S.stamp(c,K,'p6_lance',(r[0]+r[2])/2+o,ly-10*Math.ceil(g/2),150,Math.PI/2);}return;}
@@ -70,6 +71,8 @@
     var l=i.bar,dx=l[2]-l[0],dy=l[3]-l[1],L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L,x=l[0],y=l[1];
     c.globalAlpha=st.fake?Math.max(0,.8-i.f*1.3):alpha(i);
     var dash=i.live?Math.min(1,(i.k+1)/9):0;
+    if(i.live&&K.brush)S.sweepStroke(c,K,l,st.w,Math.min(1,(i.k+4)/7),{seed:st.t0,tail:150,bend:10}); // 돌진이 지나간 큰 붓 자국
+    if(i.fade!==undefined)return;
     if(S.stamp(c,K,'chief',x+dx*dash*.8,y+16+dy*dash*.8,104,0,st.fake?.9:1)){
       if(!i.live)K.brush.seg(c,x+ux*46,y+uy*46+8,x+dx*(.3+.5*i.f),y+dy*(.3+.5*i.f),3,{broken:true,alpha:.8,seed:3});
       return;
@@ -80,7 +83,7 @@
     c.setLineDash(i.live?[]:[5,7]);ed(c,K,K.ink,i.live?3:1.6);c.setLineDash([]);
   }
   /* S42 우두머리 2차: 분신 셋이 보스 곁에서 비스듬히 내리꽂힌다. 진짜 하나만 영웅을 겨누고 둘은 예고 중간에 흩어진다(1차의 곧은 돌진과 다르게). */
-  S.define(41,'chief',{cueWarn:'brushStroke',cueLive:'charge',pose:POSE,art:cloneArt,build:function(p,k,act,round){
+  S.define(41,'chief',{body:0,trail:true,cueWarn:'brushStroke',cueLive:'charge',pose:POSE,art:cloneArt,build:function(p,k,act,round){
     var out=[],w=k.w(104),a=k.pick([20,22,24]),bw=k.pick([60,64,68]),runs=act>0?2:1,y=clamp(p.y,330,560);
     for(var q=0;q<runs;q++){
       var t=q*(w+a+k.pick([20,14,8])),real=(round+q+(p.x<W/2?0:2))%3,tx=q?clamp(p.x+(p.x<W/2?90:-90),40,W-40):p.x;
@@ -142,9 +145,9 @@
 
   /* S46 집행자: 횡단보도 줄이 번갈아 켜지고, 빨간불(눈 그림)에는 멈춘다 → 줄은 자리로, 신호는 행동으로 따로 읽는다. */
   function zebraArt(c,st,i,K){
-    var r=i.rect;c.globalAlpha=alpha(i);c.beginPath();
-    for(var x=14;x<W;x+=40){c.rect(x,r[1]+6,22,r[3]-r[1]-12);}
-    c.fillStyle=K.paper;c.globalAlpha*=i.live?.55:.3;c.fill();
+    var r=i.rect,h=r[3]-r[1],n=0;if(h<8)return;c.globalAlpha=alpha(i);
+    // 횡단보도: 붓으로 한 칸씩 칠한 굵은 자국. 칸마다 기울고 끝이 닳았다.
+    for(var x=21;x<W;x+=40,n++){var y0=r[1]+5,y1=r[3]-5,o=(S.chance(n+r[1])-.5)*5;S.taper(c,K,S.path(x+o,y0,x-o,y1,7),function(t,q){return 9.6+(S.chance(q*3+n*7)-.5)*2.6;},{rim:0,dry:0,col:K.paper,fade:i.live?.74+.2*S.chance(n):.34});}
   }
   function lightScene(c,q,T,K){
     var cmd=S.command(q),x=W-34,y=250;c.globalAlpha=.95;
@@ -188,6 +191,8 @@
   function traceArt(c,st,i,K){
     if(nerve(c,st,i,K))return;
     c.globalAlpha=alpha(i);
+    if(K.brush&&i.live&&st.kind==='bar'){S.bolt(c,K,i.bar[0],i.bar[1],i.bar[2],i.bar[3],st.w*.62,{beat:i.T/3|0});return;} // 회로를 달리는 전류
+    if(K.brush&&i.live&&st.kind==='rect'){var z=i.rect,zw=z[2]-z[0],zh=z[3]-z[1],bt=i.T/4|0;for(var g=0;g<5;g++){var gx=z[0]+zw*S.chance(g*3+bt),gy=z[1]+zh*S.chance(g*5+bt+2),ga=TAU*S.chance(g+bt*2),gl=34+40*S.chance(g*7+bt);c.save();c.beginPath();c.rect(z[0],z[1],zw,zh);c.clip();S.taper(c,K,[[gx,gy],[gx+Math.cos(ga)*gl*.4,gy+Math.sin(ga)*gl*.4],[gx+Math.cos(ga+.7)*gl*.7,gy+Math.sin(ga+.7)*gl*.7],[gx+Math.cos(ga)*gl*1.2,gy+Math.sin(ga)*gl*1.2]],function(t){return Math.max(.4,2.6*(1-t));},{rim:0,dry:0,col:K.paper,fade:.85});c.restore();}return;}
     if(st.kind==='rect'){var r=i.rect;c.beginPath();for(var y=r[1]+10;y<r[3];y+=20){c.moveTo(r[0],y);c.lineTo(r[2],y);}for(var x=r[0]+10;x<r[2];x+=20){c.moveTo(x,r[1]);c.lineTo(x,r[3]);}ed(c,K,K.ink,i.live?1.4:.9);return;}
     var l=i.bar;c.beginPath();c.moveTo(l[0],l[1]);c.lineTo(l[2],l[3]);ed(c,K,K.paper,i.live?3.4:1.8,K.ink);
     c.beginPath();for(var u=.12;u<1;u+=.16){var mx=l[0]+(l[2]-l[0])*u,my=l[1]+(l[3]-l[1])*u;c.moveTo(mx+5,my);c.arc(mx,my,5,0,TAU);}c.fillStyle=K.ink;c.fill();

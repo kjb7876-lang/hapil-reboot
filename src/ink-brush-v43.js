@@ -31,7 +31,9 @@
   function load(){
     if(img||typeof root.Image!=='function'||typeof root.document==='undefined')return;
     img=new root.Image();img.decoding='async';img.src=SRC;
+    slabImg=new root.Image();slabImg.decoding='async';slabImg.src=SLAB;
   }
+  var SLAB='media/arcade-v43-ink/slab.webp?v=20270116',SLAB_SIZE=640,slabImg=null,slabCut=null,slabFill=null;
   function ready(){return !!(img&&img.complete&&img.naturalHeight>=SIZE[1]);} // 예전 판(높이 896)이 캐시에 남아 있으면 번진 띠 칸이 없다
   function canvas(w,h){var c=root.document.createElement('canvas');c.width=w;c.height=h;return c;}
   // 색을 입힌 판. 색마다 한 번만 만든다.
@@ -101,6 +103,41 @@
       combs(c,tone,short,n,{seed:seed,y:-5,h:L});
     }
     c.restore();
+  }
+  /* 젖은 먹 한 면(1-1): 넓은 판정 면을 평붓 줄무늬로 메우면 바코드처럼 보였다. 농담이 번진 먹 결(tools/build-ink-slab-v43.py)을 깔고, 물결치는 가장자리에 먹이 고인다.
+     결은 면과 함께 움직인다. 화면 끝에 닿은 변은 곧게 둔다. 결 그림이 아직이면 false → 부르는 쪽이 평붓으로 칠한다. */
+  function soaked(){
+    if(slabCut)return true;if(!slabImg||!slabImg.complete||slabImg.naturalWidth<SLAB_SIZE)return false;
+    slabCut=canvas(SLAB_SIZE,SLAB_SIZE);raw(1);try{slabCut.getContext('2d').drawImage(slabImg,0,0,SLAB_SIZE,SLAB_SIZE);}finally{raw(-1);}return true;
+  }
+  function slab(c,x0,y0,x1,y1,o){
+    var w=x1-x0,h=y1-y0;if(!(w>4&&h>4)||!ready())return false;
+    if(!slabFill&&!(soaked()&&(slabFill=c.createPattern(slabCut,'repeat'))))return false;
+    var seed=opt(o,'seed',0)|0,a=c.globalAlpha*opt(o,'alpha',1),free=opt(o,'free',false),amp=opt(o,'wave',Math.min(3.2,Math.min(w,h)*.05)),n=0,i,j,m,e,t;
+    // 네 변: 시작점, 가는 쪽, 바깥쪽
+    var side=[[x0,y0,1,0,w,0,-1,!free&&y0<=1],[x1,y0,0,1,h,1,0,!free&&x1>=W-1],[x1,y1,-1,0,w,0,1,!free&&y1>=H-1],[x0,y1,0,-1,h,-1,0,!free&&x0<=1]];
+    c.save();c.beginPath();
+    for(i=0;i<4;i++){var q=side[i];m=q[7]?1:Math.max(2,Math.min(60,Math.round(q[4]/11)));
+      for(j=0;j<m;j++,n++){t=j/m*q[4];e=q[7]?1:amp*(Math.sin(t*.043+seed+i*2.1)*.55+Math.sin(t*.117+seed*1.7+i)*.3+Math.sin(t*.41+seed*.3+i*5)*.25)*(j?1:.3);c[n?'lineTo':'moveTo'](q[0]+q[2]*t+q[5]*e,q[1]+q[3]*t+q[6]*e);}}
+    c.closePath();c.lineJoin='round';
+    c.globalAlpha=a*opt(o,'halo',.85);c.strokeStyle=TONES.paper;c.lineWidth=5.5;c.stroke();
+    c.save();c.clip();c.globalAlpha=a;c.translate(x0-(seed*97%320),y0-(seed*61%320));c.scale(.5,.5);c.fillStyle=slabFill;c.fillRect((x0-1-(x0-(seed*97%320)))*2-12,(seed*61%320)*2-12,w*2+24,h*2+24);c.restore();
+    // 가장자리에 고인 먹: 안쪽으로 옅게 풀린다
+    c.strokeStyle='#120f14';c.globalAlpha=a*.2;c.lineWidth=17;c.save();c.clip();c.stroke();c.globalAlpha=a*.34;c.lineWidth=8;c.stroke();c.restore();
+    c.globalAlpha=a*.95;c.lineWidth=2.6;c.stroke();
+    c.restore();return true;
+  }
+  // 아무 모양이나 채울 때 쓰는 같은 먹 결(fillStyle). 아직이면 단색 먹.
+  var wetFill=null;
+  function wet(c){
+    if(wetFill)return wetFill;if(!soaked())return TONES.ink;
+    wetFill=c.createPattern(slabCut,'repeat');if(wetFill&&wetFill.setTransform&&typeof root.DOMMatrix==='function')try{wetFill.setTransform(new root.DOMMatrix([.5,0,0,.5,0,0]));}catch(e){}
+    return wetFill||TONES.ink;
+  }
+  // 두 점 사이를 같은 먹 면으로(너비 w). 끝은 w/2 만큼 더 나간다.
+  function slabBar(c,x0,y0,x1,y1,w,o){
+    var dx=x1-x0,dy=y1-y0,L=Math.sqrt(dx*dx+dy*dy),q={free:true},k,ok;if(!(L>0))return false;for(k in o||NONE)q[k]=o[k];
+    dx/=L;dy/=L;c.save();c.transform(-dy,dx,dx,dy,x0,y0);ok=slab(c,-w/2,-w/2,w/2,L+w/2,q);c.restore();return ok;
   }
   // 두 점 사이 굵은 획(너비 w). 끝은 w/2 만큼 더 나간다(판정 캡슐과 같은 길이).
   function bar(c,x0,y0,x1,y1,w,o){
@@ -339,6 +376,6 @@
   }
   // 이미 놓인 길(path)을 마른 붓결로 긋는다.
   function stroke(c,tone,width){c.strokeStyle=pattern(c,tone,'grain')||TONES[tone]||tone;c.lineWidth=width;c.stroke();}
-  return {SRC:SRC,SIZE:SIZE,CELLS:CELLS,TONES:TONES,load:load,ready:ready,sheet:sheet,pattern:pattern,put:put,area:area,bar:bar,seg:seg,beam:beam,lane:lane,box:box,ring:ring,disc:disc,band:band,sweep:sweep,tip:tip,dab:dab,omen:omen,omenArea:omenArea,omenBar:omenBar,omenDisc:omenDisc,omenBand:omenBand,plate:plate,note:note,stroke:stroke,
+  return {SRC:SRC,SIZE:SIZE,CELLS:CELLS,TONES:TONES,load:load,ready:ready,sheet:sheet,pattern:pattern,put:put,area:area,bar:bar,slab:slab,slabBar:slabBar,wet:wet,seg:seg,beam:beam,lane:lane,box:box,ring:ring,disc:disc,band:band,sweep:sweep,tip:tip,dab:dab,omen:omen,omenArea:omenArea,omenBar:omenBar,omenDisc:omenDisc,omenBand:omenBand,plate:plate,note:note,stroke:stroke,
     _reset:function(fake){img=fake||null;sheets={};cuts={};patterns={};}};
 });

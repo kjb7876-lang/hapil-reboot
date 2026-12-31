@@ -10,7 +10,7 @@
   var W=S.W,H=S.H,TAU=Math.PI*2,clamp=S.clamp,TOP=214,POSE=[W/2,118];
   function side(p){return p.x<W/2?1:-1;}
   function ed(c,K,col,w,under){S.edge(c,K,col,w,under);}
-  function alpha(i){return i.live?1:.35+.5*i.f;}
+  function alpha(i){return i.live?i.fade===undefined?1:i.fade:.35+.5*i.f;}
   function poly(c,x,y,r,n,rot){c.beginPath();for(var k=0;k<n;k++){var a=rot+k*TAU/n;c[k?'lineTo':'moveTo'](x+Math.cos(a)*r,y+Math.sin(a)*r);}c.closePath();}
 
   /* S23 통제자 1차: 명령 원 두 개가 뜨지만 하나는 거짓 명령이라 예고 중간에 지워진다 → 남은 원으로 옮겨 들어가고, 풀리면 한 걸음 나온다. */
@@ -103,6 +103,12 @@
     c.beginPath();c.moveTo(l[0],l[1]);c.quadraticCurveTo(l[0]+ux*reach*.5-uy*h,l[1]+uy*reach*.5+ux*h,l[0]+ux*reach,l[1]+uy*reach);
     c.quadraticCurveTo(l[0]+ux*reach*.5+uy*h*.3,l[1]+uy*reach*.5-ux*h*.3,l[0],l[1]);c.fillStyle=K.paper;c.fill();ed(c,K,K.ink,1.6);
   }
+  // 감옥 안을 채우는 검기: 비스듬한 칼자국이 차례로 갈라진다. 먹 네모 한 장이면 뚜껑 덮인 상자로 보였다.
+  function cutsArt(c,st,i,K){
+    if(!i.live||!K.brush)return;var r=i.rect,w=r[2]-r[0],h=r[3]-r[1],n;c.beginPath();c.rect(r[0],r[1],w,h);c.clip();c.globalAlpha=alpha(i);
+    for(n=0;n<9;n++){var up=Math.min(1,(i.k-n*.7+1)/3);if(!(up>0))continue;var a=(n%2?-.62:.62)+(S.chance(n+st.t0)-.5)*.5,cx=r[0]+w*(.14+.72*S.chance(n*3+st.t0)),cy=r[1]+h*(.14+.72*S.chance(n*5+st.t0+1)),L=w*(.45+.3*S.chance(n*7)),z=1.6+3.4*S.chance(n*2+5);
+      S.taper(c,K,S.path(cx-Math.cos(a)*L,cy-Math.sin(a)*L,cx+Math.cos(a)*L*(2*up-1),cy+Math.sin(a)*L*(2*up-1),14,(n%2?1:-1)*9),function(t){return Math.max(.3,z*Math.sin(Math.PI*Math.min(1,t*.96+.03)));},{rim:0,dry:0,col:K.paper,fade:.92});}
+  }
   function cageScene(c,q,T,K){
     var o=q.strokes.origin;if(!o||T<o.t||T>o.t+o.w+o.a)return;
     S.hint(c,K,o.dx,o.dy,15,Math.min(1,(T-o.t)/o.w));
@@ -120,17 +126,27 @@
       }else out.push(k.bar(t,cw,life,ax,ay,bx,by,wd,n===(sideN+1)%4?{}:{mute:true,quiet:true}));
     }
     // 감옥 안은 문이 닫힐 무렵 검기로 찬다.
-    out.push(k.rect(t+cw+life-22-k.w(70),k.w(70),22,x-half+8,y-half+8,x+half-8,y+half-8,{art:function(){},cueLive:'gateClang'}));
+    out.push(k.rect(t+cw+life-22-k.w(70),k.w(70),22,x-half+8,y-half+8,x+half-8,y+half-8,{art:cutsArt,cueLive:'gateClang'}));
     return out;
   }});
 
   /* S29 불면귀: 위아래 눈꺼풀이 감기며 가로 틈 하나만 남긴다 → 틈으로 오르내려 들어간 뒤, 틈을 따라 굴러오는 눈동자를 피해 다시 나온다. */
   function lidArt(c,st,i,K){
-    c.globalAlpha=alpha(i);
-    if(st.kind==='disc'){var x=st.x+st.vx*i.k,y=st.y;c.beginPath();c.arc(x,y,st.r*.55,0,TAU);c.fillStyle=K.ink;c.fill();c.beginPath();c.arc(x-st.r*.18,y-st.r*.18,st.r*.16,0,TAU);c.fillStyle=K.paper;c.fill();return;}
-    var r=i.rect,up=r[1]<=TOP+2,edgeY=up?r[3]:r[1],pull=i.live?0:(1-i.f)*(up?-30:30);
-    c.beginPath();c.moveTo(0,edgeY+pull);c.quadraticCurveTo(W/2,edgeY+pull+(up?26:-26),W,edgeY+pull);ed(c,K,K.ink,i.live?3:1.8);
-    c.beginPath();for(var x2=24;x2<W;x2+=30){var yy=edgeY+pull+(up?1:-1)*26*(1-Math.pow((x2-W/2)/(W/2),2));c.moveTo(x2,yy);c.lineTo(x2+(x2<W/2?-5:5),yy+(up?14:-14));}ed(c,K,K.ink,1.4);
+    var n,a,x,y;c.globalAlpha=alpha(i);
+    if(st.kind==='disc'){ // 굴러오는 눈알: 핏줄 선 흰자, 결이 있는 홍채
+      var R=st.r;x=st.x+st.vx*i.k;y=st.y;var roll=i.k*st.vx/R,gx=x+Math.cos(roll)*R*.12,gy=y+Math.sin(roll)*R*.12;
+      c.beginPath();c.arc(x,y,R*.93,0,TAU);c.fillStyle=K.paper;c.fill();
+      for(n=0;n<11;n++){a=n*TAU/11+S.chance(n)*.4+roll;var r0=R*.92,r1=R*(.62+.14*S.chance(n+5));S.taper(c,K,[[x+Math.cos(a)*r0,y+Math.sin(a)*r0],[x+Math.cos(a+.09)*(r0+r1)/2,y+Math.sin(a+.09)*(r0+r1)/2],[x+Math.cos(a-.03)*r1,y+Math.sin(a-.03)*r1]],function(t){return Math.max(.3,1.9*(1-t));},{rim:0,dry:0,flat:true,fade:.75});}
+      if(K.brush)K.brush.disc(c,gx,gy,R*.56,{seed:st.t0});else{c.beginPath();c.arc(gx,gy,R*.56,0,TAU);c.fillStyle=K.ink;c.fill();}
+      c.strokeStyle=K.paper;c.lineWidth=1.3;c.save();c.globalAlpha*=.6;c.beginPath();for(n=0;n<18;n++){a=n*TAU/18+S.chance(n+9)*.2+roll;c.moveTo(gx+Math.cos(a)*R*.3,gy+Math.sin(a)*R*.3);c.lineTo(gx+Math.cos(a)*R*(.42+.1*S.chance(n)),gy+Math.sin(a)*R*(.42+.1*S.chance(n)));}c.stroke();c.restore();
+      c.beginPath();c.arc(gx-R*.18,gy-R*.2,R*.12,0,TAU);c.fillStyle=K.paper;c.fill();return;}
+    var r=i.rect,up=r[1]<=TOP+2,edgeY=up?r[3]:r[1],d=up?-1:1,pull=i.live?0:(1-i.f)*d*30,E=edgeY+pull;
+    if(!K.brush){c.beginPath();c.moveTo(0,E);c.lineTo(W,E);ed(c,K,K.ink,i.live?3:1.8);return;}
+    // 살 주름: 눈꺼풀 안쪽으로 갈수록 옅어지는 굽은 획
+    for(n=0;n<3;n++)S.taper(c,K,S.path(-10,E+d*(46+n*30),W+10,E+d*(46+n*30),16,(up?1:-1)*(16-n*4)*-1),function(t,q){return (2.6-n*.6)*(.4+Math.sin(Math.PI*t))*(.7+.6*S.chance(q+n*20));},{rim:0,dry:0,col:K.paper,fade:(i.live?.5:.3)-n*.12});
+    // 속눈썹: 감기는 끝에서 살 쪽으로 말려 올라간다. 판정 밖(틈)으로는 나오지 않는다.
+    for(x=12,n=0;x<W;x+=19+S.chance(n)*9,n++){var o=(x-W/2)/(W/2),ln=24+S.chance(n+3)*15,bx=o*16;S.taper(c,K,[[x,E+d*3],[x+bx*.35,E+d*ln*.45],[x+bx*.9,E+d*ln*.82],[x+bx*1.7,E+d*ln]],function(t){return Math.max(.4,3.4*(1-t));},{rim:i.live?0:2,dry:0,col:i.live?K.paper:null,flat:true,fade:i.live?.86:.8});}
+    S.taper(c,K,S.path(-10,E+d*4,W+10,E+d*4,14),function(t,q){return 4.6+(S.chance(q*3)-.5)*2;},{rim:i.live?5:3,dry:.5,flat:true});
   }
   S.define(28,'insomnia',{cueWarn:'inkSwell',cueLive:'gateClang',pose:POSE,art:lidArt,build:function(p,k,act,round){
     var out=[],w=Math.max(k.w(104),92),gh=k.pick([42,40,38]),hold=k.pick([60,66,72]),up=p.y>(TOP+H)/2;
@@ -150,15 +166,13 @@
     c.beginPath();c.arc(st.px,st.py,14,0,TAU);c.fillStyle=K.paper;c.globalAlpha=.9;c.fill();ed(c,K,K.ink,2);
   }
   function spokeArt(c,st,i,K){
-    var l=i.live?i.bar:S.barAt(st,0),dx=l[2]-l[0],dy=l[3]-l[1],len=Math.hypot(dx,dy),ux=dx/len,uy=dy/len;
-    c.globalAlpha=alpha(i);c.beginPath();
-    for(var d=30;d<len;d+=34){var x=l[0]+ux*d,y=l[1]+uy*d;c.moveTo(x-uy*7,y+ux*7);c.lineTo(x+uy*7,y-ux*7);}
-    ed(c,K,K.paper,1.3,K.ink);
+    var l=i.live?i.bar:S.barAt(st,0),dx=l[2]-l[0],dy=l[3]-l[1];c.globalAlpha=alpha(i);
+    if(i.live)S.sweepStroke(c,K,l,st.w*1.04,Math.min(1,(i.k+3)/6),{seed:Math.round(st.t0+dx),tail:86,bend:(st.om>0?1:-1)*9}); // 큰 붓 세 자루가 함께 돈다. 도는 쪽으로 살짝 휜다
     if(!i.live&&!st.quiet){var a=Math.atan2(dy,dx),sw=st.om>0?.5:-.5;c.beginPath();c.arc(st.px,st.py,70,a,a+sw,sw<0);
       var ax=st.px+Math.cos(a+sw)*70,ay=st.py+Math.sin(a+sw)*70,tn=a+sw+(sw<0?-1:1)*Math.PI/2;
       c.moveTo(ax-Math.cos(tn-.5)*9,ay-Math.sin(tn-.5)*9);c.lineTo(ax,ay);c.lineTo(ax-Math.cos(tn+.5)*9,ay-Math.sin(tn+.5)*9);ed(c,K,K.ink,1.8);}
   }
-  S.define(29,'p5_cult',{cueWarn:'seal',cueLive:'inkSwell',pose:POSE,scene:ritualScene,art:spokeArt,every:[460,420,380],build:function(p,k,act,round){
+  S.define(29,'p5_cult',{body:0,trail:true,cueWarn:'seal',cueLive:'inkSwell',pose:POSE,scene:ritualScene,art:spokeArt,every:[460,420,380],build:function(p,k,act,round){
     var out=[],px=W/2,py=clamp(p.y-10,360,470),om=k.pick([.0095,.0108,.012])*(round%2?-1:1),turn=k.pick([2.2,2.5,2.8]),w=k.w(104),L=300;
     // 영웅이 두 획의 한가운데에서 시작하도록 맞춘다.
     var a0=Math.atan2(p.y-py,p.x-px)+Math.PI/3;
@@ -243,9 +257,14 @@
 
   /* S35 첨탑의 신경: 신경 계단이 한쪽으로 올라갔다가 반대쪽으로 뒤집힌다 → 낮은 쪽으로 계단을 넘어간다. */
   function stairArt(c,st,i,K){
-    var r=i.rect,x=(r[0]+r[2])/2;c.globalAlpha=alpha(i);c.beginPath();c.moveTo(r[0],r[1]);c.lineTo(r[2],r[1]);ed(c,K,K.ink,i.live?3:1.8);
-    c.beginPath();for(var y=r[1]+18;y<H;y+=44){c.moveTo(x,y);c.lineTo(x-12,y+16);c.moveTo(x,y);c.lineTo(x+12,y+16);c.moveTo(x,y);c.lineTo(x,y+30);}ed(c,K,K.gray,1.1);
-    c.beginPath();c.arc(x,r[1],4,0,TAU);c.fillStyle=K.ink;c.fill();
+    var r=i.rect,x=(r[0]+r[2])/2,top=r[1]+13,sd=Math.round(r[0]/60)*7,up=i.live?Math.min(1,(i.k+3)/8):.3+.5*i.f,y1=H+6-(H+6-top)*up,n,q;c.globalAlpha=alpha(i)*(i.live?1:.7);
+    // 신경 한 가닥이 아래에서 자라 계단 꼭대기에 세포체를 맺는다. 먹 기둥 위에 한지빛으로 뜬다.
+    var pts=[];for(q=0;q<=12;q++){var t=q/12;pts.push([x+Math.sin(t*7+sd)*7*(1-t*.4),H+6-(H+6-y1)*t]);}
+    var pale={rim:0,dry:0,col:i.live?K.paper:null,flat:true,fade:.92};
+    S.taper(c,K,pts,function(t,q){return 3.3-1.2*t+(S.chance(q+sd)-.5);},pale);
+    for(n=1;n<12;n++){if(S.chance(n*3+sd)<.24)continue;var b=pts[n],s=n%2?1:-1,z=13+S.chance(n+sd)*10;S.taper(c,K,[b,[b[0]+s*z*.55,b[1]-z*.6],[b[0]+s*z,b[1]-z*1.5]],function(t){return Math.max(.4,2.1*(1-t*.8));},pale);
+      if(S.chance(n*7+sd)<.6)S.taper(c,K,[[b[0]+s*z*.55,b[1]-z*.6],[b[0]+s*z*1.1,b[1]-z*.62]],function(t){return Math.max(.4,1.4*(1-t));},pale);}
+    if(up>.95){c.beginPath();for(q=0;q<14;q++){var a=q*TAU/14,h=(q%2?7:12.5)+S.chance(q+sd)*2.5;c[q?'lineTo':'moveTo'](x+Math.cos(a)*h,top+Math.sin(a)*h*.8);}c.closePath();c.fillStyle=i.live?K.paper:K.ink;c.fill();c.beginPath();c.arc(x,top,3.4,0,TAU);c.fillStyle=i.live?K.ink:K.paper;c.fill();}
   }
   S.define(34,'p5_neuron',{cueWarn:'laserWarn',cueLive:'laserFire',pose:POSE,art:stairArt,build:function(p,k,act){
     var out=[],w=k.w(110),a=k.pick([26,28,30]),high=p.x<W/2?1:-1,stepH=k.pick([46,50,54]),pc=clamp(Math.floor(p.x/60),0,5),pr=Math.max(1,high>0?5-pc:pc),base=clamp(p.y-40-(5-pr)*stepH,TOP+10,H-130),flips=act>0?3:2,t=0;
@@ -278,10 +297,11 @@
 
   /* S37 명령 고리: 고리 둘이 차례로 조여든다. 열린 쐐기가 서로 어긋나 있다 → 첫 쐐기에서 다음 쐐기로 한 칸 옮긴다. */
   function ringArt(c,st,i,K){
-    var R=st.r+st.dr*i.k;if(R<8)return;c.globalAlpha=alpha(i);c.beginPath();
-    for(var n=0;n<20;n++){var a=st.gap+st.half+(TAU-2*st.half)*(n+.5)/20;c.moveTo(st.x+Math.cos(a)*(R-5),st.y+Math.sin(a)*(R-5));c.lineTo(st.x+Math.cos(a)*(R+5),st.y+Math.sin(a)*(R+5));}
-    ed(c,K,K.paper,1.2,K.ink);
-    c.beginPath();for(var m=-1;m<=1;m+=2){var b=st.gap+m*st.half,x=st.x+Math.cos(b)*R,y=st.y+Math.sin(b)*R,tx=-Math.sin(b)*m,ty=Math.cos(b)*m;c.moveTo(x-tx*9+Math.cos(b)*8,y-ty*9+Math.sin(b)*8);c.lineTo(x,y);c.lineTo(x-tx*9-Math.cos(b)*8,y-ty*9-Math.sin(b)*8);}
+    var R=st.r+st.dr*i.k,n,m;if(R<8)return;c.globalAlpha=alpha(i);
+    // 오므라드는 물결: 밖으로 튀는 먹 물살. 눈금처럼 고르던 짧은 줄을 걷었다.
+    if(i.live&&K.brush)for(n=0;n<17;n++){var a=st.gap+st.half+.08+(TAU-2*st.half-.16)*(n+.2+.6*S.chance(n+st.t0))/17,z=14+S.chance(n*3)*20,lean=.05+.05*S.chance(n+4);
+      S.taper(c,K,[[st.x+Math.cos(a)*(R+2),st.y+Math.sin(a)*(R+2)],[st.x+Math.cos(a+lean)*(R+z*.5),st.y+Math.sin(a+lean)*(R+z*.5)],[st.x+Math.cos(a+lean*2.6)*(R+z),st.y+Math.sin(a+lean*2.6)*(R+z)]],function(t){return Math.max(.4,5.5*(1-t));},{rim:2.2,dry:0,flat:true});}
+    c.beginPath();for(m=-1;m<=1;m+=2){var b=st.gap+m*st.half,x=st.x+Math.cos(b)*R,y=st.y+Math.sin(b)*R,tx=-Math.sin(b)*m,ty=Math.cos(b)*m;c.moveTo(x-tx*9+Math.cos(b)*8,y-ty*9+Math.sin(b)*8);c.lineTo(x,y);c.lineTo(x-tx*9-Math.cos(b)*8,y-ty*9-Math.sin(b)*8);}
     ed(c,K,K.mono?K.gray:K.red,2.2);
   }
   S.define(36,'p5_rings',{cueWarn:'seal',cueLive:'inkSwell',pose:POSE,art:ringArt,every:[470,430,390],build:function(p,k,act,round){
@@ -298,10 +318,15 @@
     ed(c,K,K.ink,1.6);c.globalAlpha=.9;c.beginPath();c.arc(x,y,7,0,TAU);c.fillStyle=K.ink;c.fill();
   }
   function handArt(c,st,i,K){
-    var l=i.bar,dx=l[2]-l[0],dy=l[3]-l[1],len=Math.hypot(dx,dy),ux=dx/len,uy=dy/len;c.globalAlpha=alpha(i);
-    c.beginPath();c.moveTo(l[0]-uy*5,l[1]+ux*5);c.lineTo(l[0]+ux*len*.82,l[1]+uy*len*.82);c.lineTo(l[0]+uy*5,l[1]-ux*5);c.closePath();c.fillStyle=i.live?K.ink:K.gray;c.fill();ed(c,K,K.paper,1,K.ink);
+    var l=i.bar,dx=l[2]-l[0],dy=l[3]-l[1],len=Math.hypot(dx,dy),ux=dx/len,uy=dy/len,w=st.w,mx=l[0]+ux*len*.5,my=l[1]+uy*len*.5;c.globalAlpha=alpha(i)*(i.live?1:.6);
+    // 옛 시계의 바늘: 가는 목에서 넓어지다 달 모양 고리를 지나 창끝으로 모인다. 가장 넓은 곳이 판정 폭이다.
+    S.taper(c,K,S.path(l[0]-ux*26,l[1]-uy*26,l[2],l[3],10),function(t){return w*(t<.08?.3-.12*Math.abs(t-.04)*20:t<.36?.2+.3*(t-.08)/.28:t<.8?.5:.5*(1-t)/.2+.01);},{rim:4,dry:.34,seed:st.t0});
+    if(!i.live)return;
+    c.beginPath();c.arc(mx,my,w*.33,0,TAU);c.fillStyle=K.paper;c.fill();c.beginPath();c.arc(mx+ux*w*.11,my+uy*w*.11,w*.24,0,TAU);c.fillStyle=K.ink;c.fill();
+    S.taper(c,K,S.path(l[0]+ux*len*.62,l[1]+uy*len*.62,l[0]+ux*len*.92,l[1]+uy*len*.92,12),function(t){return Math.max(.4,w*.07*Math.sin(Math.PI*t));},{rim:0,dry:0,col:K.paper});
+    c.beginPath();c.arc(l[0],l[1],w*.3,0,TAU);c.fillStyle=K.ink;c.fill();ed(c,K,K.paper,2.4,K.ink);c.beginPath();c.arc(l[0],l[1],w*.09,0,TAU);c.fillStyle=K.paper;c.fill();
   }
-  S.define(37,'arbelia',{cueWarn:'countdown',cueLive:'gateClang',pose:POSE,scene:clockScene,art:handArt,build:function(p,k,act,round){
+  S.define(37,'arbelia',{body:0,trail:true,cueWarn:'countdown',cueLive:'gateClang',pose:POSE,scene:clockScene,art:handArt,build:function(p,k,act,round){
     var out=[],cx=W/2,cy=clamp(p.y-70,330,430),L=330,dir=round%2?-1:1,stepA=TAU/12,w=k.w(74),gap=k.pick([34,30,27]),ticks=act>0?6:5;
     // 바늘은 영웅보다 두 눈금 뒤에서 시작해 영웅을 지나 넘어간다.
     var a0=Math.round(Math.atan2(p.y-cy,p.x-cx)/stepA)*stepA-dir*2*stepA;
