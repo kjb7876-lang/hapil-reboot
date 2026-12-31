@@ -596,6 +596,10 @@
       for(i=0;i<p.length;i+=4){m=Math.min(p[i],p[i+1],p[i+2]);m+=(p[i+1]-m)*.45;a=255-m;if(a<=0){p[i+3]=0;continue;}for(k=0;k<3;k++)p[i+k]=Math.max(0,Math.min(255,PAPER[k]*(p[i+k]-m)/a));p[i+3]=a;}
       var o=canvasOf(c.width,c.height);g.putImageData(im,0,0);rawDraw.call(o.getContext('2d'),c,0,0);return o;}catch(e){return src;}finally{hold--;}
   }
+  /* 판 밖으로 이어 그린 그림에도 같은 결을 얹는다. 판 끝에서 거울처럼 접어 결이 끊기지 않는다(flip 이면 아래로 이어지는 쪽) */
+  global.HapilInk.grain=function(g,w,h,below){
+    if(slow||!glaze||glaze.flat)return;hold++;g.save();g.globalAlpha=1;g.globalCompositeOperation='source-over';rawDraw.call(g,glaze.fiber,0,0,w,h);g.translate(0,below?h*2:0);g.scale(1,-1);rawDraw.call(g,glaze.fiber,0,0,w,h);g.restore();hold--;
+  };
   var canvas=null;
   function finish(){
     if(slow||still)return;canvas=canvas||document.getElementById('arcade-canvas');if(!canvas)return;

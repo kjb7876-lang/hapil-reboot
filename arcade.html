@@ -230,7 +230,8 @@
     #arcade-result.fallen button.primary,html.ink #arcade-result.fallen button.primary{background:#efe5cf;border-color:#efe5cf;color:#1e1a18}
     #arcade-result.fallen button:not(.primary),html.ink #arcade-result.fallen button:not(.primary){background:transparent;border-color:rgba(239,229,207,.5);color:#efe5cf}
     #arcade-revive,html.ink #arcade-revive{justify-content:center;z-index:6;background:radial-gradient(ellipse at 50% 50%,rgba(8,7,6,.5),rgba(8,7,6,.34) 72%)}
-    #arcade-stage[data-mode="revive"] canvas{filter:grayscale(.85) sepia(.2) brightness(.6);transition:filter .45s ease} /* 판이 멈췄다는 것을 먹빛으로 보인다 */
+    #arcade-stage[data-mode="revive"] canvas,html:has(#arcade-stage[data-mode="revive"]) :is(#arcade-above,#arcade-below){filter:grayscale(.85) sepia(.2) brightness(.6);transition:filter .45s ease}
+    html:has(#arcade-title:not([hidden])) :is(#arcade-above,#arcade-below){visibility:hidden} /* 표지에서는 표지 그림만 */ /* 판이 멈췄다는 것을 먹빛으로 보인다 */
     html:has(#arcade-stage[data-mode="revive"]) #arcade-bleed,html:has(#arcade-stage[data-mode="revive"]) #arcade-bleed.washed,html:has(#arcade-stage[data-mode="revive"]) :is(#arcade-wings,#arcade-hue-margin){filter:grayscale(1) sepia(.15) brightness(.5) blur(2px);transition:filter .45s ease} /* 판 밖 여백도 함께 가라앉힌다 */
     html:has(#arcade-stage[data-mode="revive"]) body{background:#2a2420}
     #arcade-revive .revive-card{position:relative;display:flex;flex-direction:column;align-items:center;gap:12px;width:min(100%,320px);padding:24px 20px 16px;color:#1e1a18;

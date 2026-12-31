@@ -201,6 +201,19 @@
     raw(-1);return true;
   }
 
+  /* 판 위아래로 이어 그리는 자리(휴대폰). ground 가 방금 정한 상태로 그림만 놓는다. 셈을 밀거나 미리 굽지 않는다 */
+  function groundOn(g,view){
+    if(!ready()||!st.cur)return false;var w=st.wave;if(!w){view.roll(st.cur,view.tall);return true;}
+    var t=clamp((view.now-w.from)/w.last),r=w.up?40+780*Math.pow(t,w.big?.72:.86):780*Math.pow(1-t,1.25);view.roll(w.up?st.prev:st.cur,view.tall);
+    g.save();blob(g,w.x,w.y,Math.max(1,r),w.from*9%6+1);g.clip();g.globalAlpha=w.up?1:clamp(r/300);view.roll(w.up?st.cur:st.prev,view.tall);g.restore();return true;
+  }
+  function flowersOn(g,now,y0,y1){ // 판 끝에 걸친 꽃송이가 잘리지 않게 같은 꽃을 이어 그린다
+    if(!ready()||!st.cur||!st.tall)return;var open=st.bloom>0||st.floor===5,P=st.tall*2,off=(now*14)%P,l=st.flowers,i,q,f,y,fr,z;
+    for(i=0;i<l.length;i++){f=l[i];if(f.o<=0)continue;for(q=0;q<2;q++){y=(f.y+off)%P-60-q*P;z=f.z*(.62+.38*f.o)*(open?1.08:1);if(y<y0-z*.64||y>y1+z*.64)continue;
+      fr=Math.min(FRAMES-1,Math.floor(f.o*(FRAMES-.01)));g.globalAlpha=Math.min(1,f.o*2.4)*.96*f.far;g.save();g.translate(f.x,y);g.rotate(f.rot+Math.sin(now*.9+f.ph)*.05);if(f.flip)g.scale(-1,1);g.drawImage(img.flowers,(f.pose*FRAMES+fr)*CELL,f.k*CELL,CELL,CELL,-z*.64,-z*.64,z*1.28,z*1.28);g.restore();}}
+    g.globalAlpha=1;
+  }
+
   /* ── 길가의 꽃: 배경과 함께 흘러내린다. 큰 송이 하나에 중간·작은 송이가 붙은 무더기로 핀다. 옆모습은 줄기가 벽 쪽을 향한다 ── */
   var POSES=3;
   function plant(index,part,tall){
@@ -374,5 +387,5 @@
     var c=B[key]=make(N,N),h=c.getContext('2d');raw(1);h.drawImage(mask,0,0);h.globalCompositeOperation='source-in';h.fillStyle=color;h.fillRect(0,0,N,N);raw(-1);return c;
   }
   function stamp(g,part,x,y,rot,z,a){faceAt(g,PARTS[part].k,x,y,rot,z,a);} // 붓길 편대가 쓰는 꽃 도장
-  global.HapilInkHue={stamp:stamp,shed:shed,easel:easel,start:start,ready:ready,reset:reset,ground:ground,under:under,foot:foot,shots:shots,mid:mid,count:count,tick:tick,onEvent:onEvent,partOf:partOf,lookOf:lookOf,tintSeam:tintSeam,margin:margin,strength:strength,hush:hush,mist:mist,mistColor:mistColor,PARTS:PARTS,images:img,state:st};
+  global.HapilInkHue={stamp:stamp,shed:shed,easel:easel,start:start,ready:ready,reset:reset,ground:ground,groundOn:groundOn,flowersOn:flowersOn,under:under,foot:foot,shots:shots,mid:mid,count:count,tick:tick,onEvent:onEvent,partOf:partOf,lookOf:lookOf,tintSeam:tintSeam,margin:margin,strength:strength,hush:hush,mist:mist,mistColor:mistColor,PARTS:PARTS,images:img,state:st};
 })(typeof window!=='undefined'?window:globalThis);

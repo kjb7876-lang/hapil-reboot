@@ -88,16 +88,18 @@
   function clear(hex){var n=parseInt(hex.slice(1),16);return 'rgba('+(n>>16)+','+(n>>8&255)+','+(n&255)+',0)';}
   /* 판이 지금 얼마나 한지로 비었나(0~1). 앱이 판 바깥 여백도 같은 박자로 밝힌다 */
   function light(){return stillOn()&&!show.calm?show.k.wash*(1-ease((show.t-show.k.still)/show.k.fade)):0;}
+  /* 멈춘 한 장의 종이. 휴대폰에서는 앱이 판 위아래 여백에도 같은 종이를 이어 깐다(top 부터 tall 만큼) */
+  function wash(c,W,H,paper,top,tall){
+    if(!stillOn()||show.calm)return;var q=show,v=clamp((q.t-q.k.still)/q.k.fade),far,g;
+    if(v>0){far=q.tall*.5+(Math.sqrt(W*W+H*H)*1.5-q.tall*.5)*Math.pow(1-v,1.6);g=c.createRadialGradient(q.x,q.y,far*.4,q.x,q.y,far);g.addColorStop(0,paper);g.addColorStop(1,clear(paper));} // 종이는 벽에서부터 보스 쪽으로 걷힌다
+    c.globalAlpha=q.k.wash*(1-v*v*v);c.fillStyle=g||paper;c.fillRect(-24,top,W+48,tall);c.globalAlpha=1;
+  }
   /* 멈춘 한 장. paint(진하기, 늘 1) 는 앱이 보스의 먹 그림자를 두 쪽으로 그리는 함수. 그렸으면 true(앱은 영웅과 피격점을 그 위에 다시 그린다) */
   function still(c,W,H,paper,paint){
     var K=kit(),q=show;if(!K||!stillOn())return false;
-    var v=clamp((q.t-q.k.still)/q.k.fade),o=1-ease(v),ink=root.HapilInk,far,g;
+    var v=clamp((q.t-q.k.still)/q.k.fade),o=1-ease(v),ink=root.HapilInk;
     c.save();
-    if(!q.calm){
-      if(ink&&ink.raw)ink.raw(1);
-      if(v>0){far=q.tall*.5+(Math.sqrt(W*W+H*H)*1.5-q.tall*.5)*Math.pow(1-v,1.6);g=c.createRadialGradient(q.x,q.y,far*.4,q.x,q.y,far);g.addColorStop(0,paper);g.addColorStop(1,clear(paper));} // 종이는 벽에서부터 보스 쪽으로 걷힌다
-      c.globalAlpha=q.k.wash*(1-v*v*v);c.fillStyle=g||paper;c.fillRect(-24,-24,W+48,H+48);if(ink&&ink.raw)ink.raw(-1);
-    }
+    if(!q.calm){if(ink&&ink.raw)ink.raw(1);wash(c,W,H,paper,-24,H+48);if(ink&&ink.raw)ink.raw(-1);}
     c.globalAlpha=1;K.bloom(c,q.x,q.y,q.tall*q.k.rays*(.86+.2*out(q.t/.2)),{dry:1,alpha:.42*o,rot:q.turn+2});
     if(q.hero)trail(c,K);stroke(c,K,true);c.globalAlpha=1;paint(1);c.globalAlpha=1;stroke(c,K,false);c.restore();return true; // 몸은 종이와 함께 옅어지지 않는다(옅어졌다 다시 까매지면 깜박인 그림으로 보인다)
   }
@@ -126,5 +128,5 @@
   function pending(){return !!show&&show.t<show.k.end;} // 큰 불꽃이 아직이다: 잭팟 하트는 그 불꽃에서 튀어나온다
   function loot(){return show?ease((show.t-show.k.end-.06)/.22):1;} // 보스에게서 나온 하트가 보이는 정도
   function busy(){return !!show&&show.t<show.k.clear;}
-  return {start:start,stop:stop,on:on,isMid:isMid,aim:aim,tick:tick,next:next,fall:fall,body:body,gather:gather,stain:stain,light:light,cut:cut,under:under,still:still,stillOn:stillOn,draw:draw,pending:pending,loot:loot,busy:busy,KIND:KIND};
+  return {start:start,stop:stop,on:on,isMid:isMid,aim:aim,tick:tick,next:next,fall:fall,body:body,gather:gather,stain:stain,light:light,wash:wash,cut:cut,under:under,still:still,stillOn:stillOn,draw:draw,pending:pending,loot:loot,busy:busy,KIND:KIND};
 });
