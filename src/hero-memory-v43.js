@@ -111,8 +111,14 @@
   var lanes=[];
   function findLanes(s){lanes.length=0;for(var i=0,l=s.lasers||[];i<l.length&&lanes.length<12;i++){var q=l[i];if(q.age<q.warn&&Math.abs(Math.cos(q.angle))<.2)lanes.push(q.x-q.width*.5-7,q.x+q.width*.5+7);}}
   function laneFade(x){for(var i=0;i<lanes.length;i+=2)if(x>lanes[i]&&x<lanes[i+1])return .4;return 1;}
+  /* 나란히 나가는 탄은 가운데가 앞서는 화살 대열로 그린다(12-31): 같은 높이로 늘어서면 레벨이 오를수록 울타리처럼 보였다. 맞는 자리는 엔진 그대로이고 그림만 최대 VEE_MAX 만큼 뒤로 처진다. */
+  var VEE=.5,VEE_MAX=11,rowSum=new Float32Array(1600),rowN=new Uint8Array(1600);
+  function rowOf(s,i){var y=Math.round(s.sy[i])+60;return y<0||y>=800?-1:y+(s.union&&s.memoryShots&&s.memoryShots[i]?800:0);}
+  function inRow(s,i){return !s.shoming[i]&&!(s.skind&&s.skind[i]);}
+  function findRows(s){rowSum.fill(0);rowN.fill(0);for(var i=0;i<s.sn;i++)if(inRow(s,i)){var r=rowOf(s,i);if(r>=0&&rowN[r]<250){rowSum[r]+=s.sx[i];rowN[r]++;}}}
+  function veeLag(s,i){if(!inRow(s,i))return 0;var r=rowOf(s,i);return r<0||rowN[r]<3?0:Math.min(VEE_MAX,Math.abs(s.sx[i]-rowSum[r]/rowN[r])*VEE);}
   function shots(g,s,t){
-    var full=fxDim;findLanes(s);try{paintShots(g,s,t,full);}finally{fxDim=full;}
+    var full=fxDim;findLanes(s);findRows(s);try{paintShots(g,s,t,full);}finally{fxDim=full;}
   }
   function paintShots(g,s,t,full){
     var lv=s.power||1,i,ink=inkOn(),big=SHARD_SIZE[lv],shardOk=lv>=3&&ready('shard'),f=Math.floor(t*SHEETS.shard.fps),seoha=isSeoha(heroId(s));
@@ -124,14 +130,14 @@
       if(s.skind&&s.skind[i]===2){if(slowShot){bombClock(g,s.sx[i],s.sy[i]+24,13,t*3,.35,.2,lv);bombClock(g,s.sx[i],s.sy[i],19,t*3,1,.55,lv);}else bombClock(g,s.sx[i],s.sy[i],15,t*9,1,.25,lv);continue;}
       var nl=s.shoming[i]?18:25+lv,na=ink?.62:s.shoming[i]?.4:.58;
       if(slowShot){timeNeedle(g,s.sx[i]-(s.svx?s.svx[i]:0)*4,s.sy[i]+16,an,nl*.8,na*.5,lv);timeNeedle(g,s.sx[i]-(s.svx?s.svx[i]:0)*8,s.sy[i]+30,an,nl*.6,na*.18,lv);}
-      timeNeedle(g,s.sx[i],s.sy[i],an,nl,na,lv);}
+      timeNeedle(g,s.sx[i],s.sy[i]+veeLag(s,i),an,nl,na,lv);}
       if(!s.union){g.restore();raw(-1);return;}}
     var fr=Math.floor(t*30);fxDim=full;
     if(s.sn&&s.player&&fr%4<2)muzzle(g,s.player.x+(s.union?unionOffset():0),s.player.y-24,fr,lv);
     var lockOn=!!(s.player&&s.player.focus);
     for(i=0;i<s.sn;i++){
       if(s.union&&!s.memoryShots[i])continue;fxDim=full*shotFade(s,s.sy[i])*(lanes.length?laneFade(s.sx[i]):1);
-      var x=s.sx[i],y=s.sy[i],vx=s.svx?s.svx[i]:0,ang=-Math.PI/2+Math.atan2(vx,15),kind=s.skind?s.skind[i]:0;
+      var x=s.sx[i],y=s.sy[i]+veeLag(s,i),vx=s.svx?s.svx[i]:0,ang=-Math.PI/2+Math.atan2(vx,15),kind=s.skind?s.skind[i]:0;
       if(kind===1){chargedDart(g,x,y,Math.atan2(vx,15),lv,fr+i*7);continue;}
       if(!s.shoming[i]&&lockOn){g.globalAlpha=.45*fxDim;g.fillStyle=boltInk();wedge(g,x-vx*3.2,y+30,x,y+4,.6,3,(i*13+fr)|0,1.2,2);} // 초능력 유도 꼬리: 휘어 든 길이 보이게(심사 6.56 '초능력 중 화력이 줄어 보임')
       if(!s.shoming[i]){sparkDart(g,x,y,Math.atan2(vx,15),lv,fr+i*7,vx!==0);continue;} // 주포: 먹 번개 다트(사용자 11-20 "롤제리 느낌")
