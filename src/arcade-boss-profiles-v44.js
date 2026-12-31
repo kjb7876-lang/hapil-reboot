@@ -176,18 +176,19 @@
     if(!c.live)return false;
     if(Sigs&&g.exclusive===Sigs.EXCLUSIVE){if(g.sig&&g.sig.phase!=='drain')Sigs.pose(s,g,ease);return !!(g.sig&&g.sig.phase!=='drain')||m!=='roam';}
     if(g.exclusive==='ring'||g.exclusive==='signal'){
-      if(m==='anchor')ease(b,W/2,248,.035);
+      if(m==='anchor')ease(b,W/2,232,.035);
       return m!=='roam';
     }
-    if(m==='anchor'){ease(b,W/2+Math.sin(t*.019)*16,252+Math.sin(t*.014)*18,.034);return true;}
+    if(m==='anchor'){ease(b,W/2+Math.sin(t*.019)*16,232+Math.sin(t*.014)*16,.034);return true;}
     if(m==='orbit'){
       var a=t/265*Math.PI;
-      ease(b,W/2+Math.cos(a)*128,229+Math.sin(a*2)*62+Math.abs(Math.cos(a))*70,.043);
+      // 보스와 등 뒤 고리가 판 밖으로 잘리지 않고, 영웅 앞까지 내려와 판을 반으로 막지 않는 만큼만 돈다(심사 12-31: 9·17·39스테이지)
+      ease(b,W/2+Math.cos(a)*92,204+Math.sin(a*2)*44+Math.abs(Math.cos(a))*36,.043);
       return true;
     }
     if(m==='blink'){
       if(!g.blink&&!c.closing&&!c.special&&g.exclusive!=='echo'&&b.y>80&&ready(g,'nextBlink',[240,215,190][c.lvl])){
-        var spots=[[75,150],[W-75,150],[W/2,121],[W/2,240]],at=Math.floor(c.rand(s)*4);
+        var spots=[[94,150],[W-94,150],[W/2,121],[W/2,228]],at=Math.floor(c.rand(s)*4);
         if(length(spots[at][0]-b.x,spots[at][1]-b.y)<56)at=(at+1)%4;
         g.blink={t:0,sx:b.x,sy:b.y,tx:spots[at][0],ty:spots[at][1],phase:'out'};c.note(s,'v44Blink');
       }

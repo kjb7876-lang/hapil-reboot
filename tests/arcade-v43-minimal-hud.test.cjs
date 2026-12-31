@@ -42,11 +42,13 @@ test('minimal HUD: a hit makes the life mark jump, on a phone with torn paper be
 });
 test('minimal HUD: the boss HP bar steps back while bullets pass under it',()=>{
  const el={hidden:false,at:{},n:0,setAttribute(k,v){this.at[k]=v;this.n++;}};
- const clear=new Function('$','W','var hudUnder=0;'+body('hudClear')+'return hudClear;')(()=>el,360);
+ const make=(out,e)=>new Function('$','W','hudOut','var hudUnder=0;'+body('hudClear')+'return hudClear;')(()=>e,360,out),clear=make('inline',el);
  const run=(x,y)=>({n:x===undefined?0:1,bx:[x],by:[y]});
  clear(run(180,300));assert.equal(el.n,0,'nothing near: untouched');
  clear(run(180,20));assert.equal(el.at['data-under'],'1');
  for(let i=0;i<10;i++)clear(run());assert.equal(el.at['data-under'],'1','no flicker between bullets');
  for(let i=0;i<10;i++)clear(run());assert.equal(el.at['data-under'],'0');assert.equal(el.n,2,'written only when it changes');
  clear(run(20,20));assert.equal(el.at['data-under'],'0','bullets beside the bar do not matter');
+ // 휴대폰은 줄이 판 밖 띠에 있다: 밑으로 지나는 탄이 없으니 흐려지지 않는다(까닭 없는 회색, 심사 12-31)
+ const phone={hidden:false,n:0,setAttribute(){this.n++;}};make('mobile',phone)(run(180,20));assert.equal(phone.n,0,'on phones the bar sits outside the board and never fades');
 });

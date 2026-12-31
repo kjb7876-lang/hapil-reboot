@@ -245,7 +245,7 @@
      감싸는 원은 쓰지 않는다(사용자 11-15). 띠는 가로 붓질 한 획 + 글씨. 뒤 1초에 걸쳐 옅어지고, 그 뒤에는 위쪽 봉인 줄('봉인 확정')이 이어 알린다. */
   var DOWN_TICKS=96;
   function drawDown(ctx,s,c){
-    var b=s.boss;if(s.stage!=='card'||!s.cardDown||!b||!b.present)return;var age=s.tick-s.cardDown;if(age<0||age>DOWN_TICKS)return;
+    var b=s.boss;if(s.stage!=='card'||!s.cardDown||!b||!b.present||global.HapilArcade&&global.HapilArcade.finalPhase&&!global.HapilArcade.finalPhase(s))return;var age=s.tick-s.cardDown;if(age<0||age>DOWN_TICKS)return;
     var by=finite(b.y,120),y=Math.max(96,Math.min(H-200,by+(by>236?-118:132))),k=age<6?age/6:1,fade=age>DOWN_TICKS-36?(DOWN_TICKS-age)/36:1,wide=Math.min(1,age/8);
     ctx.save();ctx.globalAlpha=fade*.96;ctx.fillStyle=c.plate;ctx.strokeStyle=c.edge;ctx.lineWidth=1.4; // 붓 띠: 가운데가 두껍고 양끝이 가는 한 획
     var half=128*wide;ctx.beginPath();ctx.moveTo(W/2-half,y+4);ctx.quadraticCurveTo(W/2,y-24,W/2+half,y+2);ctx.quadraticCurveTo(W/2,y+38,W/2-half,y+4);ctx.fill();ctx.stroke();
