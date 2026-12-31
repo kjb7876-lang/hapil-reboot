@@ -65,7 +65,7 @@
       if(!cover){p[k+3]=0;continue;}
       var stain=.5+.25*Math.sin(u*2.6+f[3]+1.4*Math.sin(v*2.1+f[4]))+.25*Math.sin(v*3.3+f[5]+1.2*Math.sin(u*2.4+f[7]));
       var L=.055+(.05+.05*big)*stain+(.07+.05*big)*step(-.2,1,-u)*(.35+.65*fine); // 납작한 먹. 둥글게 밝히거나 테를 두르면 구슬·열매로 보인다
-      var sp=step(.56,.86,fine*.7+hair*.3+.3*step(-.3,1.1,-u)-.12)*step(-.35,.75,-u)*(.72-.1*big),g=clamp(L)*255; // 비백: 털이 지나간 결만 종이가 비친다
+      var sp=step(.56,.86,fine*.7+hair*.3+.3*step(-.3,1.1,-u)-.12)*step(.08-.3*big,.95,-u)*(.78-.14*big),g=clamp(L)*255; // 비백: 털이 지나간 결만 종이가 비친다
       for(var c=0;c<3;c++)p[k+c]=Math.min(255,g*t[c])*(1-sp)+PAPER[c]*sp;
       p[k+3]=cover*255;
     }

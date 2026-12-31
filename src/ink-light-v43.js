@@ -25,6 +25,11 @@
   }
   function fall(g,x,y,x1,y1,tone,a){var q=g.createLinearGradient(x,y,x1,y1);q.addColorStop(0,'rgba('+tone+','+a+')');q.addColorStop(.55,'rgba('+tone+','+a*.32+')');q.addColorStop(1,'rgba('+tone+',0)');g.fillStyle=q;g.fillRect(-40,-40,W+80,H+80);}
   function disc(g,x,y,r,tone,a){g.fillStyle='rgba('+tone+','+a+')';g.beginPath();for(var i=0;i<=72;i++){var t=TAU*i/72,q=r*(1+.012*Math.sin(t*3+1)+.008*Math.sin(t*7));if(i)g.lineTo(x+Math.cos(t)*q,y+Math.sin(t)*q);else g.moveTo(x+Math.cos(t)*q,y+Math.sin(t)*q);}g.fill();}
+  /* 달: 물에 번진 둥근 자국. 한쪽 가장자리만 또렷하고 속에는 옅은 얼룩이 있다. 고르게 칠한 원은 조명 스티커처럼 보였다(12-31) */
+  function moon(g,x,y,r,tone){
+    var q=g.createRadialGradient(x+r*.16,y-r*.12,r*.55,x,y,r*1.12),i,a,d;q.addColorStop(0,'rgba('+tone+',.6)');q.addColorStop(.62,'rgba('+tone+',.5)');q.addColorStop(.86,'rgba('+tone+',.2)');q.addColorStop(1,'rgba('+tone+',0)');g.fillStyle=q;g.beginPath();g.arc(x,y,r*1.12,0,TAU);g.fill();
+    g.save();g.globalCompositeOperation='destination-out';for(i=0;i<7;i++){a=i*2.4+.7;d=r*(.18+.09*i);q=g.createRadialGradient(x+Math.cos(a)*d,y+Math.sin(a)*d,0,x+Math.cos(a)*d,y+Math.sin(a)*d,r*(.34-.025*i));q.addColorStop(0,'rgba(0,0,0,.3)');q.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=q;g.fillRect(x-r*1.2,y-r*1.2,r*2.4,r*2.4);}g.restore();
+  }
   function pane(g,x,y,w,h,skew,tone,a){ // 바닥에 비친 높은 창 한 짝: 위가 둥글고 창살이 비어 있다
     for(var c=0;c<2;c++)for(var r=0;r<3;r++){var pw=w*.44,ph=h*.29,px=x+c*w*.53,py=y+r*h*.34,sx=(py-y)*skew;
       g.fillStyle='rgba('+tone+','+a*(1-r*.22)+')';g.beginPath();g.moveTo(px+sx,py+(r?0:ph*.4));if(!r)g.quadraticCurveTo(px+sx+(c?pw:0),py-ph*.05,px+sx+(c?pw*.2:pw*.8)+(c?pw*.8:pw*.2),py+(c?ph*.4:0));g.lineTo(px+pw+sx,py+(r?0:c?ph*.4:0));g.lineTo(px+pw+sx+ph*skew,py+ph);g.lineTo(px+sx+ph*skew,py+ph);g.closePath();g.fill();}
@@ -33,7 +38,7 @@
     function(g,t){shaft(g,40,-30,46,250,560,120,t,.95);shaft(g,120,-30,30,330,470,80,t,.8);shaft(g,-30,30,34,130,600,90,t,.7);[[92,150,20],[168,262,26],[226,208,16],[140,392,24],[262,356,30],[206,470,20]].forEach(function(p){glow(g,p[0],p[1],p[2]*1.5,p[2],t,.5);});},
     function(g,t){glow(g,60,H+20,300,330,t,.95);glow(g,310,H+40,230,250,t,.7);glow(g,180,300,130,220,t,.4);},
     function(g,t){shaft(g,180,-30,96,180,620,190,t,1.1);shaft(g,180,-30,40,180,560,86,t,.9);glow(g,180,20,150,70,t,.8);glow(g,180,560,150,46,t,.5);},
-    function(g,t){disc(g,262,112,66,t,.62);glow(g,262,112,190,190,t,.7);shaft(g,262,120,120,96,640,210,t,.62);},
+    function(g,t){moon(g,262,112,66,t);glow(g,262,112,190,190,t,.7);shaft(g,262,120,120,96,640,210,t,.62);},
     function(g,t){pane(g,56,150,150,250,.34,t,.62);pane(g,176,330,150,230,.34,t,.46);shaft(g,-20,-30,90,190,420,210,t,.6);},
     function(g,t){[[16,170],[344,300],[16,470],[344,60]].forEach(function(p){glow(g,p[0],p[1],150,150,t,.85,.3);});glow(g,180,330,120,260,t,.4);},
     function(g,t){[[70,40],[190,62],[330,44],[470,30]].forEach(function(p){g.save();g.translate(0,p[0]);g.transform(1,-.16,0,1,0,40);var q=g.createLinearGradient(W,0,0,0);q.addColorStop(0,'rgba('+t+',.8)');q.addColorStop(.7,'rgba('+t+',.36)');q.addColorStop(1,'rgba('+t+',0)');g.fillStyle=q;for(var k=0;k<4;k++)g.fillRect(-20,k*4,W+40,p[1]-k*8),g.globalAlpha=.4;g.restore();});glow(g,W+10,200,220,320,t,.6);},
