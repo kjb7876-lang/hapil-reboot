@@ -26,6 +26,7 @@
 | media/sfx-v43/sfx.mp3 (효과음 34조각을 한 파일로) | 1 | 12-24 ElevenLabs 효과음 생성(text-to-sound) 24종에서 골라 다듬음. 도구 tools/build-sfx-v43.py | 생성 도구 약관 확인 필요(아래 3) |
 | media/arcade-v43-ink/finish-ink.webp | 1 | 12-25 저장소의 붓 획 계산 코드로 그림(외부 그림·생성 도구 없음). 도구 tools/build-finish-ink-v43.py | 직접 제작 | 필요 없음 |
 | media/arcade-v43-ink/burst-ink.webp | 1 | 1-1 저장소의 붓 획 계산 코드로 그림(외부 그림·생성 도구 없음). 도구 tools/build-big-burst-v43.py | 직접 제작 | 필요 없음 |
+| media/arcade-v43-ink/side-peaks.webp | 1 | 1-1 저장소의 산수 계산 코드로 그림(외부 그림·생성 도구 없음). 도구 tools/build-side-peaks-v43.py | 직접 제작 | 필요 없음 |
 | 효과음 (녹음 조각을 받기 전·없는 소리) | - | 코드로 합성(src/audio-v37.js 등) | 가능 | 필요 없음 |
 | src/janggu-bank-v43.js(장구·가야금 소리) | 1 | Fluid R3 GM 원음을 다듬음(tools/build-janggu-bank-v43.py) | 가능(CC BY 3.0) | 배경음악과 같은 줄로 이미 표기돼 있음 |
 | media/gunner.webp | 1 | 기억사수 기본 그림. 사용자가 AI 로 만든 그림(사용자 12-20 "다ai로 만들었는데") | AI 도구 약관 확인(아래 3) | 필요 없음 |

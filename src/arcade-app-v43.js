@@ -768,8 +768,9 @@
   function drawWings(s){
     if(!Wings)return;var g=Arcade.STAGES[s.stageIndex],key,l,r,was=wingsOn;if(hudOut!=='side'||lite||!g||!canvas.getBoundingClientRect){if(was){wingsOn=false;Wings.hide();moodKey='?';}return;}
     if(!wingRect||(wingAt++%30)===0)wingRect=canvas.getBoundingClientRect();key=FG_STAGE[s.stageIndex]||g.part+'l'+g.part+'r';l=key.substr(2,2);r=key.substr(0,2);
-    wingsOn=Wings.frame({rect:wingRect,k:wingRect.width/W,arts:[fgWhole[l],fgWhole[r]],dense:[l.charAt(1),r.charAt(1)],key:s.stageIndex+key,seed:s.stageIndex,tick:wayWall/.42,ghost:sceneGhost?ghostAlpha():0});if(was!==wingsOn){moodKey='?';shadeFrame(0,0);}
+    wingsOn=Wings.frame({rect:wingRect,k:wingRect.width/W,arts:[fgWhole[l],fgWhole[r]],dense:[l.charAt(1),r.charAt(1)],key:s.stageIndex+key,seed:s.stageIndex,tone:wingTone(s),tick:wayWall/.42,ghost:sceneGhost?ghostAlpha():0});if(was!==wingsOn){moodKey='?';shadeFrame(0,0);}
   }
+  function wingTone(s){var c=(Hue&&s.hue?Hue.mistColor(s,Arcade.STAGES):'232,223,203').split(','),m=(+c[0]+ +c[1]+ +c[2])/3;return c.map(function(v){return Math.round((+v*.62+m*.38)*.8);}).join();} // 판의 안개빛에서 색과 밝기를 덜어 낸 종이: 눈이 판에 머문다
   function dyeMargin(s){if(Hue&&Ink&&bleedArt)Hue.margin(s.hue?Ink.wash(bleedArt):null,s,s.hue?Hue.partOf(s,Arcade.STAGES):0,visual);}
   function drawScenery(s){
     if(held>=0&&background){
