@@ -298,6 +298,15 @@ test('spider midboss enters normally; mainboss cut-in runs before Violet spawns 
  assert.equal(calls.filter(c=>c[0]==='play'&&c[1]==='warning').length,1,'only the midboss uses the regular entrance warning');
 });
 
+test('WASD moves by key position: Korean input (ㅈㅁㄴㅇ, Process) and Caps Lock work, and releasing a key always stops the hero',()=>{
+ for(const [code,axis,sign,keys] of [['KeyW','dy',-1,['w','W','ㅈ','Process']],['KeyA','dx',-1,['a','A','ㅁ','Process']],['KeyS','dy',1,['s','S','ㄴ','Process']],['KeyD','dx',1,['d','D','ㅇ','Process']]])for(const key of keys){
+  const {h,doc}=harness();doc.emit('keydown',{key,code});assert(h.input()[axis]*sign>0,code+' '+key);
+  doc.emit('keyup',{key:'Process',code});assert.equal(h.input()[axis],0,code+' '+key+' released'); // 누른 뒤 한/영이 바뀌어도 멈춘다
+ }
+ const {h,doc}=harness();doc.emit('keydown',{key:'ArrowUp',code:'Numpad8'});assert(h.input().dy<0);doc.emit('keyup',{key:'ArrowUp',code:'Numpad8'});assert.equal(h.input().dy,0);
+ doc.emit('keydown',{code:''});assert.equal(h.input().dx,0,'an autofill keydown without a key is ignored');
+});
+
 test('main-boss cut-in clears combat residue and its 120-tick attack lock starts at actual entrance, including seen stories',()=>{
  const main=A.SEGMENTS.findIndex(g=>g.stage===1&&g.kind==='card'&&!g.mid),mid=A.SEGMENTS.find(g=>g.stage===1&&g.kind==='card'&&g.mid);
  for(const seen of [false,true]){

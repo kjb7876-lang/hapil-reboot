@@ -77,6 +77,8 @@
     for(var i=0;i<q.strokes.length;i++){var st=q.strokes[i];if(st.kind==='hold'&&stateOf(st,T)===2)return st;}
     return null;
   }
+  // 이 보스전에서 고유 공격을 아직 한 번도 못 보였는가. 체력이 빨리 다하면 빈 화면을 기다리다 끝나 버려, 이지 보스전 셋 중 하나는 고유 공격이 아예 안 나왔다(전수 측정 12-31).
+  function owes(s){var d=defOf(s);return !!d&&s.sigShown!==d.stage;}
   function stop(g,cool){g.sig=null;if(g.exclusive===EXCLUSIVE)g.exclusive='';if(cool)g.nextSig=g.clock+cool;}
   function fieldClear(s,c,age){
     // 빈 화면이 원칙. 다만 떠나는 탄 몇 발만 남았으면 예고를 겹쳐 시작해 보스가 멍하니 서 있는 시간을 줄인다.
@@ -91,14 +93,15 @@
       if(c.special||++q.age>DRAIN){stop(g,90);return false;}
       if(q.age<12||!fieldClear(s,c,q.age))return true;
       var def=defOf(s);if(!def){stop(g,0);return false;}
-      g.sigRound=(g.sigRound||0)+1;
+      g.sigRound=(g.sigRound||0)+1;s.sigShown=def.stage;
       g.sig=build(def,s.player,c.lvl,s.compact,r.act,g.sigRound-1);
       return true;
     }
     var d=defOf(s);
+    if(c.down&&!c.owed)return false; // 체력이 다한 뒤에는 밀린 한 번만 낸다
     if(!d||g.exclusive||!c.live||s.efire===false||c.special||g.dash||g.blink||g.signal||g.rings.length)return false;
     if(g.nextSig==null)g.nextSig=d.first||130;
-    if(g.clock<g.nextSig)return false;
+    if(g.clock<(c.owed?Math.min(40,g.nextSig):g.nextSig))return false;
     g.exclusive=EXCLUSIVE;g.sig={phase:'drain',age:0,strokes:[],total:0,stage:d.stage};
     return true;
   }
@@ -351,7 +354,9 @@
     try{
       c.lineJoin='round';c.lineCap='round';c.setLineDash([]);c.globalCompositeOperation='source-over';
       if(def.scene){c.save();try{def.scene(c,q,q.age,K);}finally{c.restore();}}
-      for(var i=0;i<q.strokes.length;i++)paintStroke(c,q.strokes[i],q.age,K,def);
+      // 예고는 땅의 얼룩이라 먼저 깔고, 지금 맞는 먹은 그 위에 그린다: 뒤차의 붉은 예고가 달리는 차를 덮어 붉게 묻혔다(12-31 심사). 대피 자리는 제 차례를 지킨다
+      var under=function(st){return st.kind!=='safe'&&stateOf(st,q.age)===1;};
+      for(var pass=0;pass<2;pass++)for(var i=0;i<q.strokes.length;i++)if(under(q.strokes[i])===!pass)paintStroke(c,q.strokes[i],q.age,K,def);
     }finally{c.restore();}
   }
   // 열린 문 자리: 붓판에서는 대피 원과 같은 한 붓 고리(예고 시간만큼 이어진다), 선 그림판에서는 네 귀퉁이 꺾쇠.
@@ -375,5 +380,5 @@
     return null;
   }
   return {W:W,H:H,EXCLUSIVE:EXCLUSIVE,GRACE:GRACE,DEFS:DEFS,define:define,defOf:defOf,kit:kit,build:build,stateOf:stateOf,
-    margin:margin,danger:danger,holding:holding,admit:admit,step:step,pose:pose,paint:paint,command:command,hint:hint,stamp:stamp,riser:riser,rectAt:rectAt,barAt:barAt,edge:edge,clamp:clamp};
+    margin:margin,danger:danger,holding:holding,admit:admit,owes:owes,step:step,pose:pose,paint:paint,command:command,hint:hint,stamp:stamp,riser:riser,rectAt:rectAt,barAt:barAt,edge:edge,clamp:clamp};
 });
