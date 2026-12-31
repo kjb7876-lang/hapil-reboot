@@ -347,7 +347,7 @@
     var duo=!!b.union;
     if(duo||isSeoha(b.hero||heroId(s))){timeBomb(b,s,t,W,H);if(!duo)return;}
     var offset=duo?unionOffset():0,lv=b.level,cx=b.x+offset,cy=Math.max(120,b.y-90),i,tg=b.targets||[],main=tg.length?[tg[0],tg[1]]:[W/2,H*.32];
-    bombs.push({lv:lv,t0:t,tick:s&&s.tick,name:b.name,x:cx,y:b.y,offset:offset,targets:tg.slice(0,24),hits:[]});
+    bombs.push({lv:lv,t0:t,tick:s&&s.tick,name:b.name,x:cx,y:b.y,offset:offset,targets:tg.slice(0,24),hits:[],auto:!!b.auto});
     bombs[bombs.length-1].bursts=[{x:cx,y:cy,t0:t,size:Math.max(EARLY_BURST,150+lv*22)}]; // 사용자 11-19 "영웅들 초반에도 필살기 이펙트를 강화해서 필살기 같아보이게": 1단계부터 큰 폭발
     var B=bombs[bombs.length-1].bursts;
     for(i=0;i<4+lv;i++)pops.push({x:40+((i*97+lv*31)%(W-80)),y:70+((i*53)%Math.round(H*.45)),t0:t+.08+i*.05,size:70+lv*10,rot:i});
@@ -367,7 +367,7 @@
   function autoWord(b,t,lv){texts.push({text:localText('자동 필살 Lv.{n}',{n:lv}),t0:t,x:b.x,y:b.y,follow:true});}
   function timeBomb(b,s,t,W,H){
     var lv=b.level,targets=b.targets||[],x=targets.length>=2?targets[0]:W/2,y=targets.length>=2?targets[1]:H*.32;
-    bombs.push({hero:b.hero||heroId(s),lv:lv,t0:t,tick:s&&s.tick,x:Math.max(35,Math.min(W-35,x)),y:Math.max(75,Math.min(380,y)),px:b.x,py:b.y,kicks:[],strikes:[],name:b.name||heroBombName(s,lv)});
+    bombs.push({hero:b.hero||heroId(s),lv:lv,t0:t,tick:s&&s.tick,x:Math.max(35,Math.min(W-35,x)),y:Math.max(75,Math.min(380,y)),px:b.x,py:b.y,kicks:[],strikes:[],name:b.name||heroBombName(s,lv),auto:!!b.auto});
     if(b.union)return;
     quake=7+lv*1.4;
     if(b.auto){autoWord(b,t,lv);return;}
@@ -836,6 +836,6 @@
   function reset(){hitSparks.length=0;hitArcs.length=0;chainArcs.length=0;chainAnchors.length=0;hitBooms.length=0;skillBolts.length=0;lastSkillLabel=-9;zaps.length=0;pops.length=0;texts.length=0;bombs.length=0;quake=0;cut=null;warps.length=0;pulseBursts.length=0;}
   function hudLine(s){var lv=s.power||1,bl=s.bombLevel||1;return {attack:lv,bomb:bl};}
   load();
-  global.HapilHeroFx={drawUnder:drawUnder,strikeLevel:function(){return strikeShown;},strikeAt:function(){return strikeAtNow;},cutting:cutting,hush:hush,stormLevel:stormLevel,setDim:setDim,setInkRed:setInkRed,shots:shots,draw:draw,drawTexts:drawTexts,clock:clock,field:field,onEvent:onEvent,shake:shake,reset:reset,hudLine:hudLine,SHEETS:SHEETS,
+  global.HapilHeroFx={drawUnder:drawUnder,strikeLevel:function(){return strikeShown;},strikeAt:function(){if(strikeAtNow){strikeAtNow.auto=true;for(var i=0;i<bombs.length;i++)if(!bombs[i].auto)strikeAtNow.auto=false;}return strikeAtNow;},cutting:cutting,hush:hush,stormLevel:stormLevel,setDim:setDim,setInkRed:setInkRed,shots:shots,draw:draw,drawTexts:drawTexts,clock:clock,field:field,onEvent:onEvent,shake:shake,reset:reset,hudLine:hudLine,SHEETS:SHEETS,
     debug:function(){return {cut:!!cut,cutHero:cut?cut.hero||'memory':null,cutName:cut?cut.name:null,warps:warps.length,zaps:zaps.length,pops:pops.length,bombs:bombs.length,texts:texts.length,ready:Object.keys(SHEETS).filter(ready)};}};
 })(window);

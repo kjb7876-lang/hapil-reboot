@@ -2931,7 +2931,7 @@
   var CLIMAX_HOLD=.1,CLIMAX_FADE=.34,climaxShade=null,climaxNow=0;
   function drawClimax(s){
     var at=Ink&&!lite&&HeroFx&&HeroFx.strikeAt?HeroFx.strikeAt():null,b=s.boss,k,i,seed,g,a,r0,wide,c,n,far=900;climaxNow=0;if(!at||at.u>CLIMAX_HOLD+CLIMAX_FADE||mode!=='playing')return;
-    k=at.u<CLIMAX_HOLD?1:1-(at.u-CLIMAX_HOLD)/CLIMAX_FADE;k=k*k*(3-2*k);climaxNow=k*.8;ctx.save();if(Ink.raw)Ink.raw(1);
+    k=at.u<CLIMAX_HOLD?1:1-(at.u-CLIMAX_HOLD)/CLIMAX_FADE;k=k*k*(3-2*k);if(at.auto)k*=.34;climaxNow=k*.8; /* 맞기 직전 저절로 나간 필살은 옅게만: 탄을 읽어야 하는 때이고, 잦으면 화면이 번쩍거린다 */ctx.save();if(Ink.raw)Ink.raw(1);
     g=ctx.createRadialGradient(at.x,at.y,30,at.x,at.y,620);g.addColorStop(0,'rgba(255,252,244,'+(.97*k).toFixed(3)+')');g.addColorStop(.55,'rgba(250,244,230,'+(.9*k).toFixed(3)+')');g.addColorStop(1,'rgba(240,230,208,'+(.74*k).toFixed(3)+')');ctx.fillStyle=g;ctx.fillRect(-40,-40,W+80,H+80);
     // 모이는 먹선: 바깥이 굵고 안으로 갈수록 뾰족하다. 두 틱마다 다른 결로 떨린다
     seed=Math.floor(at.u*22)*37+11;g=ctx.createLinearGradient(0,0,0,H);[[0,0],[.12,.86],[.84,.86],[.985,0]].forEach(function(e){g.addColorStop(e[0],'rgba(22,18,22,'+(e[1]*k).toFixed(3)+')');});ctx.fillStyle=g;ctx.beginPath(); // 판 위아래 끝에서는 붓이 떨어진다(띠에서 뚝 끊기지 않게)
