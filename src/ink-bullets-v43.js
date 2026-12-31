@@ -1,6 +1,6 @@
 /* 수묵 탄 한 벌 (12-24): 모든 적 탄을 같은 문법으로 굽는다.
  *  - 몸은 먹, 둘레는 모양을 그대로 따라가는 얇은 한지 테. 동그란 받침이나 감싸는 고리는 없다(사용자 11-15).
- *  - 구슬은 납작한 먹점: 가장자리에 먹이 고이고, 붓을 뗀 쪽만 마른 털 자국으로 터진다(유리구슬 광택 금지, 12-26·12-31). 큰 것일수록 속이 옅어 화면을 검게 덮지 않는다.
+ *  - 구슬은 납작한 먹점(태점) 네 가지: 가장자리에 먹이 고이고, 붓을 뗀 쪽만 짧게 빠진다(유리구슬 광택과 털 뭉치 결 금지, 12-26·12-31). 큰 것일수록 속이 옅어 화면을 검게 덮지 않는다.
  *  - 문양 탄(잎·달·시계·해골…)은 시트의 밝은 속을 먹 농담으로 눌러 "검은 것 = 위험"을 지킨다.
  *  - 먹색은 네 가지 먹(송연·청묵·갈묵·녹묵)의 옅은 기운으로만 갈린다. 인주색은 쓰지 않는다.
  * 픽셀 계산만 하고 판정·크기 규칙은 모른다. 화면(canvas)이 없어도 돌아 검사에서 그대로 쓴다. */
@@ -49,25 +49,35 @@
     return p;
   }
 
-  /* 먹점 구슬. R = 몸 반지름(픽셀), big 0(작은 알)…1(큰 덩이), 나아가는 쪽은 +x. 붓끝에서 튄 먹 한 점이다: 앞머리는 먹이 고여 둥글고 짙으며, 뒤로 갈수록 묽어져 마른 털 자국으로 갈라진다.
-     그래서 점 하나만 봐도 어디로 가는지 읽힌다(12-31: 결 없이 까만 원은 단추처럼, 왼쪽 위 초승달 비백은 유리구슬처럼 보였다). 판정은 가운데의 원 그대로다 */
-  function pearl(p,w,h,R,big,shade,seed){
-    var t=TONES[shade&3],cx=w/2,cy=h/2,s=seed||1,x,y,k,f=[],tuft=[];
+  /* 먹점 구슬. R = 몸 반지름(픽셀), big 0(작은 알)…1(큰 덩이), 나아가는 쪽은 +x. 붓을 톡 눌렀다 뗀 태점(苔點) 한 알이다: 머리는 먹이 고여 둥글고, 뗀 쪽은 짧게 빠진다.
+     네 가지를 섞어 쓴다(form): 0 한쪽으로 먹이 스민 점, 1 짧게 휜 점, 2 고여서 가장자리가 짙은 점, 3 두 갈래로 뗀 점. 같은 도장을 줄줄이 찍은 듯하지 않게(12-31 3차 심사).
+     속에는 털 자국을 넣지 않는다: 작은 점에 결을 넣으면 털 뭉치로 읽혔다. 판정은 가운데의 원 그대로다 */
+  var GRID=[];(function(){var s=7919;for(var i=0;i<1024;i++){s=(s*16807+11)%2147483647;GRID.push(s/2147483647);}})();
+  function grain(x,y){x+=64;y+=64;var i=Math.floor(x),j=Math.floor(y),a=x-i,b=y-j;a=a*a*(3-2*a);b=b*b*(3-2*b);function g(p,q){return GRID[(p*37+q*101)&1023];}return (g(i,j)*(1-a)+g(i+1,j)*a)*(1-b)+(g(i,j+1)*(1-a)+g(i+1,j+1)*a)*b;} // 먹 얼룩 0~1
+  var FORMS=[{tail:.16,bend:.1,soak:1},{tail:.46,bend:.34,soak:.25},{tail:.1,bend:-.1,soak:.4},{tail:.44,bend:-.26,soak:.25,fork:1}];
+  function pearl(p,w,h,R,big,shade,seed,form){
+    var t=TONES[shade&3],F=FORMS[(form|0)&3],cx=w/2,cy=h/2,s=(seed||1)+(form|0)*97,x,y,k,f=[];
     function rnd(){s=(s*16807+11)%2147483647;return s/2147483647;}
-    for(k=0;k<9;k++)f.push(rnd()*6.283);for(k=0;k<64;k++)tuft.push(rnd());
-    var hairs=7+6*big; // 큰 점일수록 붓털이 많이 보인다
-    function lane(z,m,o){z=(z+1.4)*m+o;var n=Math.floor(z),q=z-n;q=q*q*(3-2*q);return tuft[n&63]*(1-q)+tuft[n+1&63]*q;} // 털마다 다른 마름
+    for(k=0;k<9;k++)f.push(rnd()*6.283);
+    var side=F.bend<0?-1:1,far=1+F.tail,wash=.35+.65*big; // 큰 점일수록 속이 묽어 먹이 고인 결이 보인다
     for(y=0;y<h;y++)for(x=0;x<w;x++){
-      var dx=x+.5-cx,dy=y+.5-cy,r=Math.sqrt(dx*dx+dy*dy);k=(y*w+x)*4;if(r>R*1.34+1){p[k+3]=0;continue;}
-      var a=Math.atan2(dy,dx),u=dx/R,v=dy/R,bow=v+.08*Math.sin(u*2.4+f[5]),back=step(.1,1,-Math.cos(a)),hair=lane(bow,hairs*.62,0),fine=lane(bow,hairs*1.7,29);
-      // 몸: 앞은 둥글고 옆은 조금 눌리고, 뒤는 털이 뜨는 만큼 들쭉날쭉하게 빠진다
-      var edge=R*(1.03-.07*Math.sin(a)*Math.sin(a)+.022*Math.sin(2*a+f[0])+.018*Math.sin(3*a+f[1])+back*back*(.27*hair*hair-.1*fine-.02)),cover=clamp((edge-r)*(1-.45*back)+.5);
-      if(!cover){p[k+3]=0;continue;}
-      var stain=.5+.25*Math.sin(u*2.6+f[3]+1.4*Math.sin(v*2.1+f[4]))+.25*Math.sin(v*3.3+f[5]+1.2*Math.sin(u*2.4+f[7]));
-      var L=.055+(.05+.05*big)*stain+(.07+.05*big)*step(-.2,1,-u)*(.35+.65*fine); // 납작한 먹. 둥글게 밝히거나 테를 두르면 구슬·열매로 보인다
-      var sp=step(.56,.86,fine*.7+hair*.3+.3*step(-.3,1.1,-u)-.12)*step(.08-.3*big,.95,-u)*(.78-.14*big),g=clamp(L)*255; // 비백: 털이 지나간 결만 종이가 비친다
-      for(var c=0;c<3;c++)p[k+c]=Math.min(255,g*t[c])*(1-sp)+PAPER[c]*sp;
-      p[k+3]=cover*255;
+      var u=(x+.5-cx)/R,v=(y+.5-cy)/R,r=Math.sqrt(u*u+v*v);k=(y*w+x)*4;
+      if(r>1.62){p[k+3]=0;continue;}
+      var a=Math.atan2(v,u),round=1+.026*Math.sin(2*a+f[0])+.02*Math.sin(3*a+f[1])+.012*Math.sin(5*a+f[2]),in1=round-r; // 둥근 머리(안쪽이 +)
+      // 뗀 자리: 머리 뒤에서 far 까지 좁아지며 한쪽으로 살짝 휜다
+      var q=clamp(-u/far),mid=F.bend*q*q,half=Math.pow(1-q*q,F.tail>.2?.92:.62),off=v-mid,in2=u<0&&u>-far?(half-Math.abs(off))*(1-.35*q):-9;
+      var gap=F.fork&&q>.6?Math.abs(off-.04*side)-.2*(q-.6):9; // 끝이 두 갈래
+      var d=Math.max(in1,in2),cover=clamp(Math.min(d,gap)*R+.5);
+      // 스민 먹: 한쪽 가장자리에만 옅게 번진다(몸으로 치지 않으므로 테는 몸을 따라간다)
+      var bx=u+.16,by=v-side*.2,br=Math.sqrt(bx*bx+by*by)/(1.2+.05*Math.sin(3*a+f[3])),soak=F.soak*.26*(1-step(.86,1.06,br))*step(-.5,.7,side*v-.35*u);
+      if(!cover&&soak<.01){p[k+3]=0;continue;}
+      // 묽은 속: 물이 밀고 간 자리처럼 가장자리가 울퉁불퉁한 얼룩 하나. 부드러운 밝음을 가운데에 두면 유리구슬이 된다
+      var n1=grain(u*1.7+f[4],v*1.7+f[5]),n2=grain(u*4.3+f[6],v*4.3+f[7]),n3=grain(u*9.5+f[8],v*9.5+f[3]),lake=-.8*u+.45*side*v+.7*(n1-.5)+.22*(n2-.5);
+      var pale=step(-.12,.62,lake)*step(.06,.34,d),tide=step(.0,.1,lake)*(1-step(.1,.26,lake))*step(.1,.3,d); // tide: 얼룩 가장자리에 남는 물자국
+      var L=.045+wash*(.03*n2+pale*(.13+.07*n3)+.022*tide)+.05*step(.3,1.2,-u);
+      var g=clamp(L)*255,al=cover+(1-cover)*soak;
+      for(var c=0;c<3;c++)p[k+c]=Math.min(255,(cover*g+(1-cover)*soak*46)/al*t[c]);
+      p[k+3]=al*255;
     }
     return p;
   }

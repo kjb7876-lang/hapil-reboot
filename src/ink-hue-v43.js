@@ -11,6 +11,7 @@
   var TAU=Math.PI*2,W=360,H=640,CELL=128,PET=40,BASE='media/arcade-v43-hue/',FRAMES=5;
   /* 부마다 꽃(k 주, m 곁)과 물감. c: 벽에 번지는 주색·곁색, l: 가운데 길에 스미는 옅은 색, b: 단추·게이지.
      한 부에 색은 둘까지만 쓴다(12-30 심사: 하늘+노랑+보라가 한 판에 있으니 축제 깃발 같았다). 노랑은 꽃술에만.
+     꽃은 부의 표지라 부 안에서 같고, 물감은 자리마다 다르다(LOOKS). 부마다 한 쌍이던 때는 청록+보라가 되풀이돼 어디인지 색으로 알 수 없었다(12-31 3차 심사).
      길에는 분홍·주홍을 쓰지 않는다: 맞을 자리를 알리는 인주색 예고와 섞인다(23스테이지 예고 띠가 분홍 바탕에 묻혔다) */
   var PARTS=[
     {k:0,m:6,c:['#d09ac6','#6fbfa8'],l:'#b4e0d2',b:'#8f3f86'}, // 1 매화
@@ -22,6 +23,25 @@
     {k:6,m:4,c:['#c79fe0','#84b4dc'],l:'#cbdef6',b:'#8d549e'}, // 7 벚꽃
     {k:7,m:2,c:['#5fb6e0','#a792e6'],l:'#bfe2f4',b:'#2b739e'}  // 8 몽환화
   ];
+  /* 자리의 색 짝: 그곳의 사물에서 고른 [벽 주색, 벽 곁색, 길 옅은 색]. 이름은 테마의 배경 이름. 없는 자리는 부의 색을 그대로 쓴다. 벽에도 맑은 주홍은 두지 않는다(인주색 예고와 섞인다) */
+  var LOOKS={
+    p1_cave:['#8f86c8','#93b06a','#d3dfc0'],p1_swamp:['#8aa85c','#c9a45c','#dfe3b8'],p1_castle:['#7a9ccc','#d39ab4','#cfdcea'],p1_grave:['#6a82c0','#86b8a4','#c4d4e6'],p1_pillars:['#d3a552','#a58cc4','#efe2b6'],
+    p1_summon:['#a27fc4','#6fa6c4','#d4cdea'],p1_ward:['#70b8ae','#d0a0b4','#c6e4de'],p1_injection:['#a2bc5a','#7fb4c0','#dfe8bd'],p1_mask:['#d9b04e','#7c90c8','#f0e4b8'],
+    p2_chapel:['#8a7ecc','#d9b660','#dcd6ee'],p2_sloth:['#dba67c','#8aac66','#e4e6c4'],p2_envy:['#62ae84','#b581b8','#c8e2cc'],p2_gluttony:['#dba23e','#a8789c','#f1e2b0'],p2_greed:['#dfae38','#5c9f88','#f2e4a8'],
+    p2_snow:['#8abde0','#b9b0e0','#dcecf8'],p2_wrath:['#d6984e','#8a7fae','#efdcae'],p2_pride:['#70ace0','#e0bc62','#cfe4f6'],p2_core:['#54b0b0','#9c8cd8','#c0e4e2'],
+    p3_war:['#8a7ed6','#cfa862','#d3d4f0'],p3_rampart:['#688cd0','#9fb8a0','#c8d8f0'],p3_nexus:['#5eb2d8','#a8c474','#c6e8f0'],p3_migration:['#a088d8','#66c0a6','#d0e6de'],p3_gate:['#dcb250','#8878d0','#f0e6bc'],
+    p4_rampart:['#cb9656','#7496c4','#ecdfb8'],p4_fogvillage:['#8ebcaa','#d8bc78','#dfe8d4'],
+    p5_outer:['#d8b670','#6aa4c4','#eee4c4'],p5_forest:['#72ac64','#b088bc','#cfe2b8'],p5_layers:['#a08ed4','#8cb09c','#d8d6ec'],p5_workshop:['#54a48e','#d8aa4c','#dde4b8'],p5_neural:['#688cdc','#cf98c0','#c8daf4'],
+    p5_graveyard:['#90ae6e','#9890bc','#d8e0c4'],p5_ritual:['#b078b8','#dab25c','#e2daee'],p5_corridor:['#66aedc','#b4bc74','#cbe4f2'],p5_core:['#5a7ac8','#e0c070','#c6d4f0'],
+    p6_siege:['#6f8ce4','#d0a868','#cfdcf0'],p6_core:['#dfb856','#6f94dc','#f0e8c0'],
+    p7_hotel:['#dfb45c','#8a86d0','#f0e6c4'],p7_villa:['#5eb09e','#d8a4c8','#c6e6dc'],p7_rooftop:['#b096e0','#dcb088','#dfd6f0'],
+    p8_collective:['#9480e0','#60bca6','#d2d0f4'],p8_castle:['#6484d4','#dcc27c','#ccd8f4'],p8_harvest:['#dabc62','#64a6d0','#f0eac4'],p8_approach:['#ae84d4','#6898d0','#dad2f0'],p8_core:['#68b2e8','#e6c266','#cbe6f8']
+  },lookAt={};
+  function deep(hex){ // 단추·게이지의 짙은 색: 같은 색을 글자가 읽히는 짙기로
+    var c=rgb(hex),a=Math.max(c[0],c[1],c[2]),b=Math.min(c[0],c[1],c[2]);return '#'+c.map(function(v){var k=(v-b)/Math.max(1,a-b);return ('0'+Math.round(44+k*84).toString(16)).slice(-2);}).join('');
+  }
+  /* 스테이지의 색 짝 번호. 0~7 은 부의 색, 그 뒤는 자리의 색 */
+  function lookOf(g){var part=Math.max(0,Math.min(7,(g&&g.part||1)-1)),k=g&&g.theme&&g.theme.bg,L=LOOKS[k],P=PARTS[part];if(!L)return part;if(lookAt[k]===undefined)lookAt[k]=PARTS.push({k:P.k,m:P.m,c:[L[0],L[1]],l:L[2],b:deep(L[0])})-1;return lookAt[k];}
   var img={},want=0,got=0;
   function start(done){ // 그림 다섯 장. 없으면 조용히 아무것도 그리지 않는다(규칙은 그대로 돈다)
     if(want||typeof Image==='undefined')return;
@@ -40,7 +60,7 @@
 
   var st={stage:-1,part:0,seed:0,cur:null,curLv:-1,prev:null,wave:null,src:null,dabs:[],marks:[],flowers:[],loose:[],rush:0,shown:0,count:0,countPunch:0,countUntil:0,countAt:null,bloom:0,v:0,tall:0,hurtAt:0,readyPulse:0,wide:0,aura:56,pops:[],rush2:[],hush:0,from:0,settle:0,mist:0,face:null,burns:[],crush:0,lostAt:0,foot:null,floor:0};
   function reset(){st.dabs.length=st.loose.length=st.marks.length=st.pops.length=st.rush2.length=st.burns.length=0;st.crush=0;st.foot=null;st.hush=0;st.mist=0;st.wave=null;st.bloom=0;st.count=0;st.countUntil=0;st.stage=-1;st.readyPulse=0;}
-  function partOf(s,stages){var g=stages[s.stageIndex];return Math.max(0,Math.min(7,(g&&g.part||1)-1));}
+  function partOf(s,stages){return lookOf(stages[s.stageIndex]);}
 
   /* ── 바탕: 먹 배경 한 장에 단계별 담채를 입혀 둔다. 매 틱 덧칠하지 않고 단계가 바뀔 때만 한 번 굽는다 ── */
   /* 단계마다 [벽 진하기, 벽에서 안쪽으로 스미는 폭(판 너비 대비), 길 진하기, 물기 없는 먹으로 남는 만큼] */
@@ -349,5 +369,5 @@
     var c=B[key]=make(N,N),h=c.getContext('2d');raw(1);h.drawImage(mask,0,0);h.globalCompositeOperation='source-in';h.fillStyle=color;h.fillRect(0,0,N,N);raw(-1);return c;
   }
   function stamp(g,part,x,y,rot,z,a){faceAt(g,PARTS[part].k,x,y,rot,z,a);} // 붓길 편대가 쓰는 꽃 도장
-  global.HapilInkHue={stamp:stamp,shed:shed,easel:easel,start:start,ready:ready,reset:reset,ground:ground,under:under,foot:foot,shots:shots,mid:mid,count:count,tick:tick,onEvent:onEvent,partOf:partOf,tintSeam:tintSeam,margin:margin,strength:strength,hush:hush,mist:mist,mistColor:mistColor,PARTS:PARTS,images:img,state:st};
+  global.HapilInkHue={stamp:stamp,shed:shed,easel:easel,start:start,ready:ready,reset:reset,ground:ground,under:under,foot:foot,shots:shots,mid:mid,count:count,tick:tick,onEvent:onEvent,partOf:partOf,lookOf:lookOf,tintSeam:tintSeam,margin:margin,strength:strength,hush:hush,mist:mist,mistColor:mistColor,PARTS:PARTS,images:img,state:st};
 })(typeof window!=='undefined'?window:globalThis);

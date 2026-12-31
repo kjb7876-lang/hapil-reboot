@@ -606,7 +606,7 @@
       s.coverageArea+=area;s.coverageCount++;
     }
     if(s.splitting)s.splitOpening=false;
-    var i=s.n++;s.enemyShotsBorn++;
+    var i=s.n++;s.enemyShotsBorn++;s.bform[i]=(s.enemyShotsBorn*5>>1)&3; // 먹점 네 가지 가운데 하나. 그림만 바꾸고 규칙은 모른다
     s.bx[i]=x;s.by[i]=y;s.ba[i]=angle;s.bs[i]=speed*s.rules.speed;
     s.bturn[i]=o.turn||0;s.bacc[i]=o.accel||0;s.bmin[i]=o.min===undefined?0:o.min;s.bmax[i]=o.max===undefined?400:o.max;
     s.bat[i]=o.at||0;s.bmode[i]=o.mode||0;s.barg[i]=o.arg||0;s.bs2[i]=(o.speed2||0)*s.rules.speed;s.bgen[i]=s.entranceAll&&s.difficulty==='gentle'&&o.mode===MODE_BRANCH?Math.min(2,o.gen||0):o.gen||0;
@@ -1257,7 +1257,7 @@
     if(Number.isInteger(options.stages)&&options.stages>0)s.lastStage=Math.min(STAGES.length-1,s.stageIndex+options.stages-1);
     ['bx','by','ba','bs','bturn','bacc','bmin','bmax','barg','bs2','bspin','bhp'].forEach(function(k){s[k]=new Float32Array(CAP);});
     ['bage','blife','bat','bgrace'].forEach(function(k){s[k]=new Uint16Array(CAP);});
-    ['bsize','bcolor','bgrazed','bmode','bgen','bbounce','bbreakable','bfragment','bformation','bexit','bmirror'].forEach(function(k){s[k]=new Uint8Array(CAP);});s.figures=[];s.ripples=[];s.floor=freshFloor(s,s.stageIndex);
+    ['bsize','bcolor','bgrazed','bmode','bgen','bbounce','bbreakable','bfragment','bformation','bexit','bmirror','bform'].forEach(function(k){s[k]=new Uint8Array(CAP);});s.figures=[];s.ripples=[];s.floor=freshFloor(s,s.stageIndex);
     var capacity=(s.hero==='seoha'||s.hero==='seoha-b')&&s.entranceAll?UNION_SHOT_CAP:SHOT_CAP; // 서하는 초능력 중 탄이 2.5배 오래 떠 있다: 160칸이면 6·7단계에서 새 탄과 시간탄이 못 나갔다(12-31)
     s.sx=new Float32Array(capacity);s.sy=new Float32Array(capacity);s.svx=new Float32Array(capacity);s.shoming=new Uint8Array(capacity);s.skind=new Uint8Array(capacity);s.sspd=new Float32Array(capacity);s.memoryShots=new Uint8Array(capacity);s.tbombs=[];s.shotHits=[];s.volleys=0;s.tbNext=0;
     if(options.growth){/* 화면이 켜 준 경우만(검사·연습용 구간 시작은 1단계 그대로): 시작 챕터의 기본 레벨부터 */s.growth=true;liftToFloor(s,true);}
@@ -1274,7 +1274,7 @@
   function removeBullet(s,i){
     var j=--s.n;if(i===j)return;
     s.bx[i]=s.bx[j];s.by[i]=s.by[j];s.ba[i]=s.ba[j];s.bs[i]=s.bs[j];s.bturn[i]=s.bturn[j];s.bacc[i]=s.bacc[j];s.bmin[i]=s.bmin[j];s.bmax[i]=s.bmax[j];s.barg[i]=s.barg[j];s.bs2[i]=s.bs2[j];s.bspin[i]=s.bspin[j];s.bhp[i]=s.bhp[j];
-    s.bage[i]=s.bage[j];s.blife[i]=s.blife[j];s.bat[i]=s.bat[j];s.bsize[i]=s.bsize[j];s.bcolor[i]=s.bcolor[j];s.bgrazed[i]=s.bgrazed[j];if(s.hue)s.hue.near[i]=s.hue.near[j];s.bmode[i]=s.bmode[j];s.bgen[i]=s.bgen[j];s.bbounce[i]=s.bbounce[j];s.bbreakable[i]=s.bbreakable[j];s.bfragment[i]=s.bfragment[j];s.bformation[i]=s.bformation[j];s.bgrace[i]=s.bgrace[j];s.bexit[i]=s.bexit[j];s.bmirror[i]=s.bmirror[j];
+    s.bage[i]=s.bage[j];s.blife[i]=s.blife[j];s.bat[i]=s.bat[j];s.bsize[i]=s.bsize[j];s.bcolor[i]=s.bcolor[j];s.bgrazed[i]=s.bgrazed[j];if(s.hue)s.hue.near[i]=s.hue.near[j];s.bmode[i]=s.bmode[j];s.bgen[i]=s.bgen[j];s.bbounce[i]=s.bbounce[j];s.bbreakable[i]=s.bbreakable[j];s.bfragment[i]=s.bfragment[j];s.bformation[i]=s.bformation[j];s.bgrace[i]=s.bgrace[j];s.bexit[i]=s.bexit[j];s.bmirror[i]=s.bmirror[j];s.bform[i]=s.bform[j];
   }
   // 화면의 탄과 광선을 모두 지우고, 지운 탄 자리를 연출용으로 남긴다(최대 320개). 지운 탄 수를 돌려준다.
   function cancelAll(s,drift){

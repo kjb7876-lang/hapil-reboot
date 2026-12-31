@@ -456,15 +456,15 @@
     try{var c=sp.image,w=c.width,h=c.height,d=c.getContext('2d').getImageData(0,0,w,h),out=offscreen(w,h);Bullets.tone(d.data,w,h,shade,lift);Bullets.rim(d.data,w,h,RIM*scale,RIM_GLOW*scale);out.getContext('2d').putImageData(d,0,0);sp.image=out;sp.halo=true;}catch(e){}
     return sp;
   }
-  function inkDrop(size,color){ // 구슬·쌀알·큰 방울
-    var shade=SHOT_SHADE[color]|0,key=size+':'+shade,sp=inkDrops[key];if(sp!==undefined)return sp;
-    try{var r=Arcade.SIZE_RADIUS[size]*(state?state.sizeScale:compact?1.25:1)*(SMALL_GROW[size]||1)*DROP_FIT[size],long=size===SHAPE_RICE?r*2.5:r,dab=size!==SHAPE_RICE&&size!==SHAPE_BUBBLE,half=long*(dab?1.36:1.1)+RIM_ROOM,n=Math.ceil(half*2*scale),c=offscreen(n,n),g=c.getContext('2d'),d=g.createImageData(n,n),seed=size*31+shade*7+3;
-      if(size===SHAPE_RICE)Bullets.rice(d.data,n,n,r*scale,long*scale,shade);else if(size===SHAPE_BUBBLE)Bullets.bubble(d.data,n,n,r*scale,shade,seed);else Bullets.pearl(d.data,n,n,r*scale,size===2?1:size?.45:0,shade,seed);
+  function inkDrop(size,color,form){ // 구슬·쌀알·큰 방울. form = 먹점 네 가지(쌀알과 큰 방울은 한 가지)
+    if(size===SHAPE_RICE||size===SHAPE_BUBBLE)form=0;var shade=SHOT_SHADE[color]|0,key=size+':'+shade+':'+(form|0),sp=inkDrops[key];if(sp!==undefined)return sp;
+    try{var r=Arcade.SIZE_RADIUS[size]*(state?state.sizeScale:compact?1.25:1)*(SMALL_GROW[size]||1)*DROP_FIT[size],long=size===SHAPE_RICE?r*2.5:r,dab=size!==SHAPE_RICE&&size!==SHAPE_BUBBLE,half=long*(dab?1.52:1.1)+RIM_ROOM,n=Math.ceil(half*2*scale),c=offscreen(n,n),g=c.getContext('2d'),d=g.createImageData(n,n),seed=size*31+shade*7+3;
+      if(size===SHAPE_RICE)Bullets.rice(d.data,n,n,r*scale,long*scale,shade);else if(size===SHAPE_BUBBLE)Bullets.bubble(d.data,n,n,r*scale,shade,seed);else Bullets.pearl(d.data,n,n,r*scale,size===2?1:size?.45:0,shade,seed,form|0);
       Bullets.rim(d.data,n,n,RIM*scale,RIM_GLOW*scale);g.putImageData(d,0,0);sp={image:c,half:n/2/scale,turn:dab};}catch(e){sp=null;}
     return inkDrops[key]=sp;
   }
   // 탄 한 알의 그림. skin 은 문양 이름(없으면 구슬). null 이면 부르는 쪽이 예전 구슬(orbs)을 쓴다
-  function shotSpriteOf(skin,size,color){return skin?skinOfBullet(skin,color,size):Bullets&&DROP_FIT[size]?inkDrop(size,color):dotOrb(size,color);}
+  function shotSpriteOf(skin,size,color,form){return skin?skinOfBullet(skin,color,size):Bullets&&DROP_FIT[size]?inkDrop(size,color,form):dotOrb(size,color);}
   /* 넓은 한지 테(기억 난사가 깔린 동안): 동그란 받침 대신 그 탄의 모양을 그대로 넓힌 여백 */
   function wideRim(sp){
     if(sp.wide!==undefined)return sp.wide;
@@ -2738,7 +2738,7 @@
     if(Ink&&Ink.raw)Ink.raw(1);ctx.save();var variant=skinVariant(s);
     if(!Bullets){ctx.fillStyle=Ink?'rgb(246,238,222)':'rgb(255,255,255)';ctx.globalAlpha=.78*k;ctx.beginPath();}
     for(i=0;i<s.n;i++){var x=s.bx[i],y=s.by[i];if(s.bage[i]<Arcade.BLOOM_TICKS||x!==x||y!==y||(s.bexit&&s.bexit[i]))continue;size=s.bsize[i];if(size===SHAPE_PROP)continue;
-      if(Bullets){var skin=bulletSkin(s,i,variant),sp=shotSpriteOf(skin,size,s.bcolor[i]),w=sp&&wideRim(sp);if(!w)continue;ctx.globalAlpha=.9*k;if(skin||size===SHAPE_RICE||sp.turn)drawOrientedBullet(s,i,w,skin,1);else ctx.drawImage(w.image,x-w.half,y-w.half,w.half*2,w.half*2);continue;}
+      if(Bullets){var skin=bulletSkin(s,i,variant),sp=shotSpriteOf(skin,size,s.bcolor[i],s.bform[i]),w=sp&&wideRim(sp);if(!w)continue;ctx.globalAlpha=.9*k;if(skin||size===SHAPE_RICE||sp.turn)drawOrientedBullet(s,i,w,skin,1);else ctx.drawImage(w.image,x-w.half,y-w.half,w.half*2,w.half*2);continue;}
       o=orbs[size]&&orbs[size][s.bcolor[i]];if(!o)continue;var r=o.half*.72+2;ctx.moveTo(x+r,y);ctx.arc(x,y,r,0,Math.PI*2);}
     if(!Bullets)ctx.fill();ctx.restore();if(Ink&&Ink.raw)Ink.raw(-1);
   }
@@ -2749,7 +2749,7 @@
       x=s.bx[i];y=s.by[i];if(s.bage[i]<bloom||x!==x||y!==y)continue;
       size=s.bsize[i];if(size===SHAPE_PROP)continue;
       o=orbs[size]&&orbs[size][s.bcolor[i]];if(!o)continue;half=o.half;var faint=nearBoss(s,x,y),ripe=ripeness(s,i),close=ripe<1?Math.min(1,nearMob(s,x,y)*1.7)*(1-ripe):0,swell=1-.5*close,grace=s.bfragment&&s.bfragment[i]&&s.bage[i]<s.bgrace[i];var gone=s.bexit&&s.bexit[i];var mir=s.bmirror&&s.bmirror[i];ctx.globalAlpha=gone?.36:grace?.28+.2*s.bage[i]/s.bgrace[i]:faint?1-(mir?.28:.7)*faint:1-.72*close; // 나가는 탄(판정 없음)은 반투명
-      var skin=bulletSkin(s,i,variant),sp=shotSpriteOf(skin,size,s.bcolor[i])||o;
+      var skin=bulletSkin(s,i,variant),sp=shotSpriteOf(skin,size,s.bcolor[i],s.bform[i])||o;
       if(slowR&&!gone){var sdx=x-s.player.x,sdy=y-s.player.y,sd=Math.sqrt(sdx*sdx+sdy*sdy);if(sd<slowR){var sk=slowK*(1-sd/slowR)/.777,ga=ctx.globalAlpha,ca=Math.cos(s.ba[i]),sa=Math.sin(s.ba[i]),st=s.bs[i]*.05; // 저속 둔화(사용자 11-20 최대 77.7%): 느려진 탄은 뒤로 먹 잔상 두 겹을 끈다. 진할수록 많이 느려진 탄
         for(var gk=2;gk>=1;gk--){s.bx[i]=x-ca*st*gk*2;s.by[i]=y-sa*st*gk*2;ctx.globalAlpha=ga*(gk===1?.34:.17)*sk;
           if(skin||size===SHAPE_RICE||sp.turn)drawOrientedBullet(s,i,sp,skin,1);else ctx.drawImage(sp.image,s.bx[i]-sp.half,s.by[i]-sp.half,sp.half*2,sp.half*2);}
@@ -2771,7 +2771,7 @@
       o=orbs[size]&&orbs[size][s.bcolor[i]];if(!o)continue;
       close=Math.min(1,nearMob(s,x,y)*1.7)*(1-ripeness(s,i));var grow=close?1-.5*close:Bullets||s.bformation[i]===2?1.32-.32*t:2.4-1.4*t,shape=bulletSkin(s,i,variant);
       half=o.half*grow;ctx.globalAlpha=(s.bfragment&&s.bfragment[i]?.22+.1*t:.25+.6*t)*(1-.72*close);
-      var bud=shotSpriteOf(shape,size,s.bcolor[i]);
+      var bud=shotSpriteOf(shape,size,s.bcolor[i],s.bform[i]);
       if(close&&Ink&&!shape&&size!==SHAPE_RICE)inkBud(x,y,(bud||o).half*grow,close);
       else if(shape||size===SHAPE_RICE)drawOrientedBullet(s,i,bud||o,shape,grow);
       else if(bud){var dh=bud.half*grow;ctx.drawImage(bud.image,x-dh,y-dh,dh*2,dh*2);}else ctx.drawImage(o.image,x-half,y-half,half*2,half*2);
@@ -3228,7 +3228,7 @@
       var dx=s.bx[i]-p.x,dy=s.by[i]-p.y,size=s.bsize[i],reach=size===SHAPE_PROP?OVER_HERO+50:OVER_HERO;
       if(!(dx*dx+dy*dy<reach*reach)||s.bage[i]<Arcade.BLOOM_TICKS||s.bexit&&s.bexit[i]||s.bfragment&&s.bfragment[i]&&s.bage[i]<s.bgrace[i]||nearBoss(s,s.bx[i],s.by[i]))continue;
       if(size===SHAPE_PROP){drawProp(s,i,1,1);continue;}
-      var skin=bulletSkin(s,i,variant),sp=shotSpriteOf(skin,size,s.bcolor[i])||orbs[size]&&orbs[size][s.bcolor[i]];if(!sp)continue;
+      var skin=bulletSkin(s,i,variant),sp=shotSpriteOf(skin,size,s.bcolor[i],s.bform[i])||orbs[size]&&orbs[size][s.bcolor[i]];if(!sp)continue;
       if(skin||size===SHAPE_RICE||sp.turn)drawOrientedBullet(s,i,sp,skin,1);else ctx.drawImage(sp.image,s.bx[i]-sp.half,s.by[i]-sp.half,sp.half*2,sp.half*2);
       drawBreakableMark(s,i);
     }
@@ -3767,9 +3767,9 @@
   function whole(r){return !!r&&!!Arcade.STAGES[r.stage]&&r.seg===Arcade.STAGES[r.stage].first;} // 한 스테이지를 처음부터 끝까지 싸운 판만 화첩에 남긴다. 중간부터 이어 한 판은 뺀다
   function scrollInk(){var F=global.HapilInkFx;if(Hue&&Hue.start)Hue.start();if(F&&F.load)F.load();return !!Hue&&Hue.ready()&&(!F||F.ready());} // 꽃·번짐과 먹 튐 그림을 다 받았나
   function scrollArt(r,cv,won,grown,score,small){
-    var g=Arcade.STAGES[r.stage],part=Math.max(0,Math.min(7,(g&&g.part||1)-1)),P=Hue.PARTS[part],code=I18n.lang||'ko',name=localText(g?g.name:''),cjk=/^(ko|ja|zh)/.test(code);
+    var g=Arcade.STAGES[r.stage],part=Math.max(0,Math.min(7,(g&&g.part||1)-1)),look=Hue.lookOf?Hue.lookOf(g):part,P=Hue.PARTS[look],code=I18n.lang||'ko',name=localText(g?g.name:''),cjk=/^(ko|ja|zh)/.test(code);
     if(Ink&&Ink.raw)Ink.raw(1);
-    try{return Scroll.paint(cv,r,Hue.easel(part),{part:part,small:!!small,bare:!!small&&!won,won:won,grown:grown,tint:P.c[0],tint2:P.c[1],title:name,cjk:cjk,rtl:I18n.rtl,seal:'합일몽세',lines:[pad(score),localText('스침 {n}',{n:r.grazes}),localText('만개 {n}',{n:r.blooms})],font:function(px){return '700 '+px+'px '+INK_SERIF;}});}
+    try{return Scroll.paint(cv,r,Hue.easel(look),{part:part,small:!!small,bare:!!small&&!won,won:won,grown:grown,tint:P.c[0],tint2:P.c[1],title:name,cjk:cjk,rtl:I18n.rtl,seal:'합일몽세',lines:[pad(score),localText('스침 {n}',{n:r.grazes}),localText('만개 {n}',{n:r.blooms})],font:function(px){return '700 '+px+'px '+INK_SERIF;}});}
     finally{if(Ink&&Ink.raw)Ink.raw(-1);}
   }
   function grownOf(s){var a=Arcade.STAGES[s.stageIndex],b=Arcade.STAGES[s.stageIndex+1],n=(b?b.first:Arcade.SEGMENTS.length)-a.first;return .3+.7*Math.max(0,Math.min(1,(s.seg-a.first+(s.stage==='won'?1:.5))/Math.max(1,n)));}
