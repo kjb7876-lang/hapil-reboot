@@ -78,10 +78,9 @@
     c.lineTo(x,y);
     c.lineTo(x-d*(dx+dy*.70),y-d*(dy-dx*.70));
   }
-  function cross(c,x,y,d,gap){
-    c.beginPath();
-    c.moveTo(x-d,y);c.lineTo(x-gap,y);c.moveTo(x+gap,y);c.lineTo(x+d,y);
-    c.moveTo(x,y-d);c.lineTo(x,y-gap);c.moveTo(x,y+gap);c.lineTo(x,y+d);
+  function cross(c,x,y,d,gap){ // 네 귀퉁이에서 안을 겨눈 빗금(십자 모양은 쓰지 않는다)
+    var a=d*.72,b=gap*.72,i,sx,sy;c.beginPath();
+    for(i=0;i<4;i++){sx=i&1?1:-1;sy=i&2?1:-1;c.moveTo(x+sx*a,y+sy*a);c.lineTo(x+sx*b,y+sy*b);}
   }
   // Draw a warning and its timer on the true boundary; never change its radius
   // merely to suggest motion. A live hazard has a solid rim and diagonal cuts.
@@ -311,7 +310,7 @@
     start(c);
     try{
       c.translate(x,y);
-      c.font='700 13px system-ui,"Noto Sans CJK KR","Apple SD Gothic Neo",sans-serif';
+      c.font='800 13.5px "HapilSerif","Noto Serif KR","Noto Serif CJK KR","Nanum Myeongjo","AppleMyungjo","Batang","Songti SC","SimSun",serif';
       c.textAlign='center';c.textBaseline='middle';
       var half=Math.min(79,Math.max(51,Math.ceil(c.measureText(words[idx]).width*.5)+23));
       var B=brush();

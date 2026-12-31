@@ -906,7 +906,7 @@
   function hueTeach(e,s){
     var k=hueLearn();if(devMode||drill)return;
     if(e==='hueBloom'){if(!s.hue.auto)hueMark('r');if(k.b<2){hueTip={text:'탄막 속으로! 가까운 탄이 꽃잎이 됩니다',more:'큰 공격은 피하세요',t:4.6};hueMark('b');}else hueTip=null;}
-    else if(e==='hueReady'){if(k.r<2)hueTip={text:'색이 가득 찼습니다. 만개를 누르세요',t:7,ready:true};}
+    else if(e==='hueReady'){if(k.r<2)hueTip={text:'색이 가득 찼습니다. 만개를 누르세요',t:4.5,ready:true};}
     else if(e==='graze'&&k.g<2&&!hueTip&&s.hue.v>4&&!s.hue.told){s.hue.told=true;hueTip={text:'탄을 스칠수록 세상에 색이 돌아옵니다',t:2.8};hueMark('g');}
   }
   function drawHueTip(s,dt){
