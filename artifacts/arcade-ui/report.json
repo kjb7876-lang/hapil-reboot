@@ -1,6 +1,33 @@
 {
-  "passed": true,
+  "passed": false,
   "reports": [
+    {
+      "seohaAwakenedAbility": {
+        "baselineHeld": {
+          "ticks": 13,
+          "move": 1.8000000000000114,
+          "bullet": 1,
+          "rate": 1,
+          "focus": true
+        },
+        "awakenedHeld": {
+          "ticks": 12,
+          "move": 0.46000000000000796,
+          "bullet": 0.22999954223632812,
+          "rate": 0.22999999999999998,
+          "focus": true
+        },
+        "awakenedReleased": {
+          "ticks": 13,
+          "move": 4.199999999999989,
+          "bullet": 1,
+          "rate": 1,
+          "focus": false
+        },
+        "continuedAbility": 6,
+        "traineeCap": 3
+      }
+    },
     {
       "name": "desktop",
       "heroSelection": true,
@@ -9,17 +36,17 @@
         {
           "hero": "memory",
           "far": 0.95,
-          "near": 0.416245169438931
+          "near": 0.8575523349856025
         },
         {
           "hero": "seoha",
           "far": 0.95,
-          "near": 0.416511965164009
+          "near": 0.8800255381025348
         },
         {
           "hero": "seoha-b",
           "far": 0.95,
-          "near": 0.416245169438931
+          "near": 0.8633202181543623
         }
       ],
       "mainBossCutin": true,
@@ -52,120 +79,13 @@
       },
       "music": {
         "players": 1,
-        "plays": 60,
-        "maxPlaying": 1,
-        "overlaps": []
-      },
-      "errors": [],
-      "badRequests": []
-    },
-    {
-      "name": "mobile-390x844",
-      "heroSelection": true,
-      "hero": "seoha-b",
-      "heroOpacity": [
-        {
-          "hero": "memory",
-          "far": 0.95,
-          "near": 0.4162451694389285
-        },
-        {
-          "hero": "seoha",
-          "far": 0.95,
-          "near": 0.41637847201729744
-        },
-        {
-          "hero": "seoha-b",
-          "far": 0.95,
-          "near": 0.4163784720172986
-        }
-      ],
-      "mainBossCutin": true,
-      "fast": 11.999999999999982,
-      "slow": 2,
-      "multitouchBomb": true,
-      "pauseSettings": true,
-      "audioLifecycle": true,
-      "music": {
-        "players": 1,
-        "plays": 12,
-        "maxPlaying": 1,
-        "overlaps": []
-      },
-      "errors": [],
-      "badRequests": []
-    },
-    {
-      "name": "mobile-360x640",
-      "heroSelection": true,
-      "hero": "seoha-b",
-      "heroOpacity": [
-        {
-          "hero": "memory",
-          "far": 0.95,
-          "near": 0.4162451694389261
-        },
-        {
-          "hero": "seoha",
-          "far": 0.95,
-          "near": 0.41637847201729866
-        },
-        {
-          "hero": "seoha-b",
-          "far": 0.95,
-          "near": 0.41637847201729383
-        }
-      ],
-      "mainBossCutin": true,
-      "fast": 12,
-      "slow": 2,
-      "multitouchBomb": true,
-      "pauseSettings": true,
-      "audioLifecycle": true,
-      "music": {
-        "players": 1,
-        "plays": 27,
-        "maxPlaying": 1,
-        "overlaps": []
-      },
-      "errors": [],
-      "badRequests": []
-    },
-    {
-      "name": "mobile-844x390",
-      "heroSelection": true,
-      "hero": "seoha-b",
-      "heroOpacity": [
-        {
-          "hero": "memory",
-          "far": 0.95,
-          "near": 0.4163784720172986
-        },
-        {
-          "hero": "seoha",
-          "far": 0.95,
-          "near": 0.4162451694389261
-        },
-        {
-          "hero": "seoha-b",
-          "far": 0.95,
-          "near": 0.4162451694389261
-        }
-      ],
-      "mainBossCutin": true,
-      "fast": 11.922440016989299,
-      "slow": 1.9870733361648831,
-      "multitouchBomb": true,
-      "pauseSettings": true,
-      "audioLifecycle": true,
-      "music": {
-        "players": 1,
-        "plays": 27,
+        "plays": 46,
         "maxPlaying": 1,
         "overlaps": []
       },
       "errors": [],
       "badRequests": []
     }
-  ]
+  ],
+  "error": "AssertionError [ERR_ASSERTION]: bomb paints only a small label at the bottom\n    at mobile (/home/user/hapil-reboot/tools/check-arcade-ui-v43.cjs:568:7)\n    at async /home/user/hapil-reboot/tools/check-arcade-ui-v43.cjs:724:78"
 }

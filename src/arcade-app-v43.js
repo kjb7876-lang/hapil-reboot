@@ -398,9 +398,9 @@
     return mistTex[tone]=c;}
   /* 안개 두 겹(채색 중에는 네 겹)을 판 전체에 늘여 찍으면 화면 네 장을 칠하는 값이었다(12-31 렉). 원래 흐린 그림이라 작은 판에 모아 섞고 한 번만 얹는다 */
   var MIST_K=.75,mistLayer=null;
-  function drawMidMist(s){if(!Ink||lite||!Ink.raw)return;mistK+=((s.stage==='card'?0:1)-mistK)*.03;if(s.stage==='card'||mistK<.02)return; /* 보스전에는 안개를 걷는다: 보스 구름·장판이 주인공이고, 장판 대비 검사(9스테이지 점 318,414)가 배경 밝기 5 차이로도 갈린다 */var dye=Hue&&s.hue?Hue.mist(s,mode==='playing'?Math.min(.05,drawnFor||0):0):0,pass,share,h=640,w=W+80,L,off,P=SHAKE_PAD;
+  function drawMidMist(s){if(!Ink||lite||!Ink.raw)return;mistK+=((s.stage==='card'?0:1)-mistK)*.03;if(s.stage==='card'||mistK<.02){if(partLight){ctx.save();Ink.raw(1);ctx.globalCompositeOperation='source-over';layLight(ctx,offsetX||offsetY?SHAKE_PAD:0);Ink.raw(-1);ctx.restore();}return;} /* 보스전에는 안개를 걷는다: 보스 구름·장판이 주인공이고, 장판 대비 검사(9스테이지 점 318,414)가 배경 밝기 5 차이로도 갈린다 */var dye=Hue&&s.hue?Hue.mist(s,mode==='playing'?Math.min(.05,drawnFor||0):0):0,pass,share,h=640,w=W+80,L,off,P=SHAKE_PAD;
     if(!mistLayer)mistLayer=offscreen(Math.ceil((W+P*2)*MIST_K),Math.ceil((H+P*2)*MIST_K));var g=mistLayer.getContext('2d');Ink.raw(1);
-    g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='copy';g.globalAlpha=0;g.fillStyle='#000000';g.fillRect(0,0,mistLayer.width,mistLayer.height);g.globalCompositeOperation='source-over';g.setTransform(MIST_K,0,0,MIST_K,P*MIST_K,P*MIST_K);
+    g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='copy';g.globalAlpha=0;g.fillStyle='#000000';g.fillRect(0,0,mistLayer.width,mistLayer.height);g.globalCompositeOperation='source-over';g.setTransform(MIST_K,0,0,MIST_K,P*MIST_K,P*MIST_K);layLight(g,P);
     for(pass=0;pass<2;pass++){share=pass?dye:1-dye;if(share<.02)continue;var t=mistTexture(pass?Hue.mistColor(s,Arcade.STAGES):'252,248,238'); // 채색이 짙으면 안개도 그 부의 옅은 색을 띤다
     for(L=0;L<2;L++){off=(s.tick*(L?1.05:.62))%h;g.globalAlpha=(L?.32:.5)*mistK*share;var sx=-40+Math.sin(s.tick*.004+L*2)*18;for(var y=off-h-(off-h>-P?h:0);y<H+P;y+=h)g.drawImage(t,0,0,256,512,L?sx+w:sx,y,L?-w:w,h+.5);}}
     ctx.save();ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';ctx.drawImage(mistLayer,-P,-P,mistLayer.width/MIST_K,mistLayer.height/MIST_K);
@@ -408,7 +408,11 @@
   function loadForeground(part){if(!Ink||lite||fgArt[part]||typeof Image==='undefined'||part<1||part>8)return;var f=fgArt[part]={};['left','right'].forEach(function(sd){try{var im=new Image();im.onload=function(){f[sd]=im;};im.src=DOTS_DIR+'fg-ch'+part+'-'+sd+'.webp';}catch(e){}});}
   /* 닷츠 r2 근경(부마다 좌우 한 쌍, 160×640 세로 이음): 양옆 가장자리에서 배경보다 느리게 흐른다. 가운데 통로와 판정은 건드리지 않는다. */
   /* 부마다 다른 빛(ink-light-v43). 보스가 서면 구석이 어두워지고, 큰 장판이 깔리면 물러선다 */
-  function drawPartLight(s){var L=global.HapilInkLight,g=Arcade.STAGES[s.stageIndex];if(!L||!Ink||!Ink.raw||lite||!g)return;L.draw(ctx,{part:g.part,now:visual,boss:!!(s.boss&&s.boss.present&&!s.boss.mid),calm:!!(Phase2&&Phase2.active&&Phase2.active(s)),raw:Ink.raw,pad:offsetX||offsetY?SHAKE_PAD:0});}
+  /* 부마다 다른 빛(ink-light-v43.js). 양옆 먹 그늘(drawEdgeShade)도 같은 작은 판에 섞고, 잡몹 구간에서는 안개 판에 실어 보내 화면을 덮는 덧칠을 늘리지 않는다 */
+  var partLight=null,partLightOpt={edge:function(g,w,h,k){sideShade(g,w,h,Math.min(1,k*Math.min(.42,edgeK)));}};
+  function drawPartLight(s){var L=global.HapilInkLight,g=Arcade.STAGES[s.stageIndex],o=partLightOpt;partLight=null;if(!L||!Ink||!Ink.raw||lite||!g)return;edgeStep(s);
+    o.part=g.part;o.now=visual;o.boss=!!(s.boss&&s.boss.present&&!s.boss.mid);o.calm=!!(Phase2&&Phase2.active&&Phase2.active(s));o.raw=Ink.raw;partLight=L.mixed(o);}
+  function layLight(g,pad){if(!partLight)return;g.globalAlpha=partLight.alpha;g.drawImage(partLight.image,-pad,-pad,W+pad*2,H+pad*2);partLight=null;}
   function drawForeground(s){var g=Arcade.STAGES[s.stageIndex],part=g?g.part:0;if(!Ink||lite||!part)return;loadForeground(part);var f=fgArt[part];if(!f)return;
     var w=84,h=336,off=(s.tick*.42)%h,card=s.stage==='card'||s.stage==='intro',px=s.player.x,want,y; // 보스 고유 장판이 깔리면 근경은 물러선다(브라우저 검사: 짙은 근경 위에서 장판 대비 20 미만이던 점 318,414)
     fgK+=((card?.72:.94)-fgK)*.04;fgPanel+=((Phase2&&Phase2.active&&Phase2.active(s)?.42:1)-fgPanel)*.07;ctx.save(); // 큰 공격 동안에는 옅게만 물러선다(한 순간에 벽이 사라지면 화면이 끊겨 보였다)
@@ -724,11 +728,14 @@
   /* 12-06 심사(연출·환경: 1→52 스테이지 고조감 없음, 보스전에도 배경이 그대로): 양옆 가장자리에 먹 그늘을 드리운다. 부(챕터)가 깊어질수록, 보스 카드 중에는 더 짙게.
      가운데 통로는 건드리지 않아 탄 가독성은 그대로다. */
   var BOSS_PRESENCE=1.24,BOSS_CROWN=38,edgeShade=null,edgeK=0;
+  function edgeStep(s){var st=Arcade.STAGES[s.stageIndex],part=st&&st.part||1,want=.02+.014*(part-1)+(s.stage==='card'&&s.boss&&s.boss.present&&!s.boss.mid?.12:0);edgeK+=(want-edgeK)*.04;}
+  function sideShade(g,w,h,a){
+    if(a<.01)return;
+    if(!edgeShade){edgeShade=offscreen(W,8);var q=edgeShade.getContext('2d'),gr=q.createLinearGradient(0,0,W,0);gr.addColorStop(0,'rgba(34,26,22,1)');gr.addColorStop(.3,'rgba(34,26,22,0)');gr.addColorStop(.7,'rgba(34,26,22,0)');gr.addColorStop(1,'rgba(34,26,22,1)');if(Ink.raw)Ink.raw(1);q.fillStyle=gr;q.fillRect(0,0,W,8);if(Ink.raw)Ink.raw(-1);}
+    var side=Math.ceil(W*.3),to=w*.3;g.globalAlpha=a;g.drawImage(edgeShade,0,0,side,8,0,0,to,h);g.drawImage(edgeShade,W-side,0,side,8,w-to,0,to,h); // the middle 40% of the gradient is clear: draw only the two sides
+  }
   function drawEdgeShade(s){
-    if(!Ink)return;var st=Arcade.STAGES[s.stageIndex],part=st&&st.part||1,want=.02+.014*(part-1)+(s.stage==='card'&&s.boss&&s.boss.present&&!s.boss.mid?.12:0);
-    edgeK+=(want-edgeK)*.04;if(edgeK<.01)return;
-    if(!edgeShade){edgeShade=offscreen(W,8);var g=edgeShade.getContext('2d'),gr=g.createLinearGradient(0,0,W,0);gr.addColorStop(0,'rgba(34,26,22,1)');gr.addColorStop(.3,'rgba(34,26,22,0)');gr.addColorStop(.7,'rgba(34,26,22,0)');gr.addColorStop(1,'rgba(34,26,22,1)');if(Ink.raw)Ink.raw(1);g.fillStyle=gr;g.fillRect(0,0,W,8);if(Ink.raw)Ink.raw(-1);}
-    ctx.save();ctx.globalAlpha=Math.min(.42,edgeK);var side=Math.ceil(W*.3);var o=offsetX||offsetY?SHAKE_PAD:0;ctx.drawImage(edgeShade,0,0,side,8,-o,-o,side+o,H+o*2);ctx.drawImage(edgeShade,W-side,0,side,8,W-side,-o,side+o,H+o*2);ctx.restore(); // the middle 40% of the gradient is clear: draw only the two sides // 보스 장판 동안은 가장자리 음영을 바로 물린다: 음영 세기가 그린 프레임 수에 따라 달라져(틱이 같아도) 장판 가장자리 대비가 20 아래로 떨어지곤 했다(브라우저 검사 점 318,414 간헐 실패의 진짜 원인)
+    if(!Ink||partLight)return;edgeStep(s);if(edgeK<.01)return;var o=offsetX||offsetY?SHAKE_PAD:0;ctx.save();ctx.translate(-o,-o);sideShade(ctx,W+o*2,H+o*2,Math.min(.42,edgeK));ctx.restore(); // 보스 장판 동안은 가장자리 음영을 바로 물린다: 음영 세기가 그린 프레임 수에 따라 달라져(틱이 같아도) 장판 가장자리 대비가 20 아래로 떨어지곤 했다(브라우저 검사 점 318,414 간헐 실패의 진짜 원인)
   }
   var drawnFor=0; // 이번 그리기가 맡은 시간(초). draw 가 적어 둔다
   function drawBackground(s){
@@ -905,7 +912,7 @@
     if(!hueTip)return;if(hueTip.ready&&!s.hue.ready){hueTip=null;return;}if(!hueTip.ready&&!hueTip.more&&(s.stage!=='wave'||HeroFx&&HeroFx.cutting&&HeroFx.cutting(visual)))return;hueTip.t-=dt; // 스침 안내는 잡몹 구간에서만: 보스 얼굴과 필살 이름을 덮지 않고 다음 구간까지 기다린다(12-31 심사)
     if(hueTip.t<=0){hueTip=null;return;}
     if(hueTip.top===undefined)hueTip.top=s.player.y>H-66;var size=15,a=Math.min(1,hueTip.t*2.2),y,rows;ctx.save();if(Ink&&Ink.raw)Ink.raw(1);
-    ctx.font='800 '+size+'px '+INK_SERIF;rows=wrapText(localText(hueTip.text)+(hueTip.ready&&!compact?' ['+keyLabel(settings.keyBomb)+']':''),W-46);if(hueTip.more)rows=rows.concat(wrapText(localText(hueTip.more),W-46));y=hueTip.top?82+(rows.length-1)*20:H-18; // 영웅이 아래 끝에 있으면 위쪽, 아니면 판 맨 아래: 피하는 길을 가리지 않는다
+    ctx.font='800 '+size+'px '+INK_SERIF;rows=wrapText(localText(hueTip.text)+(hueTip.ready&&!compact?' ['+keyLabel(settings.keyBomb)+']':''),W-46);if(hueTip.more)rows=rows.concat(wrapText(localText(hueTip.more),W-46));y=hueTip.top?82+(rows.length-1)*20:H-(compact?18:30); // 영웅이 아래 끝에 있으면 위쪽, 아니면 판 맨 아래: 피하는 길을 가리지 않는다
     ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';ctx.lineWidth=5;ctx.globalAlpha=a;
     var wide=0,top;rows.forEach(function(q){wide=Math.max(wide,ctx.measureText(q).width);});wide=Math.min(W-14,wide+34);top=y-(rows.length-1)*20-17;if(Brush&&Brush.note)try{ctx.globalAlpha=a*.94;Brush.note(ctx,(W-wide)/2,top,wide,rows.length*20+14,{seed:hueTip.text.length});ctx.globalAlpha=a;}catch(e){}
     for(var i=0;i<rows.length;i++){var yy=y-(rows.length-1-i)*20;ctx.strokeStyle='rgba(248,241,225,.95)';ctx.strokeText(rows[i],W/2,yy);ctx.fillStyle='#231d1c';ctx.fillText(rows[i],W/2,yy);}
@@ -2426,11 +2433,12 @@
   // 영웅이 바닥 줄·떨어지는 조각과 겹칠 때 영웅 뒤에 어두운 후광을 깔아 묻히지 않게 한다(심사 4차)
   // 영웅 둘레 한지빛(배포 뒤 실플레이 심사 11-19: 흰 영웅과 판정점이 먹빛 탄 더미에 묻힌다): 탄이 가까이 몰리면 영웅 뒤 바탕을 한지빛으로 밝혀 탄·영웅 윤곽이 또렷하게. 탄보다 아래 층이라 탄은 가리지 않는다. 광선·예고보다도 아래다(12-24 1차 심사: 이 빛이 영웅 둘레의 예고를 지워 빈 길로 보였다)
   var HERO_LIGHT_R=60,HERO_LIGHT_NEAR=90,HERO_LIGHT_MIN=4,heroLightK=0;
+  var heroLightArt=null;
   function drawHeroLight(s){var p=s.player,c=0,r2=HERO_LIGHT_NEAR*HERO_LIGHT_NEAR;for(var i=0;i<s.n&&c<HERO_LIGHT_MIN;i++){var dx=s.bx[i]-p.x,dy=s.by[i]-p.y;if(dx*dx+dy*dy<r2)c++;}
     heroLightK+=((c>=HERO_LIGHT_MIN?1:.4)-heroLightK)*.12; // 탄이 없을 때도 영웅 자리는 늘 조금 밝다
     if(heroLightK<.02)return;
-    if(Ink&&Ink.raw)Ink.raw(1);var g=ctx.createRadialGradient(p.x,p.y,4,p.x,p.y,HERO_LIGHT_R);g.addColorStop(0,'rgba(255,252,242,.95)');g.addColorStop(.55,'rgba(255,250,236,.7)');g.addColorStop(1,'rgba(255,250,236,0)'); // 색 바꿈을 끈 뒤에 만들어야 한지빛이 먹빛으로 뒤집히지 않는다(12-24: 밝은 여백이 검은 얼룩으로 나오던 버그)
-    ctx.save();ctx.globalAlpha=heroLightK*heroOpacity;ctx.fillStyle=g;ctx.fillRect(p.x-HERO_LIGHT_R,p.y-HERO_LIGHT_R,HERO_LIGHT_R*2,HERO_LIGHT_R*2);ctx.restore();if(Ink&&Ink.raw)Ink.raw(-1);} // 밝은 속만. 두르던 점선 고리는 뺐다(사용자 11-15 "감싸는 원 모두 없애줘", 12-24)
+    if(Ink&&Ink.raw)Ink.raw(1);if(!heroLightArt){heroLightArt=offscreen(96,96);var q=heroLightArt.getContext('2d'),g=q.createRadialGradient(48,48,4*48/HERO_LIGHT_R,48,48,48);g.addColorStop(0,'rgba(255,252,242,.95)');g.addColorStop(.55,'rgba(255,250,236,.7)');g.addColorStop(1,'rgba(255,250,236,0)');q.fillStyle=g;q.fillRect(0,0,96,96);} // 색 바꿈을 끈 뒤에 만들어야 한지빛이 먹빛으로 뒤집히지 않는다(12-24: 밝은 여백이 검은 얼룩으로 나오던 버그)
+    ctx.save();ctx.globalAlpha=heroLightK*heroOpacity;ctx.drawImage(heroLightArt,p.x-HERO_LIGHT_R,p.y-HERO_LIGHT_R,HERO_LIGHT_R*2,HERO_LIGHT_R*2);ctx.restore();if(Ink&&Ink.raw)Ink.raw(-1);} // 밝은 속만. 두르던 점선 고리는 뺐다(사용자 11-15 "감싸는 원 모두 없애줘", 12-24)
   function drawHeroGuard(s){var F=s.floor,p=s.player,near=false,k;if(!F)return;
     for(k=0;k<s.lasers.length&&!near;k++)if(s.lasers[k].floor&&Math.abs(s.lasers[k].y-p.y)<26)near=true;
     for(k=0;k<F.pieces.length&&!near;k++)if(Math.abs(F.pieces[k].y-Arcade.FLOOR_CELL-p.y)<60)near=true;

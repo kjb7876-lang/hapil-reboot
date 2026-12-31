@@ -55,7 +55,7 @@
     '弓刀山門','光刀亡化','水心夕久','入今光之','門山入北','今久亡小','不門口弓','刀火己公','川化光心','夕亡久死','亡火不死','今久門之','水月江己',
     '入血公門','人心不化','心光今人','小夕心','日化亡','水白江','川己之久','夕心爪','公火行','日今光','夕入門之','心今行光','永夕心光'];
   var BOX={x:180,y:62,sx:2.62,sy:2.42},V_IN=2.9,V_WRITE=1.34,V_OUT=2.3,GAP=3.5,ZIG=2.9,SIDE=2.3,LEAST=3,MOST=8,TWO=34,HASTE=2.2;
-  var TOUGH={memory:1.9,seoha:1.25},FEW=4,NEXT=46; // 획을 쓰는 동안 버티는 정도(영웅의 화력이 다르다), 화면에 이만큼 이하로 남으면 다음 획이 곧 온다, 그래도 편대 사이는 이만큼(틱) 띄운다
+  var TOUGH={memory:1.9,seoha:1.45},FEW=4,NEXT=46; // 획을 쓰는 동안 버티는 정도(영웅의 화력이 다르다), 화면에 이만큼 이하로 남으면 다음 획이 곧 온다, 그래도 편대 사이는 이만큼(틱) 띄운다
   var tables={};
   function on(s){return !!(s&&s.glyph);}
   function charOf(stage,wave,extra){var row=STAGE[stage]||'永',list=Array.from(row);return list[(wave+(extra?1:0))%list.length];}

@@ -2,7 +2,7 @@
  *  - 빛은 한지보다 밝은 종이빛, 그늘은 옅은 먹. 부마다 방향과 모양이 다르다: 숲의 빗살, 불길의 밑불, 하늘문 한 줄기, 달, 높은 창, 촛불, 새벽 골목, 일식.
  *  - 배경 바로 위(몹·탄·예고 아래)에만 깐다. 탄이 검은 먹이므로 밝히는 쪽은 언제나 안전하고, 그늘은 위쪽 구석과 양옆에만 둔다.
  *  - 보스가 서면 빛이 보스에게 모이고 구석 그늘이 짙어진다. 그 보스의 장판이 깔리는 동안에는 물러선다.
- *  - 두 장을 한 번만 구워 두고 프레임마다 두 번 찍는다. 가벼운 그림(lite)에서는 그리지 않는다. 판정·수치는 모른다. */
+ *  - 두 장을 한 번만 구워 두고 작은 판에서 섞어 프레임마다 한 번 얹는다. 가벼운 그림(lite)에서는 그리지 않는다. 판정·수치는 모른다. */
 (function(root,factory){var api=factory(root);if(typeof module==='object'&&module.exports)module.exports=api;if(root)root.HapilInkLight=api;})(typeof globalThis!=='undefined'?globalThis:this,function(global){
   'use strict';
   var W=360,H=640,K=.5,TAU=Math.PI*2,baked={},level=0,focus=0,quiet=1;
@@ -51,16 +51,21 @@
     if(baked[part])return baked[part];var p=PARTS[part],out=[LIT,DIM].map(function(set,i){var c=canvas(),g=c.getContext('2d');g.scale(K,K);set[part](g,i?p.dim:p.lit);return c;});
     var c=canvas(),g=c.getContext('2d');g.scale(K,K);var q=g.createRadialGradient(180,230,120,180,300,430);q.addColorStop(0,'rgba('+p.dim+',0)');q.addColorStop(.5,'rgba('+p.dim+',.2)');q.addColorStop(1,'rgba('+p.dim+',.95)');g.fillStyle=q;g.fillRect(0,0,W,H);out.push(c);return baked[part]=out;
   }
-  /* o: part 부 · now 초 · boss 보스가 서 있나 · calm 장판이 깔렸나 · raw 색 바꾸기를 끄는 함수 · pad 흔들림 여백 */
-  function draw(g,o){
-    var p=PARTS[o.part];if(!p||typeof document==='undefined')return false;if(o.raw)o.raw(1);var art=bake(o.part);if(o.raw)o.raw(-1);var pad=o.pad||0,dx=Math.sin(o.now*p.slow)*p.sway,breath=1+.07*Math.sin(o.now*p.slow*2.3+1);
+  /* 세 장을 작은 판(180×320)에서 먼저 섞고 화면에는 한 번만 얹는다: 판 전체를 덮는 덧칠은 한 번이라도 줄인다(docs/v43/frame-cost.md). 빛은 천천히 움직이므로 네 프레임에 한 번만 다시 섞는다 */
+  var mix=null,turn=0,out={image:null,alpha:0};
+  /* o: part 부 · now 초 · boss 보스가 서 있나 · calm 장판이 깔렸나 · edge(판, 세기) 양옆 그늘을 같은 판에 그려 주는 함수 · raw 색 바꾸기를 끄는 함수. {image, alpha} 를 돌려준다 */
+  function mixed(o){
+    var p=PARTS[o.part],m;if(!p||typeof document==='undefined')return null;
     focus+=((o.boss?1:0)-focus)*.03;quiet+=((o.calm?.25:1)-quiet)*.07;
-    g.save();if(o.raw)o.raw(1);g.globalCompositeOperation='source-over';
-    g.globalAlpha=p.a[1]*quiet*(1-.25*focus);g.drawImage(art[1],-pad,-pad,W+pad*2,H+pad*2);
-    if(focus>.02){g.globalAlpha=.34*focus*quiet;g.drawImage(art[2],-pad,-pad,W+pad*2,H+pad*2);}
-    g.globalAlpha=Math.min(1,p.a[0]*quiet*breath);g.drawImage(art[0],dx-pad-6,-pad,W+pad*2+12,H+pad*2);
-    if(o.raw)o.raw(-1);g.restore();return true;
+    if(o.raw)o.raw(1);var art=bake(o.part);
+    if(!mix||mix.part!==o.part||!(turn++&3)){
+      if(!mix)mix=canvas();mix.part=o.part;m=mix.getContext('2d');m.globalCompositeOperation='copy';m.globalAlpha=p.a[1]*(1-.25*focus);m.drawImage(art[1],0,0);m.globalCompositeOperation='source-over';
+      if(focus>.02){m.globalAlpha=.34*focus;m.drawImage(art[2],0,0);}
+      m.globalAlpha=Math.min(1,p.a[0]*(1+.07*Math.sin(o.now*p.slow*2.3+1)));m.drawImage(art[0],Math.sin(o.now*p.slow)*p.sway*K-3,0,W*K+6,H*K);
+      if(o.edge)o.edge(m,W*K,H*K,1/Math.max(.25,quiet));
+    }
+    if(o.raw)o.raw(-1);out.image=mix;out.alpha=quiet;return out;
   }
   function reset(){focus=0;quiet=1;}
-  return Object.freeze({PARTS:PARTS,draw:draw,reset:reset});
+  return Object.freeze({PARTS:PARTS,mixed:mixed,reset:reset});
 });

@@ -14,6 +14,14 @@
   function noise(n){var v=Math.sin(n*127.1+31.7)*43758.5453;return v-Math.floor(v);}
   function smooth(n){var a=Math.floor(n),f=n-a;f=f*f*(3-2*f);return noise(a)*(1-f)+noise(a+1)*f;}
   function canvas(k){var c=document.createElement('canvas');c.width=Math.round(LW*k);c.height=Math.round(LH*k);var g=c.getContext('2d');g.setTransform(k,0,0,k,-X0*k,-Y0*k);return {c:c,g:g,used:false};}
+  /* 본(1/10)·먹(4할)·물감(7할 반)을 한 장(mix)에 섞어 두고 화면에는 그 한 장만 얹는다. 붓이 지나간 자리만 다시 섞는다 */
+  function soil(p,x,y,r){var d=p.dirt;if(!d)p.dirt=[x-r,y-r,x+r,y+r];else{if(x-r<d[0])d[0]=x-r;if(y-r<d[1])d[1]=y-r;if(x+r>d[2])d[2]=x+r;if(y+r>d[3])d[3]=y+r;}}
+  function blend(p){
+    var d=p.dirt,k=p.k,g,x,y,w,h;if(!d)return;p.dirt=null;if(!p.mix)p.mix=sheet(k);x=Math.max(0,Math.floor((d[0]-X0)*k));y=Math.max(0,Math.floor((d[1]-Y0)*k));w=Math.min(p.mix.c.width,Math.ceil((d[2]-X0)*k))-x;h=Math.min(p.mix.c.height,Math.ceil((d[3]-Y0)*k))-y;if(w<=0||h<=0)return;
+    p.mix.used=true;g=p.mix.g;g.save();g.setTransform(1,0,0,1,0,0);g.clearRect(x,y,w,h);
+    [[p.guide,GUIDE_A],[p.ink,INK_A],[p.won,WON_A]].forEach(function(q){if(q[0]){g.globalAlpha=q[1];g.drawImage(q[0].c,x,y,w,h,x,y,w,h);}});g.restore();
+  }
+  function drop(p){give(p.ink);give(p.won);give(p.guide);give(p.mix);}
   var spare=[];
   function sheet(k){for(var i=0;i<spare.length;i++)if(spare[i].k===k)return spare.splice(i,1)[0];var s=canvas(k);s.k=k;return s;}
   function give(s){if(!s)return;if(s.used){s.g.save();s.g.setTransform(1,0,0,1,0,0);s.g.clearRect(0,0,s.c.width,s.c.height);s.g.restore();s.used=false;}if(spare.length<8)spare.push(s);}
@@ -46,24 +54,32 @@
     g.drawImage(S,q[0],q[1],q[2],q[3],0,0,q[2],q[3]);g.globalCompositeOperation='source-in';g.fillStyle=color;g.fillRect(0,0,c.width,c.height);
     g.globalCompositeOperation='source-atop';g.globalAlpha=.3;g.drawImage(S,q[0],q[1],q[2],q[3],0,0,q[2],q[3]);raw(-1);var n=0,k;for(k in strips)n++;if(n>24)strips={};return strips[key]=c;
   }
+  /* 기필: 붓끝을 뾰족하게 대고 눌러 들어간다. 첫머리가 네모나면 비석처럼 보인다 */
+  function entry(d){var q=clamp(d/15);return .16+.84*Math.sqrt(1-(1-q)*(1-q));}
   function lay(S,T,a,b,color,seed,wet){
     var tex=strip(color,seed);if(!tex)return brush(S,T,a,b,color,seed,wet);if(b<=a)return;
     var len=T.to-T.from,g=S.g,k=S.k,step=1.6,d,h=tex.height,w=tex.width,flip=seed&1?-1:1;S.used=true;raw(1);
     for(d=a;d<b;d+=step){var e=Math.min(step,b-d),u=d/len;G.at(T,T.from+d,P);G.at(T,T.from+Math.min(len,d+9),Q);
-      var turn=clamp((1-(P.ux*Q.ux+P.uy*Q.uy))*7),R=thick(T,u,turn)*1.12,sy=u*h*.97,sh=Math.max(1,Math.min(h-sy,(e+.7)/len*h));
+      var turn=clamp((1-(P.ux*Q.ux+P.uy*Q.uy))*7),R=thick(T,u,turn)*1.12*entry(d),sy=u*h*.97,sh=Math.max(1,Math.min(h-sy,(e+.7)/len*h));
       g.setTransform(-P.uy*k*flip,P.ux*k*flip,P.ux*k,P.uy*k,(P.x-X0)*k,(P.y-Y0)*k);g.drawImage(tex,0,sy,w,sh,-R,0,R*2,e+.7);}
     g.setTransform(k,0,0,k,-X0*k,-Y0*k);raw(-1);
   }
+  function smear(p,T,a,b){for(var d=Math.max(0,a);;d=Math.min(b,d+18)){G.at(T,T.from+d,P);soil(p,P.x,P.y,WIDE*2.1);if(d>=b)break;}}
   function hue(){return global.HapilInkHue;}
   function tint(part){var H=hue();return H&&H.PARTS?H.PARTS[part].c:['#c084b8','#86b48c'];}
-  function deep(hex){var n=parseInt(hex.slice(1),16),f=.94;return 'rgb('+Math.round((n>>16&255)*f)+','+Math.round((n>>8&255)*f)+','+Math.round((n&255)*f)+')';}
+  function deep(hex){var n=parseInt(hex.slice(1),16),f=.94;return 'rgb('+Math.round((n>>16&255)*f)+','+Math.round((n>>8&255)*f*.96)+','+Math.round((n&255)*f*.9)+')';} // 한지빛을 미리 곱한 색: 화면에는 곱하지 않고 그냥 얹는다(docs/v43/frame-cost.md)
+  function boxOf(g,c){ // 글자가 실제로 차지하는 칸만 화면에 얹는다
+    var b=[X0+LW,Y0+LH,X0,Y0];g.squads.forEach(function(q){if(q.c!==c)return;var T=G.table(q.ch,q.k);for(var i=0;i<=12;i++){G.at(T,T.from+(T.to-T.from)*i/12,P);b[0]=Math.min(b[0],P.x-WIDE*2.2);b[1]=Math.min(b[1],P.y-WIDE*2.2);b[2]=Math.max(b[2],P.x+WIDE*2.2);b[3]=Math.max(b[3],P.y+WIDE*2.2);}});
+    return [Math.max(X0,Math.floor(b[0])),Math.max(Y0,Math.floor(b[1])),Math.min(X0+LW,Math.ceil(b[2])),Math.min(Y0+LH,Math.ceil(b[3]))];
+  }
+  function show(c,p,S){var b=p.box,k=p.k,w=b[2]-b[0],h=b[3]-b[1];if(w>0&&h>0)c.drawImage(S.c,(b[0]-X0)*k,(b[1]-Y0)*k,w*k,h*k,b[0],b[1],w,h);}
   function open(s,view){ // 새 구간: 앞 구간의 글자는 스러지게 두고 새 종이를 편다
     var g=s.glyph,i;for(i=0;i<pages.length;i++)if(pages[i].gone<0)pages[i].gone=clock;
-    for(i=0;i<g.chars.length;i++)pages.push({c:i,seg:g.seg,ch:g.chars[i].ch,ink:null,won:null,guide:null,born:clock,strokes:{},gone:-1,bloom:-1,k:view.lite?1:view.scale>1.6?2:1.5});
+    for(i=0;i<g.chars.length;i++)pages.push({c:i,seg:g.seg,ch:g.chars[i].ch,ink:null,won:null,guide:null,mix:null,dirt:null,todo:null,born:clock,strokes:{},gone:-1,bloom:-1,k:view.lite?1:view.scale>1.6?2:1.5,box:boxOf(g,i)});
     seg=g.seg;
   }
   function pop(x,y,z,delay){if(pops.length<40)pops.push({x:x,y:y,z:z,t:-delay});}
-  function reset(){while(pages.length){var p=pages.pop();give(p.ink);give(p.won);give(p.guide);}pops.length=0;sums.length=0;seg=-1;}
+  function reset(){while(pages.length)drop(pages.pop());pops.length=0;sums.length=0;seg=-1;}
   /* view:{part,scale,lite}. dt 는 멈춤·일시정지 때 0 */
   function draw(c,s,view,dt){
     clock+=dt;var g=s.glyph,i,k,q,p;if(!G)return;
@@ -72,14 +88,15 @@
       q=g.squads[i];if(!q.state)continue;p=null;for(k=0;k<pages.length;k++)if(pages[k].seg===seg&&pages[k].c===q.c)p=pages[k];if(!p||p.gone>=0)continue;
       var T=G.table(q.ch,q.k),len=T.to-T.from,m=p.strokes[i]||(p.strokes[i]={ink:0,won:0,from:0,at:-1,seed:q.k*11+q.ch.charCodeAt(0)%97});
       // 본: 쓰일 글자를 아주 옅게 먼저 비춰 준다(습자의 본). 무엇을 쓰는지, 다음 획이 어디로 오는지 보인다
-      if(!p.guide&&!view.lite){p.guide=sheet(p.k);for(k=0;k<g.squads.length;k++)if(g.squads[k].c===q.c){var N=G.table(g.squads[k].ch,g.squads[k].k);brush(p.guide,N,0,N.to-N.from,'#1e1a18',k*5+2,true);}}
+      if(!p.guide&&!view.lite){p.guide=sheet(p.k);p.todo=[];for(k=0;k<g.squads.length;k++)if(g.squads[k].c===q.c)p.todo.push(k);}
+      if(p.todo&&p.todo.length&&p.told!==clock){p.told=clock;k=p.todo.shift();var N=G.table(g.squads[k].ch,g.squads[k].k);brush(p.guide,N,0,N.to-N.from,'#1e1a18',k*5+2,true);for(k=0;k<=8;k++){G.at(N,N.from+(N.to-N.from)*k/8,P);soil(p,P.x,P.y,60);}} // 한 프레임에 한 획씩만 그어 멈칫하지 않게
       // 글자가 둘인 구간: 둘째 글자의 첫 획이 시작되면 앞 글자는 물러난다
       if(q.c>0&&q.n)for(k=0;k<pages.length;k++)if(pages[k].seg===seg&&pages[k].c<q.c&&pages[k].bloom<0&&pages[k].gone<0&&g.chars[pages[k].c].done)pages[k].gone=clock;
       var to=q.state===3&&!q.n?len:Math.max(0,Math.min(len,q.lead-T.from));
-      if(to>m.ink+.5){if(!p.ink)p.ink=sheet(p.k);if(q.state===3&&!q.n)to=Math.min(to,m.ink+9);lay(p.ink,T,Math.max(0,m.ink-1.2),to,'#1e1a18',m.seed,false);m.ink=to;}
+      if(to>m.ink+.5){if(!p.ink)p.ink=sheet(p.k);if(q.state===3&&!q.n)to=Math.min(to,m.ink+9);lay(p.ink,T,Math.max(0,m.ink-1.2),to,'#1e1a18',m.seed,false);smear(p,T,m.ink-2,to);m.ink=to;}
       if(q.state===2){ // 일필: 물감 붓이 단숨에
         if(m.at<0){m.at=clock;m.dur=.16+len/1500;if(q.pay&&sums.length<8)sums.push({x:q.x,y:q.y,v:q.pay,t:-m.dur*.6,big:false});}
-        var e=ease((clock-m.at)/m.dur)*len;if(e>m.won+.5||m.won===0&&dt>0){if(!p.won)p.won=sheet(p.k);lay(p.won,T,Math.max(0,m.won-1.2),Math.max(e,1),deep(tint(view.part)[i%2]),m.seed,true);
+        var e=ease((clock-m.at)/m.dur)*len;if(e>m.won+.5||m.won===0&&dt>0){if(!p.won)p.won=sheet(p.k);lay(p.won,T,Math.max(0,m.won-1.2),Math.max(e,1),deep(tint(view.part)[i%2]),m.seed,true);smear(p,T,m.won-2,e);
           for(var z=Math.floor(m.won/54)+1;z*54<=e;z++){G.at(T,T.from+z*54,P);pop(P.x+(noise(z+i)-.5)*10,P.y+(noise(z*3+i)-.5)*10,20+noise(z*7+i)*15,0);}
           m.won=e;}
       }
@@ -89,13 +106,10 @@
     raw(1);var n=0;
     for(i=0;i<pages.length;i++){
       p=pages[i];var a=1,sc=1,lift=0,lit=0;
-      if(p.bloom>=0){var t=clock-p.bloom;if(t>1.5){give(p.ink);give(p.won);give(p.guide);continue;}lit=t<.12?t/.12:clamp(1-(t-.12)/.5);a=clamp((1.5-t)/.8);sc=1+.035*ease(t/.3);}
-      else if(p.gone>=0){var f=clock-p.gone;if(f>1.1){give(p.ink);give(p.won);give(p.guide);continue;}a=1-f/1.1;}
+      if(p.bloom>=0){var t=clock-p.bloom;if(t>1.5){drop(p);continue;}lit=t<.12?t/.12:clamp(1-(t-.12)/.5);a=clamp((1.5-t)/.8);sc=1+.035*ease(t/.3);}
+      else if(p.gone>=0){var f=clock-p.gone;if(f>1.1){drop(p);continue;}a=1-f/1.1;}
       pages[n++]=p;c.save();if(sc!==1){c.translate(G.BOX.x,G.BOX.y+118);c.scale(sc,sc);c.translate(-G.BOX.x,-G.BOX.y-118-lift);}
-      c.globalCompositeOperation='multiply';
-      if(p.guide&&p.bloom<0){c.globalAlpha=GUIDE_A*a*clamp((clock-p.born)/.7);c.drawImage(p.guide.c,X0,Y0,LW,LH);}
-      if(p.ink){c.globalAlpha=INK_A*a*(1-.8*lit);c.drawImage(p.ink.c,X0,Y0,LW,LH);}
-      if(p.won){c.globalAlpha=(WON_A+(1-WON_A)*lit)*a;c.drawImage(p.won.c,X0,Y0,LW,LH);if(lit>0){c.globalAlpha=lit*.7;c.drawImage(p.won.c,X0,Y0,LW,LH);}}
+      blend(p);if(p.mix){c.globalAlpha=a*clamp((clock-p.born)/.7);show(c,p,p.mix);if(lit>0&&p.won){c.globalAlpha=lit*.8*a;show(c,p,p.won);}}
       c.restore();
     }
     pages.length=n;c.globalAlpha=1;c.globalCompositeOperation='source-over';
@@ -103,7 +117,7 @@
     l.length=n;n=0; // 얻은 점수: 획이 끝난 자리에서 붓글씨로 떠오른다
     if(sums.length){c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';for(i=0;i<sums.length;i++){q=sums[i];q.t+=dt;if(q.t<0){sums[n++]=q;continue;}var life=q.big?1.3:.9;if(q.t>life)continue;
       c.save();c.globalAlpha=clamp(q.t/.08)*clamp((life-q.t)/.3);c.translate(Math.max(48,Math.min(W-48,q.x)),Math.max(74,Math.min(470,q.y))-q.t*20);var z1=1+.5*Math.pow(1-clamp(q.t/.16),2);c.scale(z1,z1);c.font='800 '+(q.big?24:16)+'px "HapilSerif","Noto Serif KR","Nanum Myeongjo",serif';
-      var txt='+'+String(q.v).replace(/\B(?=(\d{3})+$)/g,',');c.lineWidth=q.big?5:4;c.strokeStyle='rgba(251,246,232,.95)';c.strokeText(txt,0,0);c.fillStyle=deep(tint(view.part)[0]);c.fillText(txt,0,0);c.restore();sums[n++]=q;}
+      var txt='+'+String(q.v).replace(/\B(?=(\d{3})+$)/g,',');c.lineWidth=q.big?5:4;c.strokeStyle='rgba(251,246,232,.95)';c.strokeText(txt,0,0);c.fillStyle='#2a211c';c.fillText(txt,0,0);c.restore();sums[n++]=q;}
       sums.length=n;}
     c.globalAlpha=1;raw(-1);
   }
