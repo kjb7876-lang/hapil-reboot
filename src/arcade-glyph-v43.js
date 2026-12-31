@@ -99,6 +99,11 @@
     f=d/STEP;i=Math.min(n-2,Math.floor(f));f-=i;a=i*2;out.x=F[a]+(F[a+2]-F[a])*f;out.y=F[a+1]+(F[a+3]-F[a+1])*f;
     var p=Math.max(0,i-2)*2,r=Math.min(n-1,i+3)*2,vx=F[r]-F[p],vy=F[r+1]-F[p+1],v=Math.hypot(vx,vy)||1;out.ux=vx/v;out.uy=vy/v;return out;
   }
+  /* 편대 없이 획만 쓸 때(필살 7단계 憶). 100×100 칸의 점들을 (x,y) 에서 시작하는 size 크기로 놓는다 */
+  function path(raw,x,y,size){
+    var P=[],i,F,L;for(i=0;i<raw.length;i+=2)P.push([x+raw[i]*size/100,y+raw[i+1]*size/100]);L=even(curve(P));F=new Float32Array(L.length*2);
+    for(i=0;i<L.length;i++){F[i*2]=L[i][0];F[i*2+1]=L[i][1];}return {pts:F,n:L.length,from:0,to:(L.length-1)*STEP,len:(L.length-1)*STEP};
+  }
   function pace(T,d){ // 들어올 때는 빠르게, 쓰는 동안은 붓이 가듯 천천히, 나갈 때 다시 빠르게
     var k;if(d<T.from){k=Math.max(0,Math.min(1,(T.from-d)/70));return V_WRITE+(V_IN-V_WRITE)*k;}
     if(d>T.to){k=Math.min(1,(d-T.to)/60);return V_WRITE+(V_OUT-V_WRITE)*k;}return V_WRITE;
@@ -117,7 +122,7 @@
     // 다 나누고도 남는 몹은 긴 획부터 두 줄로 난다
     for(i=0;left>0;i=(i+1)%list.length){list[i].n++;left--;}
     var pool=foes.slice(),span=duration*.84/list.length;
-    for(i=0;i<list.length;i++){var q=list[i],kind=pool[0].kind,take=[];for(k=0;k<pool.length&&take.length<q.n;)if(pool[k].kind===kind)take.push(pool.splice(k,1)[0]);else k++;while(take.length<q.n&&pool.length)take.push(pool.shift());q.cast=take;q.at=Math.round(i*span);}
+    for(i=0;i<list.length;i++){var q=list[i],kind=pool[0].kind,take=[];for(k=0;k<pool.length&&take.length<q.n;)if(pool[k].kind===kind)take.push(pool.splice(k,1)[0]);else k++;while(take.length<q.n&&pool.length)take.push(pool.shift());q.cast=take;q.at=Math.round(span*list.length*Math.pow(i/list.length,.88));if(i===1&&stage>=40)q.at=Math.min(q.at,44);} // 뒤로 갈수록 촘촘하게 오고(중간보스 직전이 가장 빽빽하다), 끝 부의 구간은 두 획이 잇달아 시작해 첫 순간부터 조인다
     return {chars:chars,list:list,given:given,elites:elites};
   }
   function begin(s,seg,stage,wave,cast,duration){
@@ -163,6 +168,6 @@
       if(!c.lost){g.full=(g.full||0)+1;s.score+=5000;tools.gain(s,5);for(var i=0;i<3;i++)tools.item(s,BOX.x+(i-1)*46,BOX.y+120,i===1?1:0);tools.note(s,'glyph');}}
   }
   function create(){return {seg:-1,squads:[],elites:[],chars:[],next:0,won:0,run:0,full:0,age:0,sent:-999};}
-  var api={CHARS:CHARS,STAGE:STAGE,BOX:BOX,STEP:STEP,GAP:GAP,MOST:MOST,create:create,on:on,active:active,begin:begin,step:step,move:move,again:again,drop:drop,pending:pending,plan:plan,table:table,at:at,waveOf:waveOf,charOf:charOf,HASTE:HASTE};
+  var api={CHARS:CHARS,STAGE:STAGE,BOX:BOX,STEP:STEP,GAP:GAP,MOST:MOST,create:create,on:on,active:active,begin:begin,step:step,move:move,again:again,drop:drop,pending:pending,plan:plan,table:table,path:path,at:at,waveOf:waveOf,charOf:charOf,HASTE:HASTE};
   if(typeof module==='object'&&module.exports)module.exports=api;else root.HapilGlyph=api;
 })(typeof window!=='undefined'?window:typeof globalThis!=='undefined'?globalThis:this);

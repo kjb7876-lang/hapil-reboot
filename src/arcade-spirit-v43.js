@@ -16,7 +16,7 @@
   }
   var W=360,H=640,TAU=Math.PI*2,VERMILION='#a8382a',GOLD='#ffd86a',PAPER='#f6ead2',INK='rgba(20,16,14,.78)';
   var SERIF='"HapilSerif","Noto Serif KR","Noto Serif CJK KR","Nanum Myeongjo",serif',SANS='system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif';
-  var BOOK_KEY='hapil-arcade-v43-spellbook',POPUP_CAP=24,POPUP_TICKS=42,STAMP_TICKS=132,MISS_TICKS=84,LINE_INTRO=300;
+  var BOOK_KEY='hapil-arcade-v43-spellbook',POPUP_CAP=24,POPUP_TICKS=42,STAMP_TICKS=132,MISS_TICKS=84,LINE_FROM=760,LINE_INTRO=300;
   var book=null,popups=[],stamp=null,lineGlow=0,lineSeen=0,lineAge=0,lineReach=0,lineShows=0,bonusShown=-1,cleanSeg=-1,lostAt=-1e9,LABEL_TICKS=150,LOST_TICKS=36;
   function finite(n,d){return typeof n==='number'&&isFinite(n)?n:d;}
   function comma(n){n=Math.max(0,Math.floor(finite(n,0)));return String(n).replace(/\B(?=(\d{3})+(?!\d))/g,',');}
@@ -147,13 +147,13 @@
   function drawWorld(ctx,s,A,Ink,playing,opt){
     opt=opt||{};var p=s.player,y0=A.AUTO_COLLECT_Y,i,c=tone(Ink);
     raw(Ink,1);ctx.save();ctx.globalCompositeOperation='source-over';
-    // 수집선: 하트가 있을 때, 그리고 여정 첫 구간에서 잠깐.
-    var intro=s.started!==false&&s.tick<LINE_INTRO&&s.stageIndex===0&&!s.results.length,want=s.itemCount>0||intro||lineGlow>0;
-    if(playing){lineSeen+=((want?1:0)-lineSeen)*.12;if(want&&!lineAge)lineShows++;lineAge=want?lineAge+1:lineSeen<.05?0:lineAge;}
+    // 수집선: 하트가 있을 때, 그리고 여정 첫 구간에서 잠깐. 붓글씨 대형이 켜진 판에서는 획과 스침을 먼저 겪은 뒤(LINE_FROM)에야 알려 준다: 첫 20초에 배울 것이 한꺼번에 몰렸다(12-31 심사)
+    var first=s.stageIndex===0&&!s.results.length&&!!s.glyph,early=first&&s.tick<LINE_FROM&&lineGlow<=0&&p.y>=y0,intro=s.started!==false&&s.stageIndex===0&&!s.results.length&&!early&&s.tick<LINE_INTRO+(first?LINE_FROM:0),want=s.itemCount>0||intro||lineGlow>0;
+    if(playing){lineSeen+=((want?1:0)-lineSeen)*.12;if(want&&!lineAge&&!early)lineShows++;lineAge=want?lineAge+1:lineSeen<.05?0:lineAge;}
     if(lineSeen>.02&&s.stage!=='lost'&&s.stage!=='won'&&!stamp){ // 낙관이 떠 있는 동안에는 선을 감춘다(낙관 쪽지 뒤로 점선이 지나가지 않게)
       var above=p.y<y0,on=above||lineGlow>0,a=lineSeen*(on?.95:.7)*(opt.dim?.25:1); // dim: 보스가 모습을 바꾸는 동안은 선을 물린다(보스 몸 위로 안내선이 지나가지 않게)
       var bo=s.boss,under=!above&&bo&&bo.present&&s.stage==='card'&&Math.abs(bo.y-y0)<120&&bo.x<300; // 보스 몸이 글을 덮는 자리면 글은 다음 기회로 미룬다
-      var la=opt.quiet||opt.dim||stamp||under?0:above?1:intro?1:lineShows>2||s.stageIndex>0?0:Math.max(0,Math.min(1,(LABEL_TICKS-lineAge)/30)); // 안내 글은 한 판에 두 번까지만 잠깐. 알림 띠·낙관이 떠 있는 동안에는 숨긴다
+      var la=opt.quiet||opt.dim||stamp||under||early?0:above?1:intro?1:lineShows>2||s.stageIndex>0?0:Math.max(0,Math.min(1,(LABEL_TICKS-lineAge)/30)); // 안내 글은 한 판에 두 번까지만 잠깐. 알림 띠·낙관이 떠 있는 동안에는 숨긴다
       /* 12-24 AAA 점검: 하트가 있는 내내 화면을 가로지르던 검은 점선을 걷었다. 쉬는 동안에는 양 끝에 짧은 붓 자국만 남고,
          영웅이 선 가까이 올라오면 두 획이 가운데로 자라 이어진다. 안내 글이 떠 있을 때와 선이 켜졌을 때는 끝까지 긋는다. */
       var near=on||la>0?1:Math.max(0,Math.min(1,(y0+150-p.y)/90)),B=Ink&&ctx.canvas&&global.HapilInkBrush;

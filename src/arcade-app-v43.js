@@ -118,7 +118,8 @@
     var art=manifest&&manifest[key+'.webp'];
     return nominal*(art&&art.fieldScale||1);
   }
-  function rankScale(key){var art=manifest&&manifest[key+'.webp'],c=art&&art.cell,wide=c&&c[1]?c[0]/c[1]*(art.fieldScale||1):1;return wide>1.05?Math.max(.74,1.05/wide):1;}
+  function rankScale(key,r,tall){ // 붓길 편대의 몸은 앞뒤 간격(GAP×반지름) 안에 들어오게 그린다: 몸이 넓거나 큰 몹이 이웃과 한 덩어리 털뭉치로 겹쳐 보였다(12-31 2차 심사)
+    var art=manifest&&manifest[key+'.webp'],c=art&&art.cell,wide=c&&c[1]?Math.max(1,c[0]/c[1]):1,G=global.HapilGlyph;return Math.max(.66,Math.min(1,(G?G.GAP:3.5)*r/(tall*wide*.9)));}
   /* 동작 그림: manifest의 <키>.webp 항목에 motions:['side','attack',…]가 있으면 <키>@side.webp 같은 스트립이 따로 있다. */
   function motionsOf(key){var e=manifest&&manifest[key+'.webp'];return e&&Array.isArray(e.motions)?e.motions:[];}
   function propLong(prop){return Arcade.propRenderSpan(prop);}
@@ -406,20 +407,24 @@
     for(L=0;L<2;L++){off=(s.tick*(L?1.05:.62))%h;g.globalAlpha=(L?.32:.5)*mistK*share;var sx=-40+Math.sin(s.tick*.004+L*2)*18;for(var y=off-h-(off-h>-P?h:0);y<H+P;y+=h)g.drawImage(t,0,0,256,512,L?sx+w:sx,y,L?-w:w,h+.5);}}
     ctx.save();ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';ctx.drawImage(mistLayer,-P,-P,mistLayer.width/MIST_K,mistLayer.height/MIST_K);
     Ink.raw(-1);ctx.restore();ctx.globalAlpha=1;}
-  function loadForeground(part){if(!Ink||lite||fgArt[part]||typeof Image==='undefined'||part<1||part>8)return;var f=fgArt[part]={};['left','right'].forEach(function(sd){try{var im=new Image();im.onload=function(){f[sd]=im;};im.src=DOTS_DIR+'fg-ch'+part+'-'+sd+'.webp';}catch(e){}});}
+  /* 스테이지마다 서는 근경(12-31 2차 심사: 한 부의 아홉 스테이지가 같은 벽이고, 눈 덮인 숲에 촛대 달린 실내 벽이 섰다). 그려 둔 열여섯 폭을 그 스테이지의 장소에 맞춰 짝짓는다.
+     숫자 = 부 그림, l·r = 왼쪽·오른쪽 폭. 제 쪽이 아니면 좌우를 뒤집어 쓴다. 순서는 STAGES 와 같다 */
+  var FG_STAGE=('1l1r 1r1l 1l4r 6l1r 1l6r 6l6r 1r6r 2l2r 2r2l 6r2r '+'2l2r 2l2l 2r2r 2l2r 2r2l 2l5r 4r1r 6l2r 6r6l 3l3r '+'3r3l 6r3r 3l3l 3r3r 3l3r 5l3r '+'8r4r 6l4r 4l4r '+
+    '3l5r 5l5r 5r5r 2l5r 5l5l 3r5r 5l1r 6l5r 5r6r 5l6l '+'6l6r 6r6r 6l3r '+'7l7r 2l7r 7r7r 7l7l '+'8l8r 6l8r 7l8r 8r8r 8l8l 8l8r').split(' ');
+  function loadForeground(key){if(!Ink||lite||typeof Image==='undefined'||!key)return;for(var k=0;k<2;k++){var id=key.substr(k*2,2);if(!fgArt[id])(function(id){fgArt[id]=1;try{var im=new Image();im.onload=function(){fgArt[id]=im;};im.src=DOTS_DIR+'fg-ch'+id.charAt(0)+'-'+(id.charAt(1)==='l'?'left':'right')+'.webp';}catch(e){}})(id);}}
   /* 닷츠 r2 근경(부마다 좌우 한 쌍, 160×640 세로 이음): 양옆 가장자리에서 배경보다 느리게 흐른다. 가운데 통로와 판정은 건드리지 않는다. */
   /* 부마다 다른 빛(ink-light-v43). 보스가 서면 구석이 어두워지고, 큰 장판이 깔리면 물러선다 */
   /* 부마다 다른 빛(ink-light-v43.js). 양옆 먹 그늘(drawEdgeShade)도 같은 작은 판에 섞고, 잡몹 구간에서는 안개 판에 실어 보내 화면을 덮는 덧칠을 늘리지 않는다 */
   var partLight=null,partLightOpt={edge:function(g,w,h,k){sideShade(g,w,h,Math.min(1,k*Math.min(.42,edgeK)));}};
   function drawPartLight(s){var L=global.HapilInkLight,g=Arcade.STAGES[s.stageIndex],o=partLightOpt;partLight=null;if(!L||!Ink||!Ink.raw||lite||!g)return;edgeStep(s);
-    o.part=g.part;o.now=visual;o.boss=!!(s.boss&&s.boss.present&&!s.boss.mid);o.calm=!!(Phase2&&Phase2.active&&Phase2.active(s));o.raw=Ink.raw;partLight=L.mixed(o);}
+    o.part=g.part;o.flip=!!(s.stageIndex&1);o.now=visual;o.boss=!!(s.boss&&s.boss.present&&!s.boss.mid);o.calm=!!(Phase2&&Phase2.active&&Phase2.active(s));o.raw=Ink.raw;partLight=L.mixed(o);}
   function layLight(g,pad){if(!partLight)return;g.globalAlpha=partLight.alpha;g.drawImage(partLight.image,-pad,-pad,W+pad*2,H+pad*2);partLight=null;}
-  function drawForeground(s){var g=Arcade.STAGES[s.stageIndex],part=g?g.part:0;if(!Ink||lite||!part)return;loadForeground(part);var f=fgArt[part];if(!f)return;
+  function drawForeground(s){var g=Arcade.STAGES[s.stageIndex],part=g?g.part:0;if(!Ink||lite||!part)return;var key=FG_STAGE[s.stageIndex]||part+'l'+part+'r';loadForeground(key);if(s.stage!=='wave')loadForeground(FG_STAGE[s.stageIndex+1]);
     var w=84,h=336,off=(s.tick*.42)%h,card=s.stage==='card'||s.stage==='intro',px=s.player.x,want,y; // 보스 고유 장판이 깔리면 근경은 물러선다(브라우저 검사: 짙은 근경 위에서 장판 대비 20 미만이던 점 318,414)
     fgK+=((card?.72:.94)-fgK)*.04;fgPanel+=((Phase2&&Phase2.active&&Phase2.active(s)?.42:1)-fgPanel)*.07;ctx.save(); // 큰 공격 동안에는 옅게만 물러선다(한 순간에 벽이 사라지면 화면이 끊겨 보였다)
     if(Ink.raw)Ink.raw(1);
-    for(var sd=0;sd<2;sd++){var im=sd?f.right:f.left;if(!im)continue;want=Math.max(0,Math.min(1,((sd?W-px:px)-34)/56));fgNear[sd]+=(.4+.6*want*want*(3-2*want)-fgNear[sd])*.12; // 영웅이 그 가장자리로 들어가면 근경이 비켜 준다(탄·영웅이 먼저 읽힌다)
-      ctx.globalAlpha=fgK*fgPanel*fgNear[sd];for(y=off-h-(off-h>-SHAKE_PAD?h:0);y<H+SHAKE_PAD;y+=h)ctx.drawImage(im,sd?W-w+14:-14,y,w,h+.5);}
+    for(var sd=0;sd<2;sd++){var im=fgArt[key.substr(sd*2,2)],turn=key.charAt(sd*2+1)!==(sd?'r':'l');if(!im||!im.width)continue;want=Math.max(0,Math.min(1,((sd?W-px:px)-34)/56));fgNear[sd]+=(.4+.6*want*want*(3-2*want)-fgNear[sd])*.12; // 영웅이 그 가장자리로 들어가면 근경이 비켜 준다(탄·영웅이 먼저 읽힌다)
+      var at=sd&&key.substr(0,2)===key.substr(2,2)?(off+h*.47)%h:off;ctx.globalAlpha=fgK*fgPanel*fgNear[sd];for(y=at-h-(at-h>-SHAKE_PAD?h:0);y<H+SHAKE_PAD;y+=h){if(turn){ctx.save();ctx.translate(sd?W+14:w-14,0);ctx.scale(-1,1);ctx.drawImage(im,0,y,w,h+.5);ctx.restore();}else ctx.drawImage(im,sd?W-w+14:-14,y,w,h+.5);}}
     if(Ink.raw)Ink.raw(-1);ctx.restore();ctx.globalAlpha=1;}
   function loadDots(){if(!Ink||typeof Image==='undefined')return;if(Hue)Hue.start();if(Brush)Brush.load();if(GlyphInk)GlyphInk.load();Object.keys(DOTS_FILES).forEach(function(k){try{var im=new Image(),left=3;im.onerror=function(){if(left-->0)setTimeout(function(){im.src=DOTS_DIR+DOTS_FILES[k]+'.webp';},2000);};im.onload=function(){dots[k]=im;if(k==='bullets'||k==='shots'){skinSprites={};dotOrbs={};}};im.src=DOTS_DIR+DOTS_FILES[k]+'.webp';}catch(e){}});}
   function dotsBullet(row,radius,kind,color){
@@ -597,7 +602,7 @@
     screenBox={x:(vw/2-r.left)*W/r.width,y:(vh/2-r.top)*H/r.height,rx:vw*.56*W/r.width,ry:vh*.56*H/r.height};
     // 여백 그림의 자리(arcade.html): inset -24px, 세로 화면은 center/cover, 가로 화면은 높이에 맞춰 옆으로 이어 붙인다
     var land=vw>=vh,k=W/r.width,fit=(land?(vh+48)/wc.height:Math.max((vw+48)/wc.width,(vh+48)/wc.height))*k,iw=wc.width*fit,ih=wc.height*fit,ix=(vw/2-r.left)*k-iw/2,iy=(vh/2-r.top)*k-ih/2;
-    var tone=land?'sepia(.1) contrast(.66) brightness(1.02) blur('+(1.1*k*scale).toFixed(1)+'px)':'sepia(.12) brightness(.86) blur('+(1.2*k*scale).toFixed(1)+'px)';
+    var tone=land?'sepia(.16) contrast(.36) brightness(1.34) blur('+(1.5*k*scale).toFixed(1)+'px)':'sepia(.12) brightness(.86) blur('+(1.2*k*scale).toFixed(1)+'px)';
     if(Ink.raw)Ink.raw(1);
     // 마지막 값 deep: 배경 바로 위(몹·탄 아래)에 까는 넓고 갈라진 자락. 얇은 띠만으로는 판 끝이 가로줄로 보였다(12-24 1차 심사)
     try{[[r.top,0,0,W,SEAM,0,1],[vh-r.bottom,0,H-SEAM,W,SEAM,0,-1],[r.left,0,0,SEAM_SIDE,H,1,0],[vw-r.right,W-SEAM_SIDE,0,SEAM_SIDE,H,-1,0],[r.top,0,0,W,SEAM_DEEP,0,1,1],[vh-r.bottom,0,H-SEAM_DEEP,W,SEAM_DEEP,0,-1,1]].forEach(function(e){
@@ -931,7 +936,7 @@
     el.style.cssText=hudOut==='side'?'left:'+px(r.right+18)+';top:'+px(r.top+70)+';max-width:'+px(Math.min(250,vw-r.right-36)):hudOut==='mobile'?'left:'+px(l+2)+';width:'+px(Math.max(120,q-l-4))+';bottom:'+px(bottom+6):'left:'+px(r.left+20)+';width:'+px(r.width-40)+';top:'+px(r.bottom-44);
   }
   function drawHueTip(s,dt){
-    if(!hueTip)return;if(hueTip.ready&&!s.hue.ready){hueTip=null;tipShow('');return;}if(!hueTip.ready&&!hueTip.more&&(s.stage!=='wave'||HeroFx&&HeroFx.cutting&&HeroFx.cutting(visual)))return;hueTip.t-=dt; // 스침 안내는 잡몹 구간에서만: 보스 얼굴과 필살 이름을 덮지 않고 다음 구간까지 기다린다(12-31 심사)
+    if(!hueTip)return;if(hueTip.ready&&!s.hue.ready){hueTip=null;tipShow('');return;}if(!hueTip.said&&!hueTip.ready&&!hueTip.more&&(s.stage!=='wave'||HeroFx&&HeroFx.cutting&&HeroFx.cutting(visual)))return;hueTip.t-=dt; // 스침 안내는 잡몹 구간에서만: 보스 얼굴과 필살 이름을 덮지 않고 다음 구간까지 기다린다(12-31 심사)
     if(hueTip.t<=0){hueTip=null;tipShow('');return;}
     if(!hueTip.said){hueTip.said=true;tipShow(localText(hueTip.text)+(hueTip.ready&&!compact?' ['+keyLabel(settings.keyBomb)+']':'')+(hueTip.more?'\n'+localText(hueTip.more):''));}
   }
@@ -1326,8 +1331,8 @@
       var e=s.events[i];if(Spirit)Spirit.onEvent(e,s,Arcade);if(Scroll&&!drill){Scroll.onEvent(e,s);if(e==='stageClear'&&keepsScroll(s))Scroll.record().kept=Scroll.keep(scrollStore(),Scroll.record(),s.score);}if(Hue&&s.hue){if(e.indexOf('hue')===0){Hue.onEvent(e,s);hueSound(e,s);}hueTeach(e,s);}if(Cues)Cues.onEvent(e,s,Arcade,play);
       if(V44R&&e.indexOf('v44')===0){var cue=e==='v44VioletCut'?'laserFire':e==='v44SwampWarn'?'inkSwell':e==='v44SwampRise'||e==='v44ChaserLock'?'gateClang':e==='v44ChaserFirst'?'charge':e==='v44ChaserCut'?'laserFire':V44R.sound(e);if(cue&&!playedV44&&((e!=='v44Echo'&&e!=='v44EchoLock')||(!s.cardEnding&&s.v44&&s.v44.seg===s.seg&&s.v44.echo&&s.v44.echo.age>0))){play(cue,s.player.x);playedV44=true;}}
       else if(e==='graze'){if(s.hue)play('hueGraze',s.player.x,Math.floor(s.hue.v/100*9));else play('graze',s.player.x);addParticle(s.player.x,s.player.y,(Math.random()-.5)*5,(Math.random()-.5)*5,12,'#ffffff',2);}
-      else if(e==='bossHit'||e==='bossHitLow'){if(s.tick-(inkFx.lastHit||-99)>=9&&!(Phase2&&Phase2.active&&Phase2.active(s))){ // 보스 고유 장판(2차 패턴)이 깔린 동안은 명중 튐을 쉬어 장판 가독성을 지킨다(브라우저 검사: 튐 위의 장판 대비 20 미만)
-        inkFx.lastHit=s.tick;addInkFx('hit',s.boss.x+(Math.random()-.5)*40,s.boss.y+20+Math.random()*22,42,-Math.PI/4+(Math.random()-.5)*.5);}if(settings.hitSound)play(isSeoha(s.hero)?'rainHitSeoha':'rainHitMemory',s.boss.x);} // 적중음: 빗방울 조각(서하는 낮고 늘어지게, 기억사수는 짧고 또렷하게)
+      else if(e==='bossHit'||e==='bossHitLow'){if(s.tick-(inkFx.lastHit||-99)>=15&&!(Phase2&&Phase2.active&&Phase2.active(s))){ // 보스 고유 장판(2차 패턴)이 깔린 동안은 명중 튐을 쉬어 장판 가독성을 지킨다(브라우저 검사: 튐 위의 장판 대비 20 미만)
+        inkFx.lastHit=s.tick;addInkFx('hit',s.boss.x+(Math.random()-.5)*56,s.boss.y+30+Math.random()*20,28,-Math.PI/4+(Math.random()-.5)*.5);}if(settings.hitSound)play(isSeoha(s.hero)?'rainHitSeoha':'rainHitMemory',s.boss.x);} // 적중음: 빗방울 조각(서하는 낮고 늘어지게, 기억사수는 짧고 또렷하게)
       else if(e==='mobHit'){if(settings.hitSound)play(isSeoha(s.hero)?'rainHitSeoha':'rainHitMemory',s.player.x);}
       else if(e==='kill')play(popBig?'crush':'kill',popX); // 터진 그 자리에서, 큰 몹은 무겁게
       else if(e==='orbBreak')play('item',s.player.x);
@@ -2187,7 +2192,7 @@
     for(k=0;k<order.length;k++){
       var i=order[k],m=s.mobs[i];
       if(m.x!==m.x||m.y!==m.y)continue;
-      var art=skinOf(s.stageIndex,m.kind),tl=fieldHeight(art,tallOf(m.kind))*(m.sq===undefined?1:rankScale(art)); // 붓길 편대의 몸이 넓은 몹은 이웃과 한 덩어리로 겹쳐 보여 조금 작게
+      var art=skinOf(s.stageIndex,m.kind),tl=fieldHeight(art,tallOf(m.kind));if(m.sq!==undefined)tl*=rankScale(art,m.r,tl); // 붓길 편대의 몸이 넓은 몹은 이웃과 한 덩어리로 겹쳐 보여 조금 작게
       var under=hudOut!=='mobile'&&((m.y<56&&m.x<200)||(m.y<96&&m.x<64)||(m.y>H-116&&(m.x<96||m.x>W-112))),dim=under?.5:1; // 폰은 체력 줄과 단추가 판 밖에 있어 구석의 몹도 그대로 보인다
       if(!images[art]){
         var glow=orbs[2][tint],reach=m.r*1.5;
@@ -2587,7 +2592,9 @@
     ctx.restore();
   }
   /* 보스 몸 위(반지름 64 안)의 탄은 옅게 그려 보스 얼굴·몸이 늘 읽히게 한다. 보스 자리에서 막 나온 탄이라 플레이어가 닿을 일은 드물다. */
-  function nearBoss(s,x,y){var b=s.boss;if(!b.present||s.stage!=='card')return false;var dx=x-b.x,dy=y-b.y;return dx*dx+dy*dy<4096;}
+  function nearBoss(s,x,y){ // 0 = 떨어져 있음, 1 = 보스 얼굴 한가운데. 몸 윤곽을 따라 서서히 옅어진다(12-31 2차 심사: 방금 뱉은 탄이 보스 얼굴과 상체를 통째로 덮었다). 영웅이 가까이 올라와 있으면 옅게 하지 않는다: 맞을 수 있는 탄은 늘 또렷하다
+    var b=s.boss,p=s.player;if(!b.present||s.stage!=='card')return 0;var dx=(x-b.x)/62,dy=(y-b.y+16)/84,d=dx*dx+dy*dy;if(d>=1)return 0;var hx=x-p.x,hy=y-p.y;if(hx*hx+hy*hy<16900)return 0;return Math.min(1,(1-d)*1.7);
+  }
   /* 잡몹 몸 위(반지름 안)의 탄도 옅게: 몹이 줄지어 쏘는 탄이 나오는 자리에 겹쳐 몹을 막대처럼 덮지 않게 한다(심사 6차, 31스테이지 기사). 몹 자리라 플레이어가 닿을 일은 드물다. */
   // 얼마나 가까운지(0 = 떨어져 있음, 1 = 몸 한가운데)를 돌려준다. 몸에 가까울수록 작고 옅어, 큰 구슬이 유리 동그라미처럼 떠 있지 않고 몹에게서 먹이 맺혀 나온다(12-25).
   // 몹 곁에서 태어난 구슬이 다 자랐는가(0 갓 맺힘 .. 1 다 자람). 나이로만 재므로 한번 또렷해진 탄은 다시 흐려지지 않는다
@@ -2672,11 +2679,11 @@
   }
   function drawBullets(s){
     var bloom=Arcade.BLOOM_TICKS,i,o,half,size,x,y,variant=skinVariant(s),sf=s.player.focus&&Arcade.slowField?Arcade.slowField(s):null,slowR=sf?sf[0]:0,slowK=sf?sf[1]:0;
-    for(i=0;i<s.n;i++)if(s.bsize[i]===SHAPE_PROP&&s.bage[i]>=bloom&&s.bx[i]===s.bx[i]&&s.by[i]===s.by[i]){drawProp(s,i,1,1);if(Arcade.PROPS[s.bcolor[i]].key!=='p2_flame')drawBreakableMark(s,i);} // 큰 기물 먼저: 작은 탄이 그 밑에 묻히면 가장자리에서 갑자기 나온다(12-25 3차 심사)
+    for(i=0;i<s.n;i++)if(s.bsize[i]===SHAPE_PROP&&s.bage[i]>=bloom&&s.bx[i]===s.bx[i]&&s.by[i]===s.by[i]){drawProp(s,i,1,1-.5*nearBoss(s,s.bx[i],s.by[i]));if(Arcade.PROPS[s.bcolor[i]].key!=='p2_flame')drawBreakableMark(s,i);} // 큰 기물 먼저: 작은 탄이 그 밑에 묻히면 가장자리에서 갑자기 나온다(12-25 3차 심사)
     for(i=0;i<s.n;i++){
       x=s.bx[i];y=s.by[i];if(s.bage[i]<bloom||x!==x||y!==y)continue;
       size=s.bsize[i];if(size===SHAPE_PROP)continue;
-      o=orbs[size]&&orbs[size][s.bcolor[i]];if(!o)continue;half=o.half;var faint=nearBoss(s,x,y),ripe=ripeness(s,i),close=ripe<1?Math.min(1,nearMob(s,x,y)*1.7)*(1-ripe):0,swell=1-.5*close,grace=s.bfragment&&s.bfragment[i]&&s.bage[i]<s.bgrace[i];var gone=s.bexit&&s.bexit[i];var mir=s.bmirror&&s.bmirror[i];ctx.globalAlpha=gone?.36:grace?.28+.2*s.bage[i]/s.bgrace[i]:faint?(mir?.72:.38):1-.72*close; // 나가는 탄(판정 없음)은 반투명
+      o=orbs[size]&&orbs[size][s.bcolor[i]];if(!o)continue;half=o.half;var faint=nearBoss(s,x,y),ripe=ripeness(s,i),close=ripe<1?Math.min(1,nearMob(s,x,y)*1.7)*(1-ripe):0,swell=1-.5*close,grace=s.bfragment&&s.bfragment[i]&&s.bage[i]<s.bgrace[i];var gone=s.bexit&&s.bexit[i];var mir=s.bmirror&&s.bmirror[i];ctx.globalAlpha=gone?.36:grace?.28+.2*s.bage[i]/s.bgrace[i]:faint?1-(mir?.28:.7)*faint:1-.72*close; // 나가는 탄(판정 없음)은 반투명
       var skin=bulletSkin(s,i,variant),sp=shotSpriteOf(skin,size,s.bcolor[i])||o;
       if(slowR&&!gone){var sdx=x-s.player.x,sdy=y-s.player.y,sd=Math.sqrt(sdx*sdx+sdy*sdy);if(sd<slowR){var sk=slowK*(1-sd/slowR)/.777,ga=ctx.globalAlpha,ca=Math.cos(s.ba[i]),sa=Math.sin(s.ba[i]),st=s.bs[i]*.05; // 저속 둔화(사용자 11-20 최대 77.7%): 느려진 탄은 뒤로 먹 잔상 두 겹을 끈다. 진할수록 많이 느려진 탄
         for(var gk=2;gk>=1;gk--){s.bx[i]=x-ca*st*gk*2;s.by[i]=y-sa*st*gk*2;ctx.globalAlpha=ga*(gk===1?.34:.17)*sk;
@@ -2760,7 +2767,7 @@
     ctx.globalAlpha=.75*a;ctx.strokeStyle='#e8c77a';ctx.lineWidth=2;ctx.setLineDash([10,7]);ctx.lineDashOffset=-s.tick*.6;ctx.beginPath();
     if(c.vert){ctx.moveTo(lo+1,0);ctx.lineTo(lo+1,H);ctx.moveTo(hi-1,0);ctx.lineTo(hi-1,H);}else{ctx.moveTo(0,lo+1);ctx.lineTo(W,lo+1);ctx.moveTo(0,hi-1);ctx.lineTo(W,hi-1);}
     ctx.stroke();ctx.restore();}
-  var laserCuePass=false;function drawLaserCues(s){laserCuePass=true;try{drawLasers(s);}finally{laserCuePass=false;}drawCoverGap(s);if(Rhythm&&s.special&&s.special.kind==='laser'&&s.beat)Rhythm.drawBeats(ctx,s,{W:W,H:H,font:SANS,y:beatsY()});}
+  var laserCuePass=false;function drawLaserCues(s){laserCuePass=true;try{drawLasers(s);}finally{laserCuePass=false;}drawCoverGap(s);if(Rhythm&&s.special&&s.special.kind==='laser'&&s.beat){var dabs=!!(Ink&&Ink.raw);if(dabs)Ink.raw(1);Rhythm.drawBeats(ctx,s,{W:W,H:H,font:SANS,y:beatsY(),dabs:dabs});if(dabs)Ink.raw(-1);}}
   /* 장단 점 띠 높이(11-26 실플레이 검수): 휴대폰은 윗줄 HUD(보스 이름·P·마지막 공격·카드 이름·봉인)가 판 위로 넘쳐 y31 의 점 띠와 '봉인 놓침' 줄이 겹쳤다 → HUD 아래로 내린다 */
   function beatsY(){try{var r=canvas.getBoundingClientRect(),p=$('arcade-pause-button'),b=p&&!p.hidden?p.getBoundingClientRect().bottom:0;
     if(!b||!r.height)return 31;return Math.max(31,Math.min(110,(b-r.top)/r.height*H+15));}catch(e){return 31;}} // 바닥 줄·사다리·스위퍼 예고만 탄 위에 한 번 더

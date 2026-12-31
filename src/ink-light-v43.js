@@ -8,14 +8,14 @@
   var W=360,H=640,K=.5,TAU=Math.PI*2,baked={},level=0,focus=0,quiet=1;
   /* lit: 빛의 색(한지보다 밝게, 온도만 다르게) · dim: 그늘의 색 · a: [빛, 그늘] 세기 · sway: 흔들리는 폭 */
   var PARTS=[null,
-    {name:'숲의 빗살',lit:'255,250,226',dim:'44,52,40',a:[.95,.42],sway:9,slow:.21},
-    {name:'밑불',lit:'255,241,214',dim:'52,36,30',a:[.9,.4],sway:4,slow:1.7},
-    {name:'하늘문',lit:'246,250,252',dim:'34,42,54',a:[1,.4],sway:3,slow:.16},
-    {name:'달',lit:'248,250,246',dim:'36,42,52',a:[.95,.42],sway:2,slow:.1},
-    {name:'높은 창',lit:'255,247,222',dim:'50,42,30',a:[.95,.4],sway:7,slow:.13},
-    {name:'촛불',lit:'255,243,224',dim:'50,34,38',a:[.9,.42],sway:4,slow:1.3},
-    {name:'새벽 골목',lit:'244,250,255',dim:'30,42,56',a:[.95,.4],sway:6,slow:.12},
-    {name:'일식',lit:'252,246,238',dim:'34,28,42',a:[.9,.46],sway:3,slow:.18}];
+    {name:'숲의 빗살',lit:'255,250,212',dim:'38,58,40',a:[.95,.48],sway:9,slow:.21},
+    {name:'밑불',lit:'255,228,184',dim:'82,42,28',a:[.92,.48],sway:4,slow:1.7},
+    {name:'하늘문',lit:'230,243,252',dim:'22,42,66',a:[1,.48],sway:3,slow:.16},
+    {name:'달',lit:'240,246,250',dim:'26,36,62',a:[.95,.5],sway:2,slow:.1},
+    {name:'높은 창',lit:'255,241,200',dim:'62,48,22',a:[.95,.48],sway:7,slow:.13},
+    {name:'촛불',lit:'255,232,198',dim:'70,32,38',a:[.92,.5],sway:4,slow:1.3},
+    {name:'새벽 골목',lit:'228,241,255',dim:'20,40,68',a:[.95,.48],sway:6,slow:.12},
+    {name:'일식',lit:'244,234,250',dim:'40,22,60',a:[.92,.52],sway:3,slow:.18}];
   function canvas(){var c=document.createElement('canvas');c.width=W*K;c.height=H*K;return c;}
   function glow(g,x,y,rx,ry,tone,a,core){g.save();g.translate(x,y);g.scale(rx,ry);var q=g.createRadialGradient(0,0,0,0,0,1);q.addColorStop(0,'rgba('+tone+','+a+')');q.addColorStop(core||.35,'rgba('+tone+','+a*.62+')');q.addColorStop(1,'rgba('+tone+',0)');g.fillStyle=q;g.fillRect(-1,-1,2,2);g.restore();}
   /* 한 줄기 빛: 위(x0,w0)에서 아래(x1,w1)로 벌어지고 끝에서 스러진다. 옆 가장자리는 겹쳐 그어 부드럽다 */
@@ -53,15 +53,15 @@
   }
   /* 세 장을 작은 판(180×320)에서 먼저 섞고 화면에는 한 번만 얹는다: 판 전체를 덮는 덧칠은 한 번이라도 줄인다(docs/v43/frame-cost.md). 빛은 천천히 움직이므로 네 프레임에 한 번만 다시 섞는다 */
   var mix=null,turn=0,out={image:null,alpha:0};
-  /* o: part 부 · now 초 · boss 보스가 서 있나 · calm 장판이 깔렸나 · edge(판, 세기) 양옆 그늘을 같은 판에 그려 주는 함수 · raw 색 바꾸기를 끄는 함수. {image, alpha} 를 돌려준다 */
+  /* 같은 부라도 스테이지가 바뀌면 빛이 반대쪽에서 온다(flip). o: part 부 · now 초 · boss 보스가 서 있나 · calm 장판이 깔렸나 · edge(판, 세기) 양옆 그늘을 같은 판에 그려 주는 함수 · raw 색 바꾸기를 끄는 함수. {image, alpha} 를 돌려준다 */
   function mixed(o){
     var p=PARTS[o.part],m;if(!p||typeof document==='undefined')return null;
     focus+=((o.boss?1:0)-focus)*.03;quiet+=((o.calm?.25:1)-quiet)*.07;
     if(o.raw)o.raw(1);var art=bake(o.part);
-    if(!mix||mix.part!==o.part||!(turn++&3)){
-      if(!mix)mix=canvas();mix.part=o.part;m=mix.getContext('2d');m.globalCompositeOperation='copy';m.globalAlpha=p.a[1]*(1-.25*focus);m.drawImage(art[1],0,0);m.globalCompositeOperation='source-over';
+    var side=o.flip?-1:1;if(!mix||mix.part!==o.part||mix.side!==side||!(turn++&3)){
+      if(!mix)mix=canvas();mix.part=o.part;mix.side=side;m=mix.getContext('2d');m.save();if(side<0)m.setTransform(-1,0,0,1,W*K,0);m.globalCompositeOperation='copy';m.globalAlpha=p.a[1]*(1-.25*focus);m.drawImage(art[1],0,0);m.globalCompositeOperation='source-over';
       if(focus>.02){m.globalAlpha=.34*focus;m.drawImage(art[2],0,0);}
-      m.globalAlpha=Math.min(1,p.a[0]*(1+.07*Math.sin(o.now*p.slow*2.3+1)));m.drawImage(art[0],Math.sin(o.now*p.slow)*p.sway*K-3,0,W*K+6,H*K);
+      m.globalAlpha=Math.min(1,p.a[0]*(1+.07*Math.sin(o.now*p.slow*2.3+1)));m.drawImage(art[0],Math.sin(o.now*p.slow)*p.sway*K-3,0,W*K+6,H*K);m.restore();m.globalAlpha=1;
       if(o.edge)o.edge(m,W*K,H*K,1/Math.max(.25,quiet));
     }
     if(o.raw)o.raw(-1);out.image=mix;out.alpha=quiet;return out;

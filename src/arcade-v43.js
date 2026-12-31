@@ -2916,8 +2916,8 @@
   function updateRisers(s){
     riserInit(s);
     var R=s.risers,p=s.player,k,live=s.stage==='wave'||s.stage==='card',every=Math.round(pick(s,560,330,270));
-    if(live&&allowAmbientStart(s)){var t=s.riserT++;
-      if(t>=120&&(t-120)%every===0&&s.riserDue<2)s.riserDue++; // 자리가 없으면 미뤘다가 자리가 나면 솟는다
+    if(live&&allowAmbientStart(s)){var t=s.riserT++,lead=s.glyph&&s.stageIndex===0?660:120; // 첫 스테이지의 첫 10초는 획과 스침만 배운다(12-31 심사: 처음 20초에 배울 것이 몰렸다)
+      if(t>=lead&&(t-lead)%every===0&&s.riserDue<2)s.riserDue++; // 자리가 없으면 미뤘다가 자리가 나면 솟는다
       if(s.riserDue>0&&R.length<(s.floor&&s.floor.kind?1:pick(s,1,2,2))){s.riserDue--;pushRiser(s);}}
     var struck=false,rush=s.entranceAll&&s.stage==='card'&&s.cardEnding&&!s.cardEnding.stays?1.5:1; // 보스가 쓰러진 뒤 아직 솟고 있는 그림은 남은 탄처럼 빨라져 끝까지 솟는다(GROUND_MAX 에 걸려 다 솟기 전에 지워지던 것, 12-31). 떨어지는 것은 기다리는 데 상한이 없어 그대로 둔다
     for(k=R.length-1;k>=0;k--){var r=R[k];r.age++;

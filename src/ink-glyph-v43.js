@@ -6,7 +6,7 @@
  * 붉은 인주색은 쓰지 않는다(위험·도움 신호 전용). 적 탄보다 늘 옅다. */
 (function(global){
   'use strict';
-  var INK='#1e1a18',G=global.HapilGlyph,W=360,X0=0,Y0=22,LW=360,LH=372,HAIR=30,WIDE=15.5,INK_A=.4,WON_A=.8,GUIDE_A=.1,TAU=Math.PI*2;
+  var INK='#1e1a18',G=global.HapilGlyph,W=360,X0=0,Y0=22,LW=360,LH=372,HAIR=30,WIDE=15.5,INK_A=.4,WON_A=.8,GUIDE_A=.1,TAU=Math.PI*2,FINE=1;
   var pages=[],seg=-1,clock=0,pops=[],sums=[];
   function raw(k){var I=global.HapilInk;if(I&&I.raw)I.raw(k);}
   function clamp(v){return v<0?0:v>1?1:v;}
@@ -26,14 +26,14 @@
   function sheet(k){for(var i=0;i<spare.length;i++)if(spare[i].k===k)return spare.splice(i,1)[0];var s=canvas(k);s.k=k;return s;}
   function give(s){if(!s)return;if(s.used){s.g.save();s.g.setTransform(1,0,0,1,0,0);s.g.clearRect(0,0,s.c.width,s.c.height);s.g.restore();s.used=false;}if(spare.length<8)spare.push(s);}
   /* 획의 굵기: 눌러 찍고 들어가서 허리는 가늘고, 꺾이는 데서 다시 눌린다. 끝은 획마다 다르다: 비스듬히 빠지는 획(삐침·파임)은 뾰족하게, 곧은 획은 한 번 더 눌러 멈춘다 */
-  function tailOf(T){if(T.tail)return T.tail;if(T.to-T.from<74)return T.tail='dot';G.at(T,T.to-5,Q);var ax=Math.abs(Q.ux),ay=Math.abs(Q.uy);return T.tail=ax>.34&&ay>.3?(Q.ux>0&&Q.uy>0?'press':'sweep'):'stop';}
+  function tailOf(T){if(T.tail)return T.tail;if(T.to-T.from<74*FINE)return T.tail='dot';G.at(T,T.to-5,Q);var ax=Math.abs(Q.ux),ay=Math.abs(Q.uy);return T.tail=ax>.34&&ay>.3?(Q.ux>0&&Q.uy>0?'press':'sweep'):'stop';}
   function thick(T,u,turn){
-    var kind=tailOf(T);if(kind==='dot')return WIDE*(.42+.86*Math.pow(Math.sin(Math.PI*.5*clamp(u/.74)),1.3)); // 점: 가볍게 대고 눌러 둥글게 멈춘다
+    var kind=tailOf(T);if(kind==='dot')return WIDE*FINE*(.42+.86*Math.pow(Math.sin(Math.PI*.5*clamp(u/.74)),1.3)); // 점: 가볍게 대고 눌러 둥글게 멈춘다
     var head=u<.09?.7+.5*Math.sin(Math.PI*.5*u/.09):1.2-.42*clamp((u-.09)/.24),end;
     if(kind==='sweep')end=u<.45?1:Math.max(.1,1-.9*Math.pow((u-.45)/.55,1.35));
     else if(kind==='press')end=u<.42?1:u<.78?1+.5*(u-.42)/.36:Math.max(.08,1.5-1.42*Math.pow((u-.78)/.22,.9));
     else end=u<.8?1:u<.93?1+.24*(u-.8)/.13:1.24-.5*Math.pow((u-.93)/.07,2);
-    return WIDE*head*end*(1+.24*turn);
+    return WIDE*FINE*head*end*(1+.24*turn);
   }
   var P={x:0,y:0,ux:0,uy:0},Q={x:0,y:0,ux:0,uy:0};
   /* 획 그림 한 장(tools/build-glyph-brush-v43.py): 마른 먹 셋, 물감 셋, 붓끝 둘. 비백은 짧게 끊기고 가장자리에는 물이 고인다. 못 받았으면 아래 brush() 의 털 가닥으로 긋는다 */
@@ -50,7 +50,11 @@
     else{pale.addColorStop(0,css(A,1.02,20));pale.addColorStop(.35,css(A,1.02,20));pale.addColorStop(.85,css(B,1.02,20));deep.addColorStop(0,css(A,.6));deep.addColorStop(.35,css(A,.6));deep.addColorStop(.85,css(B,.6));}
     for(k=0;k<6;k++)g.drawImage(art,q[0],q[1],w,h,0,0,w,h);g.globalCompositeOperation='source-in';g.fillStyle=pale;g.fillRect(0,0,w,h);
     e.drawImage(art,q[0],q[1],w,h,0,0,w,h);e.globalCompositeOperation='source-in';e.fillStyle=deep;e.fillRect(0,0,w,h);
-    g.globalCompositeOperation='source-atop';g.globalAlpha=.94;g.drawImage(d,0,0);raw(-1);kept++;return strips[key]=c;
+    if(kind==='wet'){var lean=e.createLinearGradient(0,0,w,0);lean.addColorStop(0,'rgba(0,0,0,1)');lean.addColorStop(.3,'rgba(0,0,0,.9)');lean.addColorStop(.62,'rgba(0,0,0,.35)');lean.addColorStop(1,'rgba(0,0,0,.12)');e.globalCompositeOperation='destination-in';e.fillStyle=lean;e.fillRect(0,0,w,h);} // 물감은 붓이 누운 쪽에만 고인다. 양쪽이 똑같이 짙으면 둥근 관처럼 보였다
+    g.globalCompositeOperation='source-atop';g.globalAlpha=.94;g.drawImage(d,0,0);
+    if(kind==='wet'){ // 비백: 물감이 다해 가는 뒤쪽은 마른 붓결로 갈라진다. 끝까지 꽉 찬 띠는 붓이 아니라 관처럼 보였다(12-31)
+      var z=CELL.dry[(i+1)%CELL.dry.length],full=e.createLinearGradient(0,0,0,h);e.globalCompositeOperation='source-over';e.clearRect(0,0,w,h);[[0,1],[.4,1],[.66,.66],[.88,.42],[1,.42]].forEach(function(v){full.addColorStop(v[0],'rgba(0,0,0,'+v[1]+')');});e.fillStyle=full;e.fillRect(0,0,w,h);for(k=0;k<7;k++)e.drawImage(art,z[0],z[1],w,h,0,0,w,h);g.globalAlpha=1;g.globalCompositeOperation='destination-in';g.drawImage(d,0,0);}
+    raw(-1);kept++;return strips[key]=c;
   }
   /* 길의 a~b 구간을 털 가닥으로 긋는다(그림이 없을 때) */
   function brush(S,T,a,b,color,seed,wet){
@@ -71,8 +75,8 @@
     raw(-1);
   }
   /* 기필: 붓끝을 뾰족하게 대고 눌러 들어간다. 첫머리가 네모나면 비석처럼 보인다 */
-  function entry(d){var q=clamp(d/13);return .12+.88*Math.sqrt(1-(1-q)*(1-q));}
-  function exit(T,d){var K=tailOf(T);if(K!=='stop'&&K!=='dot')return 1;var q=clamp((T.to-T.from-d)/(K==='dot'?16:11));return .1+.9*Math.sqrt(1-(1-q)*(1-q));}
+  function entry(d){var q=clamp(d/(13*FINE));return .12+.88*Math.sqrt(1-(1-q)*(1-q));}
+  function exit(T,d){var K=tailOf(T);if(K!=='stop'&&K!=='dot')return 1;var q=clamp((T.to-T.from-d)/((K==='dot'?16:11)*FINE));return .1+.9*Math.sqrt(1-(1-q)*(1-q));}
   function widthAt(T,d){var len=T.to-T.from;G.at(T,T.from+d,P);G.at(T,T.from+Math.min(len,d+9),Q);return thick(T,d/len,clamp((1-(P.ux*Q.ux+P.uy*Q.uy))*7))*1.14*entry(d)*exit(T,d);}
   function lay(S,T,a,b,tex,seed,wet,color){
     if(!tex)return brush(S,T,a,b,color,seed,wet);if(b<=a)return;
@@ -87,6 +91,15 @@
   /* 붓끝: 자라는 획의 앞머리에 얹는다(잘린 단면이 보이지 않게) */
   function head(c,T,d,tex,a){if(!tex||d<3)return;var R=widthAt(T,d)*1.04;if(R<3)return;c.save();c.globalAlpha=a;c.transform(-P.uy,P.ux,P.ux,P.uy,P.x,P.y);c.drawImage(tex,-R,-R*.75,R*2,R*2.35);c.restore();}
   function smear(p,T,a,b){for(var d=Math.max(0,a);;d=Math.min(b,d+18)){G.at(T,T.from+d,P);soil(p,P.x,P.y,WIDE*2.1);if(d>=b)break;}}
+  /* 글자 하나를 이 붓으로 쓴다(필살 7단계). 획이 많은 글자라 붓을 가늘게(fine) 쥔다. 돌려주는 것을 u(0~1)로 부르면 거기까지 쓴 종이를 그린다. 그은 자리는 다시 긋지 않는다 */
+  function scribe(list,x,y,size,fine,from,to){
+    var S=sheet(1.5),T=list.map(function(r){return G.path(r,x,y,size);}),total=0,done=[],i;for(i=0;i<T.length;i++){total+=T[i].to+size*.12;done.push(0);}
+    return {free:function(){give(S);S=null;},draw:function(c,u,a){
+      if(!S)return;load();var left=clamp(u)*total,tip=null,old=FINE;FINE=fine;
+      for(var k=0;k<T.length&&left>0;k++){var d=Math.min(T[k].to,left);if(d>done[k]+.4){lay(S,T[k],Math.max(0,done[k]-1.2),d,strip('wet',k,from,to),k*7+3,true,from);done[k]=d;}if(d<T[k].to-1&&d>3)tip=[T[k],d];left-=T[k].to+size*.12;}
+      c.save();c.globalAlpha=a;c.drawImage(S.c,X0,Y0,LW,LH);c.restore();if(tip)head(c,tip[0],tip[1],strip('tip',0,to,to),a);FINE=old;
+    }};
+  }
   function hue(){return global.HapilInkHue;}
   function tint(part){var H=hue();return H&&H.PARTS?H.PARTS[part].c:['#c084b8','#86b48c'];}
   function boxOf(g,c){ // 글자가 실제로 차지하는 칸만 화면에 얹는다
@@ -151,5 +164,5 @@
       sums.length=n;}
     c.globalAlpha=1;raw(-1);
   }
-  global.HapilInkGlyph={load:load,nib:function(i){return strip('tip',i&1,INK,INK);},draw:draw,reset:reset,pages:pages,pops:pops};
+  global.HapilInkGlyph={load:load,nib:function(i){return strip('tip',i&1,INK,INK);},scribe:scribe,draw:draw,reset:reset,pages:pages,pops:pops};
 })(typeof window!=='undefined'?window:globalThis);
