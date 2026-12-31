@@ -236,7 +236,7 @@ test('both mirrored bent 105 corridors can be followed vulnerable with legal mot
 test('one seeded paced fight reaches both expanded cards on gentle and normal without health overrides',async()=>{
  await early.prepare();
  // The left-side route keeps the legacy card alive long enough for the boss to descend.
- for(const [diff,y,goal] of [['gentle',540,180],['normal',580,180],['normal',580,240]]){
+ for(const [diff,y,goal] of [['gentle',540,180],['normal',580,180],['normal',580,230]]){ // 230: 보스가 내려와 있는 채로 105로 넘어가는 길(1-1 기다림이 짧아져 240에서는 이미 올라가 있다)
   const s=A.createRun({segment:102,entranceAll:true,pacing:true,rhythm:true,difficulty:diff,compact:true,seed:5815,distort:false,hero:'seoha',growth:true});
   N.fixtureAtlas(s,t=>atlases.get(t)||early.atlases.get(t));s.bombs=0;const seen=new Set();let way=null,held=0,inheritedHold=0,released=false;for(let i=0;i<15500&&s.stage!=='lost';i++){
    if(N.inspect(s)?.phase==='active')seen.add(s.seg);
@@ -268,7 +268,7 @@ test('one seeded paced fight reaches both expanded cards on gentle and normal wi
   assert.deepEqual([...seen],[103,105]);
   assert.equal(s.boss.actor,'p1_staff');assert.equal(s.stageIndex,8);assert(s.player.hp>0);
   assert.equal(s.bombsUsed,s.autoBombs,'no manual or injected stock use; native ordinary-hit refills still apply');
-  if(goal===240){
+  if(goal===230){
    assert(inheritedHold>0,'the real boss descent carries into card 105');
    assert(held>=inheritedHold&&held<=480);assert(released);
   }

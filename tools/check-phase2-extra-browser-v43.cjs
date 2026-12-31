@@ -3,7 +3,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
 module.exports=async function extraBrowser(browser,url,out,{p1=false}={}){
  const page=await browser.newPage({viewport:{width:390,height:790},isMobile:true,hasTouch:true,deviceScaleFactor:1});
  const data=[],errors=[],prefix=p1?'phase2-p1':'phase2-extra';
- const routes=p1?[[3,'contact'],[6,'escape'],[8,'escape'],[115,'escape'],[119,'escape'],[123,'escape']]:[[227,'contact'],[489,'escape'],[572,'escape'],[574,'escape']]; page.on('pageerror',e=>errors.push(e.message));
+ const routes=p1?[[3,'contact'],[8,'escape'],[115,'escape'],[119,'escape'],[123,'escape']]:[[227,'contact'],[489,'escape'],[572,'escape'],[574,'escape']]; page.on('pageerror',e=>errors.push(e.message));
  try{
   await page.addInitScript(()=>{
    const R=CanvasRenderingContext2D.prototype.drawImage,wash=new WeakMap(),t={wash:0,filtered:0,raw:0};
@@ -90,7 +90,8 @@ module.exports=async function extraBrowser(browser,url,out,{p1=false}={}){
    assert.equal(proof.phases.active.bullets,0,'follow-on must not insert over a legacy volley');
    assert.equal(proof.ink.raw,0);assert(proof.ink.filtered>0&&proof.ink.wash>0);
    if(p1){
-    const expected={3:[1,'mb_01',true,null],6:[1,'p1_tree',false,'0|p1_tree|0'],8:[1,'p1_tree',false,'0|p1_tree|0'],
+    // 6(다가오는 뿌리)은 새 조각 그림이 맡아 check-early-panels-browser 가 잰다(1-1)
+    const expected={3:[1,'mb_01',true,null],8:[1,'p1_tree',false,'0|p1_tree|0'],
       115:[10,'lucifer',false,'9|lucifer|0'],119:[10,'lucifer',false,'9|lucifer|1'],123:[10,'lucifer',false,'9|lucifer|2']}[seg];
     assert.deepEqual([proof.route.stage,proof.route.actor,!!proof.route.mid,proof.route.formKey],expected);
    }

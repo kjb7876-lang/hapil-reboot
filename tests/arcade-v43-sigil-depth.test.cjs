@@ -5,7 +5,7 @@ const test=require('node:test'),assert=require('node:assert/strict');
 const h=require('./helpers/arcade-v43.cjs');
 
 test('v43 sigils are drawn behind the boss, other figures stay above it',()=>{
- const app=h.read('src/arcade-app-v43.js'),line=/drawBackground\(s\);[^\n]*/.exec(app)[0];
+ const app=h.read('src/arcade-app-v43.js'),line=/^    drawScenery\(s\);.*$/m.exec(app)[0];
  const sig=line.indexOf('drawFigures(s,true)'),boss=line.indexOf('drawBoss(s)'),rest=line.indexOf('drawFigures(s);');
  assert(sig>=0&&sig<boss,'sigils before the boss');assert(rest>boss,'zigzags and sprays after the boss');
 });

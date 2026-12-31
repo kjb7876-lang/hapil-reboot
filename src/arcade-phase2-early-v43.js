@@ -7,7 +7,7 @@
  else root.HapilPhase2Early=factory;
 })(typeof globalThis!=='undefined'?globalThis:this,function bind(A,options){
  'use strict';
- const {source=null,soak=null,pour=null,more=[]}=options||{}; // more: 다른 스테이지의 공격표(src/arcade-phase2-late-v43.js)
+ const {source=null,soak=null,pour=null,looseEnds=null,more=[]}=options||{}; // more: 다른 스테이지의 공격표(src/arcade-phase2-late-v43.js)
  const root=typeof globalThis!=='undefined'?globalThis:this,W=A.WIDTH,H=A.HEIGHT,RAD=Math.PI/180,DARK=140;
  const area=Object.freeze({x0:0,x1:W,y0:0,y1:H});
  // 예고 / 박자 사이. 이지는 길게, 헬은 노멀보다 조금 빠르게(난이도 규칙과 같다)
@@ -201,11 +201,13 @@
   const q=e.art.pieces[name],L=size(e,name,layer).long,far=w.from>0||w.to<1,nib=long||NIB,tip=Math.min(nib/L,g*(long?.9:.7)),blunt=fit01((1-g)*L/nib),back=w.from>0;
   if(!q.mid||!far||!(tip>0)){cell(ctx,e,name,layer,at,w.from,w.to);return;}
   if(back)cell(ctx,e,name,layer,at,w.from+tip,w.to);else cell(ctx,e,name,layer,at,w.from,w.to-tip);
-  const pale=ctx.globalAlpha<.99,lap=pale?0:1.5/size(e,name,layer).px; // 진한 먹은 토막끼리 한 픽셀 남짓 겹친다: 맞댄 금이 비치지 않게. 옅은 것은 겹치면 사다리 무늬가 선다
+  const base=ctx.globalAlpha,pale=base<.99,lap=pale?0:1.5/size(e,name,layer).px,forked=/^crack/.test(name); // 갈래가 멀리 벌어진 획은 가운데로 모으면 갈래가 층계로 끌려온다: 모으지 않고 번지듯 옅어진다 // 진한 먹은 토막끼리 한 픽셀 남짓 겹친다: 맞댄 금이 비치지 않게. 옅은 것은 겹치면 사다리 무늬가 선다
   for(let i=0;i<CUTS;i++){
    const a=i/CUTS,b=(i+1)/CUTS,u=(i+.5)/CUTS,z=1-blunt*(long?u*(pale?1:.76):1-Math.sqrt(1-u*u)),from=back?w.from+tip*(1-b):w.to-tip*(1-a),to=back?w.from+tip*(1-a):w.to-tip*(1-b);
-   cell(ctx,e,name,layer,at,back?from:Math.max(0,from-lap),back?Math.min(1,to+lap):to,[middle(q,(from+to)/2),z]);
+   if(forked)ctx.globalAlpha=base*(1-blunt*u*u);
+   cell(ctx,e,name,layer,at,back?from:Math.max(0,from-(forked?0:lap)),back&&!forked?Math.min(1,to+lap):to,forked?null:[middle(q,(from+to)/2),z]);
   }
+  ctx.globalAlpha=base;
  }
  function piece(ctx,e,k,q,layer){
   const g=q.up!==undefined?q.up:q.grow;
@@ -308,6 +310,7 @@
    g.globalCompositeOperation='destination-out';for(let i=0;i<8&&y+i*9<H;i++){const top=y+i*9,h=i<7?Math.min(9,H-top):H-top;g.globalAlpha=y?a*(i+.5)/8:a;g.drawImage(wet.mask,0,top,W,h,0,top,W,h);}g.globalCompositeOperation='source-over';
    pour(g,wet,fit01((n+k.lead+1)/k.lead),a,y);
   }
+  if(looseEnds)looseEnds(g); // 붉은 물이 판의 위아래 끝에서 자로 자른 듯 끝나지 않게(12-31)
   ctx.globalAlpha=1;ctx.drawImage(book.sheet,0,0);
  }
  /* free 의 붉은 예고. 튀고 휘돌고 되돌아오는 길이라 시간으로 썬다: BIN 틱마다 그동안 몸이 덮을 자리를 작은 그림에 찍어 두고, 맞을 때가 가까운 자리일수록 진하게 물들인다.
@@ -394,6 +397,7 @@
   };
   dye(null,1-mix,u=>.3+.3*u*u); // 물이 다 구워지기 전에도 첫 순간부터 또렷하게: 옅으면 두 겹이 자리를 바꾸는 동안 붉은빛이 꺼진다
   if(mix){dye(d.wet.pool,mix,u=>.5+.26*u);dye(d.wet.deep,mix,u=>.06+.7*Math.pow(u,2.2));if(!d.core)d.core=hollow(d);g.globalCompositeOperation='destination-out';g.globalAlpha=CORE*mix;g.drawImage(d.core,0,0,W,H);g.globalCompositeOperation='source-over';dye(null,mix,u=>.5*Math.pow(u,3));} // 붓결(strokes)은 넓은 물에 겹치면 세로줄 커튼이 된다: 번진 물 두 겹과, 닥칠수록 짙어지는 한 겹
+  if(looseEnds)looseEnds(g);
   ctx.globalAlpha=1;ctx.drawImage(d.sheet,0,0);
  }
  /* 붉은 예고: 맞을 자리 전체에 옅은 물, 그 위로 같은 붓이 차오른다. 다 차는 틱이 맞는 틱이다.

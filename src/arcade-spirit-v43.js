@@ -16,7 +16,7 @@
   }
   var W=360,H=640,TAU=Math.PI*2,VERMILION='#a8382a',GOLD='#ffd86a',PAPER='#f6ead2',INK='rgba(20,16,14,.78)';
   var SERIF='"HapilSerif","Noto Serif KR","Noto Serif CJK KR","Nanum Myeongjo",serif',SANS='system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif';
-  var BOOK_KEY='hapil-arcade-v43-spellbook',POPUP_CAP=24,POPUP_TICKS=42,STAMP_TICKS=132,MISS_TICKS=84,LINE_INTRO=300;
+  var BOOK_KEY='hapil-arcade-v43-spellbook',POPUP_CAP=24,POPUP_TICKS=42,STAMP_TICKS=132,MISS_TICKS=84,LINE_FROM=1080,LINE_INTRO=300;
   var book=null,popups=[],stamp=null,lineGlow=0,lineSeen=0,lineAge=0,lineReach=0,lineShows=0,bonusShown=-1,cleanSeg=-1,lostAt=-1e9,LABEL_TICKS=150,LOST_TICKS=36;
   function finite(n,d){return typeof n==='number'&&isFinite(n)?n:d;}
   function comma(n){n=Math.max(0,Math.floor(finite(n,0)));return String(n).replace(/\B(?=(\d{3})+(?!\d))/g,',');}
@@ -83,14 +83,22 @@
   var foil=null,jadeArt=null;
   function bakeFoil(){
     if(foil!==null)return foil;foil=false;var d=global.document,out=[],n,k,g,c;if(!d||!d.createElement)return foil;
-    try{for(n=0;n<3;n++){c=d.createElement('canvas');c.width=c.height=96;g=c.getContext('2d');var pts=[],m=13;
-      for(k=0;k<m;k++){var a=(k+rnd(k,n+20)*.7)/m*TAU,r=k%2?26+rnd(k,n+30)*9:33+rnd(k,n+40)*12;pts.push([48+Math.cos(a)*r,48+Math.sin(a)*r]);}
-      var fill=g.createLinearGradient(14,10,80,88);fill.addColorStop(0,'#fff0b4');fill.addColorStop(.42,'#e6b843');fill.addColorStop(.7,'#c88f22');fill.addColorStop(1,'#eccb6a');
-      g.fillStyle=fill;g.beginPath();for(k=0;k<m;k++)g[k?'lineTo':'moveTo'](pts[k][0],pts[k][1]);g.closePath();g.fill();
-      g.globalCompositeOperation='source-atop'; // 구겨진 면
-      for(k=0;k<14;k++){var u=pts[k%m],v=pts[(k*5+2)%m],w=[48+(rnd(k,n+50)-.5)*34,48+(rnd(k,n+60)-.5)*34];g.globalAlpha=.16+.18*rnd(k,n+70);g.fillStyle=k%2?'#fff7da':'#7a4d0c';g.beginPath();g.moveTo(u[0],u[1]);g.lineTo(v[0],v[1]);g.lineTo(w[0],w[1]);g.closePath();g.fill();}
-      g.globalCompositeOperation='source-over';g.globalAlpha=.9;g.fillStyle='#d9a531';
-      for(k=0;k<7;k++){var fa=rnd(k,n+80)*TAU,fr=40+rnd(k,n+90)*6,fs=1.2+rnd(k,n+95)*2.2;g.beginPath();g.moveTo(48+Math.cos(fa)*fr,48+Math.sin(fa)*fr-fs);g.lineTo(48+Math.cos(fa)*fr+fs,48+Math.sin(fa)*fr+fs*.4);g.lineTo(48+Math.cos(fa)*fr-fs*.8,48+Math.sin(fa)*fr+fs);g.closePath();g.fill();} // 둘레로 떨어진 부스러기
+    /* 찢어 붙인 금박의 살결(1-1 5차 심사: 세모 면으로 접은 금색이 다면체 보석처럼 보였다): 가장자리는 잘게 찢기고, 속은 잔주름과 얼룩, 군데군데 벗겨진 자리로 이룬다 */
+    var N=112,H=N/2,data,D,x,y,i,A,R,q,e,v,w,t;
+    function grid(ix,iy,z){var h=Math.sin(ix*127.1+iy*311.7+z*74.7)*43758.5453;return h-Math.floor(h);}
+    function field(px,py,z){var ix=Math.floor(px),iy=Math.floor(py),fx=px-ix,fy=py-iy;fx=fx*fx*(3-2*fx);fy=fy*fy*(3-2*fy);var a=grid(ix,iy,z),b=grid(ix+1,iy,z),c2=grid(ix,iy+1,z),d2=grid(ix+1,iy+1,z);return a+(b-a)*fx+(c2-a)*fy+(a-b-c2+d2)*fx*fy;}
+    function step(a,b,v){v=(v-a)/(b-a);v=v<0?0:v>1?1:v;return v*v*(3-2*v);}
+    try{for(n=0;n<3;n++){c=d.createElement('canvas');c.width=c.height=N;g=c.getContext('2d');data=g.createImageData(N,N);D=data.data;
+      for(y=0;y<N;y++)for(x=0;x<N;x++){i=(y*N+x)*4;A=Math.atan2(y-H,(x-H)*(1+.16*(n-1)));R=Math.sqrt((x-H)*(x-H)*(1+.3*(n-1)*.5)+(y-H)*(y-H));
+        q=N*(.3+.1*field(Math.cos(A)*1.6+9,Math.sin(A)*1.6+9,n*7+1))+N*.075*(field(x*.16,y*.16,n+11)-.5)*2+N*.03*(field(x*.55,y*.55,n+17)-.5)*2; // 찢긴 가장자리
+        e=step(1.2,-1.2,R-q);if(e<=0)continue;
+        v=field(x*.075+y*.03,y*.06-x*.025,n+21)*.5+field(x*.19+y*.11,y*.17-x*.09,n+31)*.32+field(x*.6,y*.6,n+41)*.18; // 얼룩
+        w=1-Math.abs(field(x*.1-y*.07,x*.06+y*.11,n+51)*2-1);w=Math.pow(w,7);t=1-Math.abs(field(x*.13+y*.02,y*.14-x*.05,n+61)*2-1);t=Math.pow(t,9); // 잔주름: 밝은 등성이와 어두운 골
+        v=Math.max(0,Math.min(1,(v-.24)*1.75))+.34*w-.3*t-.1*(x+y-N)/N;v=Math.max(0,Math.min(1,v));
+        D[i]=150+103*v;D[i+1]=98+134*v;D[i+2]=22+138*v*v;
+        D[i+3]=255*e*(1-.82*step(.7,.84,field(x*.21,y*.21,n+71))*step(q*.45,q*.95,R));} // 벗겨진 자리는 바깥쪽에만
+      g.putImageData(data,0,0);
+      for(k=0;k<9;k++){var fa=rnd(k,n+80)*TAU,fr=N*(.42+rnd(k,n+90)*.06),fs=.8+rnd(k,n+95)*1.7;g.globalAlpha=.85;g.fillStyle=k%3?'#d9a531':'#f2d77c';g.beginPath();g.ellipse(H+Math.cos(fa)*fr,H+Math.sin(fa)*fr,fs*1.4,fs*.7,fa*2.3,0,TAU);g.fill();} // 둘레로 떨어진 부스러기
       out.push(c);}foil=out;}catch(e){foil=false;}
     return foil;
   }
@@ -128,17 +136,31 @@
       bloom(ctx,q.x,q.y,sr,J.t*.025*(i%2?-1:1)+i*.4,1,c);}
     if(J.bglow>0){var bgl=J.bglow,big=J.bkind==='chapter'&&J.bgot===J.bs.length?1.5:1;if(c.paper)bloom(ctx,p.x,p.y,(13+(1-bgl)*20)*big,.6,bgl*.8,c);else{ctx.globalAlpha=bgl*.85;ctx.strokeStyle=c.jadeFill;ctx.lineWidth=1+bgl*2;ctx.beginPath();ctx.arc(p.x,p.y,(10+(1-bgl)*24)*big,0,TAU);ctx.stroke();}if(bgl>.6)bloom(ctx,p.x,p.y-26,9,0,(bgl-.6)*2.5,c);if(playing)J.bglow=Math.max(0,bgl-.075);} // 도착: 옥빛 고리가 퍼지고 머리 위에 별이 한 번 번쩍인다. 챕터 막보스의 마지막 별은 고리가 더 크다
     // 영웅 쪽 숫자: 하트가 하나 들어올 때마다 오른다. 영웅 머리 위(받은 값 줄보다 한 칸 위)
-    if(J.got>0){var fade=J.done>=0?Math.max(0,Math.min(1,(JACK_TAIL-(J.t-J.done))/24)):1,pop=J.done>=0&&J.t-J.done<10?1+.25*(1-(J.t-J.done)/10):1,
+    if(J.got>0&&!J.mid&&c.paper){ // 보스의 하트는 결산 쪽지 마지막 줄에 적힌다(haul). 영웅 곁에는 들어오는 개수만 작게
+      if(J.done<0){ctx.save();ctx.font='700 14px '+SERIF;ctx.textAlign='left';ctx.textBaseline='alphabetic';ctx.lineJoin='round';ctx.lineWidth=3;ctx.strokeStyle=c.halo;var tx2=Math.min(W-40,p.x+20),ty2=p.y-16;ctx.strokeText('×'+J.got,tx2,ty2);ctx.fillStyle=c.text;ctx.fillText('×'+J.got,tx2,ty2);ctx.restore();}
+    }else if(J.got>0&&!(J.mid&&c.paper)){var fade=J.done>=0?Math.max(0,Math.min(1,(JACK_TAIL-(J.t-J.done))/24)):1,pop=J.done>=0&&J.t-J.done<10?1+.25*(1-(J.t-J.done)/10):1,
       side=p.x<W/2?1:-1,py=Math.max(118,Math.min(H-150,p.y-22)),title=localText(J.mid?'하트 보상':J.bkind==='chapter'?'챕터 잭팟':'잭팟'),cnt=localText('하트 ×{n}',{n:J.got}),sum='+'+comma(J.got*J.worth),
       bl=J.bwant>0?(J.bs.length?localText(J.bfull?'필살기 +{n} (가득)':'필살기 +{n}',{n:J.bs.length}):localText('필살기 가득')):'',ex=bl?16:0;
       ctx.save();ctx.globalAlpha=fade;ctx.textAlign='center';ctx.textBaseline='alphabetic';ctx.lineJoin='round';
-      ctx.font='700 '+Math.round((J.mid?17:23)*pop)+'px '+SERIF;var w1=ctx.measureText(title).width;ctx.font='700 '+Math.round((J.mid?13:15)*pop)+'px '+SANS;var w2=ctx.measureText(cnt).width,w3=bl?ctx.measureText(bl).width+18:0,bw=Math.max(w1,w2,w3)+28,px=Math.max(bw/2+6,Math.min(W-bw/2-6,p.x+side*(bw/2+34))); // 하트는 위에서 영웅 머리로 내려온다: 표는 영웅 옆, 넓은 쪽에 둔다
+      ctx.font='700 '+Math.round((J.mid?17:23)*pop)+'px '+SERIF;var w1=ctx.measureText(title).width;ctx.font='700 '+Math.round((J.mid?13:15)*pop)+'px '+SERIF;var w2=ctx.measureText(cnt).width,w3=bl?ctx.measureText(bl).width+18:0,bw=Math.max(w1,w2,w3)+28,px=Math.max(bw/2+6,Math.min(W-bw/2-6,p.x+side*(bw/2+34))); // 하트는 위에서 영웅 머리로 내려온다: 표는 영웅 옆, 넓은 쪽에 둔다
       ctx.globalAlpha=fade*(ex?.96:.9);py-=ex;plate(ctx,px-bw/2,py-(J.mid?36:42),bw,(J.mid?58:66)+ex,8,c);ctx.globalAlpha=fade;
       ctx.font='700 '+Math.round((J.mid?17:23)*pop)+'px '+SERIF;ctx.lineWidth=3;ctx.strokeStyle=c.halo;ctx.strokeText(title,px,py-(J.mid?18:20));ctx.fillStyle=c.gold;ctx.fillText(title,px,py-(J.mid?18:20));
-      ctx.font='700 '+Math.round((J.mid?13:15)*pop)+'px '+SANS;ctx.fillStyle=c.text;ctx.fillText(cnt,px,py);
-      ctx.font='700 '+(J.mid?11:12)+'px '+SANS;ctx.fillStyle=c.gold;ctx.fillText(sum,px,py+(J.mid?14:16));
-      if(bl){ctx.font='700 '+(J.mid?12:13)+'px '+SANS;ctx.lineWidth=3;ctx.strokeStyle=c.halo;var by2=py+(J.mid?30:33);var bw3=ctx.measureText(bl).width,bx=px-9;ctx.strokeText(bl,bx,by2);ctx.fillStyle=c.jade;ctx.fillText(bl,bx,by2);bloom(ctx,bx+bw3/2+11,by2-4.5,7.5,0,fade,c);} // 글자 ✦ 대신 그린 별(글꼴에 따라 십자로 읽히지 않게)
+      ctx.font='700 '+Math.round((J.mid?13:15)*pop)+'px '+SERIF;ctx.fillStyle=c.text;ctx.fillText(cnt,px,py);
+      ctx.font='700 '+(J.mid?11:12)+'px '+SERIF;ctx.fillStyle=c.gold;ctx.fillText(sum,px,py+(J.mid?14:16));
+      if(bl){ctx.font='700 '+(J.mid?12:13)+'px '+SERIF;ctx.lineWidth=3;ctx.strokeStyle=c.halo;var by2=py+(J.mid?30:33);var bw3=ctx.measureText(bl).width,bx=px-9;ctx.strokeText(bl,bx,by2);ctx.fillStyle=c.jade;ctx.fillText(bl,bx,by2);bloom(ctx,bx+bw3/2+11,by2-4.5,7.5,0,fade,c);} // 글자 ✦ 대신 그린 별(글꼴에 따라 십자로 읽히지 않게)
       ctx.restore();}
+  }
+  /* 중간보스 보상 쪽지: 결산 쪽지와 같은 자리(위쪽 한가운데)에 한 장으로, 탄보다 위에 그린다. 영웅 곁에 두니 남은 탄과 겹치고 시선이 갈라졌다(12-31 4차 심사 네 분야) */
+  function drawMid(ctx,s,Ink,playing){
+    var J=jack,c=tone(Ink);if(!J||!J.mid||!c.paper||!(J.got>0))return;
+    var end=J.done>=0?J.t-J.done:-1,fade=end>=0?Math.max(0,Math.min(1,(JACK_TAIL-end)/20)):1,pop=end>=0&&end<10?1+.16*(1-end/10):1,B=global.HapilInkBrush,x,w,a,b,w1,w2,w3,y=Math.round(H*.225);if(fade<=0)return;
+    J.show=Math.min(1,(J.show||0)+(playing?.12:0));var land=1-Math.pow(1-J.show,3),n='×'+J.got,sum='+'+comma(J.got*J.worth),gift=J.bwant>0?(J.bs.length?localText(J.bfull?'필살기 +{n} (가득)':'필살기 +{n}',{n:J.bs.length}):localText('필살기 가득')):'',title=localText('하트 보상');
+    raw(Ink,1);ctx.save();ctx.globalCompositeOperation='source-over';ctx.textBaseline='alphabetic';ctx.textAlign='left';
+    ctx.font='700 15px '+SERIF;w1=ctx.measureText(title).width;w2=ctx.measureText(n).width;ctx.font='700 13px '+SERIF;w3=ctx.measureText(sum).width;a=w1+w2+w3+18;b=gift?ctx.measureText(gift).width+18:0;w=Math.min(W-40,Math.max(a,b)+40);x=W/2-w/2;var h=gift?54:36,k=Math.min(1,(w-28)/Math.max(a,b));
+    ctx.globalAlpha=fade*land;ctx.translate(W/2,y-12*(1-land));ctx.rotate(-.012);ctx.scale(pop,pop);plate(ctx,-w/2,-h/2,w,h,5,c);ctx.scale(k,k);
+    x=-a/2;var ty=gift?-5:5;ctx.font='700 15px '+SERIF;ctx.fillStyle=c.text;ctx.fillText(title,x,ty);ctx.fillStyle='#8a2f22';ctx.fillText(n,x+w1+9,ty);ctx.font='700 13px '+SERIF;ctx.fillStyle=c.gold;ctx.fillText(sum,x+w1+w2+18,ty);
+    if(gift){ctx.fillStyle=c.jade;ctx.fillText(gift,-b/2+9,17);bloom(ctx,b/2-4,12.5,7,0,fade*land,c);}
+    ctx.restore();raw(Ink,-1);
   }
   /* 판 위에 그리는 것(흔들림을 같이 탄다): 수집선 · 받은 값 · 보스 위치 표식 */
   /* 수묵화풍(Ink 있음)에서는 한지 바탕에 먹 글씨·짙은 금빛, 예전 어두운 화면(?ink=0)에서는 어두운 바탕에 밝은 글씨. */
@@ -147,19 +169,20 @@
   function drawWorld(ctx,s,A,Ink,playing,opt){
     opt=opt||{};var p=s.player,y0=A.AUTO_COLLECT_Y,i,c=tone(Ink);
     raw(Ink,1);ctx.save();ctx.globalCompositeOperation='source-over';
-    // 수집선: 하트가 있을 때, 그리고 여정 첫 구간에서 잠깐.
-    var intro=s.started!==false&&s.tick<LINE_INTRO&&s.stageIndex===0&&!s.results.length,want=s.itemCount>0||intro||lineGlow>0;
-    if(playing){lineSeen+=((want?1:0)-lineSeen)*.12;if(want&&!lineAge)lineShows++;lineAge=want?lineAge+1:lineSeen<.05?0:lineAge;}
+    // 수집선: 하트가 있을 때, 그리고 여정 첫 구간에서 잠깐. 붓글씨 대형이 켜진 판에서는 획과 스침을 먼저 겪은 뒤(LINE_FROM)에야 알려 준다: 첫 20초에 배울 것이 한꺼번에 몰렸다(12-31 심사)
+    var first=s.stageIndex===0&&!s.results.length&&!!s.glyph,early=first&&s.tick<LINE_FROM&&lineGlow<=0&&p.y>=y0,intro=s.started!==false&&s.stageIndex===0&&!s.results.length&&!early&&s.tick<LINE_INTRO+(first?LINE_FROM:0),want=s.itemCount>0||intro||lineGlow>0;
+    if(playing){lineSeen+=((want?1:0)-lineSeen)*.12;if(want&&!lineAge&&!early)lineShows++;lineAge=want?lineAge+1:lineSeen<.05?0:lineAge;}
     if(lineSeen>.02&&s.stage!=='lost'&&s.stage!=='won'&&!stamp){ // 낙관이 떠 있는 동안에는 선을 감춘다(낙관 쪽지 뒤로 점선이 지나가지 않게)
       var above=p.y<y0,on=above||lineGlow>0,a=lineSeen*(on?.95:.7)*(opt.dim?.25:1); // dim: 보스가 모습을 바꾸는 동안은 선을 물린다(보스 몸 위로 안내선이 지나가지 않게)
       var bo=s.boss,under=!above&&bo&&bo.present&&s.stage==='card'&&Math.abs(bo.y-y0)<120&&bo.x<300; // 보스 몸이 글을 덮는 자리면 글은 다음 기회로 미룬다
-      var la=opt.quiet||opt.dim||stamp||under?0:above?1:intro?1:lineShows>2?0:Math.max(0,Math.min(1,(LABEL_TICKS-lineAge)/30)); // 안내 글은 한 판에 두 번까지만 잠깐. 알림 띠·낙관이 떠 있는 동안에는 숨긴다
+      var la=opt.quiet||opt.dim||stamp||under||early?0:above?1:intro?1:lineShows>2||s.stageIndex>0?0:Math.max(0,Math.min(1,(LABEL_TICKS-lineAge)/30)); // 안내 글은 한 판에 두 번까지만 잠깐. 알림 띠·낙관이 떠 있는 동안에는 숨긴다
       /* 12-24 AAA 점검: 하트가 있는 내내 화면을 가로지르던 검은 점선을 걷었다. 쉬는 동안에는 양 끝에 짧은 붓 자국만 남고,
          영웅이 선 가까이 올라오면 두 획이 가운데로 자라 이어진다. 안내 글이 떠 있을 때와 선이 켜졌을 때는 끝까지 긋는다. */
       var near=on||la>0?1:Math.max(0,Math.min(1,(y0+150-p.y)/90)),B=Ink&&ctx.canvas&&global.HapilInkBrush;
       if(playing)lineReach+=(near-lineReach)*.14;
       if(B&&B.ready&&B.ready()){
-        var len=34+(W/2-38)*lineReach;ctx.globalAlpha=a*(.55+.4*lineReach);
+        var len=34+(W/2-38)*lineReach;ctx.globalAlpha=a*.95*lineReach; // 멀리 있을 때는 끝동도 남기지 않는다(12-31 심사: 글이 지워진 뒤 남은 찌꺼기로 읽혔다)
+        
         B.seg(ctx,5,y0,5+len,y0,2.7,{tone:'ink',under:.7,seed:2,one:true});B.seg(ctx,W-5,y0,W-5-len,y0,2.7,{tone:'ink',under:.7,seed:4,one:true});
         if(on){ctx.globalAlpha=a*.95;ctx.strokeStyle=c.gold;ctx.lineWidth=1.3;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(9,y0-.4);ctx.lineTo(9+(W-18)*lineReach,y0-.4);ctx.stroke();}
       }else{
@@ -177,22 +200,22 @@
     // 받은 값: 영웅 머리 위로 띄운다(영웅 그림에 가리지 않게)
     ctx.textAlign='center';ctx.textBaseline='alphabetic';
     for(i=popups.length-1;i>=0;i--){var q=popups[i],u=q.t/POPUP_TICKS;if(playing)q.t++;if(q.t>POPUP_TICKS){popups.splice(i,1);continue;}
-      ctx.globalAlpha=u<.7?1:(1-u)/.3;ctx.font=(q.top?'700 14px ':'600 12px ')+SANS;var txt='+'+comma(q.v),sub=q.n>1?' '+localText('{n}개',{n:q.n}):'',half=(ctx.measureText(txt).width+(sub?ctx.measureText(sub).width*.8:0))/2+4;
+      ctx.globalAlpha=u<.7?1:(1-u)/.3;ctx.font=(q.top?'800 14px ':'700 12px ')+(Ink?SERIF:SANS);var txt='+'+comma(q.v),sub=q.n>1?' '+localText('{n}개',{n:q.n}):'',half=(ctx.measureText(txt).width+(sub?ctx.measureText(sub).width*.8:0))/2+4;
       var py=Math.max(54,Math.min(q.y,p.y)-46-16*Math.sqrt(u)),px=Math.max(half,Math.min(W-half,q.x));
-      ctx.lineJoin='round';ctx.lineWidth=2.6;ctx.strokeStyle='rgba(44,30,14,.9)';ctx.textAlign='left';var x0=px-half+4,tw=ctx.measureText(txt).width;ctx.strokeText(txt,x0,py);ctx.fillStyle=q.top?'#e8b530':PAPER;ctx.fillText(txt,x0,py);
-      if(sub){ctx.font='600 10px '+SANS;ctx.strokeText(sub,x0+tw,py);ctx.fillStyle=PAPER;ctx.fillText(sub,x0+tw,py);}ctx.textAlign='center';} // 합계를 크게, 개수는 작게(합계×개수로 읽히지 않게)
+      ctx.lineJoin='round';ctx.lineWidth=Ink?3:2.6;ctx.strokeStyle=Ink?c.halo:'rgba(44,30,14,.9)';ctx.textAlign='left';var x0=px-half+4,tw=ctx.measureText(txt).width;ctx.strokeText(txt,x0,py);ctx.fillStyle=Ink?(q.top?c.gold:c.text):q.top?'#e8b530':PAPER;ctx.fillText(txt,x0,py);
+      if(sub){ctx.font='600 10px '+(Ink?SERIF:SANS);ctx.strokeText(sub,x0+tw,py);ctx.fillStyle=Ink?c.text:PAPER;ctx.fillText(sub,x0+tw,py);}ctx.textAlign='center';} // 합계를 크게, 개수는 작게(합계×개수로 읽히지 않게)
     if(lifePop){var la=s.tick-lifePop.t0-LIFE_POP_DELAY; // 게임 시간 기준(일시정지·느린 기기에서도 같은 박자)
       if(la>LIFE_POP_TICKS)lifePop=null;else if(la>=0){
       /* 서하 보스 격파 큰 하트 = 목숨 +1(심사 1차 7.49 반영): 잭팟 판이 먼저 뜨고 LIFE_POP_DELAY 뒤, 영웅 머리 바로 위에 인주 도장처럼 '찍힌다'
          (1.25배에서 눌려 .92 → 잠깐 멈춤 → 1), 찍히는 순간 인주 점이 튄다. 마지막 LIFE_FLY 틱은 아래 목숨 칸(◆) 쪽으로 작아지며 날아가 스민다.
-         돕는 순간이라 인주색(사용자 11-16 규칙), 앞에 목숨 칸과 같은 ◆ 를 붙여 같은 '목숨'으로 읽힌다 */
+         돕는 순간이라 인주색(사용자 11-16 규칙), 앞에 목숨 칸과 같은 하트를 붙여 같은 '목숨'으로 읽힌다(먹 화면이 아니면 ◆). 글씨는 화면의 다른 글처럼 명조다 */
       var lt=localText(({life:'목숨 +1',bomb:'목숨 가득 · 필살 +1',score:'목숨·필살 가득 · +10,000'})[lifePop.got]||'목숨 +1'),
         lk=la<5?1.25-.33*(la/5):la<11?.92:la<16?.92+.08*((la-11)/5):1,fly=Math.max(0,(la-(LIFE_POP_TICKS-LIFE_FLY))/LIFE_FLY),fe=fly*fly,
         hx=Math.max(70,Math.min(W-70,p.x-16)),hy=Math.max(78,p.y-46),tx=s.compact?W-50:60,ty=s.compact?8:H-100,lx=hx+(tx-hx)*fe,ly=hy+(ty-hy)*fe,sc=lk*(1-.55*fe);
       ctx.save();ctx.translate(lx,ly);ctx.scale(sc,sc);ctx.globalAlpha=fly>.7?(1-fly)/.3:1;ctx.textAlign='center';ctx.textBaseline='middle';
       if(la>=5&&la<20&&fly===0){var sp=(la-5)/15;ctx.fillStyle='rgba(176,42,28,'+(.55*(1-sp)).toFixed(3)+')';for(var d=0;d<6;d++){var an=d*1.047+.4,rr=22+sp*18+(d%2)*6;ctx.beginPath();ctx.arc(Math.cos(an)*rr*1.6,Math.sin(an)*rr*.55,2.2-(d%3)*.5,0,Math.PI*2);ctx.fill();}} // 찍힐 때 튀는 인주 점(가로로 납작하게)
-      ctx.font='800 17px '+SANS;var tw=ctx.measureText(lt).width;ctx.lineJoin='round';ctx.lineWidth=3;ctx.strokeStyle='rgba(250,244,230,.92)';ctx.fillStyle='#b02a1c';
-      ctx.font='800 14px '+SANS;ctx.strokeText('◆',-tw/2-6,1);ctx.fillText('◆',-tw/2-6,1);ctx.font='800 17px '+SANS;ctx.strokeText(lt,8,0);ctx.fillText(lt,8,0);ctx.restore();}}
+      var face=(Ink?'700 16px '+SERIF:'800 17px '+SANS),pip=Ink&&opt.heart;ctx.font=face;var tw=ctx.measureText(lt).width;ctx.lineJoin='round';ctx.lineWidth=3;ctx.strokeStyle='rgba(250,244,230,.92)';ctx.fillStyle='#b02a1c';
+      if(pip)ctx.drawImage(pip,-tw/2-13,-9,18,18);else{ctx.font='800 14px '+SANS;ctx.strokeText('◆',-tw/2-6,1);ctx.fillText('◆',-tw/2-6,1);ctx.font=face;}ctx.strokeText(lt,8,0);ctx.fillText(lt,8,0);ctx.restore();}}
     ctx.restore();ctx.globalAlpha=1;raw(Ink,-1);
   }
   /* 화면 고정 표시: 봉인 보너스 줄 · 낙관 */
@@ -257,6 +280,7 @@
   }
   /* 스테이지 결산 한 줄(알림 띠 아래 줄) */
   function tally(result){if(!result)return '';var out=[];if(result.spells>0)out.push(localText('봉인 {n}/{total}',{n:result.captures||0,total:result.spells}));if(result.graze>=0)out.push(localText('스침 {n}',{n:result.graze}));if(result.bonus>0)out.push(localText('결산 +{n}',{n:comma(result.bonus)}));return out.join(' · ');}
-  return {SEAL_SRC:SEAL_SRC,useSound:useSound,onEvent:onEvent,consume:consume,drawWorld:drawWorld,drawHud:drawHud,reset:reset,history:history,tally:tally,comma:comma,BOOK_KEY:BOOK_KEY,
+  function haul(){return jack&&!jack.mid&&jack.got>0?{got:jack.got,n:jack.n,sum:jack.got*jack.worth,bombs:jack.bs.length,full:jack.bwant>0&&!jack.bs.length,busy:jack.done<0}:null;}
+  return {SEAL_SRC:SEAL_SRC,haul:haul,useSound:useSound,onEvent:onEvent,consume:consume,drawWorld:drawWorld,drawMid:drawMid,drawHud:drawHud,reset:reset,history:history,tally:tally,comma:comma,BOOK_KEY:BOOK_KEY,
     state:function(){return {jackpot:jack?{n:jack.n,got:jack.got,t:jack.t,bombs:jack.bs.length,bombsGot:jack.bgot,bombsWanted:jack.bwant}:null,popups:popups.length,stamp:stamp?{ok:stamp.ok,bonus:stamp.bonus}:null,line:lineSeen,bonus:bonusShown};}};
 });

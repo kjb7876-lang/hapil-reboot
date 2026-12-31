@@ -19,4 +19,4 @@ test('마지막 스테이지까지 다 깬 판만 두 영웅과 제호로 끝난
     assert(l[1]>=0&&l[1]+l[3]<=360&&l[2]>=0&&l[2]+l[4]<=H,'제호가 칸 안에 든다 '+H);}
   for(const f of ['keyart-landscape','logo-hapil-brush','logo-hapil-brush-latin'])assert(fs.existsSync(path.join(root,'media/arcade-v43-ink',f+'.webp')),f);
 });
-test('적을 기록이 하나도 없으면 기록 줄을 비운다',()=>assert.match(app,/bl\.hidden=!s\.party&&!bestOne&&!practice;/));
+test('적을 기록이 하나도 없으면 기록 줄을 비운다',()=>assert.match(app,/bl\.hidden=!s\.party&&\(!bestOne&&!practice\|\|/));

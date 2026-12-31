@@ -11,6 +11,7 @@
   var TAU=Math.PI*2,W=360,H=640,CELL=128,PET=40,BASE='media/arcade-v43-hue/',FRAMES=5;
   /* 부마다 꽃(k 주, m 곁)과 물감. c: 벽에 번지는 주색·곁색, l: 가운데 길에 스미는 옅은 색, b: 단추·게이지.
      한 부에 색은 둘까지만 쓴다(12-30 심사: 하늘+노랑+보라가 한 판에 있으니 축제 깃발 같았다). 노랑은 꽃술에만.
+     꽃은 부의 표지라 부 안에서 같고, 물감은 자리마다 다르다(LOOKS). 부마다 한 쌍이던 때는 청록+보라가 되풀이돼 어디인지 색으로 알 수 없었다(12-31 3차 심사).
      길에는 분홍·주홍을 쓰지 않는다: 맞을 자리를 알리는 인주색 예고와 섞인다(23스테이지 예고 띠가 분홍 바탕에 묻혔다) */
   var PARTS=[
     {k:0,m:6,c:['#d09ac6','#6fbfa8'],l:'#b4e0d2',b:'#8f3f86'}, // 1 매화
@@ -22,10 +23,29 @@
     {k:6,m:4,c:['#c79fe0','#84b4dc'],l:'#cbdef6',b:'#8d549e'}, // 7 벚꽃
     {k:7,m:2,c:['#5fb6e0','#a792e6'],l:'#bfe2f4',b:'#2b739e'}  // 8 몽환화
   ];
+  /* 자리의 색 짝: 그곳의 사물에서 고른 [벽 주색, 벽 곁색, 길 옅은 색]. 이름은 테마의 배경 이름. 없는 자리는 부의 색을 그대로 쓴다. 벽에도 맑은 주홍은 두지 않는다(인주색 예고와 섞인다) */
+  var LOOKS={
+    p1_cave:['#8f86c8','#93b06a','#d3dfc0'],p1_swamp:['#8aa85c','#c9a45c','#dfe3b8'],p1_castle:['#7a9ccc','#d39ab4','#cfdcea'],p1_grave:['#6a82c0','#86b8a4','#c4d4e6'],p1_pillars:['#d3a552','#a58cc4','#efe2b6'],
+    p1_summon:['#a27fc4','#6fa6c4','#d4cdea'],p1_ward:['#70b8ae','#d0a0b4','#c6e4de'],p1_injection:['#a2bc5a','#7fb4c0','#dfe8bd'],p1_mask:['#d9b04e','#7c90c8','#f0e4b8'],
+    p2_chapel:['#8a7ecc','#d9b660','#dcd6ee'],p2_sloth:['#dba67c','#8aac66','#e4e6c4'],p2_envy:['#62ae84','#b581b8','#c8e2cc'],p2_gluttony:['#dba23e','#a8789c','#f1e2b0'],p2_greed:['#dfae38','#5c9f88','#f2e4a8'],
+    p2_snow:['#8abde0','#b9b0e0','#dcecf8'],p2_wrath:['#d6984e','#8a7fae','#efdcae'],p2_pride:['#70ace0','#e0bc62','#cfe4f6'],p2_core:['#54b0b0','#9c8cd8','#c0e4e2'],
+    p3_war:['#8a7ed6','#cfa862','#d3d4f0'],p3_rampart:['#688cd0','#9fb8a0','#c8d8f0'],p3_nexus:['#5eb2d8','#a8c474','#c6e8f0'],p3_migration:['#a088d8','#66c0a6','#d0e6de'],p3_gate:['#dcb250','#8878d0','#f0e6bc'],
+    p4_rampart:['#cb9656','#7496c4','#ecdfb8'],p4_fogvillage:['#8ebcaa','#d8bc78','#dfe8d4'],
+    p5_outer:['#d8b670','#6aa4c4','#eee4c4'],p5_forest:['#72ac64','#b088bc','#cfe2b8'],p5_layers:['#a08ed4','#8cb09c','#d8d6ec'],p5_workshop:['#54a48e','#d8aa4c','#dde4b8'],p5_neural:['#688cdc','#cf98c0','#c8daf4'],
+    p5_graveyard:['#90ae6e','#9890bc','#d8e0c4'],p5_ritual:['#b078b8','#dab25c','#e2daee'],p5_corridor:['#66aedc','#b4bc74','#cbe4f2'],p5_core:['#5a7ac8','#e0c070','#c6d4f0'],
+    p6_siege:['#6f8ce4','#d0a868','#cfdcf0'],p6_core:['#dfb856','#6f94dc','#f0e8c0'],
+    p7_hotel:['#dfb45c','#8a86d0','#f0e6c4'],p7_villa:['#5eb09e','#d8a4c8','#c6e6dc'],p7_rooftop:['#b096e0','#dcb088','#dfd6f0'],
+    p8_collective:['#9480e0','#60bca6','#d2d0f4'],p8_castle:['#6484d4','#dcc27c','#ccd8f4'],p8_harvest:['#dabc62','#64a6d0','#f0eac4'],p8_approach:['#ae84d4','#6898d0','#dad2f0'],p8_core:['#68b2e8','#e6c266','#cbe6f8']
+  },lookAt={};
+  function deep(hex){ // 단추·게이지의 짙은 색: 같은 색을 글자가 읽히는 짙기로
+    var c=rgb(hex),a=Math.max(c[0],c[1],c[2]),b=Math.min(c[0],c[1],c[2]);return '#'+c.map(function(v){var k=(v-b)/Math.max(1,a-b);return ('0'+Math.round(44+k*84).toString(16)).slice(-2);}).join('');
+  }
+  /* 스테이지의 색 짝 번호. 0~7 은 부의 색, 그 뒤는 자리의 색 */
+  function lookOf(g){var part=Math.max(0,Math.min(7,(g&&g.part||1)-1)),k=g&&g.theme&&g.theme.bg,L=LOOKS[k],P=PARTS[part];if(!L)return part;if(lookAt[k]===undefined)lookAt[k]=PARTS.push({k:P.k,m:P.m,c:[L[0],L[1]],l:L[2],b:deep(L[0])})-1;return lookAt[k];}
   var img={},want=0,got=0;
   function start(done){ // 그림 다섯 장. 없으면 조용히 아무것도 그리지 않는다(규칙은 그대로 돈다)
     if(want||typeof Image==='undefined')return;
-    ['flowers','petals','dabs','wash','bloom'].forEach(function(k){want++;var im=new Image();im.onload=function(){img[k]=im;got++;if(k==='petals')rimmed(im);if(k==='wash')wet();if(done)done();};im.src=BASE+k+'.webp?v=20270111-phase';});
+    ['flowers','petals','dabs','wash','bloom'].forEach(function(k){want++;var im=new Image();im.onload=function(){img[k]=im;got++;if(k==='petals')rimmed(im);if(k==='wash')wet();if(done)done();};im.src=BASE+k+'.webp?v=20270115-peaks';});
   }
   function ready(){return want>0&&got===want;}
   function rimmed(im){ // 적에게 날아가는 꽃잎은 한지빛 테를 둘러 탄·배경과 떼어 놓는다
@@ -38,9 +58,9 @@
   function ease(t){t=clamp(t);return 1-(1-t)*(1-t)*(1-t);}
   function raw(k){var I=global.HapilInk;if(I&&I.raw)I.raw(k);}
 
-  var st={stage:-1,part:0,seed:0,cur:null,curLv:-1,prev:null,wave:null,src:null,dabs:[],marks:[],flowers:[],loose:[],rush:0,shown:0,count:0,countPunch:0,countUntil:0,countAt:null,bloom:0,v:0,tall:0,hurtAt:0,readyPulse:0,wide:0,aura:56,pops:[],rush2:[],hush:0,from:0,settle:0,mist:0,face:null,burns:[],crush:0,lostAt:0,foot:null};
+  var st={stage:-1,off:0,part:0,seed:0,cur:null,curLv:-1,prev:null,wave:null,src:null,dabs:[],marks:[],flowers:[],loose:[],rush:0,shown:0,count:0,countPunch:0,countUntil:0,countAt:null,bloom:0,v:0,tall:0,hurtAt:0,readyPulse:0,wide:0,aura:56,pops:[],rush2:[],hush:0,from:0,settle:0,mist:0,face:null,burns:[],crush:0,lostAt:0,foot:null,floor:0};
   function reset(){st.dabs.length=st.loose.length=st.marks.length=st.pops.length=st.rush2.length=st.burns.length=0;st.crush=0;st.foot=null;st.hush=0;st.mist=0;st.wave=null;st.bloom=0;st.count=0;st.countUntil=0;st.stage=-1;st.readyPulse=0;}
-  function partOf(s,stages){var g=stages[s.stageIndex];return Math.max(0,Math.min(7,(g&&g.part||1)-1));}
+  function partOf(s,stages){return lookOf(stages[s.stageIndex]);}
 
   /* ── 바탕: 먹 배경 한 장에 단계별 담채를 입혀 둔다. 매 틱 덧칠하지 않고 단계가 바뀔 때만 한 번 굽는다 ── */
   /* 단계마다 [벽 진하기, 벽에서 안쪽으로 스미는 폭(판 너비 대비), 길 진하기, 물기 없는 먹으로 남는 만큼] */
@@ -51,15 +71,18 @@
   /* 한 번에 다 셈하면 휴대폰이 0.1초쯤 멈춘다(12-31 렉: 탄을 스쳐 단계가 오르는 바로 그 순간이었다) → 몇 줄씩 나눠 미리 해 둔다. 돌려준 함수(줄 수)는 다 되면 그림을, 아니면 null 을 준다 */
   function hueJob(index,part,lv){
     var w=256,h=512,at=0,c=make(w,h),g=c.getContext('2d'),r=seeded(index*31+7),P=PARTS[part],S=SPREAD[lv],F=wet(),d0=(r()*h)|0,d1=(r()*h)|0,d2=(r()*h)|0,f=r()<.5,x,y,k,v,a,sd;
-    var A=F[0],B=F[1],G=F[2],c0=rgb(P.c[0]),c1=rgb(P.c[1]),l=rgb(P.l),im=g.createImageData(w,h),D=im.data,cut0=new Float32Array(w),cut1=new Float32Array(w);
-    for(x=0;x<w;x++){var e=Math.min(x,w-1-x)/w/Math.max(.01,S[1]);cut0[x]=S[0]?.34+.66*e*e:2;cut1[x]=S[0]?.50+.55*e*e:2;}
+    var A=F[0],B=F[1],G=F[2],c0=rgb(P.c[0]),c1=rgb(P.c[1]),l=rgb(P.l),im=g.createImageData(w,h),D=im.data,cut0=new Float32Array(w),cut1=new Float32Array(w),far=new Float32Array(w),soft=new Float32Array(2048),m;
+    for(y=0;y<64;y++)for(x=0;x<32;x++){v=A[((y*8+d2+256)&511)*256+((x*8+96)&255)];soft[y*32+x]=v<.38?0:v>.62?1:(v-.38)/.24;}
+    for(x=0;x<w;x++){var e=Math.min(x,w-1-x)/w/Math.max(.01,S[1]);cut0[x]=S[0]?.31+.6*Math.pow(e,1.45):2;cut1[x]=S[0]?.47+.5*Math.pow(e,1.45):2;far[x]=Math.min(1,Math.max(0,(Math.min(x,w-1-x)/w-.1)/.3));}
     return function(rows){var end=Math.min(h,at+(rows||h));
     for(y=at;y<end;y++)for(x=0;x<w;x++){
       var fx=f?w-1-x:x,n=(G[((y+d2)&511)*256+x]-.5),R=0,Gn=0,Bl=0,al=0;
       if(S[2]>0){v=B[((y+d2)&511)*256+(w-1-fx)];sd=v-.26;a=S[2]*(.34+(sd>0?.36*Math.min(1,sd/.05)+.10*Math.exp(-sd/.02):0)+n*.10);al=a;R=l[0];Gn=l[1];Bl=l[2];}
       for(k=0;k<2;k++){
-        sd=(k?B[((y+d1)&511)*256+fx]-cut1[x]:A[((y+d0)&511)*256+fx]-cut0[x]);if(sd<=0)continue;
-        a=Math.min(1,sd/.016);a=a*a*(3-2*a)*S[0]*(.50+.26*Math.min(1,sd/.3)+.34*Math.exp(-sd/.017)+n*.26);a=a<0?0:a>1?1:a;var q=k?c1:c0,o=a+al*(1-a);
+        sd=(k?B[((y+d1)&511)*256+fx]-cut1[x]:A[((y+d0)&511)*256+fx]-cut0[x]);if(sd<=-.03)continue;
+        /* 가장자리는 자리마다 다르다: 마른 데는 결에 걸려 까슬하고, 젖은 데는 길 쪽으로 스르르 풀린다(12-31: 어디나 같은 굵기의 테라 셀로판을 오려 붙인 듯했다). 물기는 느린 결(B 를 반 토막 자리에서)로 정한다 */
+        m=soft[(y>>3)*32+(x>>3)];a=sd+n*(.05-.03*m);if(a<=0)continue;a=Math.min(1,a/(.022+.2*m));a=a*a*(3-2*a);
+        a*=S[0]*(.44+.3*Math.min(1,sd/.3)+.26*(1-m)*Math.exp(-sd/.022)+n*.5)*(1-.4*far[x]);if(k)a*=1-.42*al;a=a<0?0:a>1?1:a;var q=k?c1:c0,o=a+al*(1-a);
         R=(q[0]*a+R*al*(1-a))/o;Gn=(q[1]*a+Gn*al*(1-a))/o;Bl=(q[2]*a+Bl*al*(1-a))/o;al=o;
       }
       k=(y*w+x)*4;D[k]=R;D[k+1]=Gn;D[k+2]=Bl;D[k+3]=al*255;
@@ -75,7 +98,7 @@
     return ahead.maps[k]=m;
   }
   function prepare(view){ // 한 칸에 한 가지만, 1밀리초 남짓. 순서: 곧 오를 단계의 셈 → 그 배경 칠하기 → 나머지 단계 → 다음 스테이지
-    var index=st.stage,part=st.part,lv=st.curLv+1,i,t,m;
+    var index=st.stage,part=st.part,lv=view.last&&st.curLv<5?5:st.curLv+1,i,t,m; // 보스의 끝이 가까우면 격파 때 쓸 가득 찬 색을 미리 굽는다
     if(ahead.job){t=clock();do{m=ahead.job(8);}while(!m&&clock()-t<1);if(m){ahead.maps[ahead.key]=m;ahead.key='';ahead.job=null;}return;}
     if(lv<=5){
       if(!ahead.maps[mapKey(index,lv)])return begin(index,part,lv);
@@ -83,7 +106,7 @@
       if(next.step<BAKE_STEPS){next.cv=bakeStep(st.src,lv,next.cv,next.map,next.step++);return;}
     }
     for(i=1;i<=5;i++)if(!ahead.maps[mapKey(index,i)])return begin(index,part,i);
-    if(view.nextPart>=0&&st.curLv>0&&!ahead.maps[mapKey(index+1,st.curLv)])begin(index+1,view.nextPart,st.curLv);
+    var nl=view.nextLv|0;if(view.nextPart>=0&&nl>0&&!ahead.maps[mapKey(index+1,nl)])begin(index+1,view.nextPart,nl);
   }
   function begin(index,part,lv){ahead.key=mapKey(index,lv);ahead.job=hueJob(index,part,lv);}
   function clock(){return global.performance&&global.performance.now?global.performance.now():0;}
@@ -95,12 +118,12 @@
     }
     var map=lv?mapOf(st.stage,st.part,lv):null,c=into;for(var i=0;i<BAKE_STEPS;i++)c=bakeStep(bg,lv,c,map,i);return c;
   }
-  var BAKE_STEPS=5;
+  var BAKE_STEPS=5,PAPER_DYE=.16;
   function bakeStep(bg,lv,into,map,step){
     var c=into&&into.width===bg.width&&into.height===bg.height?into:make(bg.width,bg.height),g=c.getContext('2d'),w=c.width,h=c.height;
     raw(1);g.save();g.globalAlpha=1;g.globalCompositeOperation='source-over';g.imageSmoothingQuality='high';
     if(step===0){g.clearRect(0,0,w,h);g.drawImage(bg,0,0);}
-    else if(step===1){if(SPREAD[lv][3]){g.globalCompositeOperation='saturation';g.globalAlpha=SPREAD[lv][3];g.fillStyle='#808080';g.fillRect(0,0,w,h);}} // 아직 물들지 않은 자리는 먹빛
+    else if(step===1){if(SPREAD[lv][3]){g.globalCompositeOperation='saturation';g.globalAlpha=SPREAD[lv][3];g.fillStyle='#808080';g.fillRect(0,0,w,h);g.globalCompositeOperation='color';g.globalAlpha=PAPER_DYE;g.fillStyle=PARTS[st.part].c[0];g.fillRect(0,0,w,h);}} // 아직 물들지 않은 자리는 먹빛. 다만 종이 자체에 그곳의 색이 옅게 배어 있다(12-31 4차 심사: 색이 차기 전에는 어느 스테이지나 같은 베이지였다)
     else if(map){ // 색만 입힌 뒤(밝기 그대로) 곱해서 고인 테를 남기고, 종이를 조금 밝혀 맑은 담채로. 탄은 더 또렷해진다
       if(step===2){g.globalCompositeOperation='color';g.globalAlpha=.8;g.drawImage(map,0,0,w,h);}
       else if(step===3){g.globalCompositeOperation='multiply';g.globalAlpha=lv===5?.4:.46;g.drawImage(map,0,0,w,h);}
@@ -109,30 +132,37 @@
     g.restore();raw(-1);return c;
   }
   /* 판 밖 여백과 판 끝에 스민 자락도 같은 색을 띤다. 색을 다 입힌 그림을 한 장 겹쳐 두고 진하기만 단계에 맞춘다(단계가 바뀔 때마다 다시 굽지 않는다) */
+  var FLOOR_V=[0,.16,.36,.6,.85,1]; // 바닥값마다 피어 있는 꽃의 몫
   var DRY=36; // 맞은 뒤 먹만 남는 시간(틱)
   var RIM=[0,.12,.34,.62,1,1]; // 단계마다 판 밖이 물드는 만큼: 판 안보다 한 박자 늦게, 다 차면 끝까지
-  function wash(g,x,y,w,h,x0,x1,part){ // 판 끝과 맞닿은 벽의 주색이 여백으로 옅게 이어진다. x0~x1 은 이 그림 안에서 판의 왼쪽·오른쪽 끝
+  function wash(g,x,y,w,h,x0,x1,part,much){ // 판 끝과 맞닿은 벽의 주색이 여백으로 옅게 이어진다. x0~x1 은 이 그림 안에서 판의 왼쪽·오른쪽 끝
     var P=PARTS[part],q=g.createLinearGradient(x0,0,x1,0);q.addColorStop(0,P.c[0]);q.addColorStop(.3,P.l);q.addColorStop(.7,P.l);q.addColorStop(1,P.c[0]);
-    g.fillStyle=q;g.globalCompositeOperation='color';g.globalAlpha=.5;g.fillRect(x,y,w,h);g.globalCompositeOperation='multiply';g.globalAlpha=.16;g.fillRect(x,y,w,h);g.globalAlpha=1;
+    g.fillStyle=q;g.globalCompositeOperation='color';g.globalAlpha=.5*(much||1);g.fillRect(x,y,w,h);g.globalCompositeOperation='multiply';g.globalAlpha=.16*(much||1);g.fillRect(x,y,w,h);g.globalAlpha=1;
   }
   function tintSeam(c,x,w,h,part){ // 판 끝 자락 한 장 → 색 입힌 사본(투명도는 그대로)
     var o=make(c.width,c.height),g=o.getContext('2d'),k=c.width/w;raw(1);g.drawImage(c,0,0);wash(g,0,0,c.width,c.height,-x*k,(W-x)*k,part);g.globalCompositeOperation='destination-in';g.drawImage(c,0,0);raw(-1);return o;
   }
   var rim={el:null,cv:null,key:''};
-  function margin(art,s,part){ // art: 여백에 깔린 먹그림. 화면이 돌아가거나 스테이지가 바뀔 때만 다시 그린다
+  /* 가로 화면(PC)의 여백은 CSS 필터(대비 .36)를 거치므로 그 안에 물감을 얹으면 회색으로 죽었다(12-31 3차 심사). 여기서는 같은 흐림을 그림에 먼저 먹이고, 필터 밖의 겹에 색을 얹는다 */
+  function margin(art,s,part,now){ // art: 여백에 깔린 먹그림. 화면이 돌아가거나 스테이지가 바뀔 때만 다시 그린다
     var bleed=document.getElementById('arcade-bleed');if(!bleed||!bleed.appendChild)return;var lv=s&&s.hue?levelShown(s):0,vw=global.innerWidth,vh=global.innerHeight,key=art?[art.width,s.stageIndex,vw,vh].join():'';
     if(!rim.cv){rim.cv=document.createElement('canvas');rim.cv.id='arcade-hue-margin';rim.cv.setAttribute('aria-hidden','true');bleed.appendChild(rim.cv);}
+    var wide=vw>=vh&&'filter' in rim.cv.getContext('2d'),home=wide?bleed.parentNode:bleed;if(rim.cv.parentNode!==home){rim.key='';if(wide){home.insertBefore(rim.cv,bleed.nextSibling);rim.cv.style.cssText='position:fixed;inset:-24px;width:calc(100% + 48px);height:calc(100% + 48px);z-index:-1;pointer-events:none';rim.o=undefined;}else{home.appendChild(rim.cv);rim.cv.style.cssText='';rim.o=undefined;}}
     if(art&&key!==rim.key&&bleed.classList.contains('washed')){
       rim.key=key;var w=vw+48,h=vh+48,land=vw>=vh;rim.cv.width=Math.round(w*.5);rim.cv.height=Math.round(h*.5);var g=rim.cv.getContext('2d'),f=Math.max(w/art.width,h/art.height)*.5,px=land?.5:.5,py=land?.38:.5;
-      raw(1);g.drawImage(art,(rim.cv.width-art.width*f)*px,(rim.cv.height-art.height*f)*py,art.width*f,art.height*f);wash(g,0,0,rim.cv.width,rim.cv.height,0,rim.cv.width,part);g.globalCompositeOperation='source-over';raw(-1);
+      raw(1);if(wide)g.filter='sepia(.16) contrast(.5) brightness(1.24) blur(1.2px)';g.drawImage(art,(rim.cv.width-art.width*f)*px,(rim.cv.height-art.height*f)*py,art.width*f,art.height*f);if(wide)g.filter='none';wash(g,0,0,rim.cv.width,rim.cv.height,0,rim.cv.width,part,wide?1.7:1);g.globalCompositeOperation='source-over';raw(-1);
     }
-    var o=art&&rim.key===key?RIM[lv]:0;if(rim.o!==o){rim.o=o;rim.cv.style.opacity=o;}
+    var o=art&&rim.key===key?RIM[lv]:0;/* 판 안의 번짐과 같은 시계로 옅어지고 짙어진다(CSS 의 실제 시간으로 바꾸면 느려진 순간에 판 끝에서 색이 일직선으로 끊겼다, 12-31) */
+    var dt=now-rim.t;rim.t=now;if(rim.o===undefined||!(dt>=0&&dt<.5))rim.o=o;else rim.o=rim.o<o?Math.min(o,rim.o+dt/.9):Math.max(o,rim.o-dt/.7);
+    var q=RIM[lv];if(rim.s===undefined||!(dt>=0&&dt<.5))rim.s=q;else rim.s=rim.s<q?Math.min(q,rim.s+dt/.9):Math.max(q,rim.s-dt/.7);
+    var css=Math.round(rim.o*100)/100;if(rim.css!==css||!rim.cv.style.opacity){rim.css=css;rim.cv.style.opacity=css;}
   }
-  function strength(s){return s&&s.hue?RIM[levelShown(s)]:0;}
+  function strength(s){return s&&s.hue?rim.s!==undefined?rim.s:RIM[levelShown(s)]:0;}
   /* 가운데 길의 안개도 3단계부터 물든다. 앱이 한지빛 안개와 이 비율로 섞는다 */
   function mist(s,dt){var want=s&&s.hue&&ready()?[0,0,.25,.8,1,1][levelShown(s)]:0;st.mist+=(want-st.mist)*Math.min(1,dt*3);return Math.abs(want-st.mist)<.02?st.mist=want:st.mist;}
   function mistColor(s,stages){var c=rgb(PARTS[partOf(s,stages)].l);return c.map(function(v,i){return Math.round(v*.62+[252,248,238][i]*.38);}).join(',');}
-  function levelShown(s){var h=s.hue;return h.until&&s.tick<h.until?5:h.lost>0&&s.tick-h.lost<DRY?0:h.lv;} // 맞으면 색이 한순간 다 빠졌다가, 남은 만큼만 영웅 자리에서 다시 번져 나온다
+  /* 이야기의 색(12-31 심사: 절정인 보스전이 가장 회색이었다). 스친 만큼 차는 색(h.lv) 말고도, 판이 깊어질수록 앱이 정한 바닥값(st.floor)까지는 늘 물들어 있다. 그림만의 값이라 화력·점수·단추의 게이지는 그대로다 */
+  function levelShown(s){var h=s.hue;return h.until&&s.tick<h.until||st.floor===5?5:h.lost>0&&s.tick-h.lost<DRY?0:Math.max(h.lv,st.floor);} // 맞으면 색이 한순간 다 빠졌다가, 남은 만큼만 영웅 자리에서 다시 번져 나온다
   function foe(s){var f=null,bd=1e9,i,m,d,p=s.player;if(s.stage==='card'&&s.boss&&s.boss.present&&s.boss.hp>0&&s.boss.y>0)return s.boss;for(i=0;i<s.mobs.length;i++){m=s.mobs[i];if(m.y<=0||m.hp<=0)continue;d=Math.abs(m.x-p.x)+Math.abs(m.y-p.y);if(d<bd){bd=d;f=m;}}return f;}
   /* 배경 한 장이 새로 왔거나(스테이지·그림 도착) 단계가 바뀌었는지 본다 */
   function sync(s,bg,tall,part,now){
@@ -143,7 +173,7 @@
     var lv=levelShown(s);if(lv===st.curLv)return;
     var old=st.wave;if(old&&old.up&&!old.big&&lv<st.curLv&&(now-old.from)/old.last<.5){var newer=st.cur;st.cur=st.prev;st.prev=newer;}
     var spare=st.prev;st.prev=st.cur;st.cur=bake(bg,lv,spare);
-    var spent=st.curLv===5,at=spent&&foe(s)||s.player;st.wave={x:at.x,y:at.y,from:now+(lv===5?.12:0),last:lv===5?.8:lv>st.curLv?1.15:spent?.8:.5,up:lv>st.curLv,big:lv===5,spent:spent};st.curLv=lv; // 만개가 끝날 때는 색이 꽃잎을 따라 적에게 빨려 들고, 맞았을 때는 영웅에게서 먹이 색을 빨아들인다
+    var won=lv===5&&st.floor===5&&s.boss&&s.boss.down,spent=st.curLv===5,at=won||spent&&foe(s)||s.player;st.wave={x:at.x,y:at.y,from:now+(lv===5?.12:0),last:won?1.3:lv===5?.8:lv>st.curLv?1.15:spent?.8:.5,up:lv>st.curLv,big:lv===5&&!won,spent:spent};st.curLv=lv; // 만개가 끝날 때는 색이 꽃잎을 따라 적에게 빨려 들고, 맞았을 때는 영웅에게서 먹이 색을 빨아들인다
   }
   function blob(g,x,y,r,seed){ // 물이 번지는 가장자리: 일그러진 원
     var n=Math.min(200,72+r*.24)|0,i,a,q,px,py,cx,cy,x0,y0;g.beginPath();
@@ -160,14 +190,28 @@
   }
   function ground(g,s,view){ // view:{background,tall,part,now,roll(img,tall)}
     if(!ready()||!view.background)return false;
+    st.floor=view.floor|0;st.off=view.off===undefined?view.now*14:view.off;
     sync(s,view.background,view.tall,view.part,view.now);
     var w=st.wave;if(w&&(view.lite||view.now-w.from>=w.last))w=st.wave=null; // 절전 그래픽: 번지는 물결 없이 바로 갈아 끼운다(덧그리기 0번)
     if(!w){if(view.idle)prepare(view);view.roll(st.cur,view.tall);return true;}
     var t=clamp((view.now-w.from)/w.last),far=780,r=w.up?40+far*Math.pow(t,w.big?.72:.86):far*Math.pow(1-t,1.25),under=w.up?st.prev:st.cur,over=w.up?st.cur:st.prev;
     view.roll(under,view.tall);raw(1);
-    for(var k=0;k<2;k++){g.save();blob(g,w.x,w.y,Math.max(1,r*(k?1:1.07)),w.from*9%6+1);g.clip();g.globalAlpha=k?1:.45;view.roll(over,view.tall);g.restore();}
+    for(var k=0;k<2;k++){g.save();blob(g,w.x,w.y,Math.max(1,r*(k?1:1.07)),w.from*9%6+1);g.clip();g.globalAlpha=(k?1:.45)*(w.up?1:clamp(r/300));view.roll(over,view.tall);g.restore();} // 빠질 때는 줄면서 옅어진다: 끝에 또렷한 동그라미가 남지 않게(12-31)
     if(!w.big&&!w.spent&&r>24)shore(g,w,r,t); // 만개의 물결은 꽃보다 앞서지 않게 테를 두르지 않는다
     raw(-1);return true;
+  }
+
+  /* 판 위아래로 이어 그리는 자리(휴대폰). ground 가 방금 정한 상태로 그림만 놓는다. 셈을 밀거나 미리 굽지 않는다 */
+  function groundOn(g,view){
+    if(!ready()||!st.cur)return false;var w=st.wave;if(!w){view.roll(st.cur,view.tall);return true;}
+    var t=clamp((view.now-w.from)/w.last),r=w.up?40+780*Math.pow(t,w.big?.72:.86):780*Math.pow(1-t,1.25);view.roll(w.up?st.prev:st.cur,view.tall);
+    g.save();blob(g,w.x,w.y,Math.max(1,r),w.from*9%6+1);g.clip();g.globalAlpha=w.up?1:clamp(r/300);view.roll(w.up?st.cur:st.prev,view.tall);g.restore();return true;
+  }
+  function flowersOn(g,now,y0,y1){ // 판 끝에 걸친 꽃송이가 잘리지 않게 같은 꽃을 이어 그린다
+    if(!ready()||!st.cur||!st.tall)return;var open=st.bloom>0||st.floor===5,P=st.tall*2,off=st.off%P,l=st.flowers,i,q,f,y,fr,z;
+    for(i=0;i<l.length;i++){f=l[i];if(f.o<=0)continue;for(q=0;q<2;q++){y=(f.y+off)%P-60-q*P;z=f.z*(.62+.38*f.o)*(open?1.08:1);if(y<y0-z*.64||y>y1+z*.64)continue;
+      fr=Math.min(FRAMES-1,Math.floor(f.o*(FRAMES-.01)));g.globalAlpha=Math.min(1,f.o*2.4)*.96*f.far;g.save();g.translate(f.x,y);g.rotate(f.rot+Math.sin(now*.9+f.ph)*.05);if(f.flip)g.scale(-1,1);g.drawImage(img.flowers,(f.pose*FRAMES+fr)*CELL,f.k*CELL,CELL,CELL,-z*.64,-z*.64,z*1.28,z*1.28);g.restore();}}
+    g.globalAlpha=1;
   }
 
   /* ── 길가의 꽃: 배경과 함께 흘러내린다. 큰 송이 하나에 중간·작은 송이가 붙은 무더기로 핀다. 옆모습은 줄기가 벽 쪽을 향한다 ── */
@@ -194,7 +238,7 @@
       st.loose.push({x:x+(Math.random()-.5)*14,y:y+(Math.random()-.5)*14,vx:Math.cos(a)*v,vy:Math.sin(a)*v-(burst?20:0),k:k,r:Math.random()*TAU,w:(Math.random()-.5)*5,f:Math.random()*6,z:10+Math.random()*9,t:0,life:1.5+Math.random()*1.6});}
   }
   function flowers(g,s,now,dt,lite){
-    var open=st.bloom>0,dry=levelShown(s)===0&&s.hue.lv>0,v=dry?0:s.hue.v/100,tall=st.tall,P=tall*2,off=(now*14)%P,list=st.flowers,sheet=img.flowers,i;
+    var open=st.bloom>0||st.floor===5,dry=levelShown(s)===0&&s.hue.lv>0,v=dry?0:Math.max(s.hue.v/100,FLOOR_V[st.floor]),tall=st.tall,P=tall*2,off=st.off%P,list=st.flowers,sheet=img.flowers,i;
     for(i=0;i<list.length;i++){
       var f=list[i],want=open||v>=f.th?1:0,was=f.o;
       f.o+=(want-f.o)*Math.min(1,dt*(want?open?9:4.2:dry?8:5));if(want&&f.o>.985)f.o=1;if(!want&&f.o<.015)f.o=0;
@@ -342,5 +386,6 @@
         m.putImageData(d,0,0);}catch(err){m.drawImage(img.dabs,i*CELL,0,CELL,CELL,0,0,N,N);}raw(-1);}
     var c=B[key]=make(N,N),h=c.getContext('2d');raw(1);h.drawImage(mask,0,0);h.globalCompositeOperation='source-in';h.fillStyle=color;h.fillRect(0,0,N,N);raw(-1);return c;
   }
-  global.HapilInkHue={easel:easel,start:start,ready:ready,reset:reset,ground:ground,under:under,foot:foot,shots:shots,mid:mid,count:count,tick:tick,onEvent:onEvent,partOf:partOf,tintSeam:tintSeam,margin:margin,strength:strength,hush:hush,mist:mist,mistColor:mistColor,PARTS:PARTS,images:img,state:st};
+  function stamp(g,part,x,y,rot,z,a){faceAt(g,PARTS[part].k,x,y,rot,z,a);} // 붓길 편대가 쓰는 꽃 도장
+  global.HapilInkHue={stamp:stamp,shed:shed,easel:easel,start:start,ready:ready,reset:reset,ground:ground,groundOn:groundOn,flowersOn:flowersOn,under:under,foot:foot,shots:shots,mid:mid,count:count,tick:tick,onEvent:onEvent,partOf:partOf,lookOf:lookOf,tintSeam:tintSeam,margin:margin,strength:strength,hush:hush,mist:mist,mistColor:mistColor,PARTS:PARTS,images:img,state:st};
 })(typeof window!=='undefined'?window:globalThis);

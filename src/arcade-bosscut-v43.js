@@ -45,7 +45,7 @@
     function wipe(){turned();hairs(c,x0,leave>0?L:x1,H,seed,54);c.rotate(-tilt);c.translate(-W/2,-cy);} // 획이 쓸고 지나간 자리에만 그린다
     c.save();if(Ink&&Ink.raw)Ink.raw(1);
     try{
-      c.globalAlpha=(main?.5:.3)*Math.min(1,t/.1)*(1-leave);c.fillStyle=INK;c.fillRect(-20,-20,W+40,H+40);c.globalAlpha=1;
+      c.globalAlpha=shade(t,o.mid);c.fillStyle=INK;c.fillRect(-20,-20,W+40,H+40);c.globalAlpha=1;
       c.save();wipe();turned();
       c.fillStyle=dark?INK:HANJI;edge(c,-L/2-60,L/2+60,band/2,seed);c.fill();
       if(B&&B.ready())for(var k=0;k<2;k++){B.seg(c,-L/2,-band/2-2+k*5,L/2,-band/2-2+k*5,dark?12-k*5:7-k*4,{seed:k*5+seed,under:0});B.seg(c,-L/2,band/2+2-k*5,L/2,band/2+2-k*5,dark?12-k*5:7-k*4,{seed:k*7+seed+2,under:0});}
@@ -135,6 +135,7 @@
     for(i=n;i>=0;i--){x=a+(b-a)*i/n;c.lineTo(x,h+2.5*r(i+200)+3*r((i>>3)+300));}
     c.closePath();
   }
-  var api={FIRST:FIRST,file:file,load:load,shot:shot,draw:draw,still:still,finale:finale,IN:IN,NAME:NAME,OUT:OUT,fit:fit};
+  function shade(t,mid){t=clamp(t);return (mid?.3:.5)*Math.min(1,t/.1)*(1-clamp((t-OUT)/(1-OUT)));} // 컷인이 판을 누르는 만큼. 여백도 같은 만큼 누른다(앱의 cutShade)
+  var api={shade:shade,FIRST:FIRST,file:file,load:load,shot:shot,draw:draw,still:still,finale:finale,IN:IN,NAME:NAME,OUT:OUT,fit:fit};
   global.HapilBossCut=api;if(typeof module==='object'&&module.exports)module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);

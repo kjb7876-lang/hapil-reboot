@@ -52,7 +52,7 @@ test('easy bosses suppress new bottom-pressure events while hell retains them',(
 test('the app draws the floor (blocks, falling pieces, hills) under the bullets and keeps bottom lines bright under the hexagram',()=>{
  const app=h.read('src/arcade-app-v43.js');const m=app.match(/function drawFloor\(s\)\{([\s\S]*?)\n  \}/);assert(m,'drawFloor exists');
  for(const k of ['F.grid','F.hill','F.pieces'])assert(m[1].includes(k),k);
- const order=app.match(/drawBackground\(s\);[^\n]*/)[0];assert(order.indexOf('drawFloor(s)')>0&&order.indexOf('drawFloor(s)')<order.indexOf('drawBullets(s)'),'floor before bullets');
+ const order=app.match(/^    drawScenery\(s\);.*$/m)[0];assert(order.indexOf('drawFloor(s)')>0&&order.indexOf('drawFloor(s)')<order.indexOf('drawBullets(s)'),'floor before bullets');
  assert.match(app,/l\.floor\?1:under/,'floor lines are not dimmed by the hexagram');
  const loop=app.slice(app.indexOf('function drawLasers(s){'));assert(loop.indexOf('var l=s.lasers[i]')<loop.indexOf('l.floor?1:under'),'the laser is read before its floor flag (a page error otherwise)');
 });

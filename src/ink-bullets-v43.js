@@ -1,6 +1,6 @@
 /* 수묵 탄 한 벌 (12-24): 모든 적 탄을 같은 문법으로 굽는다.
  *  - 몸은 먹, 둘레는 모양을 그대로 따라가는 얇은 한지 테. 동그란 받침이나 감싸는 고리는 없다(사용자 11-15).
- *  - 구슬은 먹물 방울: 가장자리에 먹이 고이고, 붓이 한 번 휘돌며 남긴 비백이 왼쪽 위에 초승달로 남는다(유리구슬 광택 금지, 12-26). 큰 것일수록 속이 옅어 화면을 검게 덮지 않는다.
+ *  - 구슬은 꾹 눌렀다 튕겨 뗀 붓점: 머리에 먹이 고이고 나아가는 반대쪽으로 털이 갈라지며 마른다(유리구슬 광택과 털 뭉치 결 금지, 12-26·12-31). 큰 방울은 속이 묽게 비어 화면을 검게 덮지 않는다.
  *  - 문양 탄(잎·달·시계·해골…)은 시트의 밝은 속을 먹 농담으로 눌러 "검은 것 = 위험"을 지킨다.
  *  - 먹색은 네 가지 먹(송연·청묵·갈묵·녹묵)의 옅은 기운으로만 갈린다. 인주색은 쓰지 않는다.
  * 픽셀 계산만 하고 판정·크기 규칙은 모른다. 화면(canvas)이 없어도 돌아 검사에서 그대로 쓴다. */
@@ -49,24 +49,41 @@
     return p;
   }
 
-  /* 먹 방울 구슬. R = 몸 반지름(픽셀), big 0(작은 알)…1(큰 덩이). 둘레는 낮은 물결로만 고르지 않다(톱니처럼 삐죽대지 않게). */
-  function pearl(p,w,h,R,big,shade,seed){
-    var t=TONES[shade&3],cx=w/2,cy=h/2,s=seed||1,x,y,k,f=[];
+  /* 먹점 구슬. R = 몸 반지름(픽셀), big 0(작은 알)…1(큰 방울), 나아가는 쪽은 +x. 붓을 꾹 눌렀다 튕겨 뗀 한 점이다:
+     머리(판정인 가운데 원)는 젖은 먹이 고이고, 나아가는 반대쪽으로 붓털이 갈라지며 마른다. 그래서 멈춘 그림에서도 어디로 가는지 읽힌다(12-31 4차 심사: 검은 조약돌처럼 밋밋했다).
+     세 꼴을 섞는다(form): 0 곧게 뗀 점, 1 휘어 뗀 점, 2 튄 점(짧은 털과 물방울), 3 반대로 휜 점. 큰 방울은 속이 묽게 비고 가장자리에 먹이 고인 물방울이라 멀리서도 크기가 갈린다.
+     털은 꼬리에만 있다: 머리 속에 결을 넣으면 털 뭉치로 읽혔다 */
+  var GRID=[];(function(){var s=7919;for(var i=0;i<1024;i++){s=(s*16807+11)%2147483647;GRID.push(s/2147483647);}})();
+  function grain(x,y){x+=64;y+=64;var i=Math.floor(x),j=Math.floor(y),a=x-i,b=y-j;a=a*a*(3-2*a);b=b*b*(3-2*b);function g(p,q){return GRID[(p*37+q*101)&1023];}return (g(i,j)*(1-a)+g(i+1,j)*a)*(1-b)+(g(i,j+1)*(1-a)+g(i+1,j+1)*a)*b;} // 먹 얼룩 0~1
+  var FORMS=[{tail:1.5,bend:.1,wide:.9},{tail:1.42,bend:.62,wide:.84},{tail:.72,bend:-.12,wide:.98,spray:1},{tail:1.42,bend:-.56,wide:.84}],REACH=2.55; // REACH: 꼬리 끝까지의 길이(몸 반지름 배). 앱이 그림판 크기를 여기에 맞춘다
+  function pearl(p,w,h,R,big,shade,seed,form){
+    var t=TONES[shade&3],F=FORMS[(form|0)&3],cx=w/2,cy=h/2,s=(seed||1)+(form|0)*97,x,y,k,f=[],soft=1/R,drops=[];
     function rnd(){s=(s*16807+11)%2147483647;return s/2147483647;}
-    for(k=0;k<6;k++)f.push(rnd()*6.283);
+    for(k=0;k<9;k++)f.push(rnd()*6.283);
+    if(F.spray)for(k=0;k<4;k++)drops.push([-1.28-.3*k-rnd()*.2,(rnd()-.5)*(1.3-.2*k),.2-.03*k-rnd()*.04]);
+    var far=1+F.tail*(1-.35*big);
     for(y=0;y<h;y++)for(x=0;x<w;x++){
-      var dx=x+.5-cx,dy=y+.5-cy,r=Math.sqrt(dx*dx+dy*dy);k=(y*w+x)*4;if(r>R*1.12+1){p[k+3]=0;continue;}
-      var a=Math.atan2(dy,dx),edge=R*(1+.026*Math.sin(2*a+f[0])+.022*Math.sin(3*a+f[1])+.016*Math.sin(5*a+f[2])+.009*Math.sin(9*a+f[3])),cover=clamp(edge-r+.5);
-      if(!cover){p[k+3]=0;continue;}
-      var u=dx/R,v=dy/R,q=r/edge,lx=u-LIGHT[0],ly=v-LIGHT[1],lit=Math.pow(clamp(1-Math.sqrt(lx*lx+ly*ly)/1.12),1.5);
-      var pool=step(.74,.98,q),L=(.05+(.1+.16*big)*lit+big*.07*step(0,.62,1-q))*(1-.6*pool); // 가장자리에 먹이 고인다
-      // 붓이 한 번 휘돌고 나간 비백: 왼쪽 위에서 가장 넓고 양 끝으로 가늘어지며, 붓털이 갈라져 결이 보인다(유리구슬 광택이 아니다)
-      var turn=a+2.36+.5*(q-.6)+.4*Math.sin(f[4]),way=Math.atan2(Math.sin(turn),Math.cos(turn)),sweep=way>0?step(2.7,.1,way):step(-1.05,-.1,way);
-      var mid=.63+.03*Math.sin(way*2+f[5]),wide=(.035+.125*sweep)*(1-.12*big),body=1-step(.55,1,Math.abs(q-mid)/wide);
-      var hair=.5+.5*Math.sin(q*58+f[4]+.8*Math.sin(way*2.2+f[5])),dry=step(.1,.75,hair+sweep*.75-.45*step(.2,1.5,Math.abs(way)));
-      var sp=body*sweep*dry*(.74-.2*big),g=clamp(L)*255;
-      for(var c=0;c<3;c++)p[k+c]=Math.min(255,g*t[c])*(1-sp)+PAPER[c]*sp;
-      p[k+3]=cover*255;
+      var u=(x+.5-cx)/R,v=(y+.5-cy)/R,r=Math.sqrt(u*u+v*v);k=(y*w+x)*4;
+      if(r>REACH){p[k+3]=0;continue;}
+      var a=Math.atan2(v,u),edge=1+.03*Math.sin(2*a+f[0])+.024*Math.sin(3*a+f[1])+.014*Math.sin(5*a+f[2]),inside=edge-r,cover=clamp(inside*R+.5),hairs=0,q=0;
+      if(u<.3&&u>-far-.1){
+        // 꼬리: 폭을 따라 털 한 올마다 길이가 다르고, 끝으로 갈수록 사이가 벌어진다
+        q=clamp((.3-u)/(far+.3));var mid=F.bend*q*q*far*.62,half=Math.min(.93,F.wide+.06*(1-q))*(1-.7*Math.pow(q,1.25)),z=(v-mid)/half;
+        if(Math.abs(z)<1.04){
+          var lane=grain(z*2.1+f[3],7.3+f[4]),fine=grain(z*5.4+f[5],2.1),strand=grain(z*8.5+f[6],u*.35+f[7]),long=.5+.62*lane-.2*z*z+.1*fine; // 이 털이 닿는 데
+          hairs=clamp((1-Math.abs(z))*half*R+.5)*(1-step(long-.09,long+.05,q))*(1-step(.02,.3,(q-.3)*1.05-strand+.12));
+        }
+      }
+      for(var n=0;n<drops.length;n++){var e=drops[n],dx=u-e[0],dy=v-e[1];hairs=Math.max(hairs,clamp((e[2]-Math.sqrt(dx*dx*.7+dy*dy))*R+.5));}
+      var body=Math.max(cover,hairs);if(!body){p[k+3]=0;continue;}
+      // 머리 속: 앞쪽 가장자리에 먹이 고이고 뒤로 갈수록 묽다. 물이 밀고 간 얼룩의 가장자리에 물자국이 남는다
+      var n1=grain(u*1.5+f[4],v*1.5+f[5]),n2=grain(u*3.9+f[6],v*3.9+f[7]),n3=grain(u*9.5+f[8],v*9.5+f[3]),L;
+      if(cover>.01){
+        var back=step(.15,.75,-u),deep=clamp(inside/edge)*(1-back)+back*.5,lake=.2-.75*u+.62*(n1-.5)+.2*(n2-.5)-.4*v*F.bend,pale=step(.0,.75,lake)*step(.14,.46,deep),tide=step(.02,.12,lake)*(1-step(.12,.3,lake))*step(.14,.34,deep);
+        L=.04+pale*(.13+.12*n3)*(1-.55*back)+.045*tide;
+        if(big>.8){var well=step(.3,.72,deep+.3*(n1-.5)-.22*u)*step(-.3,.35,lake+.25);L=.045+well*(.2+.22*n1+.1*n3)*(1-.5*back)+.05*tide;} // 큰 방울: 속이 비어 옅다
+      }else L=.055+.12*q+.05*n3;
+      var g=clamp(L)*255;for(var c=0;c<3;c++)p[k+c]=Math.min(255,g*t[c]);p[k+3]=(cover>=hairs?body:body*(1-.12*q))*255;
     }
     return p;
   }
@@ -81,8 +98,8 @@
       var arm=.5+.5*Math.sin(turn*3+f[3]+.5*Math.sin(turn+f[4])),hair=.5+.5*Math.sin(turn*17+f[5]+1.4*Math.sin(q*9+f[6])),fine=.5+.5*Math.sin(turn*31+f[7]+2*Math.sin(q*14+f[8]));
       var dry=step(.5,.95,arm)*(.45+.55*step(.35,.75,hair*.65+fine*.35))*step(.12,.4,q)*(1-step(.74,.93,q));
       var lx=u-LIGHT[0],ly=v-LIGHT[1],lit=Math.pow(clamp(1-Math.sqrt(lx*lx+ly*ly)/1.15),1.3),L=(.1+.1*lit+.36*dry*(.72+.5*lit))*(1-.7*core)*(1-.7*pool);
-      var hx=u+.46,hy=v+.5,e1=(hx*.75-hy*.66)/.17,e2=(hx*.66+hy*.75)/.07,spec=(1-step(.4,1,Math.sqrt(e1*e1+e2*e2)))*.8,g=clamp(L)*255;
-      for(var c=0;c<3;c++)p[k+c]=Math.min(255,g*t[c])*(1-spec)+PAPER[c]*spec;p[k+3]=cover*(.94+.06*Math.max(core,pool))*255;}
+      var g=clamp(L)*255;
+      for(var c=0;c<3;c++)p[k+c]=Math.min(255,g*t[c]);p[k+3]=cover*(.94+.06*Math.max(core,pool))*255;}
     return p;
   }
   /* 쌀알 탄: 붓을 눌렀다 떼는 한 획. 머리(진행 방향 +x)가 둥글고 꼬리는 두 갈래로 마른다. R = 반폭, L = 반길이 */
@@ -92,7 +109,9 @@
       if(u<-1||u>1){p[k+3]=0;continue;}
       var half=R*(u>.34?Math.sqrt(Math.max(0,1-Math.pow((u-.34)/.66,2))):.2+.8*step(-1.06,.34,u)),cover=clamp(half-Math.abs(v)+.5),split=u<-.42?clamp(1.1-Math.abs(v)/(R*.16*(-u-.4)/.6+.01)):0;
       cover*=1-split;if(!cover){p[k+3]=0;continue;}
-      var q=Math.abs(v)/Math.max(.5,half),lit=clamp(1-Math.abs(v/R+.34)/.72)*step(-.75,.2,u)*(1-step(.72,1,u)),l=(.06+.26*lit)*(1-.4*step(.7,1,q)),spec=(1-step(.35,1,Math.sqrt(Math.pow((u-.3)/.27,2)+Math.pow((v/R+.36)/.2,2))))*.8;
+      // 둥근 점과 같은 납작한 먹(12-31: 한쪽에만 비친 빛이 물방울 유리처럼 보였다). 머리는 꽉 차고, 꼬리로 갈수록 털이 지나간 결이 갈라진다
+      var z=v/R,hair=.5+.5*Math.sin(z*11+1.1*Math.sin(u*3.2+shade)),fine=.5+.5*Math.sin(z*23+2.1*Math.sin(u*2.3+shade*1.7)),q=Math.abs(v)/Math.max(.5,half);
+      var l=.055+.05*step(-.6,.3,-u)*fine+.03*hair,spec=step(.62,.95,hair*.6+fine*.4+.34*step(0,1,-u)-.1)*step(-.12,.8,-u)*(1-step(.8,1,q))*.62;
       for(var c=0;c<3;c++)p[k+c]=Math.min(255,l*255*t[c])*(1-spec)+PAPER[c]*spec;p[k+3]=cover*255;}
     return p;
   }
@@ -100,5 +119,5 @@
      칸은 192, 그림 단위 u 는 60(앱의 buildShot 과 같은 단위), 한 줄에 여덟 칸, 진행 방향은 +x, 칸 한가운데가 판정점. 굽기: tools/build-shot-art-v43.py(차례가 같아야 한다) */
   var ART={cell:192,unit:60,cols:8,order:['drop','needle','missile','bolt','flame','horn','fist','eye','bell','coin','crown','hourglass','key','lips','mask','rose','sword','pennon','scythe','talisman','fang','thorn','hook','fly','split','web','leaf','feather','moon','chain','clock','facet','scale','star','dagger','gear','skull','blaze','nib']};
   function wash(p,shade){var t=TONES[shade&3],k,c;for(k=0;k<p.length;k+=4)if(p[k+3])for(c=0;c<3;c++)p[k+c]=Math.min(255,p[k+c]*t[c]);return p;}
-  return {PAPER:PAPER,TONES:TONES,ART:ART,distance:distance,rim:rim,tone:tone,wash:wash,pearl:pearl,bubble:bubble,rice:rice};
+  return {PAPER:PAPER,TONES:TONES,ART:ART,REACH:REACH,distance:distance,rim:rim,tone:tone,wash:wash,pearl:pearl,bubble:bubble,rice:rice};
 });

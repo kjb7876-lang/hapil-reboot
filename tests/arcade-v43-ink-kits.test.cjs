@@ -192,6 +192,17 @@ test('마지막 한 방의 붓 획: 자리 표가 굽는 도구와 같고, 마�
   assert.equal(require('../src/ink-fx-v43.js').finish(g,'bolt',0,0,100,100,{}),false);
 });
 
+test('보스 크기의 큰 불꽃: 자리 표가 굽는 도구와 같고, 마른 불꽃이 더 성기며, 큰 불꽃만 큰 판에서 찍는다',async()=>{
+  const js=read('src/ink-fx-v43.js'),py=read('tools/build-big-burst-v43.py'),file=INK_DIR+'burst-ink.webp';
+  const cells=plain(table(js,/BIG=\/\* big \*\/(\{[^}]*\})/)),layout=plain(table(py,/\nCELLS = (\{[^\n]*\})/)),size=plain(table(js,/BIG_SIZE=(\[\d+,\d+\])/)),p=await pixels(file);
+  assert.deepEqual(cells,layout);assert.deepEqual([p.w,p.h],size);
+  const dark=([x,y,w,h])=>{let n=0;for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++){const k=(j*p.w+i)*4;if(p.d[k+3]>120&&p.d[k]<110)n++;}return n/(w*h);};
+  for(const n of ['bloom','splash','clump']){const wet=dark(cells[n]),dry=dark(cells[n+'-dry']);assert(wet>.08,n+' 불꽃이 비었다 '+wet);assert(dry>.02&&dry<wet*.8,n+' 마른 불꽃이 젖은 불꽃만큼 짙다 '+dry+'/'+wet);}
+  const srcs=[],root={Image:function(){let v='';Object.defineProperty(this,'src',{set(s){v=s;},get(){return v;}});this.complete=true;this.naturalWidth=this.naturalHeight=4096;},document:{}};
+  const F=vm.runInNewContext('(function(window,module){'+js+';return window.HapilInkFx;})')(root,undefined),g={globalAlpha:1,save(){},restore(){this.globalAlpha=1;},translate(){},rotate(){},scale(){},drawImage(im){srcs.push(im.src.split('/').pop());}};
+  F.load();F.bloom(g,0,0,300,{});F.bloom(g,0,0,60,{});F.pop(g,0,0,300,{});assert.deepEqual(srcs,['burst-ink.webp','finish-ink.webp','finish-ink.webp']);
+});
+
 test('탄 그림판: 차례가 굽는 도구와 같고, 모든 문양 탄이 판정점에 짙은 몸을 둔다',async()=>{
   const A=require('../src/arcade-v43.js'),K=require('../src/ink-bullets-v43.js').ART,py=read('tools/build-shot-art-v43.py');
   const order=plain(table(py,/\nORDER = (\[[^\]]*\])/)),app=read('src/arcade-app-v43.js');

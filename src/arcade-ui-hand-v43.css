@@ -149,14 +149,14 @@ html.ink #arcade-hero-select .hs-hint{font-size:11px}
 }
 @media (hover:none) and (pointer:coarse){#arcade-hero-select .hs-keys-hint,.pc-only{display:none}}
 /* 게임 오버: 먹 눈꺼풀이 판에만 덮이고 위아래 여백은 밝은 종이로 남던 것 */
-body:has(#arcade-result.fallen:not([hidden])) #arcade-bleed{filter:brightness(.16) saturate(.6)}
+body:has(#arcade-result.fallen:not([hidden])) :is(#arcade-bleed,#arcade-above,#arcade-below,#arcade-wings,#arcade-hue-margin){filter:brightness(.16) saturate(.6)}
 #arcade-eyes{transition:filter .7s ease-out}body:has(#arcade-result.fallen:not([hidden])) #arcade-eyes{filter:brightness(.4)} /* 감긴 눈꺼풀이 창 전체를 덮으므로 결과 그림과 같은 어둠으로 맞춘다(PC) */
 /* 감은 눈의 이음선이 가운데 글자(최고 점수)를 가로지르지 않게 글자 뒤만 먹으로 덮는다. 선은 양 끝에 남는다 */
 #arcade-result.fallen,html.ink #arcade-result.fallen{background:radial-gradient(62% 7% at 50% 50%,#1d1815 55%,rgba(29,24,21,0)),linear-gradient(180deg,rgba(8,7,6,.08),rgba(8,7,6,.28))}
 #arcade-result.fallen .note,html.ink #arcade-result.fallen .note{color:rgba(239,229,207,.88)}
 /* 일시정지: 뒤의 주인공·탄이 글자 사이로 비치지 않게, 바깥 여백은 한 톤 가라앉힌다 */
 html.ink #arcade-pause{background:rgba(242,233,214,.97)}
-body:has(#arcade-pause:not([hidden])) #arcade-bleed{filter:brightness(.62) sepia(.25)}
+body:has(#arcade-pause:not([hidden])) :is(#arcade-bleed,#arcade-above,#arcade-below,#arcade-wings,#arcade-hue-margin){filter:brightness(.62) sepia(.25)}
 /* 기념물: 못 얻은 칸은 먹 실루엣 */
 .keepsake .shade{filter:brightness(0);opacity:.2}
 html.ink .keepsake.locked{color:#8a7c68}
@@ -187,6 +187,7 @@ html.ink #arcade-result.fallen{background:linear-gradient(180deg,rgba(14,12,10,.
 @media (min-aspect-ratio:1/3) and (max-aspect-ratio:1/1){html.ink #arcade-result.fallen{padding-bottom:max(30dvh,60px)}}
 @media (max-aspect-ratio:5/9),(min-width:900px) and (min-height:561px){html.ink #arcade-result.fallen{background-position:0 0,center top!important;background-size:auto,auto 114%!important}} /* 깃대 끝이 단추 밑에 붙지 않게 그림을 내린다 */ /* 글과 단추를 위로 올려 아래 그림이 보이게 */
 @media (min-width:900px) and (min-height:561px){html.ink #arcade-result.fallen{padding-bottom:26vh}}
+@media (min-aspect-ratio:1/1){html.ink #arcade-result.fallen{box-shadow:inset 104px 0 64px -46px #080706,inset -40px 0 26px -18px #080706!important}} /* PC: 그림의 양옆이 자로 자른 듯 끝나지 않고 둘레의 어둠으로 스민다(12-31) */
 html.ink #arcade-result.fallen{animation:over-ink .7s ease-out}
 @keyframes over-ink{from{opacity:0}}
 @media (prefers-reduced-motion:reduce){html.ink #arcade-result.fallen{animation:none}}
@@ -464,12 +465,15 @@ html.ink .hudx.minimal-hud{height:30px;padding:0;background:none;border:0;border
 html.ink .minimal-hud .hud-boss-meter{height:15px;border-radius:0;background:rgba(29,26,32,.27);
   -webkit-mask:url("../media/arcade-v43-ink/hud/bar.webp") 0 0/100% 100% no-repeat;mask:url("../media/arcade-v43-ink/hud/bar.webp") 0 0/100% 100% no-repeat}
 html.ink .minimal-hud .hud-boss-meter i{background:#1d1a20}
+.minimal-hud .hud-boss-meter b{position:absolute;top:0;bottom:0;background:#b8362a}
 html.ink #arcade-hud-high{transition:opacity .16s}html.ink #arcade-hud-high[data-under="1"]{opacity:.62}
 html.ink .minimal-hud .hud-phases{display:inline-flex;flex:none;align-items:center;gap:5px;margin-left:8px}
 html.ink .minimal-hud .hud-phases i{width:9px;height:9px;border-radius:52% 48% 55% 45%;background:#1d1a20}
 html.ink .minimal-hud .hud-phases i.now{width:12px;height:12px}
 html.ink .minimal-hud .hud-phases i.gone{background:none;box-shadow:inset 0 0 0 1.5px rgba(29,26,32,.55)}
-html.ink .minimal-hud .hud-last{background:none;border-radius:0;color:#1d1a20;font-size:clamp(11px,3.2vw,14px);letter-spacing:.08em}
+/* 체력이 다한 뒤의 막대는 남은 버티기다: 색이 바뀌어 '때려도 안 준다'가 아니라 '곧 끝난다'로 읽힌다(1-1 5차 심사). 글은 막대를 가리지 않게 그 밑에 */
+html.ink .minimal-hud .hud-boss-meter[data-held] i{background:linear-gradient(90deg,#1d1a20,#7d2a24 55%,#b8362a);transition:background .2s}
+html.ink .minimal-hud .hud-last{top:calc(100% - 4px);bottom:auto;background:none;border-radius:0;color:#1d1a20;font-size:clamp(11px,3.2vw,14px);letter-spacing:.08em}
 html.ink .minimal-hud .hud-life{display:inline-flex;align-items:center}
 html.ink .minimal-hud .hud-life>span{display:inline-flex;align-items:center;gap:4px}
 html.ink .minimal-hud .hud-life b{display:inline-block;width:23px;height:23px;overflow:hidden;text-indent:-99px;background:#b8392d;
@@ -495,6 +499,13 @@ html.ink #arcade-hud-low[data-at="mobile"][data-beat="b"]::before{animation:life
 @keyframes lifePaperB{0%,70%{opacity:1}100%{opacity:0}}
 @media(prefers-reduced-motion:reduce){html.ink #arcade-hud-low[data-beat]{animation:none}}
 html.ink #arcade-hud-low[data-at="side"] .hud-life b{width:27px;height:27px}
+/* 처음 겪는 순간의 안내 한두 줄. 판 밖(휴대폰은 두 단추 사이, PC 는 목숨 표시 아래)에만 쓴다 */
+#arcade-tip{position:fixed;z-index:5;margin:0;pointer-events:none;opacity:0;transform:translateY(4px);transition:opacity .22s,transform .22s;white-space:pre-line;text-align:center;word-break:keep-all;overflow-wrap:break-word;
+  font:800 13.5px/1.36 "HapilSerif","Noto Serif KR","Nanum Myeongjo",serif;color:#231d1c;text-shadow:0 0 3px #f6eedc,0 0 3px #f6eedc,0 0 5px #f6eedc,0 0 8px #f6eedc}
+#arcade-tip.on{opacity:1;transform:none}
+#arcade-tip[data-at="side"]{padding:11px 18px 12px;text-align:start;font-size:16px;text-shadow:none;isolation:isolate}
+#arcade-tip[data-at="side"]::before{content:"";position:absolute;inset:0;z-index:-1;background:rgba(246,238,220,.92);-webkit-mask:url("../media/arcade-v43-ink/hud/paper.webp") 50%/100% 100% no-repeat;mask:url("../media/arcade-v43-ink/hud/paper.webp") 50%/100% 100% no-repeat}
+@media(prefers-reduced-motion:reduce){#arcade-tip{transition:none;transform:none}}
 /* 멈춤: 돌에 새긴 네모 도장. 뒤에 찢은 종이 한 조각을 깔아 어두운 맵에서도 읽힌다 */
 html.ink #arcade-stage[data-mode="playing"] #arcade-pause-button{background:none;border:0;box-shadow:none;color:transparent;isolation:isolate}
 html.ink #arcade-stage[data-mode="playing"] #arcade-pause-button::before,html.ink #arcade-stage[data-mode="playing"] #arcade-pause-button::after{content:"";position:absolute;inset:3px;pointer-events:none;
@@ -503,30 +514,35 @@ html.ink #arcade-stage[data-mode="playing"] #arcade-pause-button::after{inset:4p
 html.ink #arcade-stage[data-mode="playing"] #arcade-pause-button:active::before{background:#e2cfa4}
 /* 초능력·폭탄: 넓은 붓 한 획 위에 종이색 글자. 누르면 획이 진해지고 글자가 밝아진다 */
 html.ink #arcade-stage.compact-combat .pad{color:#f6eedc}
-html.ink #arcade-stage.compact-combat .pad-label{position:relative;isolation:isolate;height:33px;min-width:78px;padding:0 12px 0 9px;border:0;border-radius:0;background:none;box-shadow:none;color:#f6eedc;font:700 15px/1 "Noto Serif KR","Nanum Myeongjo","AppleMyungjo","Batang",serif;letter-spacing:.02em;text-shadow:0 0 2px rgba(20,17,22,.9)}
+html.ink #arcade-stage.compact-combat .pad-label{position:relative;isolation:isolate;height:33px;min-width:78px;padding:0 10px 0 7px;border:0;border-radius:0;background:none;box-shadow:none;color:#f6eedc;font:800 17px/1 "Noto Serif KR","Nanum Myeongjo","AppleMyungjo","Batang",serif;letter-spacing:.02em;text-shadow:0 0 2px rgba(20,17,22,.9)}
 html.ink #arcade-stage.compact-combat .pad-label::before{content:"";position:absolute;inset:-4px -9px -4px -7px;z-index:-1;background:rgba(29,26,32,.84);
   -webkit-mask:url("../media/arcade-v43-ink/hud/swash-a.webp") 50%/100% 100% no-repeat;mask:url("../media/arcade-v43-ink/hud/swash-a.webp") 50%/100% 100% no-repeat}
 html.ink #arcade-stage.compact-combat #arcade-bomb .pad-label{color:#f6eedc}
 html.ink #arcade-stage.compact-combat #arcade-bomb .pad-label::before{background:rgba(24,62,49,.92);-webkit-mask-image:url("../media/arcade-v43-ink/hud/swash-b.webp");mask-image:url("../media/arcade-v43-ink/hud/swash-b.webp")}
 html.ink #arcade-stage.compact-combat .pad:is(:active,[aria-pressed="true"]){background:none;box-shadow:none;border:0}
-html.ink #arcade-stage.compact-combat .pad:is(:active,[aria-pressed="true"]) .pad-label{background:none;color:#ffe9b8}
-html.ink #arcade-stage.compact-combat .pad:is(:active,[aria-pressed="true"]) .pad-label::before{background:#141116}
-/* 채색: 필살 단추의 붓 획이 그 부의 꽃 색으로 왼쪽부터 차오른다. 세 모습이 한눈에 갈린다
-   차는 중 = 색이 오르는 획 / 다 참 = 꽃 도장이 찍히고 한지빛 테를 두른 채 크게 숨 쉰다(필살 수는 숨긴다: 만개는 필살을 쓰지 않는다) / 만개 중 = 꽃 도장이 떨어지고 남은 시간만큼 색이 줄어든다 */
+html.ink #arcade-stage.compact-combat .pad:is(:active,[aria-pressed="true"]) .pad-label{background:none;color:#1d1a20;text-shadow:none;transform:translateY(1px) scale(1.05)}
+html.ink #arcade-stage.compact-combat .pad:is(:active,[aria-pressed="true"]) .pad-label::before{background:#e8c878} /* 누르는 동안은 획이 금박으로 뒤집혀 켜진 것이 한눈에 보인다(12-31 심사) */
+/* 채색: 필살 획 왼쪽 끝에 맺힌 꽃 한 송이가 게이지다. 먹빛 꽃이 아래부터 물든다. 다 차면 그 꽃이 필살 위로 올라가 '만개' 단추로 피고, 만개 중에는 남은 시간만큼 색이 빠진다 */
 html.ink #arcade-stage.compact-combat #arcade-bomb .pad-label{font-family:"HapilSerif","Noto Serif KR","Nanum Myeongjo","AppleMyungjo","Batang",serif}
-html.ink #arcade-stage.compact-combat #arcade-bomb .pad-label::before{background:linear-gradient(90deg,var(--hue-ink,#184031) var(--hue-fill,0%),rgba(24,62,49,.92) calc(var(--hue-fill,0%) + 5%))}
-html.ink #arcade-stage.compact-combat #arcade-bomb.empty .pad-label::before{background:linear-gradient(90deg,var(--hue-ink,#46423f) var(--hue-fill,0%),rgba(70,66,64,.55) calc(var(--hue-fill,0%) + 5%))}
-html.ink #arcade-stage.compact-combat #arcade-bomb.hue-ready .pad-label::before{background:var(--hue-ink)}
-html.ink #arcade-stage.compact-combat #arcade-bomb.hue-on .pad-label::before{background:linear-gradient(90deg,var(--hue-ink) var(--hue-fill,100%),rgba(29,26,32,.7) calc(var(--hue-fill,100%) + 2%))}
-html.ink #arcade-stage.compact-combat #arcade-bomb.hue-ready .bcnt{opacity:0}
-html.ink #arcade-stage.compact-combat #arcade-bomb.hue-ready .pad-label::after{content:"";position:absolute;left:-25px;top:50%;width:48px;height:48px;margin-top:-24px;background:url("../media/arcade-v43-hue/bloom.webp?v=20270111-phase") var(--hue-face,0% 0%)/400% 200% no-repeat}
-html.ink #arcade-stage.compact-combat #arcade-bomb.hue-ready .pad-label{animation:hueBreath .62s ease-in-out infinite alternate;color:#fffaf0;font-size:17px;filter:drop-shadow(0 0 1px #fff7e4) drop-shadow(0 0 1px #fff7e4) drop-shadow(0 0 5px #fff3d2)}
-html.ink #arcade-stage.compact-combat #arcade-bomb.hue-on .pad-label{color:#fffaf0;filter:drop-shadow(0 0 1px #fff7e4)}
-@keyframes hueBreath{from{transform:scale(1.02)}to{transform:scale(1.2)}}
-@media(prefers-reduced-motion:reduce){html.ink #arcade-stage.compact-combat #arcade-bomb.hue-ready .pad-label{animation:none;transform:scale(1.1)}}
+html.ink #arcade-stage.compact-combat #arcade-bomb .pad-label::before{background:rgba(38,36,38,.92)}
+html.ink #arcade-stage.compact-combat #arcade-bomb.empty .pad-label::before{background:rgba(70,66,64,.55)}
+#arcade-bomb .hue-bud{display:none}
+html.ink #arcade-stage.compact-combat #arcade-bomb .hue-bud{display:block;position:absolute;left:-23px;bottom:-1px;width:40px;height:40px;pointer-events:none}
+html.ink #arcade-stage.compact-combat #arcade-bomb :is(.hue-bud i),html.ink #arcade-stage.compact-combat #arcade-bloom i{position:absolute;inset:0;background:url("../media/arcade-v43-hue/bloom.webp?v=20270115-peaks") var(--hue-face,0% 0%)/400% 200% no-repeat}
+html.ink #arcade-stage.compact-combat #arcade-bomb .hue-bud i:first-child{filter:grayscale(1) brightness(.95) contrast(1.2)}
+html.ink #arcade-stage.compact-combat #arcade-bomb .hue-bud i:last-child{clip-path:inset(calc(90% - var(--hue-fill,0%)*.82) 0 0 0)}
+html.ink #arcade-stage.compact-combat #arcade-bomb:is(.hue-ready,.hue-none) .hue-bud{display:none}
+#arcade-stage:not(.compact-combat) #arcade-bloom,#arcade-stage:not([data-mode="playing"]) #arcade-bloom,#arcade-bloom[hidden]{display:none!important}
+html.ink #arcade-stage.compact-combat #arcade-bloom{display:block;width:84px;height:80px;padding:0;border:0;background:none;box-shadow:none;animation:hueRise .38s cubic-bezier(.2,1.5,.5,1) both}
+html.ink #arcade-stage.compact-combat #arcade-bloom i{inset:0 9px 14px;filter:drop-shadow(0 0 1px #fff7e4) drop-shadow(0 0 6px #fff3d2);animation:hueBreath .62s ease-in-out infinite alternate;pointer-events:none}
+html.ink #arcade-stage.compact-combat #arcade-bloom .pad-label{position:absolute;left:11px;bottom:0;min-width:62px;height:25px;padding:0;justify-content:center;text-align:center;font:800 16px/25px "HapilSerif","Noto Serif KR","Nanum Myeongjo","AppleMyungjo","Batang",serif;color:#fffaf0}
+html.ink #arcade-stage.compact-combat #arcade-bloom .pad-label::before{background:var(--hue-ink,#184031);opacity:.94}
+@keyframes hueRise{from{transform:translateY(44px) scale(.4);opacity:.2}to{transform:none;opacity:1}}
+@keyframes hueBreath{from{transform:scale(.98)}to{transform:scale(1.12)}}
+@media(prefers-reduced-motion:reduce){html.ink #arcade-stage.compact-combat #arcade-bloom,html.ink #arcade-stage.compact-combat #arcade-bloom i{animation:none}}
 /* PC·태블릿: 꽃 한 송이가 게이지다. 먹빛 꽃 위로 물든 꽃이 아래부터 차오른다 */
 html.ink .minimal-hud .hud-hue{position:relative;display:inline-flex;align-items:center;min-width:66px;height:66px;margin:-20px 0 -20px 10px;color:var(--hue-ink)}
-html.ink .minimal-hud .hud-hue i{position:absolute;left:0;top:0;width:66px;height:66px;background:url("../media/arcade-v43-hue/bloom.webp?v=20270111-phase") var(--hue-face,0% 0%)/400% 200% no-repeat}
+html.ink .minimal-hud .hud-hue i{position:absolute;left:0;top:0;width:66px;height:66px;background:url("../media/arcade-v43-hue/bloom.webp?v=20270115-peaks") var(--hue-face,0% 0%)/400% 200% no-repeat}
 html.ink .minimal-hud .hud-hue i:first-child{filter:grayscale(1) brightness(1.35) contrast(1.15);opacity:.5}
 html.ink .minimal-hud .hud-hue i:last-of-type{clip-path:inset(calc(92% - var(--hue-fill,0%)*.84) 0 0 0)}
 html.ink .minimal-hud .hud-hue b{padding-left:68px;font:800 20px/1 "HapilSerif","Noto Serif KR","Nanum Myeongjo",serif;white-space:nowrap}
@@ -535,7 +551,7 @@ html.ink .minimal-hud .hud-hue.ready{animation:hueBreath .62s ease-in-out infini
 html.ink .minimal-hud .hud-hue.ready i:last-of-type{clip-path:none}
 @media(prefers-reduced-motion:reduce){html.ink .minimal-hud .hud-hue.ready{animation:none}}
 /* 폭탄 개수: 획 끝에 붙인 작은 종이 도장 */
-html.ink #arcade-stage.compact-combat .bcnt{bottom:19px;right:-7px;min-width:25px;width:25px;height:25px;padding:0;border:0;border-radius:0;color:#1d4d3b;isolation:isolate;background:#f6eedc;font:800 16px/25px "Noto Serif KR","Nanum Myeongjo",serif;
+html.ink #arcade-stage.compact-combat .bcnt{bottom:20px;right:-7px;min-width:27px;width:27px;height:27px;padding:0;border:0;border-radius:0;color:#1d4d3b;isolation:isolate;background:#f6eedc;font:800 17px/27px "Noto Serif KR","Nanum Myeongjo",serif;
   -webkit-mask:url("../media/arcade-v43-ink/hud/paper.webp") 50%/100% 100% no-repeat;mask:url("../media/arcade-v43-ink/hud/paper.webp") 50%/100% 100% no-repeat}
 html.ink #arcade-stage.compact-combat #arcade-bomb.empty .bcnt{color:#6d655c;background:#cfc6b4}
 
@@ -631,3 +647,4 @@ span.leaf.blank{aspect-ratio:2/3;background:none!important;box-shadow:none!impor
 #scroll-canvas{grid-row:1/span 3;max-height:calc(100dvh - 20px)}
 #arcade-result:has(#result-art:not([hidden]))>#result-scroll{grid-column:2/-1}.album{grid-template-columns:repeat(8,1fr);max-width:640px}
 }
+html.ink .score{font:700 34px/1 "Noto Serif KR","Nanum Myeongjo",serif;font-variant-numeric:lining-nums tabular-nums;letter-spacing:.04em}

@@ -124,7 +124,7 @@ test('a shaken field shows no bare strip: the background reaches past every edge
  assert(far>8&&far<=pad,'the strongest push is '+far);
  for(const scale of [1,1.5,2])for(const tall of [1280,947.3])for(const shift of [0,far,-far])for(let visual=0;visual<100;visual+=.77){
   const laid=[],img={width:360*scale,height:Math.round(tall*scale)+scale},ctx={drawImage(im,...n){laid.push(n.length===4?n:n.slice(4));}};
-  new Function('scale','visual','W','H','ctx','offsetX',body+';return rollBackground;')(scale,visual,360,640,ctx,shift)(img,tall);
+  new Function('scale','way','W','H','ctx','offsetX',body+';return rollBackground;')(scale,visual*14,360,640,ctx,shift)(img,tall); // way: 바닥이 흘러온 만큼(1초에 14칸)
   const cover=(x,w)=>{let y=-pad;for(const r of laid.filter(r=>r[0]<=x&&r[0]+r[2]>=x+w).sort((a,b)=>a[1]-b[1]))if(r[1]<=y+1e-6)y=Math.max(y,r[1]+r[3]);return y;};
   assert(cover(0,360)>=640+pad,'field '+[scale,tall,visual]);if(shift)assert(cover(shift>0?-shift:360,Math.abs(shift))>=640+pad,'side '+[scale,tall,visual,shift]);
  }

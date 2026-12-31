@@ -78,10 +78,9 @@
     c.lineTo(x,y);
     c.lineTo(x-d*(dx+dy*.70),y-d*(dy-dx*.70));
   }
-  function cross(c,x,y,d,gap){
-    c.beginPath();
-    c.moveTo(x-d,y);c.lineTo(x-gap,y);c.moveTo(x+gap,y);c.lineTo(x+d,y);
-    c.moveTo(x,y-d);c.lineTo(x,y-gap);c.moveTo(x,y+gap);c.lineTo(x,y+d);
+  function cross(c,x,y,d,gap){ // 네 귀퉁이에서 안을 겨눈 빗금(십자 모양은 쓰지 않는다)
+    var a=d*.72,b=gap*.72,i,sx,sy;c.beginPath();
+    for(i=0;i<4;i++){sx=i&1?1:-1;sy=i&2?1:-1;c.moveTo(x+sx*a,y+sy*a);c.lineTo(x+sx*b,y+sy*b);}
   }
   // Draw a warning and its timer on the true boundary; never change its radius
   // merely to suggest motion. A live hazard has a solid rim and diagonal cuts.
@@ -93,7 +92,7 @@
     if(live&&duration>0&&z.age>=startAt+duration)return;
     var left=live?1-ratio(z.age-startAt,duration):track?ratio(z.age,z.track):
       mark?ratio(z.age-z.track,z.lock):ratio(z.age,z.warn);
-    var B=brush();if(B)return hazardInk(c,B,x,y,r,mark||kind==='penalty',track,live,left,z.age);
+    var B=brush();if(B)return hazardInk(c,B,x,y,r,track,live,left);
     arc(c,x,y,r,1);c.fillStyle=INK;
     c.globalAlpha=live ? .29 : track ? .10 : .15;c.fill();c.globalAlpha=1;
     c.setLineDash(live?NONE:track?TRACK:DASH);
@@ -115,13 +114,20 @@
   }
   /* 붓 도구가 있을 때의 위험 자리: 첫 순간부터 맞을 크기 전체에 옅은 먹물이 고이고, 가운데서 번진 짙은 먹이 그 끝에 닿는 순간이 판정이다(시계 호·빗금 대신).
      둘레를 고리로 두르지 않는다(사용자 "감싸는 원 모두 없애줘", 12-24 1차 심사: 영웅 둘레의 회색 고리). 따라오는 조준은 세 쪽에서 안을 겨눈 굵은 붓 자국이 알린다. */
-  function hazardInk(c,B,x,y,r,mark,track,live,left,age){
+  function hazardInk(c,B,x,y,r,track,live,left){
     var seed=track?1:Math.abs(Math.round(x*3+y*7))%97;
     if(live){var hz=root.HapilInkHazards;if(hz&&hz.blast)hz.blast(c,B,x,y,r,{seed:seed,left:left,alpha:Math.min(1,.35+left*4)});else{B.disc(c,x,y,r+3,{tone:'paper',alpha:.7,seed:seed,spin:seed});B.disc(c,x,y,r,{alpha:.55+.4*Math.min(1,left*4),seed:seed,spin:seed});}}
     else B.omenDisc(c,x,y,r,track?0:left,{seed:seed,spin:seed}); // 붉은 물이 고이고(따라오는 동안) 자라며(멈춘 뒤) 끝에 닿으면 먹이 터진다
-    if(mark)for(var i=0;i<3;i++){ // 노리는 표식: 세 쪽에서 안을 겨눈 붓 자국
-      var a=UP+i*TAU/3+(track?age*.02:0),u=Math.cos(a),v=Math.sin(a),k=track?13:13-9*(live?1:left);
-      B.seg(c,x+u*(r+k+15),y+v*(r+k+15),x+u*(r+k-1),y+v*(r+k-1),3.2,{seed:i,tone:live?'ink':B.omen(),under:live?.75:.5}); // 예고 동안은 붉게: 검고 짧으면 날아드는 탄처럼 보였다
+  }
+  /* 노리는 표식: 세 쪽에서 안을 겨눈 붉은 붓 자국. 영웅 몸과 우리 탄에 묻혀 '표식 피하기' 라는 글만 보이고 표식은 안 보였다(12-31 4차 심사)
+     → 영웅 몸 밖에서 시작하고, 1.6배 굵게, 우리 탄 위에 그린다. 조여드는 끝이 닿는 때가 맞는 때다 */
+  function aimInk(c,B,z,kind){
+    if(!point(z)||!(z.r>0))return;
+    var mark=kind==='mark',track=mark&&z.age<z.track,at=mark?z.track+z.lock:z.warn,live=z.age>=at,i;if(live&&z.age>=at+(mark?z.blast:z.active))return;
+    var left=live?0:track?1:mark?ratio(z.age-z.track,z.lock):ratio(z.age,z.warn);
+    for(i=0;i<3;i++){
+      var a=UP+i*TAU/3+(track?z.age*.02:0),u=Math.cos(a),v=Math.sin(a),k=Math.max(z.r,34)+(track?14:live?3:14-11*left),n=live?20:27;
+      B.seg(c,z.x+u*(k+n),z.y+v*(k+n),z.x+u*k,z.y+v*k,5.2,{seed:i,tone:live?'ink':B.omen(),under:.8});
     }
   }
   function shelterInk(c,B,x,y,r,live,progress,bw){
@@ -299,6 +305,8 @@
   function overlay(c,s){
     var g=state(s),sg=g&&g.signal,cmd=!sg&&Sigs&&g&&g.sig&&Sigs.command(g.sig);
     if(cmd)sg={kind:'stop',age:cmd.live?1:0,warn:1,active:0,penalty:null,cmd:cmd};
+    var aim=brush(),on=g&&!s.cardEnding&&aim&&((g.marks||NONE).length||g.signal&&g.signal.penalty);
+    if(on){start(c);try{(g.marks||NONE).forEach(function(z){aimInk(c,aim,z,'mark');});if(g.signal&&g.signal.penalty)aimInk(c,aim,g.signal.penalty,'penalty');}finally{finish(c);}}
     if(!sg)return;
     var penalty=sg.penalty,stop=sg.kind==='stop',live=sg.age>=sg.warn;
     if(!penalty&&sg.active>0&&sg.age>=sg.warn+sg.active)return;
@@ -306,12 +314,12 @@
     var words=TEXT[lang]||TEXT.ko,colour=live||penalty?PAPER:'#d5cbbc';
     var progress=sg.cmd?sg.cmd.f:penalty?ratio(penalty.age,penalty.warn):
       live?1-ratio(sg.age-sg.warn,sg.active):ratio(sg.age,sg.warn);
-    // Prefer the upper margin below the card ribbon. Never cover the avatar.
-    var p=s.player,x=point(p)&&p.y<162?(p.x<W/2?W-92:92):W/2,y=120;
+    // 판 맨 아래 가운데(12-31 심사: 보스 가슴을 덮었다). 영웅이 그 자리에 있으면 옆으로 비킨다. 다가오는 탄의 길은 가리지 않는다.
+    var p=s.player,low=point(p)&&p.y>576&&Math.abs(p.x-W/2)<130,x=low?(p.x<W/2?W-92:92):W/2,y=618;
     start(c);
     try{
       c.translate(x,y);
-      c.font='700 13px system-ui,"Noto Sans CJK KR","Apple SD Gothic Neo",sans-serif';
+      c.font='800 13.5px "HapilSerif","Noto Serif KR","Noto Serif CJK KR","Nanum Myeongjo","AppleMyungjo","Batang","Songti SC","SimSun",serif';
       c.textAlign='center';c.textBaseline='middle';
       var half=Math.min(79,Math.max(51,Math.ceil(c.measureText(words[idx]).width*.5)+23));
       var B=brush();

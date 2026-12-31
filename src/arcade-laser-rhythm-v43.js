@@ -160,6 +160,10 @@
   function drawBeats(ctx,s,opt){
     var sp=s.special,b=s.beat;if(!sp||sp.kind!=='laser'||!b)return;
     var y=opt.y||31,n=b.n%8,since=s.tick-b.tick,i,gap=14,x0=opt.x||20,acc=opt.accent||[1,0,.5,0,1,0,.5,.5];
+    /* 수묵 화면에서는 판도 이름표도 없이 먹점 여덟만 찍는다(12-31 심사: 회색 알약과 고딕 글자가 화면 틀처럼 보였다. 무늬 이름은 바로 아래 붓 띠가 이미 말한다) */
+    if(opt.dabs){ctx.save();ctx.globalCompositeOperation='source-over';for(i=0;i<8;i++){var q=acc[i]>=1?4.6:acc[i]>0?3.5:2.7,now=i===n,hit=now?Math.max(0,1-since/14):0,dx=x0+gap*i,dy=y+(i%2?.8:-.6);
+      ctx.beginPath();ctx.ellipse(dx,dy,q+2+hit*2.4,q*.92+2+hit*2.4,i*.7,0,TAU);ctx.globalAlpha=.86;ctx.fillStyle='#f6eedc';ctx.fill();
+      ctx.beginPath();ctx.ellipse(dx,dy,q+hit*2.4,q*.88+hit*2.2,i*.7,0,TAU);ctx.globalAlpha=now?1:i<n?.78:.34;ctx.fillStyle=now?'#b8392d':'#1e1a18';ctx.fill();}ctx.restore();return;}
     ctx.save();ctx.globalCompositeOperation='source-over';
     // 받침: 켜진 띠 위에서도 읽히게 종이색 판을 깐다
     var motif=label(sp.motif),nm=global.HapilI18n&&global.HapilI18n.text?global.HapilI18n.text(motif):motif;ctx.font='700 12px '+(opt.font||'sans-serif');var pw=gap*8+(nm?((ctx.measureText&&ctx.measureText(nm)||{width:nm.length*12}).width||nm.length*12)+8:0)+8,px=x0-10,py=y-11,ph=22,pr=11;

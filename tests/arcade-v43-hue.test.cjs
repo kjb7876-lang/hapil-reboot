@@ -3,7 +3,7 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const A=require('../src/arcade-v43.js'),H=require('../src/arcade-hue-v43.js');
 const ROOT=path.join(__dirname,'..'),read=p=>fs.readFileSync(path.join(ROOT,p),'utf8');
-const NONE={dx:0,dy:0,focus:false,bomb:false},BOMB={dx:0,dy:0,focus:false,bomb:true};
+const NONE={dx:0,dy:0,focus:false,bomb:false},BOMB={dx:0,dy:0,focus:false,bomb:true},BLOOM={dx:0,dy:0,focus:false,bomb:false,bloom:true};
 const run=(difficulty,extra)=>A.createRun(Object.assign({difficulty,stage:0,seed:5,entranceAll:true,compact:true,growth:true,hue:true,distort:false},extra));
 /* 구간이 시작되고 화면이 빌 때까지 돌린 뒤 몹을 치운다 → 검사가 놓은 탄만 남는다 */
 function calm(s,ticks=30){for(let i=0;i<ticks;i++){s.player.invulnerableUntil=1e9;A.step(s,NONE);}s.n=0;s.mobs.length=0;s.lasers.length=0;s.player.invulnerableUntil=0;return s;}
@@ -46,8 +46,10 @@ test('pressing twice by reflex does not spend a bomb, a later press does',()=>{
   const s=toy(),t=tools([]);H.restore(s,{v:100});assert(H.press(s,t));s.tick+=5;assert(H.press(s,t),'swallowed');s.tick+=H.LOCK*2;assert.equal(H.press(s,t),false,'the engine now fires the real bomb');
 });
 test('in the engine: 만개 keeps the bomb stock and the seal bonus',()=>{
-  const s=calm(run('normal'));H.restore(s,{v:100,first:false});const stock=s.bombs,used=s.bombsUsed;s.player.invulnerableUntil=0;A.step(s,BOMB);
+  const s=calm(run('normal'));H.restore(s,{v:100,first:false});const stock=s.bombs,used=s.bombsUsed;s.player.invulnerableUntil=0;A.step(s,BLOOM);
   assert(H.blooming(s));assert.equal(s.bombs,stock);assert.equal(s.bombsUsed,used);
+  const w=calm(run('normal'));H.restore(w,{v:100,first:false});const had=w.bombs;w.player.invulnerableUntil=0;A.step(w,BOMB);assert.equal(w.bombs,had-1,'the bomb button is always the bomb');assert(!H.blooming(w));
+  const z=calm(run('normal'));H.restore(z,{v:100,first:false});z.bombs=0;z.player.invulnerableUntil=0;A.step(z,BOMB);assert(H.blooming(z),'with no bombs left the bomb button blooms too');
   const q=calm(run('normal'));const st=q.bombs;A.step(q,BOMB);assert.equal(q.bombs,st-1,'without colour the button is the bomb');
 });
 test('a touch: petals take one hit in bloom, a full bar blooms by itself on easy and normal, hell and an empty bar do not',()=>{

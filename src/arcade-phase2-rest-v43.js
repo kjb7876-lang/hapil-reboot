@@ -1,4 +1,4 @@
-/* 합일 v43 · 옛 그림으로 남아 있던 26·39스테이지 보스의 큰 공격(12-26 최종 점검)
+/* 합일 v43 · 옛 그림으로 남아 있던 26·39스테이지 보스의 큰 공격(12-26 최종 점검)과 1스테이지 보스의 첫 큰 공격(1-1)
    27~52스테이지(src/arcade-phase2-far-v43.js, -last-v43.js)와 같은 틀이다. 톱니바퀴는 구르고, 열쇠는 꽂혀 돌고, 화살표는 땅에서 솟고, 시계 추는 흔들린다.
    판정하는 법은 src/arcade-phase2-early-v43.js 가 맡는다. 좌표는 영웅이 왼쪽 반에 있을 때의 것이다(오른쪽이면 판을 통째로 뒤집는다).
    같은 n 에는 늘 같은 자리를 돌려주어야 한다(예고·판정·잔상이 모두 이것을 되풀이해 읽는다). */
@@ -9,6 +9,7 @@
  'use strict';
  const {W,H,RAD,lerp,cap,fit01}=kit;
  const rows=[
+  {seg:6,actor:'p1_tree',role:'main',stage:1,scene:'01',card:'다가오는 뿌리',theme:'tree-marching-roots'},
   {seg:319,actor:'p3_gate',stage:26,scene:'29',card:'기계 괴물의 갑옷',theme:'gate-rolling-gears'},
   {seg:321,actor:'p3_gate',stage:26,scene:'29',card:'기억의 문',theme:'gate-turning-key'},
   {seg:325,actor:'p3_gate',stage:26,scene:'29',card:'귀환 좌표',theme:'gate-homeward-arrows'},
@@ -21,6 +22,23 @@
  const FLOOR=H-6;
  const out=(u,p=2)=>1-Math.pow(1-fit01(u),p),into=(u,p=2)=>Math.pow(fit01(u),p),glide=u=>{const v=fit01(u);return v*v*(3-2*v);};
  const free=o=>({how:'free',...o});
+
+ // ── S1 다가오는 뿌리: 보스의 발치에서 땅이 갈라지며 뿌리가 한 줄로 솟아 영웅에게 다가온다. 줄 옆으로 비켜서면 산다. 다음 줄은 비켜선 자리 너머에서 온다
+ const roots=q=>{
+  const STEP=q.easy?82:74,BEAT=Math.round(7*q.pace),STAY=Math.round(20*q.pace),SINK=9;
+  const trail=(x1,b,lead,seed)=>{
+   const ends=q.y+12,at=[];for(let y=ends;y>205;y-=STEP)at.unshift(y);for(let y=ends+STEP;y<H+30;y+=STEP)at.push(y); // 한 그루는 꼭 영웅이 선 높이에서 솟는다
+   const spots=at.map((y,i)=>{const u=fit01((y-150)/(ends-150));return {x:lerp(180,x1,Math.pow(u,.72))+(y===ends?0:(i%2?9:-9)),y,big:i%2===seed%2,flip:(i+seed)%3===1,at:i*BEAT};}),last=spots.length-1,live=last*BEAT+STAY;
+   const from=i=>i?spots[i-1]:{x:180,y:158};
+   const rise=(e,n)=>{const m=n-e.at,u=out((m+1)/5,2.6),k=e.big?.74:.8;return {p:e.big?'spike':'hand',x:e.x,y:e.y,r:(e.flip?5:-5)+2.6*Math.exp(-m/5)*Math.sin(m*1.9),k:k*(.72+.28*u),ky:k*(.12+.88*u)*(1+.12*Math.exp(-m/3)*Math.sin(m*1.3)),flip:e.flip};};
+   const seam=(i,g,a)=>{const s=from(i),e=spots[i],dx=e.x-s.x,dy=e.y-s.y;return {p:'seam',x:s.x,y:s.y,r:Math.atan2(dy,dx)/RAD,k:Math.hypot(dx,dy)/104*g,ky:.9,pale:true,a};}; // 뿌리보다 먼저 땅이 갈라져 온다
+   const parts=n=>{const list=[];spots.forEach((e,i)=>{const m=n-e.at;if(m>=-9)list.push(seam(i,into((m+10)/10,1.4),1.7*(1-.6*fit01((m-STAY)/20))));});
+    spots.forEach(e=>{const m=n-e.at;if(m<0)return;if(m<STAY)list.push(rise(e,n));else if(m<STAY+SINK){const v=(m-STAY)/SINK,w=rise(e,n);list.push({...w,ky:w.ky*(1-.8*v*v),pale:true,a:1.5*(1-v)});}});return list;};
+   return free({b,lead,ahead:b?46:104,live,ebb:9,echo:0,dim:.4,snd:'chip',marks:spots.map((e,i)=>[e.at,e.x,Math.min(FLOOR,e.y-4),e.big?1.2:.9,i%2?1:2]),hits:spots.filter((e,i)=>i%2===last%2).map(e=>[e.at,'spray',e.x,e.y-26,0,120]),
+    wait:n=>n<-22?null:[seam(0,into((n+22)/22,1.4),1.7)],parts,gone:(n,v)=>[{...rise(spots[last],live-1),ky:.8*(1-.8*v*v)}]});};
+  const x=cap(q.x,34,180),near=cap(x+134,170,310),far=x>120?x-132:x+266;
+  return q.easy?[trail(x,0,0,0),trail(near,1,50,1)]:[trail(x,0,0,0),trail(near,1,48,1),trail(far,2,48,0)];
+ };
 
  // ── S26 기계 괴물의 갑옷: 갑옷에서 빠진 톱니바퀴가 굴러 내려온다. 왼쪽, 오른쪽, 마지막은 바닥을 가로로 구른다. 구르는 길 밖으로 비킨다
  const gears=q=>{
@@ -78,5 +96,5 @@
 
  const A_=(gap,live,strikes,thud=1)=>({gap,live,thud,strikes});
  const rolling=A_(50,80,gears,2),swinging=A_(58,64,pendulum);
- return {rows,attacks:{319:rolling,323:rolling,321:A_(58,62,keys,2),325:A_(44,64,arrows),487:swinging,497:swinging}};
+ return {rows,attacks:{6:A_(46,60,roots,2),319:rolling,323:rolling,321:A_(58,62,keys,2),325:A_(44,64,arrows),487:swinging,497:swinging}};
 });

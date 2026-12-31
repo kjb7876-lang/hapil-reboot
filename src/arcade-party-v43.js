@@ -81,7 +81,7 @@
         }
       }
     }
-    return {dx:q.autoX*3.25,dy:q.autoY*3.25,bomb:!!(input&&input.bomb),focus:!!(input&&input.focus)};
+    return {dx:q.autoX*3.25,dy:q.autoY*3.25,bomb:!!(input&&input.bomb),bloom:!!(input&&input.bloom),focus:!!(input&&input.focus)};
   }
   function mark(s,a,kind,x,y){
     const tick=s.tick;

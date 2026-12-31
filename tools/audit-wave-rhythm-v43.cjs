@@ -11,8 +11,8 @@ const A=require('../src/arcade-v43.js');
 const RULE={low:.42,high:.9,idleGap:2,idle:.12,calmGap:5}; // 화면 탄 비율(잡몹/보스)의 아래·위, 쏠 것도 피할 것도 없는 가장 긴 시간(초)과 그 몫, 탄이 거의 없는 가장 긴 시간(초, 남은 탄이 빠지는 때는 뺀다)
 function hash(t){let n=2166136261;t=String(t);for(let i=0;i<t.length;i++){n^=t.charCodeAt(i);n=Math.imul(n,16777619);}return n>>>0;}
 function hazard(s){const F=s.floor;return !!(s.lasers.length||s.figures.length||(F&&(F.pieces.length||F.warns.length))||(s.risers&&s.risers.length)||(s.weapons&&s.weapons.length)||(s.v44&&s.v44.sig));}
-function measure(stage,{difficulty='normal',hero='memory',device='mobile',v44=false}={}){
-  const s=A.createRun({ability:7,entranceAll:true,difficulty,seed:hash('hapil-v43#'+difficulty+'#'+stage)||1,stage,stages:1,hero,compact:device==='mobile',growth:true,pacing:true,rhythm:true,distort:false,...(v44?{bossV44:true}:{})});
+function measure(stage,{difficulty='normal',hero='memory',device='mobile',glyph=true,v44=false}={}){
+  const s=A.createRun({ability:7,entranceAll:true,difficulty,seed:hash('hapil-v43#'+difficulty+'#'+stage)||1,stage,stages:1,hero,compact:device==='mobile',growth:true,pacing:true,rhythm:true,distort:false,hue:glyph,glyph,...(v44?{bossV44:true}:{})});
   const log=[],w={t:0,sum:0,born:0,foes:0,peak:0},b={t:0,sum:0,born:0},seen=new Map(),life=[];let killed=0,left=0,mute=0,shooters=0,aim=180,guard=0;
   const inView=m=>m.y>0&&m.y<A.HEIGHT&&m.x>-6&&m.x<A.WIDTH+6;
   for(;guard<60*600&&s.stage!=='won'&&s.stage!=='lost';guard++){

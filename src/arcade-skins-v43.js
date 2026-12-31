@@ -193,8 +193,9 @@
    "m0_kair_guardian_17"
   ],
   "41": [
-   "m0_kair_guardian_19_r145",
+   "m0_kair_academy_wave_3_r107",
    "m0_kair_guardian_20_r146",
+   "m0_kair_guardian_19_r145",
    "m0_kair_guardian_21",
    "m0_kair_guardian_22",
    "m0_kair_guardian_24",
@@ -403,7 +404,7 @@
    "m0_kair_guardian_15_r139"
   ],
   "41": [
-   "m0_kair_guardian_19_r145",
+   "m0_kair_academy_wave_3_r107",
    "m0_kair_guardian_20_r146"
   ],
   "42": [
@@ -700,6 +701,9 @@
    "m0_u206_e1",
    "m0_u206_e2"
   ],
+  "41": [
+   "m0_kair_academy_wave_3_r107"
+  ],
   "45": [
    "m0_kair_guardian_37"
   ],
@@ -718,6 +722,9 @@
   ]
  },
  "frontBorrowed": {
+  "41": [
+   "m0_kair_academy_wave_3_r107"
+  ],
   "46": [
    "m0_kair_academy_wave_1_r105",
    "m0_kair_academy_wave_2_r106",

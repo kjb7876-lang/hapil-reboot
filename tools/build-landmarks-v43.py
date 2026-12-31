@@ -1,0 +1,197 @@
+#!/usr/bin/env python3
+"""스테이지마다 다른 '그 장소'의 먹 풍경을 굽는다 → media/arcade-v43-ink/land/01.webp … 52.webp
+
+왜: 4차 심사(12-31)에서 "보스전이 되어도 장소가 바뀌지 않는다, 스테이지마다 공간의 틀이 같다"고 했다.
+한 장(480×600)에 둘이 들어 있다.
+  위 480×400  보스전에서 뒤에 멀리 서는 풍경. 판 위로 70px 올려 놓는다(휴대폰 위 여백까지 이어진다)
+  아래 160×200 세 칸  잡몹 구간에서 벽이 빈 자리에 서는 그곳의 물건
+
+재료는 모두 있던 그림이다: 스토리월드(m0 저장소 r96)의 구조물·나무·집, 이 저장소의 챕터 삽화와 솟는 먹 그림(risers).
+산줄기·동굴 천장·물결·기둥은 여기서 그린다. 색은 담지 않고 먹의 짙기만 담는다(물감은 앱의 loadLand 가 입힌다).
+
+사용: M0=../m0 python3 tools/build-landmarks-v43.py [--sheet 확인용그림.jpg] [--only 3,17]
+"""
+import argparse, os
+import numpy as np
+from PIL import Image, ImageDraw, ImageFilter
+
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
+M0 = os.environ.get('M0', os.path.join(ROOT, '..', 'm0'))
+OUT = os.path.join(ROOT, 'media', 'arcade-v43-ink', 'land')
+W, H, CW, CH = 480, 400, 160, 200
+
+DIRS = {'a': 'r96/runtime-text/assets/r1674', 'b': 'r96/runtime-text/assets/r1677', 'c': 'r96/runtime-text/assets/r299',
+        'd': 'r96/runtime-text/assets/r810', 'e': 'r96/runtime-text/assets/r105/drive', 'f': 'r96/runtime-text/assets/r415/props',
+        't': 'r96/runtime-text/assets/r99/outdoor'}
+# 뒤 배경: m 산줄기, c 동굴 천장, w 물결, p 기둥 늘어선 실내, n 없음, ch-n 챕터 삽화
+# 물건: 이름@가운데x,밑y,높이[,좌우뒤집기f][,짙기]. 앞의 것이 멀리 선다. 이름 r:… 는 risers
+LAND = [
+ 'm t:tree-dead-04@118,318,190,f,.7 b:shrine-out@250,300,90,.5 a:tree-freed@352,352,318',            # 1 악마화 나무의 정원
+ 'c a:bones-fallen@118,340,230,.8 b:spool-cut@352,330,190,.7 a:root-cut@250,110,120,.6',              # 2 거미동굴
+ 'm c:tree@372,336,270,.75 d:boat@250,318,70,.6 a:water-hands@120,352,240',                           # 3 늪지대의 뿔악마
+ 'ch-1/c c:arch@96,350,170,.55',                                                                    # 4 무너진성
+ 'm r:moon@330,170,150,.5 c:statue@376,338,190,.8 a:coffin-shut@240,322,90,.6 a:tomb-broken@112,340,170', # 5 시체들이 되살아난 밤
+ 'ch-2',                                                                                            # 6 일곱 기둥
+ 'm c:obelisk@112,322,250,.7 a:circle-broken@250,130,120,.5 b:shrine-out@352,352,280',                # 7 추락
+ 'p a:monitor-on@372,330,190,.75 b:locker-dent@250,300,150,.45 c:bed@122,350,210',                    # 8 피로 물든 병원
+ 'p a:counter-dent@112,346,170,.8 b:monitor-flat@250,300,170,.5 r:syringe@368,330,300',              # 9 주사실
+ 'm c:arch@110,340,250,.7 a:mask-split@345,250,220',                                                 # 10 천사의 가면
+ 'p r:hexagram@240,210,230,.4 a:seal-pillar@108,344,270 a:seal-pillar@376,330,220,f,.75',            # 11 솔로몬의 봉인식
+ 'p b:clock-stopped@112,342,290 e:prop-gothic-chair@250,300,130,.5 a:bed-out@368,344,190,.8',         # 12 나태의 집
+ 'p a:mirror-empty@108,342,270,.8 r:glasses@330,220,170',                                           # 13 금이 간 안경
+ 'p r:cauldron@112,344,190,.8 b:diner@252,300,150,.45 a:furnace-out@360,350,290',                    # 14 탐식의 주방
+ 'p e:prop-manet-mirror@110,344,220,.8 r:heel@350,330,270',                                         # 15 붉은 하이힐
+ 'p b:gold-cut@112,344,200,.8 a:brazier-out@250,306,110,.5 r:coin@356,300,230',                     # 16 맘몬의 금고
+ 'm a:tree-bare@250,280,130,.4 a:tree-bare@112,320,220,.7 a:tree-bare@366,356,320,f a:snow-cable@230,350,80,.5', # 17 눈보라 속의 소년
+ 'm r:flame@116,320,200,.7 d:ruined-house@346,350,240',                                             # 18 불을 지른 남자
+ 'm r:cloud@330,330,150,.5 a:spire-cut@122,350,330 r:cloud@120,372,110,.7',                          # 19 하늘에 서려는 자
+ 'p r:sun@330,190,190,.45 a:anchor-out@118,350,300 a:node-broken@366,346,150,.8',                    # 20 생체 부트로더
+ 'm b:pylon@250,290,180,.4 a:barricade-out@112,346,170 a:barricade-out@372,330,140,f,.75 r:spear@330,300,230,.6', # 21 방어의 군단
+ 'p b:pylon@112,330,290,.6 b:wall@350,352,300',                                                     # 22 잔인한 구원
+ 'p b:beacon-lock@108,342,240,.8 a:gate-out@346,350,280',                                           # 23 시스템의 거부권
+ 'p a:obelisk-out@118,350,320 a:console-out@362,346,200,.85',                                       # 24 관리자 권한
+ 'p a:node-broken@112,344,150,.8 a:rings-out@350,350,290',                                         # 25 중앙 코어 이주실
+ 'm b:record-named@110,344,190,.8 c:arch@342,352,330',                                              # 26 기억의 문
+ 'm r:rose@346,220,200,.55 b:market@120,352,270 b:lamp-out@372,350,210,.8',                          # 27 고블린 두목과 장미 인장
+ 'm a:pillar-out@106,344,280,.8 r:sword@250,250,230,.4 c:statue@364,350,240',                       # 28 타락천사 기사
+ 'm d:lantern-post-off@106,344,240 d:herb-rack@244,310,110,.5 d:yakbang-house-a@358,350,220',        # 29 한약과 불면귀
+ 'm b:memorial-notice@112,344,210,.8 a:command-out@352,352,320',                                    # 30 최초명령의 세계
+ 'm b:gate-barred@250,284,140,.4 b:gate-barred@112,340,230,.75 b:gate-barred@366,356,290,f',         # 31 예순여섯 수문장
+ 'm t:tree-joseon-08@366,344,280,.75 r:hourglass@250,280,130,.4 b:clock-stopped@112,350,310',        # 32 빼앗긴 시간
+ 'p b:beacon-lock@372,342,250,.8 a:slab-broken@128,346,240',                                        # 33 닫힌 층의 명령
+ 'p b:gear-wedged@112,250,210,.8 b:wheel-cut@250,310,130,.4 a:hoses-cut@360,350,290',               # 34 검은 공방
+ 'n a:root-cut@110,330,140,.7 a:circuit-cut@300,350,330',                                          # 35 뉴런 게이트
+ 'm t:tree-joseon-10@250,290,140,.4 c:obelisk@110,344,300 a:tomb-broken@362,346,180,f,.85',          # 36 망각의 묘지
+ 'p r:candle@112,340,210,.8 a:seal-broken@250,300,90,.5 a:seal-cut@356,352,310',                    # 37 붕괴 의식장
+ 'm b:lamp-out@108,340,290,.8 b:chain-bound@350,352,300',                                          # 38 유예의 수문장
+ 'w r:moon@340,220,200,.6 d:boat@116,326,110',                                                    # 39 세이렌 모르
+ 'ch-6',                                                                                          # 40 성 안에 소환된 의목사
+ 'p e:prop-gothic-chair@116,350,290 e:prop-gothic-chair@364,350,290,f',                             # 41 두 주인의 각성
+ 'p b:lotus@112,344,200,.8 a:turret-asleep@350,350,310',                                           # 42 함께 되찾은 코어
+ 'ch-7/s a:signal-red@112,352,320 b:lamp-out@372,346,220,.8',                                       # 43 윤하람
+ 'ch-7/s f:mailbox@112,344,170,.8 f:display-window@354,352,310',                                    # 44 장민재와 새빛호텔
+ 'n b:locker-dent@110,344,260,.8 e:prop-window-1@352,340,280',                                     # 45 고서진과 청록빌라
+ 'ch-7/s b:pylon@110,350,330 a:vent-torn@362,350,190,.9',                                          # 46 옥상의 순환
+ 'n r:chain@112,320,290,.7 a:cable-cut@250,350,90,.6 r:mask@350,300,250',                           # 47 하나로 묶인 악몽
+ 'm r:spear@250,280,240,.4 b:wall-down@112,346,200 b:shrine@360,352,300',                           # 48 교주가 기다리는 전쟁
+ 'ch-7',                                                                                          # 49 돌아오는 현실의 기억
+ 'ch-8',                                                                                          # 50 사몽의 문턱
+ 'm t:tree-joseon-05@116,340,240,.8 a:sand-obelisk@352,354,340',                                    # 51 처음 세웠던 목표
+ 'n r:lotus@240,210,220,.45 c:arch@104,352,310 c:arch@376,352,310,f a:command-out@240,300,150,.5',    # 52 교주의 사몽
+]
+# 잡몹 구간의 물건 세 칸. 풍경이 챕터 삽화뿐인 곳은 따로 적는다
+MORE = {4: 'c:arch c:statue c:obelisk', 6: 'c:chained-pillar a:pillar-out c:obelisk', 40: 'b:lamp-out b:gate c:arch', 49: 'a:signal-red b:lamp f:mailbox', 50: 'r:hourglass b:shrine-out d:lantern-post-off'}
+
+
+def blur(a, r):
+    return np.asarray(Image.fromarray(np.uint8(np.clip(a * 255, 0, 255))).filter(ImageFilter.GaussianBlur(r)), float) / 255
+
+
+def smooth(t):
+    t = np.clip(t, 0, 1); return t * t * (3 - 2 * t)
+
+
+def path(name):
+    k, n = name.split(':')
+    if k == 'r': return os.path.join(ROOT, 'media/arcade-v43-ink/risers', n + '.webp')
+    return next(f for f in (os.path.join(M0, DIRS[q], n + '.webp') for q in ((k, 'a', 'b') if k in 'ab' else k)) if os.path.exists(f))
+
+
+def ink(name, high, flip=False, wide=None):
+    """그림 한 점을 먹의 짙기로: 어두운 곳이 짙고, 밝은 곳은 붓이 덜 닿은 자리"""
+    im = Image.open(path(name)).convert('RGBA')
+    if name[0] == 'r': im = im.crop((0, 0, im.width // 2, im.height))  # risers 는 두 칸이다(그림 | 번진 테)
+    im = im.crop(im.getchannel('A').point(lambda v: 255 if v > 24 else 0).getbbox())
+    k = high / im.height
+    if wide and im.width * k > wide: k = wide / im.width
+    im = im.resize((max(1, round(im.width * k)), max(1, round(im.height * k))), Image.LANCZOS)
+    if flip: im = im.transpose(Image.FLIP_LEFT_RIGHT)
+    a = np.asarray(im, float) / 255; A = a[..., 3]; L = a[..., :3].max(2) * .5 + a[..., :3].mean(2) * .5
+    on = A > .5; lo, hi = np.percentile(L[on], (6, 94)); t = np.clip((L - lo) / max(.08, hi - lo), 0, 1)
+    return A * (1 - .74 * t)
+
+
+def over(base, m, x, y):  # 앞의 것이 뒤의 것을 가린다: 겹친 자리가 뭉개지지 않게 뒤를 먼저 걷는다
+    h, w = m.shape; x0, y0 = max(0, x), max(0, y); x1, y1 = min(base.shape[1], x + w), min(base.shape[0], y + h)
+    if x1 <= x0 or y1 <= y0: return
+    p = m[y0 - y:y1 - y, x0 - x:x1 - x]; q = base[y0:y1, x0:x1]; base[y0:y1, x0:x1] = np.maximum(p, q * (1 - np.clip(p * 1.6, 0, .85)))
+
+
+def ridge(seed, y, amp, deep):
+    r = np.random.RandomState(seed); x = np.arange(W); line = np.zeros(W)
+    for i in range(1, 9): line += np.sin(x / W * np.pi * 2 * i * (.7 + .5 * r.rand()) + r.rand() * 9) / i ** .95
+    line = y - amp * (line - line.min()) / (np.ptp(line) + 1e-6); d = np.arange(H)[:, None] - line[None, :]
+    grain = blur(r.rand(H, W), 1.2); grain = np.clip((grain - .38) * 4, 0, 1)
+    return np.where(d > 0, np.exp(-np.clip(d, 0, None) / deep) * (.62 + .38 * grain), 0)
+
+
+def backdrop(kind, seed):
+    m = np.zeros((H, W)); r = np.random.RandomState(seed)
+    if kind.startswith('ch-'):
+        name, *how = kind.split('/'); im = Image.open(os.path.join(ROOT, 'media/arcade-v43-ink/chapters', name + '.webp')).convert('RGBA')
+        k = 2.5 if 'c' in how else 1.5; im = im.resize((int(im.width * k), int(im.height * k)), Image.LANCZOS)
+        a = np.asarray(im, float) / 255; t = (1 - a[..., :3].mean(2)) * a[..., 3]
+        x = t.shape[1] - W - 40 if 'c' in how else (t.shape[1] - W) // 2; t = t[:, x:x + W] * smooth((np.arange(t.shape[0]) + 6) / 76.)[:, None]
+        y = 0 if 'c' in how else 60; t = t[:H - y]; m[y:y + t.shape[0]] = t * (.55 if 's' in how else 1.05); return m
+    if kind == 'm':
+        for y, a, d, k in ((190, 95, 34, .34), (250, 70, 46, .5)): m = np.maximum(m, ridge(seed * 7 + y, y, a, d) * k)
+    elif kind == 'c':  # 동굴 천장: 위에서 내려온 돌고드름
+        x = np.arange(W)
+        for i in range(26):
+            cx, w, h = r.rand() * W, 10 + r.rand() * 26, 50 + r.rand() ** 2 * 170; edge = abs(cx - W / 2) / (W / 2); h *= .45 + .75 * edge
+            t = np.clip(1 - np.abs(x - cx - 3 * np.sin(np.arange(H)[:, None] / 13.)) / (w * np.clip(1 - np.arange(H)[:, None] / h, 0, 1) ** 1.4 + .01), 0, 1); m = np.maximum(m, np.clip(t * 2.2, 0, 1) * (.35 + .3 * r.rand()))
+        m = np.maximum(m, ridge(seed, 330, 40, 30) * .35)
+    elif kind == 'w':
+        x = np.arange(W)
+        for i in range(13):
+            y = 232 + i * 11 + 5 * np.sin(x / (30. + 9 * r.rand()) + r.rand() * 9) + 3 * np.sin(x / 11. + r.rand() * 9); d = np.arange(H)[:, None] - y[None, :]
+            m = np.maximum(m, np.exp(-(d / (1.3 + i * .12)) ** 2) * (.3 + .3 * smooth(np.sin(x / (60. + 40 * r.rand()) + r.rand() * 9) * 2)))
+    elif kind == 'p':  # 늘어선 기둥: 가운데로 갈수록 멀어진다
+        x = np.arange(W); y = np.arange(H)[:, None]
+        for i, cx in enumerate((58, 142, 204, 276, 338, 422)):
+            dist = abs(cx - 240) / 182.; w = 7 + 13 * dist; top = 128 - 105 * dist; low = 262 + 60 * dist; d = np.abs(x - cx) / w
+            body = np.where(d < 1, .42 + .5 * d ** 3, 0); m = np.maximum(m, body * smooth((y - top) / 16.) * smooth((low - y) / 60.) * (.2 + .34 * dist))
+            for q, (ww, hh) in enumerate(((1.25, 15), (1.55, 9), (1.8, 4))):  # 머리받침: 세 켜로 넓어진다
+                m = np.maximum(m, np.where((np.abs(x - cx) < w * ww) & (y > top - 10 + q * -4) & (y < top - 10 + q * -4 + hh * (.5 + .6 * dist)), .3 + .12 * q, 0) * (.3 + .6 * dist))
+    return blur(m, .8) if kind == 'p' else m
+
+
+def item(tok):
+    n, _, rest = tok.partition('@'); p = rest.split(','); return n, int(p[0]), int(p[1]), int(p[2]), 'f' in p[3:], next((float(v) for v in p[3:] if v != 'f'), 1.)
+
+
+def bake(i):
+    kind, *things = LAND[i].split(); m = backdrop(kind, i + 11)
+    for tok in things:
+        n, x, y, high, flip, k = item(tok); t = ink(n, high, flip, 330); h, w = t.shape
+        yy = np.arange(h) / h; t = t * (1 - .9 * smooth((yy - .62) / .38))[:, None] * (.5 + .5 * k)  # 발치는 안개에 잠긴다
+        if k < .75: t = t * .35 + blur(t, 1.2) * .65
+        over(m, t * k, x - w // 2, y - h)
+    wob = 20 * np.sin(np.arange(W) / 47. + i) + 11 * np.sin(np.arange(W) / 19. + 1.3 * i); yy = np.arange(H)[:, None] + wob[None, :]
+    side = np.minimum(smooth((np.arange(W) + 30) / 80.), smooth((W + 30 - np.arange(W)) / 80.))
+    m = m * (1 - smooth((yy - 262) / 100.)) * smooth((np.arange(H)[:, None] + 4) / 46.) * side[None, :]
+    cells = np.zeros((CH, W)); names = (MORE[i + 1].split() if i + 1 in MORE else [t.split('@')[0] for t in things][::-1])
+    names = [n for n in names if n not in ('r:cloud', 'r:sun', 'r:moon')] or names
+    for c in range(3):
+        n = names[c % len(names)]; t = ink(n, 178 if c < len(names) else 132, c >= len(names), 148); h, w = t.shape
+        t = t * (1 - .8 * smooth((np.arange(h) / h - .74) / .26))[:, None]; over(cells, t, c * CW + (CW - w) // 2, CH - 6 - h)
+    return np.vstack([np.clip(m, 0, 1) ** .82, np.clip(cells, 0, 1)])  # 멀리 선 풍경은 화면에서 안개·빛에 한 번 더 묻힌다
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__); ap.add_argument('--sheet'); ap.add_argument('--only'); o = ap.parse_args()
+    assert len(LAND) == 52, len(LAND); os.makedirs(OUT, exist_ok=True); total = 0; seen = []
+    for i in ([int(v) - 1 for v in o.only.split(',')] if o.only else range(52)):
+        m = bake(i); rgba = np.zeros(m.shape + (4,), np.uint8); rgba[..., :3] = (34, 30, 31); rgba[..., 3] = np.uint8(m * 255)
+        f = os.path.join(OUT, '%02d.webp' % (i + 1)); Image.fromarray(rgba, 'RGBA').save(f, 'WEBP', quality=50, alpha_quality=55, method=6); total += os.path.getsize(f); seen.append((i, m))
+    print(len(seen), '장', total // 1024, 'KB')
+    if o.sheet:
+        c = 9; w, h = 210, 274; sh = Image.new('RGB', (c * w, (len(seen) + c - 1) // c * h), (238, 229, 210)); d = ImageDraw.Draw(sh)
+        for q, (i, m) in enumerate(seen):
+            p = np.array([238, 229, 210.]); k = np.array([34, 30, 31.]); im = Image.fromarray(np.uint8(p + (k - p) * (m * .62)[..., None])); im.thumbnail((w - 4, h - 12))
+            sh.paste(im, ((q % c) * w, (q // c) * h + 11)); d.text(((q % c) * w, (q // c) * h), str(i + 1), fill=(160, 40, 30))
+        sh.save(o.sheet, quality=90)
+
+
+if __name__ == '__main__':
+    main()

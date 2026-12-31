@@ -289,7 +289,7 @@
         const spill=ctx.canvas&&a.style==='coneFan'?8:0;
         for(let y=0;y<rows.length;y++) {const l=rows[y];for(let i=0;i<l.length;i+=2){const lx=l[i]===r.x0?l[i]-spill:l[i],rx=l[i+1]===r.x1?l[i+1]+spill:l[i+1];ctx.rect(lx,r.y0+y,rx-lx,1);}}
       }
-      ctx.clip();
+      if(!ctx.hapilSoftRows)ctx.clip(); // 큰 화면에서는 부르는 쪽이 부드러운 가장자리로 오린다(arcade-phase2-native smooth)
       // The actual inked atlas is the only visible attack footprint; no blanket underlay.
       // 화면에서는 예고가 옅게 시작해 짙어지다가, 맞는 순간 꽉 찬 먹이 된다(예고와 발동의 진하기가 거의 같아 구분이 안 됐다). 판정을 재는 쪽은 예전 진하기 그대로다.
       ctx.globalAlpha*=!ctx.canvas?tint:ph.name==='telegraph'?.36+.26*progress:ph.name==='active'?1:tint;

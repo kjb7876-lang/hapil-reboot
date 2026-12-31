@@ -110,7 +110,7 @@
     const u=ph.local/Math.max(1,ph.duration-1);
     const brush=globalThis.HapilInkBrush,ink=globalThis.HapilInk;
     if(ctx.canvas&&ink?.on&&brush?.ready()){ // 맞을 자리의 붉은 물은 부르는 쪽(dangerWash)이 깐다. 닥쳐오는 그림은 반쯤 비치게, 비켜설 길은 한지빛으로 환하게(12-25 심사: 길 양옆의 붉은 줄이 오히려 위험한 길로 읽혔다)
-     ink.raw(1);const lit=ctx.createLinearGradient(l0,0,l1,0),k0=.5*Math.min(1,(ph.local+1)/10);for(const [q,v] of [[0,0],[.3,1],[.7,1],[1,0]])lit.addColorStop(q,'rgba(255,248,230,'+(k0*v).toFixed(3)+')');ctx.fillStyle=lit;const soft=ctx.globalAlpha;for(let y=area.y0;y<area.y1;){const up=Math.min(1,(y-area.y0+4)/112),h=up<1?8:area.y1-y;ctx.globalAlpha=soft*up;ctx.fillRect(l0,y,l1-l0,h);y+=h;}ctx.globalAlpha=soft;ink.raw(-1); // 위쪽 끝은 자로 자른 듯 서지 않게 서서히 밝아진다
+     ink.raw(1);const LOW=36,lit=ctx.createLinearGradient(l0,0,l1,0),k0=.5*Math.min(1,(ph.local+1)/10);for(const [q,v] of [[0,0],[.3,1],[.7,1],[1,0]])lit.addColorStop(q,'rgba(255,248,230,'+(k0*v).toFixed(3)+')');ctx.fillStyle=lit;const soft=ctx.globalAlpha;for(let y=area.y0;y<area.y1;){const up=Math.min(1,(y-area.y0+4)/112),low=area.y1-y,h=up<1?8:low>LOW?low-LOW:Math.min(4,low);ctx.globalAlpha=soft*Math.min(up,low>LOW?1:low/LOW);ctx.fillRect(l0,y,l1-l0,h);y+=h;}ctx.globalAlpha=soft;ink.raw(-1); // 위아래 끝은 자로 자른 듯 서지 않게 서서히 밝아지고 옅어진다
      ctx.globalAlpha=.34+.26*u;walls(k);
     }else{
      ctx.globalAlpha=(.12+.3*u)*Math.min(1,(ph.local+1)/8);walls(masks[e.plan.theme].preview);

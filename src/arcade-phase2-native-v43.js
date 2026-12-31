@@ -62,10 +62,11 @@
   function earlyBundle(){
     if(!early&&bindEarly&&earlyArt&&native()?.SEGMENTS){
       p1Bundle();
-      early=bindEarly(native(),{source:Source,soak,pour,more:[late,far,last,rest].filter(Boolean)});
+      early=bindEarly(native(),{source:Source,soak,pour,looseEnds,more:[late,far,last,rest].filter(Boolean)});
       earlySlots=Object.values(early.specs).filter(e=>panels[e.theme]).map(e=>Object.freeze({...e,segment:e.seg,role:e.role==='mid'?'midboss':e.role,mid:e.role==='mid',themes:Object.freeze([e.theme]),p1:true,early:true}));
-      // 새로 그린 구간에서는 옛 공격(26스테이지 문짝·좌표)이 물러난다
+      // 새로 그린 구간에서는 옛 공격(26스테이지 문짝·좌표, 1스테이지 잔뿌리)이 물러난다
       extraSlots=(extraSlots||[]).filter(e=>!earlySlots.some(n=>n.segment===e.segment));
+      p1Slots=(p1Slots||[]).filter(e=>!earlySlots.some(n=>n.segment===e.segment)); // 1스테이지의 잔뿌리(1-1)
       const counts=new Map();
       for(const e of [...bySegment.values(),...(extraSlots||[]),...(p1Slots||[]),...earlySlots]){
         if(e.encore)continue;
@@ -281,6 +282,7 @@
     const r=encounters.get(s),slot=r&&r.seg===s.seg&&!r.event&&s.bossV44&&s.paced&&s.cardDown&&!s.cardEnding&&slotFor(s.seg),theme=slot&&slot.themes[r.index];
     return !!theme&&!expandedOpening(slot)&&(r.owedWait||0)<OWED_MAX&&visualReady((overrides.get(s)||getSpec)(theme),theme);
   }
+  function left(s){const r=encounters.get(s),e=r?.event;return active(s)?Math.max(0,e.plan.timing[0]+e.plan.timing[1]+(e.plan.timing[2]||0)-(s.tick-e.start)):0;} // 지금 큰 공격이 끝날 때까지 남은 틱
   function active(s){const r=encounters.get(s);return !!r?.event&&r.seg===s.seg&&s.stage==='card'&&!s.cardEnding&&s.boss?.present&&!s.boss.leaving;}
   function holding(s){const r=encounters.get(s);return !!r&&r.seg===s.seg&&r.openingTick===s.tick&&!r.openingFallback&&!r.event&&
     s.stage==='card'&&!s.cardDown&&!s.cardEnding&&s.boss?.present&&s.boss.hp>0;}
@@ -293,7 +295,7 @@
     'meteor':446,'spatial-slash':446,'time-acceleration':406,'gravity':406,'falling-vehicles':507,
     'split-fire-corridor':454,'asymmetric-memory-gates':544,'return-coordinate-grid':420,
     'asymmetric-noiron-cables':520,'reversing-rooftop-route':495,'cause-lock-shutters':478,
-    'root-tracer':406,'sequential-rootlets':538,'single-heavy-root':502,
+    'root-tracer':406,'single-heavy-root':502,
     'feather-erasure':542,'inscription-collapse':530,'hope-mask-peel':498
   });
   function bottomProjection(e){
@@ -330,7 +332,7 @@
   // These windups grow from smaller artwork. Foreshadow the actual incoming ink
   // in the bottom 56px, where their early frames otherwise offer no local tell.
   const hintBeat=Object.freeze({
-    'sequential-rootlets':.90,'single-heavy-root':.37,'giant-kiss':.3,
+    'single-heavy-root':.37,'giant-kiss':.3,
     'flame-cone':.28,'machine-tentacles':.26,'return-coordinate-grid':.67,
     'asymmetric-noiron-cables':.33
   });
@@ -431,6 +433,7 @@
         if(d.beats===dangerBeats.length)c.drawImage(d.image,0,0); // 성긴 붓결을 메워 고르게
         c.globalCompositeOperation='source-in';c.fillStyle=brush.TONES[hot];c.fillRect(0,0,W,H);
         c.globalCompositeOperation='source-over';
+        if(d.beats===dangerBeats.length){looseTop(c,rec);looseEnds(c);}
         if(d.beats===dangerBeats.length)d.wet=soak(doc,d.image,e.start%7,d.wet);
       }finally{ink.raw(-1);}
     }
@@ -458,9 +461,12 @@
         if(painted&&P.paintApproach&&!e.sheetSource)P.paintApproach(c,e,s);
       }finally{c.restore();}
     };
-    whole(ctx);
+    whole.done=()=>painted;
+    if(!smooth(ctx,rec,whole,s.tick,()=>{painted=true;})){
+      whole(ctx);
+      if(painted&&topCut.has(e.plan.theme))frayTop(ctx,rec,whole);
+    }
     if(!painted)return false;
-    if(topCut.has(e.plan.theme))frayTop(ctx,rec,whole);
     if(!marked)floorHint(ctx,rec,s);
     return true;
   }
@@ -492,6 +498,76 @@
     c.globalCompositeOperation='destination-in';c.drawImage(stripMask,0,0,w,h);c.globalCompositeOperation='source-over';
     ctx.save();ctx.globalAlpha=1;ctx.drawImage(strip,0,top-FRAY,W,FRAY);ctx.restore();
   }
+  /* 화면에 그리는 큰 그림 공격(12-31 3차 심사 "계단 모양 가장자리, 자로 자른 윗변, 뭉개진 원화"): 판정 줄(1px 띠)로 오리면 선명한 화면에서 톱니가 진다.
+     한 장에 따로 그려 부드러운 물 가장자리로 오리고, 윗변은 붓털처럼 풀고, 확대돼 흐린 먹 위에 선명한 마른 붓결을 얹은 뒤 한 번에 붙인다. 판정을 재는 쪽(작은 판)은 예전 길 그대로다. */
+  let layer=null,topMask=null;const softRows=new WeakMap();
+  function rowMask(doc,plan){
+    const rows=plan.rows;if(!rows||plan.landings||!plan.area)return null;let m=softRows.get(rows);if(m)return m;
+    const W=native().WIDTH,H=native().HEIGHT,r=plan.area,a=doc.createElement('canvas'),g=a.getContext('2d');a.width=W;a.height=H;if(!g)return null;
+    for(let y=0;y<rows.length;y++){const l=rows[y];for(let i=0;i<l.length;i+=2){const x0=l[i]===r.x0?0:l[i],x1=l[i+1]===r.x1?W:l[i+1];g.fillRect(x0,r.y0+y,x1-x0,1);}}
+    m=doc.createElement('canvas');m.width=W;m.height=H;const c=m.getContext('2d');
+    // 물이 스민 가장자리: 둘레 여덟 자리로 한 뼘씩 밀어 겹쳐 톱니를 메운다(필터가 없는 브라우저에서도 같다)
+    c.globalCompositeOperation='lighter';c.globalAlpha=1/9;for(let i=0;i<9;i++)c.drawImage(a,i?Math.cos(i*Math.PI/4)*1.5:0,i?Math.sin(i*Math.PI/4)*1.5:0);
+    a.width=a.height=0;softRows.set(rows,m);return m;
+  }
+  function areaTop(rec){const e=rec.event,a=e.plan.area||(e.sheetSource&&sheetBundle().area);if(!a||e.plan.draw)return -1;return rec.reach?a.y0*rec.reach.scale+rec.reach.dy:a.y0;}
+  const LOOSE=46,OPEN_TOP=new Set(['coneFan','impactTile']); // 윗변을 풀지 않는 그림
+  function fringe(doc){
+    if(topMask)return topMask;
+    const W=native().WIDTH,m=doc.createElement('canvas');m.width=W;m.height=LOOSE;const g=m.getContext('2d'),im=g.createImageData(W,LOOSE),hash=n=>{const v=Math.sin(n*91.7+3.1)*43758.5453;return v-Math.floor(v);},soft=(x,p)=>{const i=Math.floor(x/p),t=x/p-i,u=t*t*(3-2*t);return hash(i+p*17)*(1-u)+hash(i+1+p*17)*u;};
+    for(let x=0;x<W;x++){const start=4+20*soft(x,23)+12*soft(x,6)+7*soft(x,1.7);for(let y=0;y<LOOSE;y++)im.data[(y*W+x)*4+3]=255*(1-Math.max(0,Math.min(1,(y-start+7)/9)));}
+    g.putImageData(im,0,0);topMask=m;
+    return topMask;
+  }
+  // 판 전체에 깔리는 붉은 물이 판의 위아래 끝에서 자로 자른 듯 끝나지 않게 풀어 준다. 아래는 영웅 발밑까지 물이 남게 짧게
+  function looseEnds(g){
+    const doc=g.canvas?.ownerDocument,W=native().WIDTH,H=native().HEIGHT;if(!doc||!fringe(doc))return;
+    g.save();g.globalAlpha=1;g.globalCompositeOperation='destination-out';g.drawImage(topMask,0,-6,W,LOOSE);g.translate(0,H);g.scale(1,-1);g.drawImage(topMask,0,-8,W,30);g.restore();
+  }
+  function looseTop(c,rec){ // 윗변을 붓털처럼 푼다. c 는 판 좌표(360 폭)
+    const top=areaTop(rec),doc=c.canvas?.ownerDocument;if(!(top>24)||!doc||OPEN_TOP.has(rec.event.art.style))return false;
+    if(!fringe(doc))return false;const low=rec.event.plan.theme==='single-heavy-root'?26:0; // 이 뿌리의 윗변은 보스 어깨 위까지 올라온다: 몸 뒤로 더 숨긴다
+    c.save();c.globalCompositeOperation='destination-out';c.globalAlpha=1;c.drawImage(topMask,0,top-1+low);c.fillStyle='#000';c.fillRect(0,0,native().WIDTH,Math.max(0,top-1+low));c.restore();return true;
+  }
+  /* 오려 낼 모양(판정 줄 + 붓털 같은 윗변)을 공격마다 한 번만 화면 크기로 구워 둔다. 작은 본을 매 프레임 늘여 오리는 값이 큰 공격 한 장의 절반이었다(12-31 렉) */
+  const shape={image:null,event:null,k:0,rows:false,cut:false};
+  function shapeMask(doc,rec,k,w,h,ink){
+    if(shape.event===rec.event&&shape.k===k)return shape;
+    ink.raw(1);
+    try{ // 먹 변환을 끄고 구워야 가려진 데가 옅어지지 않는다
+      const rows=rowMask(doc,rec.event.plan),m=shape.image||(shape.image=doc.createElement('canvas'));if(m.width!==w||m.height!==h){m.width=w;m.height=h;}
+      const g=m.getContext('2d');g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='source-over';g.globalAlpha=1;g.clearRect(0,0,w,h);g.setTransform(k,0,0,k,0,0);g.imageSmoothingQuality='high';
+      if(rows){g.save();project(g,rec);g.drawImage(rows,0,0);g.restore();}else{g.fillStyle='#000';g.fillRect(0,0,native().WIDTH,native().HEIGHT);}
+      const cut=looseTop(g,rec);shape.rows=!!rows;shape.cut=!!rows||cut;shape.event=rec.event;shape.k=k;
+    }finally{ink.raw(-1);}
+    return shape;
+  }
+  let layerFor=null,layerTick=-1,layerK=0;
+  const mayHurt=(e,tick)=>{const [warn,active]=e.plan.timing,age=tick-e.start;return age>=warn&&age<=warn+active;};
+  function smooth(ctx,rec,whole,tick,kept){
+    const doc=ctx.canvas?.ownerDocument,T=doc&&ctx.getTransform&&ctx.getTransform(),ink=globalThis.HapilInk,brush=globalThis.HapilInkBrush;
+    if(!T||!(T.a>=1.4)||T.b||!ink?.on||!ink.raw||!brush?.ready?.()||!brush.pattern)return false;
+    const W=native().WIDTH,H=native().HEIGHT,k=Math.min(2.2,T.a),w=Math.round(W*k),h=Math.round(H*k),e=rec.event;
+    if(!layer)layer=doc.createElement('canvas');if(layer.width!==w||layer.height!==h){layer.width=w;layer.height=h;}
+    const c=layer.getContext('2d');if(!c)return false;
+    // 판만 한 층을 새로 칠하는 값이 한 프레임에서 가장 컸다(12-31 렉): 한 틱 전에 칠한 것이면 그대로 한 번 더 얹는다. 맞는 동안에는 늘 새로 칠한다: 그림 칸이 넘어가는 틱에 빈 자리에서 맞았다(1-1, 3스테이지)
+    const top=areaTop(rec),y0=top>24&&!OPEN_TOP.has(e.art.style)?Math.floor(top)-2:0; // 이 위는 어차피 붓털로 지운다: 칠하지도 얹지도 않는다
+    const lay=()=>{ink.raw(1);ctx.save();try{ctx.drawImage(layer,0,y0*k,w,h-y0*k,0,y0,W,H-y0);}finally{ctx.restore();ink.raw(-1);}};
+    if(layerFor===e&&tick>=layerTick&&tick-layerTick<=1&&layerK===k&&!mayHurt(e,tick)){lay();kept();return true;}
+    layerFor=null;layerTick=tick;layerK=k;
+    c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='source-over';c.globalAlpha=1;c.clearRect(0,0,w,h);c.save();c.beginPath();c.rect(0,y0*k,w,h);c.clip();c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
+    const mask=shapeMask(doc,rec,k,w,h,ink);
+    c.save();c.setTransform(k,0,0,k,0,0);c.hapilSoftRows=mask.rows;try{whole(c);}finally{c.hapilSoftRows=false;c.restore();}
+    ink.raw(1);c.save();
+    try{
+      c.setTransform(k,0,0,k,0,0);
+      if(mask.cut){c.save();c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='destination-in';c.imageSmoothingEnabled=false;c.drawImage(mask.image,0,0);c.restore();}
+      // 마른 붓결: 칠해진 자리에만. 원화보다 촘촘한 결이라 크게 늘린 먹도 가까이서 또렷하다
+      c.globalCompositeOperation='source-atop';c.globalAlpha=.34;c.fillStyle=brush.pattern(c,'ink','grain')||'#1d1a20';c.fillRect(0,0,W,H);
+    }finally{c.restore();c.restore();ink.raw(-1);}
+    lay();if(whole.done())layerFor=e;
+    return true;
+  }
   // Read-only projection of the first actual contact beat.
   function firstContactAt(s,x,y){
     const rec=encounters.get(s),e=rec?.event;
@@ -515,7 +591,7 @@
       coverage:p?.cuts?p.coverage:null,maxClip:p&&!p.cuts?p.coverage:null,cuts:P.cutStatus(p,ph),safeLane:p?.safeLane??null,origin:p?.origin??null,timing:p?.timing??null}:null;
   }
   function fixtureAtlas(s,get){overrides.set(s,get);} // test-only injection, not a browser hook.
-  const api={slots,slotFor,preload,step,holding,pending,owes,active,hit,paint,inspect,firstContactAt,touch,landed,cue};
+  const api={slots,slotFor,preload,step,holding,pending,owes,left,active,hit,paint,inspect,firstContactAt,touch,landed,cue};
   if(typeof module==='object'&&module.exports){api.fixtureAtlas=fixtureAtlas;}
   return Object.freeze(api);
 });

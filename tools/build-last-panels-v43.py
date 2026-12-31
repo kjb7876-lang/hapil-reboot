@@ -464,18 +464,21 @@ def legs():
 
 
 def cracks():
-    """유리가 깨지듯 갈라지는 공간: 가운데는 벌어지고 끝은 머리카락처럼 가늘다. 곧은 선이 각지게 꺾이고, 갈래도 곧다"""
+    """유리가 깨지듯 갈라지는 공간: 가운데는 벌어지고 끝은 머리카락처럼 가늘다. 꺾이는 큰 틀은 곧되, 획은 붓으로 그은 것이다(1-1 5차 심사: 자로 그은 벡터 다각형처럼 보였다):
+    누른 자리마다 굵기가 달라지고, 테는 붓털에 뜯기고, 끝은 갈필로 마른다"""
     out = {}
     for name, seed in (('crack', 52), ('crack2', 57)):
         rng, W, H = np.random.default_rng(seed), 560, 150
         x, y = grid(W, H)
+        wob = lambda a, b: noise(rng, W * K, H * K, a * K, b * K) - .5
+        x, y = x + 7 * wob(38, 38) + 2.4 * wob(9, 9), y + 9 * wob(46, 46) + 3.2 * wob(11, 7)  # 손이 떨린 만큼만 휜다
         px = np.r_[0, 34, 128, 214, 316, 420, W - 4] + np.r_[0, rng.uniform(-12, 12, 5), 0]
         py = H / 2 + np.r_[0, 0, 8, 0, -9, 5, -3] * (1 if name == 'crack' else -1)
 
         def cut(x0, y0, x1, y1, w0, w1):  # 곧은 틈 하나: 양 끝의 너비가 다르다
             t = np.clip(((x - x0) * (x1 - x0) + (y - y0) * (y1 - y0)) / ((x1 - x0) ** 2 + (y1 - y0) ** 2), 0, 1)
             return np.hypot(x - x0 - t * (x1 - x0), y - y0 - t * (y1 - y0)) - (w0 + (w1 - w0) * t)
-        wide = lambda u: min(13.5 * (1 - u / W) ** 1.25 + .5, 3 + .3 * u)
+        wide = lambda u: min(13.5 * (1 - u / W) ** 1.25 + 1.3, 3 + .3 * u)
         q = np.minimum.reduce([cut(px[i], py[i], px[i + 1], py[i + 1], wide(px[i]), wide(px[i + 1])) for i in range(6)])
         core = np.minimum.reduce([cut(px[i], py[i], px[i + 1], py[i + 1], wide(px[i]) * .3, wide(px[i + 1]) * .3) for i in range(4)])
         for i, s_ in ((1, 1), (2, 1), (3, -1), (4, -1), (5, 1)):  # 갈래: 꺾인 바깥으로 곧게 뻗고, 한 번 더 꺾인다
@@ -485,8 +488,14 @@ def cracks():
             fx, fy = ex + long * .62 * np.cos(ang * .35), ey + s_ * long * .62 * np.sin(ang * .35)
             w0 = wide(px[i]) * .52
             q = np.minimum(q, np.minimum(cut(px[i], py[i], ex, ey, w0, w0 * .45), cut(ex, ey, fx, fy, w0 * .45, .2)))
-        a = smooth(.5, -.5, q)
-        d = np.where(core < 0, .3 + .45 * noise(rng, W * K, H * K, 26, 2), .97)  # 벌어진 틈으로 비치는 빛
+        press = noise(rng, W * K, H * K, 54 * K, 54 * K)  # 붓을 누른 만큼 굵어졌다 가늘어진다
+        hair = noise(rng, W * K, H * K, 30 * K, 1.1 * K)
+        stem = np.minimum.reduce([cut(px[i], py[i], px[i + 1], py[i + 1], wide(px[i]) + 2, wide(px[i + 1]) + 2) for i in range(6)])
+        hair = np.where(stem < 0, hair, noise(rng, W * K, H * K, 5 * K, 5 * K) * .8 + .2)  # 가로로 긴 붓결은 큰 줄기에만: 비스듬한 갈래에 얹으면 가로줄로 끊긴다
+        q = q + 2.6 * (.45 - press) * smooth(0, 60, x) + 1.5 * (hair - .5) + .9 * (noise(rng, W * K, H * K, 2.2 * K, 2.2 * K) - .5)
+        a = smooth(.55, -.55, q)
+        a = a * smooth(.0, .16, hair - (.02 + .34 * smooth(.6, 1, x / W)) * smooth(-7, 0, q))  # 얇은 데와 끝은 붓털 사이로 종이가 비친다
+        d = np.where(core < 0, .34 + .5 * hair, .97 - .3 * smooth(.62, .9, hair) * smooth(-1, -5, q))  # 벌어진 틈으로 비치는 빛, 마른 붓결
         out[name] = (biggest((np.clip(d, .3, 1), a)), (0, .5), 'x', 'bleed')
     d, a = biggest(master('time', 2, 2))
     out['shard'] = (shape((d, a), h=62, dark=.4, gain=1.6), (.5, .5), 'y', 'bleed')
@@ -495,10 +504,11 @@ def cracks():
         rng, W, H = np.random.default_rng(seed), 272, 230
         x, y = grid(W, H)
         pts = [(r_ * np.cos(t), H / 2 + r_ * np.sin(t)) for r_, t in cut]
-        face = poly(W, H, pts)
+        x, y = x + 3 * (noise(rng, W * K, H * K, 24 * K, 24 * K) - .5) + 1.6 * (noise(rng, W * K, H * K, 4 * K, 4 * K) - .5), y + 3 * (noise(rng, W * K, H * K, 24 * K, 24 * K) - .5)
+        face = poly(W, H, pts) * smooth(.12, .4, noise(rng, W * K, H * K, 3 * K, 3 * K) + .35)
         cx, cy = np.mean([q[0] for q in pts]), np.mean([q[1] for q in pts])
         far_ = smooth(-60, 60, (x - cx) * .8 + (y - cy) * .6)  # 한쪽으로 짙어지는 유리
-        ray = np.abs(((x * .72 - y) + 40 + seed * 9) % 88 - 14) < 8
+        ray = smooth(.56, .7, noise(rng, W * K, H * K, 60 * K, 7 * K))  # 갈필로 쓸린 자국(반듯한 빛줄기는 도형처럼 보였다)
         edge = np.zeros_like(x)
         for k_ in (0, 1):
             (x0, y0), (x1, y1) = pts[k_], pts[k_ + 1]

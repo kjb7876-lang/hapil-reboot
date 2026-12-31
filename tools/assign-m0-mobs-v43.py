@@ -156,6 +156,10 @@ for scene, keys in r95.items():  # 재설계본 장면: 고른 순서 그대로 
     front[scene] = [k for k in keys if 'facing' not in mobs[k]]
     if not table['scenes'][scene]['mobs']:  # 몹 목록이 빈 지역(kair03)은 같은 묶음에서 빌린 몹으로 적는다
         borrowed[scene] = list(dict.fromkeys(list(keys) + borrowed.get(scene, []))); front_borrowed[scene] = list(front[scene]); chosen[scene] = keys
+LEAD = {'41': ['m0_kair_academy_wave_3_r107', 'm0_kair_guardian_20_r146']}  # 34스테이지 검은 공방: 시간수문장 19는 작게 보면 털뭉치로 읽힌다(12-31 심사) → 같은 시간탑의 톱니 시계 몹을 앞에 세운다
+for scene, keys in LEAD.items():
+    skins[scene] = keys + [k for k in skins[scene] if k not in keys]; front[scene] = list(keys)
+    lent = [k for k in keys if k not in own[scene]]; borrowed[scene] = lent; front_borrowed[scene] = list(lent); chosen[scene] = keys
 for scene in list(borrowed):
     if scene not in chosen: continue
     borrowed[scene] = [k for k in borrowed[scene] if k in skins[scene]]

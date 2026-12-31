@@ -31,7 +31,7 @@
   /* o: x,y 쓰러진 자리 · tall 그림 키 · dir 넘어지는 쪽(1 오른쪽) · from 꿰뚫는 획이 시작되는 총구(없으면 비스듬히 벤다) · mid 중간보스(작고 짧게) · hero 비스듬히 베는 영웅이 선 자리 · seed 보스마다 다른 수(불꽃의 윤곽) · calm 화면 흔들림을 껐으면 판을 비우는 섬광 없이 */
   function start(o){
     stop();if(!kit()||!o||!(o.tall>0))return false;
-    show={x:o.x,y:o.y,w:o.w||360,tall:o.tall,dir:o.dir<0?-1:1,from:o.from&&o.from.y>o.y+o.tall*.5?o.from:null,mid:!!o.mid,calm:!!o.calm,k:KIND[o.mid?'mid':'boss'],t:0,beat:0,hitch:0,hero:o.hero||null,turn:(o.x*.013+o.tall*.07+(o.seed||0)*1.7)%6.28};return true;
+    show={x:o.x,y:o.y,w:o.w||360,tall:o.tall,dir:o.dir<0?-1:1,from:o.from&&o.from.y>o.y+o.tall*.5?o.from:null,mid:!!o.mid,calm:!!o.calm,make:o.make||'hard',piece:o.piece||null,k:KIND[o.mid?'mid':'boss'],t:0,beat:0,hitch:0,hero:o.hero||null,turn:(o.x*.013+o.tall*.07+(o.seed||0)*1.7)%6.28};return true;
   }
   function tick(dt){
     if(!show)return;if(show.hitch>0){var wait=Math.min(dt,show.hitch);show.hitch-=wait;dt-=wait;if(!(dt>0))return;}show.t+=dt;
@@ -46,8 +46,19 @@
   function burst(x,y,step,q){
     var h=show.tall,k=show.k,g,out;due.push({x:x,y:y,step:step,last:!q,size:q?h*q[2]:h*k.last});
     if(q){g=line();out=step>2?-1:1;blooms.push({kind:q[3],x:x,y:y,size:h*q[2],rot:q[3]==='splash'?Math.atan2(g.uy*out+.15,g.ux*out)+Math.PI/2:step*2.39,flip:step%2===1,t:0,life:LIFE});return;}
+    /* 보스의 재질마다 다르게 터진다(12-31 4차 심사: 서른 몇 보스가 다 같은 검은 가시 다발로 터졌다). hard 쇠·뼈는 사방으로 곧게 쪼개지고, wet 살·풀은 물먹은 덩이로 철썩 튀고, soft 불·깃·종이는 한쪽으로 휩쓸려 흩날린다 */
+    var make=show.make,a=show.turn*1.9;
+    if(make==='wet'){
+      for(g=0;g<k.extra+2;g++){out=a+g*2.39996;blooms.push({kind:g%3===2?'clump':'splash',x:x+Math.cos(out)*h*(.12+.07*(g%3)),y:y+Math.sin(out)*h*(.1+.06*((g+1)%3)),size:h*(1.95-.17*(g%4)),rot:g%3===2?out*1.7:out+Math.PI/2,flip:g%2>0,t:-.018*g,life:LAST_LIFE*(1-.05*(g%3))});}
+      blooms.push({kind:'clump',x:x,y:y,size:h*k.last*.74,rot:show.turn,flip:false,t:0,life:LAST_LIFE,last:true});return;
+    }
+    if(make==='soft'){
+      out=line();a=Math.atan2(out.uy,out.ux); // 벤 쪽으로 바람이 분다
+      for(g=0;g<k.extra+3;g++){out=a+(g%2?-1:1)*(.18+.21*g);blooms.push({kind:'splash',x:x+Math.cos(out)*h*(.05+.1*g),y:y+Math.sin(out)*h*(.05+.08*g),size:h*(1.9-.13*g),rot:out+Math.PI/2,flip:g%2>0,t:-.03*g,life:LAST_LIFE*1.05});}
+      blooms.push({kind:'splash',x:x-Math.cos(a)*h*.2,y:y-Math.sin(a)*h*.2,size:h*k.last*.95,rot:a+Math.PI/2,flip:false,t:0,life:LAST_LIFE,last:true,wind:a});return;
+    }
     blooms.push({kind:'bloom',x:x,y:y,size:h*k.last*.8,rot:show.turn+1.1,flip:true,t:-.04,life:LAST_LIFE});
-    for(g=0;g<k.extra;g++){out=show.turn*1.9+g*2.39996;blooms.push({kind:g%2?'splash':'clump',x:x+Math.cos(out)*h*(.34+.09*(g%3)),y:y+Math.sin(out)*h*(.28+.08*((g+1)%3)),size:h*(1.32-.13*(g%3)),rot:g%2?out+Math.PI/2:out*2.3,flip:g%4>1,t:-.03-.022*g,life:LAST_LIFE*.8});} // 둘레에서 뒤따라 터지는 갈래: 보스마다 다른 윤곽이 되고, 불꽃이 바깥으로 한 번 더 자란다
+    for(g=0;g<k.extra;g++){out=a+g*2.39996;blooms.push({kind:g%2?'splash':'clump',x:x+Math.cos(out)*h*(.34+.09*(g%3)),y:y+Math.sin(out)*h*(.28+.08*((g+1)%3)),size:h*(1.32-.13*(g%3)),rot:g%2?out+Math.PI/2:out*2.3,flip:g%4>1,t:-.03-.022*g,life:LAST_LIFE*.8});} // 둘레에서 뒤따라 터지는 갈래: 보스마다 다른 윤곽이 되고, 불꽃이 바깥으로 한 번 더 자란다
     blooms.push({kind:'bloom',x:x,y:y,size:h*k.last,rot:show.turn,flip:false,t:0,life:LAST_LIFE,last:true});
   }
   /* 몸을 가르는 획의 자리: 영웅 쪽 아래에서 위로. (cx,cy)를 지나는 방향 (ux,uy) */
@@ -88,16 +99,18 @@
   function clear(hex){var n=parseInt(hex.slice(1),16);return 'rgba('+(n>>16)+','+(n>>8&255)+','+(n&255)+',0)';}
   /* 판이 지금 얼마나 한지로 비었나(0~1). 앱이 판 바깥 여백도 같은 박자로 밝힌다 */
   function light(){return stillOn()&&!show.calm?show.k.wash*(1-ease((show.t-show.k.still)/show.k.fade)):0;}
+  /* 멈춘 한 장의 종이. 휴대폰에서는 앱이 판 위아래 여백에도 같은 종이를 이어 깐다(top 부터 tall 만큼) */
+  function wash(c,W,H,paper,top,tall){
+    if(!stillOn()||show.calm)return;var q=show,v=clamp((q.t-q.k.still)/q.k.fade),far,g;
+    if(v>0){far=q.tall*.5+(Math.sqrt(W*W+H*H)*1.5-q.tall*.5)*Math.pow(1-v,1.6);g=c.createRadialGradient(q.x,q.y,far*.4,q.x,q.y,far);g.addColorStop(0,paper);g.addColorStop(1,clear(paper));} // 종이는 벽에서부터 보스 쪽으로 걷힌다
+    c.globalAlpha=q.k.wash*(1-v*v*v);c.fillStyle=g||paper;c.fillRect(-24,top,W+48,tall);c.globalAlpha=1;
+  }
   /* 멈춘 한 장. paint(진하기, 늘 1) 는 앱이 보스의 먹 그림자를 두 쪽으로 그리는 함수. 그렸으면 true(앱은 영웅과 피격점을 그 위에 다시 그린다) */
   function still(c,W,H,paper,paint){
     var K=kit(),q=show;if(!K||!stillOn())return false;
-    var v=clamp((q.t-q.k.still)/q.k.fade),o=1-ease(v),ink=root.HapilInk,far,g;
+    var v=clamp((q.t-q.k.still)/q.k.fade),o=1-ease(v),ink=root.HapilInk;
     c.save();
-    if(!q.calm){
-      if(ink&&ink.raw)ink.raw(1);
-      if(v>0){far=q.tall*.5+(Math.sqrt(W*W+H*H)*1.5-q.tall*.5)*Math.pow(1-v,1.6);g=c.createRadialGradient(q.x,q.y,far*.4,q.x,q.y,far);g.addColorStop(0,paper);g.addColorStop(1,clear(paper));} // 종이는 벽에서부터 보스 쪽으로 걷힌다
-      c.globalAlpha=q.k.wash*(1-v*v*v);c.fillStyle=g||paper;c.fillRect(-24,-24,W+48,H+48);if(ink&&ink.raw)ink.raw(-1);
-    }
+    if(!q.calm){if(ink&&ink.raw)ink.raw(1);wash(c,W,H,paper,-24,H+48);if(ink&&ink.raw)ink.raw(-1);}
     c.globalAlpha=1;K.bloom(c,q.x,q.y,q.tall*q.k.rays*(.86+.2*out(q.t/.2)),{dry:1,alpha:.42*o,rot:q.turn+2});
     if(q.hero)trail(c,K);stroke(c,K,true);c.globalAlpha=1;paint(1);c.globalAlpha=1;stroke(c,K,false);c.restore();return true; // 몸은 종이와 함께 옅어지지 않는다(옅어졌다 다시 까매지면 깜박인 그림으로 보인다)
   }
@@ -112,9 +125,18 @@
   }
   /* 큰 불꽃에서 떨어져 나간 먹 조각: 튀어 올랐다가 떨어진다(테 없이: 흰 테를 두르면 탄으로 읽힌다) */
   function flecks(c,K,b){
-    var u=b.t/(b.life*.92),h=show.tall,i,a,v,x,y;if(!K.put||u>=1)return;
-    for(i=0;i<FLECKS;i++){a=b.rot+i*2.39996;v=h*(1.1+.75*((i*5)%7)/7);x=b.x+Math.cos(a)*(h*.3+v*(1-Math.exp(-b.t*2.6))/2.6*2);y=b.y+Math.sin(a)*(h*.24+v*(1-Math.exp(-b.t*2.6))/2.6*1.5)+h*1.25*b.t*b.t;
-      K.put(c,'shard'+i%5,x,y,h*(.055+.02*(i%4)),{mid:true,rot:a+b.t*(i%2?7:-6),alpha:.9*(1-u*u)*clamp(b.t/.05)});}
+    var u=b.t/(b.life*.92),h=show.tall,i,a,v,x,y,windy=b.wind!==undefined,n=show.piece?FLECKS+4:FLECKS,spin,z,fade;if(!K.put||u>=1)return;
+    for(i=0;i<n;i++){a=windy?b.wind+Math.sin(i*2.39996)*1.05:b.rot+i*2.39996;v=h*(1.1+.75*((i*5)%7)/7)*(windy?1.25:1);z=(1-Math.exp(-b.t*2.6))/2.6;x=b.x+Math.cos(a)*(h*.3+v*z*2);y=b.y+Math.sin(a)*(h*.24+v*z*1.5)+h*(windy?.45:1.25)*b.t*b.t;if(windy)x+=Math.sin(b.t*5+i)*h*.06;
+      spin=a+b.t*(i%2?7:-6)*(windy?.6:1);fade=.95*(1-u*u)*clamp(b.t/.05);
+      // 셋 가운데 둘은 그 보스의 것(톱니, 열쇠, 깃, 잎…), 나머지는 몸에서 떨어진 먹 조각
+      if(i%3&&show.piece&&show.piece(c,x,y,h*(.13+.035*(i%4)),spin,fade))continue;
+      K.put(c,'shard'+i%5,x,y,h*(.055+.02*(i%4)),{mid:true,rot:spin,alpha:fade*.95});}
+  }
+  /* 판 밖 여백에 이어 그리는 획과 불꽃: 종이와 몸은 빼고, 판 안과 같은 순간의 같은 그림만 */
+  function beyond(c){
+    var K=kit(),q=show,o;if(!K||!q)return;c.save();c.globalAlpha=1;
+    if(stillOn()){o=1-ease((q.t-q.k.still)/q.k.fade);K.bloom(c,q.x,q.y,q.tall*q.k.rays*(.86+.2*out(q.t/.2)),{dry:1,alpha:.42*o,rot:q.turn+2});}
+    stroke(c,K,true);if(stillOn())stroke(c,K,false);c.restore();draw(c);
   }
   /* 몸 뒤: 어두운 배경에서도 갈라진 그림자가 읽히게 한지 빛이 옅게 남고, 마르며 걷히는 획이 있다. 앱이 몸보다 먼저 부른다 */
   function under(c){
@@ -126,5 +148,5 @@
   function pending(){return !!show&&show.t<show.k.end;} // 큰 불꽃이 아직이다: 잭팟 하트는 그 불꽃에서 튀어나온다
   function loot(){return show?ease((show.t-show.k.end-.06)/.22):1;} // 보스에게서 나온 하트가 보이는 정도
   function busy(){return !!show&&show.t<show.k.clear;}
-  return {start:start,stop:stop,on:on,isMid:isMid,aim:aim,tick:tick,next:next,fall:fall,body:body,gather:gather,stain:stain,light:light,cut:cut,under:under,still:still,stillOn:stillOn,draw:draw,pending:pending,loot:loot,busy:busy,KIND:KIND};
+  return {start:start,stop:stop,on:on,isMid:isMid,aim:aim,tick:tick,next:next,fall:fall,body:body,gather:gather,stain:stain,light:light,wash:wash,cut:cut,under:under,still:still,stillOn:stillOn,draw:draw,beyond:beyond,pending:pending,loot:loot,busy:busy,KIND:KIND};
 });
