@@ -62,7 +62,15 @@ function(g,t,v){ // 골목 사이로 드는 새벽빛: 줄이 고르면 창살 �
     var key=part+'-'+v;if(baked[key])return baked[key];for(var k in baked)if(k.charAt(0)!==String(part))delete baked[k];
     var p=PARTS[part],own=part===5||part===7,out=[LIT,DIM].map(function(set,i){var c=canvas(),g=c.getContext('2d'),q=own||i?SHIFT[0]:SHIFT[v];g.scale(K,K);g.translate(180+q[0],300+q[1]);g.scale(q[2],q[2]);g.translate(-180,-300);set[part](g,i?p.dim:p.lit,v);return c;});
     if(own){var small=document.createElement('canvas'),sg;small.width=W*K/3|0;small.height=H*K/3|0;sg=small.getContext('2d');sg.imageSmoothingQuality='high';sg.drawImage(out[0],0,0,small.width,small.height);sg=out[0].getContext('2d');sg.setTransform(1,0,0,1,0,0);sg.clearRect(0,0,W*K,H*K);sg.imageSmoothingQuality='high';sg.drawImage(small,0,0,W*K,H*K);} // 가장자리를 물에 푼다: 곧은 금은 빛이 아니라 띠로 읽혔다
-    var c=canvas(),g=c.getContext('2d');g.scale(K,K);var q=g.createRadialGradient(180,230,120,180,300,430);q.addColorStop(0,'rgba('+p.dim+',0)');q.addColorStop(.5,'rgba('+p.dim+',.2)');q.addColorStop(1,'rgba('+p.dim+',.95)');g.fillStyle=q;g.fillRect(0,0,W,H);out.push(c);return baked[key]=out;
+    var c=canvas(),g=c.getContext('2d');g.scale(K,K);var q=g.createRadialGradient(180,230,120,180,300,430);q.addColorStop(0,'rgba('+p.dim+',0)');q.addColorStop(.5,'rgba('+p.dim+',.2)');q.addColorStop(1,'rgba('+p.dim+',.95)');g.fillStyle=q;g.fillRect(0,0,W,H);out.push(c);
+    if(part===4)out.push(dusk());return baked[key]=out;
+  }
+  /* 밤: 위쪽 하늘과 양옆이 남빛 담묵으로 잠기고, 영웅이 다니는 가운데 아래는 달빛에 남는다(1-1 5차 심사 "밤 스테이지가 밤 같지 않다"). 검은 탄은 한지빛 테를 두르고 밝은 가운데로 내려온다 */
+  function dusk(){
+    var c=canvas(),g=c.getContext('2d'),q,i;g.scale(K,K);
+    q=g.createLinearGradient(0,0,0,H);q.addColorStop(0,'rgba(30,42,74,.78)');q.addColorStop(.3,'rgba(34,46,78,.5)');q.addColorStop(.62,'rgba(40,52,84,.2)');q.addColorStop(1,'rgba(40,52,84,.3)');g.fillStyle=q;g.fillRect(0,0,W,H);
+    for(i=0;i<2;i++){q=g.createLinearGradient(i?W:0,0,i?W-110:110,0);q.addColorStop(0,'rgba(24,34,62,.6)');q.addColorStop(.5,'rgba(24,34,62,.22)');q.addColorStop(1,'rgba(24,34,62,0)');g.fillStyle=q;g.fillRect(0,0,W,H);}
+    return c;
   }
   /* 세 장을 작은 판(180×320)에서 먼저 섞고 화면에는 한 번만 얹는다: 판 전체를 덮는 덧칠은 한 번이라도 줄인다(docs/v43/frame-cost.md). 빛은 천천히 움직이므로 네 프레임(보스전에는 여덟 프레임)에 한 번만 다시 섞는다. 열쇠를 판에 달지 않는다: canvas.part 는 브라우저가 이미 쓰는 이름이라 값이 남지 않아 매 프레임 다시 섞고 있었다(12-31) */
   var mix=null,mixFor='',turn=0,out={image:null,alpha:0};
@@ -71,8 +79,9 @@ function(g,t,v){ // 골목 사이로 드는 새벽빛: 줄이 고르면 창살 �
     var p=PARTS[o.part],m;if(!p||typeof document==='undefined')return null;
     focus+=((o.boss?1:0)-focus)*.03;quiet+=((o.calm?.25:1)-quiet)*.07;
     if(o.raw)o.raw(1);var v=(o.spot|0)%3,art=bake(o.part,v);
-    var side=o.flip?-1:1,key=o.part+':'+side+':'+v;if(!mix||mixFor!==key||!(turn++%(o.boss?8:4))){
+    var side=o.flip?-1:1,key=o.part+':'+side+':'+v+':'+(o.night||0);if(!mix||mixFor!==key||!(turn++%(o.boss?8:4))){
       if(!mix)mix=canvas();mixFor=key;m=mix.getContext('2d');m.save();if(side<0)m.setTransform(-1,0,0,1,W*K,0);m.globalCompositeOperation='copy';m.globalAlpha=p.a[1]*(1-.25*focus);m.drawImage(art[1],0,0);m.globalCompositeOperation='source-over';
+      if(o.night&&art[3]){m.globalAlpha=o.night*(1-.3*focus);m.drawImage(art[3],0,0);}
       if(focus>.02){m.globalAlpha=(.34+.2*(o.near||0))*focus;m.drawImage(art[2],0,0);}
       m.globalAlpha=Math.min(1,p.a[0]*(1+.07*Math.sin(o.now*p.slow*2.3+1)));m.drawImage(art[0],Math.sin(o.now*p.slow)*p.sway*K-3,0,W*K+6,H*K);m.restore();m.globalAlpha=1;
       if(o.edge)o.edge(m,W*K,H*K,1/Math.max(.25,quiet));

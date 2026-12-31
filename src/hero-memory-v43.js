@@ -212,7 +212,7 @@
     g.restore();
   }
   var hitSparks=[],hitArcs=[],chainArcs=[],chainAnchors=[],hitBooms=[],TB_FUSE=42;
-  var bossHits=0;
+  var bossHits=0,bossBig=-1,bossSide=1;
   function takeHits(s,t){
     var z=s.shotHits;if(!z||!z.length)return;var hero=heroId(s);
     for(var i=0;i+4<z.length;i+=5){var k=z[i+2];
@@ -222,6 +222,8 @@
       else if(k===4){if(hitBooms.length<10)hitBooms.push({x:z[i],y:z[i+1],t0:t,seed:(z[i]*5+z[i+1])|0});}
       else if(hitSparks.length<28){ // 보스는 같은 가슴 한 점만 계속 맞아 붉은 얼룩이 몸을 덮었다(12-31 심사) → 작은 타격은 몸 이곳저곳으로 흩고 셋 중 하나만 그린다
         var bo=s.boss,sm=k!==1&&bo&&bo.present&&Math.abs(z[i]-bo.x)<70&&Math.abs(z[i+1]-bo.y)<90,hx=z[i],hy=z[i+1];if(sm){if(++bossHits%4)continue;var sideways=rnd(bossHits*1.7)-.5;hx=bo.x+(sideways<0?-1:1)*(16+Math.abs(sideways)*64);hy=bo.y+44-rnd(bossHits*2.3+4)*62;} // 얼굴과 가슴 가운데는 비운다: 몸 양옆 윤곽과 발치에서만 튄다(12-31 2차 심사)
+        // 큰 타격도 보스에게는 한자리에 겹쳐 쌓이지 않는다(1-1 5차 심사): 앞의 튐이 막 피어난 동안은 건너뛰고, 다음 것은 몸 반대편으로 옮긴다
+        if(k===1&&bo&&bo.present&&Math.abs(z[i]-bo.x)<70&&Math.abs(z[i+1]-bo.y)<90){if(t-bossBig<.15&&t>=bossBig)continue;bossBig=t;bossSide=-bossSide;hx=bo.x+bossSide*(20+rnd(t*31)*26);hy=z[i+1]+(rnd(t*17+3)-.35)*44;}
         hitSparks.push({x:hx,y:hy,t0:t,big:k===1,soft:sm,hero:s.union&&(k===1||k===7)?'memory':hero,seed:(hx*7+hy*3+i)|0,turn:rnd(hx+hy)*TAU});}}
     z.length=0;
   }
@@ -230,7 +232,7 @@
     for(i=hitSparks.length-1;i>=0;i--){var p=hitSparks[i],life=p.big?.26:p.soft?.15:.2,u=(t-p.t0)/life;if(u>=1||u<0){if(u>=1)hitSparks.splice(i,1);continue;}
       if(K){var grow=.6+.4*Math.min(1,u*2.6),fade=u<.45?1:1-(u-.45)/.55; // 맞은 자리에 먹이 튄다: 큰 타격은 사방으로 뻗는 먹 튐, 작은 타격은 방울 달린 얼룩
         if(K.spray&&K.finishReady()){ // 탄이 가던 쪽(위)으로 튀는 갈필. 둥근 꽃 모양 얼룩이 같은 자리에 쌓이지 않게 기울기와 크기를 흩는다
-          K.spray(g,p.x,p.y+3,(p.big?92:p.soft?30+(p.seed&3)*4:50+(p.seed&3)*7)*(.55+.45*Math.min(1,u*3)),{rot:(rnd(p.seed)-.5)*(p.big?.5:1.1),flip:!!(p.seed&1),alpha:fade*(p.soft?.62:.92)*fxDim,dry:Math.max(0,(u-.3)/.5),tone:p.big&&inkRed?RED_DARK:kitTone(false)});
+          K.spray(g,p.x,p.y+3,(p.big?78:p.soft?30+(p.seed&3)*4:50+(p.seed&3)*7)*(.55+.45*Math.min(1,u*3)),{rot:(rnd(p.seed)-.5)*(p.big?.5:1.1),flip:!!(p.seed&1),alpha:fade*(p.soft?.62:.92)*fxDim,dry:Math.max(0,(u-.3)/.5),tone:p.big&&inkRed?RED_DARK:kitTone(false)});
           if(p.big)K.put(g,'splat',p.x,p.y,24*grow,{rot:p.turn+1,alpha:fade*fxDim,tone:kitTone(false),rim:.5});
         }else if(p.big){K.put(g,'burst',p.x,p.y,46*grow,{rot:p.turn,alpha:fade*.95*fxDim,tone:inkRed?RED_DARK:null});K.put(g,'splat',p.x,p.y,24*grow,{rot:p.turn+1,alpha:fade*fxDim,tone:kitTone(false),rim:.5});}
         else K.put(g,(p.seed&3)===1?'burst':'splat',p.x,p.y,((p.seed&3)===1?30:23+(p.seed&3)*2)*grow,{rot:p.turn,flip:!!(p.seed&1),alpha:fade*.88*fxDim,tone:kitTone(false),rim:.45});

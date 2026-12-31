@@ -489,6 +489,7 @@ html.ink #arcade-hud-low[data-at="mobile"]{isolation:isolate}
 html.ink #arcade-hud-low[data-at="mobile"][data-beat]::before{content:"";position:absolute;inset:-5px -10px;z-index:-1;opacity:0;background:rgba(246,238,220,.96);
   -webkit-mask:url("../media/arcade-v43-ink/hud/paper.webp") 50%/100% 100% no-repeat;mask:url("../media/arcade-v43-ink/hud/paper.webp") 50%/100% 100% no-repeat}
 html.ink #arcade-hud-low[data-beat]{transform-origin:100% 50%}
+html.ink #arcade-hud-low[data-at="side"][data-beat]{transform-origin:0 50%} /* PC 에서는 판 바깥쪽으로 뛴다: 오른쪽을 축으로 커지면 표시가 판 안으로 넘어와 몹과 탄을 덮었다(1-1 5차 심사) */
 html.ink #arcade-hud-low[data-beat="a"]{animation:lifeA .5s cubic-bezier(.2,.8,.3,1)}
 html.ink #arcade-hud-low[data-beat="b"]{animation:lifeB .5s cubic-bezier(.2,.8,.3,1)}
 html.ink #arcade-hud-low[data-at="mobile"][data-beat="a"]::before{animation:lifePaperA 1.2s linear}

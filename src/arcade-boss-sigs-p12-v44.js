@@ -16,9 +16,35 @@
   // 도형 위에 얹는 불꽃·칼: 그 보스가 던지는 무기와 같은 그림(S.stamp). 못 받았으면 아래 선 그림이 대신한다.
   function blaze(c,K,i,x,y,h,n){return S.stamp(c,K,'p2_flame',x,y,h*(1+.07*Math.sin(i.T*.45+n*2.1)),.07*Math.sin(i.T*.3+n));}
 
+  /* 굵은 뿌리 세 가닥이 서로 감기며 뻗는다. 밑동은 굵고 끝은 뾰족하며 마디마다 잔뿌리가 돋는다(1-1 5차 심사: 전에는 꺾은선 세 줄이 겹쳐 철망 같은 마름모 무늬가 났다). 폭은 판정 띠 안이다. */
+  function braidRoot(c,K,x0,y0,ux,uy,nx,ny,L,w,i,seed){
+    var up=i.live?Math.min(1,(i.k+2)/7):.22+i.f*.5,reach=L*up,n,q,m=Math.max(6,Math.ceil(reach/11)),turn=.052,hair=function(z){z=Math.sin(z*12.9898+seed)*43758.5453;return z-Math.floor(z);};
+    var fade=i.live?(i.fade===undefined?1:i.fade):.2+.34*i.f;c.globalAlpha=fade;c.lineJoin='round';
+    for(n=0;n<3;n++){
+      var left=[],right=[],ph=n*TAU/3+seed;
+      for(q=0;q<=m;q++){
+        var d=reach*q/m,u=d/L,tip=Math.min(1,(reach-d)/70),o=Math.sin(d*turn*(1+.08*n)+ph)*w*.27+Math.sin(d*.013+ph*2)*w*.05,h=w*(.2-.07*u)*(.28+.72*tip)*tip+(tip>0?.6:0)+(hair(q+n*50)-.5)*w*.045*tip;
+        left.push([x0+ux*d+nx*(o+h),y0+uy*d+ny*(o+h)]);right.push([x0+ux*d+nx*(o-h),y0+uy*d+ny*(o-h)]);}
+      c.beginPath();c.moveTo(left[0][0],left[0][1]);for(q=1;q<=m;q++)c.lineTo(left[q][0],left[q][1]);for(q=m;q>=0;q--)c.lineTo(right[q][0],right[q][1]);c.closePath();
+      for(q=3+n;q<m-2;q+=5){ // 잔뿌리: 마디에서 비스듬히 앞으로 돋는 가는 가시
+        var sd=(q+n)%2?1:-1,e=sd>0?left[q]:right[q],ln=w*(.16+.14*hair(q*3+n)),fx=e[0]+ux*ln*1.5+nx*sd*ln*.7,fy=e[1]+uy*ln*1.5+ny*sd*ln*.7;
+        c.moveTo(e[0]-ux*4-nx*sd*2,e[1]-uy*4-ny*sd*2);c.quadraticCurveTo(e[0]+nx*sd*ln*.6,e[1]+ny*sd*ln*.6,fx,fy);c.quadraticCurveTo(e[0]+ux*7+nx*sd*ln*.2,e[1]+uy*7+ny*sd*ln*.2,e[0]+ux*5-nx*sd*2,e[1]+uy*5-ny*sd*2);c.closePath();}
+      if(i.live){c.strokeStyle=K.paper;c.lineWidth=3.4;c.stroke();}
+      c.fillStyle=K.ink;c.fill();
+      if(i.live){ // 껍질의 결: 빛 드는 쪽에 마른 획이 많고 그늘 쪽은 먹이 고인다
+        var bark=K.brush.pattern(c,'paper','grain');if(bark){c.globalAlpha=.3*fade;c.fillStyle=bark;c.fill();}
+        c.strokeStyle=K.paper;
+        for(var row=0;row<3;row++){var at=[.2,.4,.72][row],odds=[.62,.44,.24][row];c.lineWidth=[1.5,1.1,.8][row];c.globalAlpha=[.62,.46,.3][row]*fade;c.beginPath();
+          for(q=1;q<m-1;q++)if(hair(q*7+n*3+row*31)<odds){var g=at+(hair(q*5+row*17)-.5)*.14;c.moveTo(left[q][0]*(1-g)+right[q][0]*g,left[q][1]*(1-g)+right[q][1]*g);c.lineTo(left[q+1][0]*(1-g)+right[q+1][0]*g,left[q+1][1]*(1-g)+right[q+1][1]*g);}
+          c.stroke();}
+        c.globalAlpha=fade;}
+    }
+  }
+
   /* S01 큰 나무: 뿌리가 땅에서 비스듬히 솟아 엇갈린다 → 두 뿌리가 벌린 갈래 사이에 선다. */
   function rootArt(c,st,i,K){
     var l=i.bar,rise=i.live?1:.25+i.f*.5,x0=l[0],y0=l[1],dx=l[2]-l[0],dy=l[3]-l[1],L=Math.hypot(dx,dy)||1,nx=-dy/L,ny=dx/L;
+    if(K.brush){braidRoot(c,K,x0,y0,dx/L,dy/L,nx,ny,L,st.w,i,Math.round(st.t0*3+Math.abs(x0)));return;}
     c.globalAlpha=alpha(i);c.beginPath();
     for(var n=-1;n<=1;n++){
       var segs=Math.max(3,Math.floor(L*rise/24));c.moveTo(x0+nx*n*st.w*.32,y0+ny*n*st.w*.32);
@@ -32,7 +58,7 @@
     var by=H+12,u=(by-(TOP+24))/Math.max(1,by-py),tx=bx+(px-bx)*u;
     return k.bar(t,w,a,bx,by,tx,TOP+24,k.pick([40,44,48]),o);
   }
-  S.define(0,'p1_tree',{cueWarn:'inkSwell',cueLive:'brushStroke',pose:[W/2,118],art:rootArt,build:function(p,k,act,round){
+  S.define(0,'p1_tree',{body:0,trail:true,cueWarn:'inkSwell',cueLive:'brushStroke',pose:[W/2,118],art:rootArt,build:function(p,k,act,round){
     var s=side(p),w=k.w(98),a=k.pick([40,44,48]),out=[],y=clamp(p.y,330,560);
     out.push(root(k,0,w,a,clamp(p.x-s*150,-60,W+60),p.x,y));
     out.push(root(k,k.w(42),w,a,clamp(p.x+s*190,-60,W+60),p.x+s*70,y-30));
