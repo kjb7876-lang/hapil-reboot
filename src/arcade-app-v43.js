@@ -2282,7 +2282,8 @@
       var y=m.y+Math.sin(visual*4+i)*2;
       if(tq){ctx.save();ctx.translate(m.x,m.y);ctx.rotate(tq);ctx.translate(-m.x,-m.y);}
       var turned=(po&&po.dir)||(m.x>W/2?-1:1),beat=Math.floor(finite(m.baseX,0)/9)+(m.elite?3:0);
-      drawArt(art,m.x,y,s.tick-m.hitTick<3,color,beat,mo,turned,m.kind,tl);mobSeen.push({m:m,x:m.x,y:y,art:art,tall:tl,mo:mo,face:turned,phase:beat});
+      var lit=s.tick-m.hitTick<3;if(po&&Ink&&Ink.mono){if(lit&&!(s.tick-po.lit<9))po.lit=s.tick;lit=s.tick-po.lit<2;y-=2.4*Math.max(0,1-(s.tick-po.lit)/7||0);} // 연사를 맞는 내내 하얗게 바래 있던 몹(12-31 심사): 번쩍임은 두 틱, 아홉 틱에 한 번. 대신 맞을 때마다 살짝 뒤로 밀린다
+      drawArt(art,m.x,y,lit,color,beat,mo,turned,m.kind,tl);mobSeen.push({m:m,x:m.x,y:y,art:art,tall:tl,mo:mo,face:turned,phase:beat});
       if(tq)ctx.restore();
       if(Ink&&Ink.footCloud&&images[art])Ink.footCloud(ctx,m.x,y+tl*.06,tl*.62,visual+i*1.7,.5); // 발치만 살짝 스민다(예전에는 몸의 아래 절반을 덮어 먹 덩어리로 보였다)
       ctx.globalAlpha=1;
@@ -3352,7 +3353,7 @@
     ctx.save();ctx.translate(x,y);ctx.rotate(-.12+i*.13);ctx.beginPath();for(var k=0;k<10;k++){var a=-Math.PI/2+k*Math.PI/5,q=r*(k%2?.46:1-.07*((k*7+i*3)%3));ctx[k?'lineTo':'moveTo'](Math.cos(a)*q,Math.sin(a)*q);}ctx.closePath();ctx.lineJoin='round';
     if(on){ctx.fillStyle='#a86f10';ctx.fill();ctx.strokeStyle='#a86f10';ctx.lineWidth=1.8;ctx.stroke();}else{ctx.strokeStyle='rgba(60,50,40,.36)';ctx.lineWidth=1.2;ctx.stroke();}ctx.restore();}
   function drawClearNote(t,y){
-    var x=34,w=W-68,h=toast.tally?88:70,land=Math.min(1,(1-t)/.09),drop=(1-land)*(1-land),tx=x+80,room=x+w-14-tx,name=localText(toast.name),size=18,k;
+    var haul=Spirit&&Spirit.haul?Spirit.haul():null,x=34,w=W-68,h=(toast.tally?88:70)+(haul?20:0),land=Math.min(1,(1-t)/.09),drop=(1-land)*(1-land),tx=x+80,room=x+w-14-tx,name=localText(toast.name),size=18,k;
     ctx.translate(W/2,y+h/2-14*drop);ctx.rotate(-.014-.03*drop);ctx.scale(1+.06*drop,1+.06*drop);ctx.translate(-W/2,-y-h/2);
     if(Ink.raw)Ink.raw(1);
     try{Brush.note(ctx,x,y,w,h,{seed:toast.key.length});
@@ -3363,10 +3364,20 @@
         Brush.seg(ctx,tx,y+60,x+w-16,y+60,1.6,{one:true,under:0,alpha:.4,seed:1});
         var bonus=/\+[\d,.]+$/.exec(toast.tally),label=bonus?toast.tally.slice(0,bonus.index):toast.tally,lw,all;
         ctx.font='600 11px '+SERIF;lw=ctx.measureText(label).width;ctx.font='700 13px '+SERIF;all=lw+(bonus?ctx.measureText(bonus[0]).width:0);
-        ctx.translate(tx,y+76);if(all>room)ctx.scale(room/all,1);
-        ctx.font='600 11px '+SERIF;ctx.fillStyle='rgba(29,26,32,.82)';ctx.fillText(label,0,0);if(bonus){ctx.font='700 13px '+SERIF;ctx.fillStyle='#8a5a00';ctx.fillText(bonus[0],lw,0);}
+        ctx.save();ctx.translate(tx,y+76);if(all>room)ctx.scale(room/all,1);
+        ctx.font='600 11px '+SERIF;ctx.fillStyle='rgba(29,26,32,.82)';ctx.fillText(label,0,0);if(bonus){ctx.font='700 13px '+SERIF;ctx.fillStyle='#8a5a00';ctx.fillText(bonus[0],lw,0);}ctx.restore();
       }
+      if(haul)drawHaul(haul,tx,room,y+h-11,Math.min(1,land*1.4-.4));
     }finally{if(Ink.raw)Ink.raw(-1);}
+  }
+  /* 결산 쪽지의 마지막 줄: 쏟아진 하트와 필살기(예전에는 '잭팟' 쪽지가 따로 떠서 한순간에 종이 두 장이 놓였다, 12-31 심사) */
+  function drawHaul(q,tx,room,y,a){
+    if(a<=0)return;ctx.save();ctx.globalAlpha*=a;ctx.textAlign='left';ctx.textBaseline='alphabetic';
+    var one=localText('하트 ×{n}',{n:q.got}),two=' +'+Spirit.comma(q.sum),three=q.bombs>0?localText('필살기 +{n}',{n:q.bombs}):q.full?localText('필살기 가득'):'',a1,a2,a3;
+    ctx.font='700 12px '+SERIF;a1=ctx.measureText(one).width;a2=ctx.measureText(two).width;a3=three?ctx.measureText(three).width+10:0;
+    ctx.translate(tx,y);if(a1+a2+a3>room)ctx.scale(room/(a1+a2+a3),1);
+    ctx.fillStyle='#8a2f22';ctx.fillText(one,0,0);ctx.fillStyle='#8a5a00';ctx.fillText(two,a1,0);if(three){ctx.fillStyle='#1d6e50';ctx.fillText(three,a1+a2+10,0);}
+    ctx.restore();
   }
   /* 위쪽 어둠: 탄보다 먼저 그려 탄을 가리지 않는다 */
   function drawTopShade(){var top=ctx.createLinearGradient(0,0,0,96);top.addColorStop(0,'rgba(4,4,12,.85)');top.addColorStop(.6,'rgba(4,4,12,.5)');top.addColorStop(1,'rgba(4,4,12,0)');ctx.fillStyle=top;ctx.fillRect(-8,-8,W+16,104);}
@@ -3470,7 +3481,7 @@
     if(banner>0&&fallHold())bannerTick=s.tick;
     if(banner>0)banner=Math.max(0,1-(s.tick-bannerTick)/BANNER_TICKS); // 게임 틱 기준: 화면이 느리거나 빨라도 1.3초 뒤에 걷힌다
     if(bannerSpell&&banner>0)banner=Math.max(0,1-(s.tick-bannerTick)/(Ink&&dots.beam?SPELL_DECLARE_TICKS:SPELL_BANNER_TICKS)); // 스펠 이름 띠는 0.7초: 보스·문양이 뜨는 순간을 오래 가리지 않는다(이름은 오른쪽 위 받침에 남는다) // 게임 틱 기준: 화면이 느리거나 빨라도 1.3초 뒤에 걷힌다
-    if(toast&&mode==='playing'&&!fallHold()){/* 다음 스테이지 이름 띠가 뜨면 결산 쪽지는 빨리 물러난다(같은 자리라 글이 겹쳤다) */toast.t-=Math.min(.05,elapsed)*(banner>0&&!bannerSpell?4:1);if(toast.t<=0)toast=null;}
+    if(toast&&mode==='playing'&&!fallHold()){/* 다음 스테이지 이름 띠가 뜨면 결산 쪽지는 빨리 물러난다(같은 자리라 글이 겹쳤다) */toast.t-=Math.min(.05,elapsed)*(banner>0&&!bannerSpell?4:1);var hl=Spirit&&Spirit.haul&&Spirit.haul();if(hl&&hl.busy&&!(banner>0&&!bannerSpell))toast.t=Math.max(toast.t,TOAST_SECONDS*.5); /* 하트가 다 들어올 때까지 쪽지를 들고 있는다 */if(toast.t<=0)toast=null;}
   }
 
   function inputForStep(){
@@ -3635,7 +3646,9 @@
       var rtl=I18n.rtl,tx0=rtl?bx+bw-16:bx+16;if(rtl)ctx.textAlign='right'; // 아랍어(12-22): 이름·대사는 상자 오른쪽에서 시작하고 넘기기 안내는 왼쪽 아래로
       brushBox(bx,by,bw,bh,a,line.hero?1:-1);ctx.globalAlpha=a;ctx.font='600 12px '+INK_SERIF;ctx.fillStyle=line.hero?VERMILION:'rgba(30,26,24,.7)';ctx.fillText(localText(speaker),tx0,by+16,bw-32);
       ctx.font='700 16px '+INK_SERIF;ctx.fillStyle=INK_DARK;for(var r=0;r<rows.length;r++)ctx.fillText(rows[r],tx0,by+38+r*22);
-      if(t>.3){ctx.globalAlpha=a*.5;ctx.font='700 12px '+INK_SERIF;ctx.textAlign=rtl?'left':'right';ctx.fillText(localText(idx<n-1?'탭·Enter 다음 대사':'탭·Enter 넘기기'),rtl?bx+20:bx+bw-18,by+bh-14);}
+      if(t>.3&&s.compact&&Brush&&Brush.ready()){ // 휴대폰: 글자 안내 대신 아래로 콕 찍은 붓점 하나가 숨쉰다(손가락 화면에 'Enter' 라고 적혀 있었다, 12-31 심사)
+        var nx=rtl?bx+20:bx+bw-20,ny=by+bh-19+Math.sin(visual*5)*1.6;if(Ink.raw)Ink.raw(1);ctx.globalAlpha=a*.8;Brush.dab(ctx,nx,ny-5,nx,ny+9,8,{under:0,seed:2});if(Ink.raw)Ink.raw(-1);
+      }else if(t>.3){ctx.globalAlpha=a*.5;ctx.font='700 12px '+INK_SERIF;ctx.textAlign=rtl?'left':'right';ctx.fillText(localText(idx<n-1?'탭·Enter 다음 대사':'탭·Enter 넘기기'),rtl?bx+20:bx+bw-18,by+bh-14);}
     }
     ctx.restore();
   }
