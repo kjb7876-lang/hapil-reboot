@@ -2259,9 +2259,10 @@
   function drawMobShade(q,grow){
     var key=q.mo&&images[q.art+'@'+q.mo]?q.art+'@'+q.mo:q.art,img=images[key],shade=img&&mobInkOf(img);if(!shade)return;
     var sheet=sheetOf(key,img),fit=sheet.poseFit,h=q.tall*(fit?fit[0]:1),w=h*sheet.cw/sheet.ch;
-    ctx.translate(q.x,q.y);ctx.scale(q.face<0&&facesRight(key)?-grow:grow,grow);
+    ctx.translate(q.x,q.y);ctx.scale(q.mir||q.face<0&&facesRight(key)?-grow:grow,grow);
     drawCell(key,shade,q.phase,false,(fit?q.tall*fit[1]:0)-w/2,(fit?q.tall*fit[2]:0)-h/2,w,h,sheet);
   }
+  var mobTurn=0,MOB_VARY=[[1,0],[.94,.05],[1.05,-.03],[.97,-.06],[1.07,.02],[.95,.03],[1.02,-.05],[.92,.06]];
   function drawMobs(s){
     mobSeen.length=0;
     var tint=Arcade.PALETTE[s.stageIndex%Arcade.PALETTE.length],color=themeColor(s);
@@ -2284,12 +2285,14 @@
       var po=poseOf(s,m);
       if(po&&po.hit!==m.hitTick&&s.tick-m.hitTick<2){po.hit=m.hitTick;hitSpark(m.x,m.y+tl*.25,color,4);impactFlash(m.x,m.y+tl*.3);}
       var mo=po&&s.tick<po.until&&images[art+'@attack']?'attack':po&&po.side>0?'side':'',tq=Cues?Cues.mobTilt(s,m):0;if(m.sq!==undefined)tq+=Math.max(-1,Math.min(1,finite(m.vx,0)*.7))*.2+Math.sin(visual*5+i*1.9)*.045; // 붓길을 따라 나는 몹은 가는 쪽으로 몸을 기울인다
-      var y=m.y+Math.sin(visual*4+i)*2;
-      if(tq){ctx.save();ctx.translate(m.x,m.y);ctx.rotate(tq);ctx.translate(-m.x,-m.y);}
+      var y=m.y+Math.sin(visual*4+i)*2,mir=false;
+      /* 같은 몹이 줄지어 날 때 도장을 찍은 듯 똑같아 보였다: 태어난 차례로 크기·기울기·좌우를 조금씩 달리한다(판정은 그대로) */
+      if(po&&m.sq!==undefined){if(po.v===undefined)po.v=mobTurn++%8;tl*=MOB_VARY[po.v][0];tq+=MOB_VARY[po.v][1];mir=!!(po.v&1)&&!facesRight(art)&&!mo;}
+      if(tq||mir){ctx.save();ctx.translate(m.x,m.y);ctx.rotate(tq);if(mir)ctx.scale(-1,1);ctx.translate(-m.x,-m.y);}
       var turned=(po&&po.dir)||(m.x>W/2?-1:1),beat=Math.floor(finite(m.baseX,0)/9)+(m.elite?3:0);
       var lit=s.tick-m.hitTick<3;if(po&&Ink&&Ink.mono){if(lit&&!(s.tick-po.lit<9))po.lit=s.tick;lit=s.tick-po.lit<2;y-=2.4*Math.max(0,1-(s.tick-po.lit)/7||0);} // 연사를 맞는 내내 하얗게 바래 있던 몹(12-31 심사): 번쩍임은 두 틱, 아홉 틱에 한 번. 대신 맞을 때마다 살짝 뒤로 밀린다
-      drawArt(art,m.x,y,lit,color,beat,mo,turned,m.kind,tl);mobSeen.push({m:m,x:m.x,y:y,art:art,tall:tl,mo:mo,face:turned,phase:beat});
-      if(tq)ctx.restore();
+      drawArt(art,m.x,y,lit,color,beat,mo,turned,m.kind,tl);mobSeen.push({m:m,x:m.x,y:y,art:art,tall:tl,mo:mo,face:turned,phase:beat,mir:mir});
+      if(tq||mir)ctx.restore();
       if(Ink&&Ink.footCloud&&images[art])Ink.footCloud(ctx,m.x,y+tl*.06,tl*.62,visual+i*1.7,.5); // 발치만 살짝 스민다(예전에는 몸의 아래 절반을 덮어 먹 덩어리로 보였다)
       ctx.globalAlpha=1;
     }
