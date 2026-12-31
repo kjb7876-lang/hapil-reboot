@@ -203,8 +203,8 @@
     // Let already-launched attacks complete before taking the field. Unloaded art never reserves a turn.
     /* 12-31 전수 점검: 앞 카드에서 시작한 '내려와 쏘기' 광선이 넘어오면 여는 틈을 놓친 카드는 큰 공격이 끝내 안 나왔다(936판 1,949카드에서 47번).
      * 정해진 틈에만 여는 카드도 그 틈에 앞 공격이 남아 있으면, 다른 카드처럼 손을 멈추고 판이 빌 때까지 기다렸다가 연다. */
-    // 큰 공격이 둘인 카드: 둘째 차례가 오기 전에 체력이 다할 것 같으면(셋 중 하나 아래) 첫째가 끝나고 반 초 뒤에 바로 잇는다
-    const due=rec.index&&rec.finishedAt!==undefined&&s.boss.hp<=s.boss.maxHp*.33?rec.finishedAt+30:48+rec.index*96;
+    // 큰 공격이 둘인 카드(7·15스테이지): 둘째는 첫째가 끝나고 반 초 뒤에 잇는다. 본 공격이 판을 채우거나 체력이 다하기 전이라 빠지지도, 탄과 겹치지도 않는다
+    const due=rec.index&&rec.finishedAt!==undefined?Math.min(48+rec.index*96,rec.finishedAt+30):48+rec.index*96;
     if(!rec.blocked&&!expandedOpening(slot)&&(slot.extra||slot.p1?c.preFire&&(c.legacyBusy||residual||s.calm):c.legacyBusy&&s.segTick>=due))rec.blocked=true;
     const reserve=slot.sheet||slot.late||slot.encore||rec.repeated||rec.blocked;
     if(reserve){
