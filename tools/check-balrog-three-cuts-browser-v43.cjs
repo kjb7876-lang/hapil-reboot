@@ -15,9 +15,11 @@ module.exports=async function verifyThreeCuts(browser,url,out){
     app.debugState().jumpSegment(77,true);
     let point=null,baseHits,setup=false;
     A.step=function(s,input){
-     if(s.seg!==77||result.done)return raw(s,input);
+     // 12-31: 두 큰 공격은 한 페이즈에 잇따르지 않고 여정에 나눠 놓인다(유성은 첫 페이즈, 세 갈래 베기는 마지막). 유성을 보인 뒤에는 보스를 실제로 눕혀 다음 페이즈로 넘긴다
+     if(s.stage!=='card'||s.boss.actor!=='balrog'||s.boss.mid||result.done)return raw(s,input);
      if(!setup){s.player.x=25;s.player.y=560;s.noDistort=true;setup=true;}
-     if(s.stage==='card')s.boss.hp=s.boss.maxHp;
+     const cuts=N.slotFor(s.seg)?.themes.includes('spatial-slash');
+     s.boss.hp=cuts||!result.seenMeteor?s.boss.maxHp:Math.min(s.boss.hp,1);
      s.bombs=0;
      const before=N.inspect(s);
      if(before?.theme==='meteor')result.seenMeteor=true;
@@ -69,7 +71,7 @@ module.exports=async function verifyThreeCuts(browser,url,out){
     }
     requestAnimationFrame(raf);
    },mode);
-   await page.waitForFunction(()=>window.__balrogThree?.done,undefined,{timeout:60000});
+   await page.waitForFunction(()=>window.__balrogThree?.done,undefined,{timeout:150000});
    const {shots,...r}=await page.evaluate(()=>window.__balrogThree),prefix='balrog-three-'+(mobile?'mobile':'desktop')+'-'+mode;
    fs.writeFileSync(path.join(out,prefix+'.json'),JSON.stringify(r,null,2));
    assert.deepEqual(errors,[]);assert(r.seenMeteor);assert.equal(r.stage,7);assert.equal(r.compact,mobile);

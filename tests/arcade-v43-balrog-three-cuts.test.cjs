@@ -23,8 +23,8 @@ test('three disjoint source-alpha cuts only arm on the first fully visible three
  }
 });
 test('real compact Hell: prelude cut 1/2 and recovery harmless; one ordinary impact, transparent gap and no-art safe',()=>{
- for(const mode of ['inside','outside','absent']){
-  const s=A.createRun({seed:12,hero:'memory',entranceAll:true,difficulty:'hell',pacing:true,rhythm:true,growth:true,segment:77,compact:true,distort:false});
+ for(const mode of ['meteor','inside','outside','absent']){ // 운석은 첫 페이즈, 가르기는 마지막 페이즈(12-31: 큰 공격은 한 번씩)
+  const s=A.createRun({seed:12,hero:'memory',entranceAll:true,difficulty:'hell',pacing:true,rhythm:true,growth:true,segment:mode==='meteor'?77:85,compact:true,distort:false});
   N.fixtureAtlas(s,k=>mode==='absent'&&k==='spatial-slash'?null:atlas(art[k]));s.bombs=0;s.player.x=25;s.player.y=560;
   let point,first,alive=0,meteor=false;
   const got=[];
@@ -42,7 +42,7 @@ test('real compact Hell: prelude cut 1/2 and recovery harmless; one ordinary imp
    if(s.stage==='card')alive++;
    const now=N.inspect(s);if(point&&now?.cuts){got.push({...now.cuts,phase:now.phase,delta:s.hits-first,mask:N.hit(s),stock:s.bombs});if(now.phase==='decay'&&now.local>=5)break;}
   }
-  a(meteor);
+  a.equal(meteor,mode==='meteor');if(mode==='meteor'){a(!point);continue;}
   if(mode==='absent'){a(!point&&alive>300);continue;}
   a(got.some(x=>x.phase==='telegraph'&&x.full===1)&&got.some(x=>x.phase==='telegraph'&&x.full===2));
   a(got.filter(x=>x.phase==='telegraph').every(x=>x.delta===0&&!x.mask&&x.stock===0));

@@ -9,7 +9,7 @@ const stages = (args.includes('--stages') ? args[args.indexOf('--stages') + 1] :
 const check = args.includes('--check');
 const RATIO = 1.15;
 function measure(stage, difficulty, compact) {
-  const s = Arcade.createRun({ difficulty, seed: 3, stage, stages: 1, entranceAll: true, compact, pacing: true });
+  const s = Arcade.createRun({ difficulty, seed: 3, stage, stages: 1, entranceAll: true, compact, pacing: true, growth: true, rhythm: true, bossV44: true, song: true, distort: false }); // 앱(start)이 켜는 것과 같은 설정(12-31: 예전에는 보스 감독 없이 재서 실제 보스전과 달랐다)
   const per = { wave: { ticks: 0, sum: 0, peak: 0 }, card: { ticks: 0, sum: 0, peak: 0 } };
   for (let t = 0; t < 400000 && s.stage !== 'won' && s.stage !== 'lost'; t++) {
     s.player.invulnerableUntil = s.tick + 999;

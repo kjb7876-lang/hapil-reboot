@@ -14,17 +14,17 @@ const lit=l=>l.age>=l.warn&&l.age<l.warn+l.active;
 const vertical=l=>Math.abs(l.angle-Math.PI/2)<1e-9;
 const r6=v=>Math.round(v*1e6)/1e6,span=l=>{const m=vertical(l)?l.x:l.y;return [r6(m-l.width/2),r6(m+l.width/2)];};
 
-test('three of five boss phases are laser phases: round(60%) of each boss, spread out, never the first and always the last',()=>{
+test('laser phases are round(60%) of each boss, spread out, never the first and always the last',()=>{
  for(const d of DIFFS){const s={paced:true,difficulty:d,entranceAll:true},bosses={};
   a.plannedSegments(d).forEach(i=>{const g=a.SEGMENTS[i];if(g.kind!=='card')return;s.seg=i;const pi=a.livePhaseOf(s,i),lc=a.laserCard(s),k=g.stage+'|'+g.actor+'|'+(g.mid?1:0);
    (bosses[k]=bosses[k]||{mid:!!g.mid,n:pi.count,laser:[]});if(lc){bosses[k].laser.push(pi.no);assert.equal(lc.j,bosses[k].laser.length-1);}});
-  let five=0;
+  let three=0; // 페이즈를 줄인 뒤(사용자 12-31) 가장 흔한 보스는 세 페이즈다
   for(const k in bosses){const b=bosses[k];if(b.mid){assert.equal(b.laser.length,0,'mid-bosses are left as they were');continue;}
    assert.equal(b.laser.length,Math.round(b.n*a.LASER_SHARE),`${d} ${k}: ${b.laser} of ${b.n}`);
    assert(!b.laser.includes(1),'the first phase shows the boss\'s own attack');assert(b.laser.includes(b.n),'the last phase is a laser phase');
    for(let i=1;i<b.laser.length;i++)assert(b.laser[i]-b.laser[i-1]<=2,'no long stretch without one');
-   if(b.n===5){five++;assert.deepEqual(b.laser,[2,4,5]);}}
-  assert(Object.keys(bosses).length>50);if(d!=='hell')assert(five>=5,d+' five-phase bosses '+five);}
+   if(b.n===3){three++;assert.deepEqual(b.laser,[2,3]);}}
+  assert(Object.keys(bosses).length>50);assert(three>=20,d+' three-phase bosses '+three);}
  assert.equal(a.LASER_SHARE,.6);
 });
 
@@ -43,7 +43,7 @@ test('in a laser phase the rhythm section always plays to the end: it opens when
     for(const l of s.lasers)if(l.age===1&&l.rl)c.notes++;}
    h.clear(s);}
   assert.equal(s.stage,'won',`${d} stage ${stage}`);
-  const list=Object.values(cards),need=list.filter(c=>c.need);assert(need.length>=2,`${d} stage ${stage}: laser phases ${need.length}`);
+  const list=Object.values(cards),need=list.filter(c=>c.need);assert(need.length>=1,`${d} stage ${stage}: laser phases ${need.length}`);
   for(const c of need){assert(c.laser>=a.SP_LEN[d]-2,`${d} stage ${stage}: the section ran ${c.laser} of ${a.SP_LEN[d]} ticks`);assert(c.notes>=4,'beams '+c.notes);
    assert(c.startTick<=a.SP_START+1,'no later than the usual 16 seconds');if(c.startTick<a.SP_START-5){early++;assert(c.startHp<=a.RL_HP+.02,'opened early only because the boss was at half health: '+c.startHp);assert(c.startTick>=a.RL_EARLIEST,'never before the boss has shown its own attack');}}
   if(d!=='gentle')assert(list.some(c=>!c.need),'other phases stay as they were');

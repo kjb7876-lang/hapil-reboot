@@ -103,14 +103,18 @@
       if(!A?.SEGMENTS)return bySegment.get(segment)||null;
       extension();p1Bundle();earlyBundle();sheetBundle();
       allSlots=new Map([...bySegment.values(),...(extraSlots||[]),...(p1Slots||[]),...(earlySlots||[]),...(sheetSlots||[])].map(e=>[e.segment,e]));
-      // Only replay an original signature on a free, named card belonging to the same stage and visible form.
+      // 큰 공격은 한 보스전에서 한 번씩만 보인다(사용자 12-31 "중복패턴 줄여"). 둘을 가진 보스는 첫째를 원래 페이즈에, 둘째를 마지막 빈 페이즈에 나눠 낸다.
+      // 원래 페이즈가 실제 여정에서 빠졌으면 통째로 마지막 빈 페이즈로 옮긴다. 하나뿐인 공격을 되풀이하지는 않는다.
+      const off=i=>!!A.offRoute?.(i);
       for(const slot of bySegment.values()){
-        const first=A.SEGMENTS[slot.segment];
+        const first=A.SEGMENTS[slot.segment],moved=off(slot.segment);
+        if(!moved&&slot.themes.length<2)continue;
         for(let i=A.SEGMENTS.length-1;i>slot.segment;i--){
           const g=A.SEGMENTS[i];
-          if(g.stage!==first.stage||g.kind!=='card'||!g.spell||g.mid||allSlots.has(i))continue;
+          if(g.stage!==first.stage||g.kind!=='card'||!g.spell||g.mid||off(i)||allSlots.has(i))continue;
           if(g.actor===first.actor&&A.segArt(g)===A.segArt(first)){
-            allSlots.set(i,Object.freeze({...slot,segment:i,encore:true}));
+            allSlots.set(i,Object.freeze({...slot,segment:i,themes:moved?slot.themes:Object.freeze(slot.themes.slice(1)),encore:true,waitForClear:true}));
+            if(!moved)allSlots.set(slot.segment,Object.freeze({...slot,themes:Object.freeze(slot.themes.slice(0,1))}));
             break;
           }
         }
@@ -119,7 +123,7 @@
     return allSlots.get(segment)||null;
   }
   const EXPANDED_OPENING_MAX=480;
-  const DRAIN_LIMIT=300,REPEAT_AFTER=600,BUSY_LIMIT=900; // BUSY_LIMIT: 끝나지 않는 것 때문에 영영 기다리지 않게 하는 상한
+  const DRAIN_LIMIT=300,PENDING_MAX=480,BUSY_LIMIT=900,OWED_MAX=600; // BUSY_LIMIT: 끝나지 않는 것 때문에 영영 기다리지 않게 하는 상한
   const expandedOpening=slot=>slot.p1&&slot.actor==='p1_staff'&&slot.stage===9&&slot.scene==='09-1'&&
     (slot.segment===103||slot.segment===105);
   const encounters=new WeakMap(),overrides=new WeakMap(); // not serialized; no save schema change.
@@ -169,7 +173,7 @@
   function exact(s,c){
     if(!c||!s.entranceAll||s.stage!=='card'||s.cardEnding||!s.boss?.present||s.boss.leaving||s.boss.hp<=0)return null;
     const id=s.boss.actor,t=slotFor(s.seg);
-    return t&&t.actor===id&&c.actor===id&&s.stageIndex+1===t.stage&&s.seg===t.segment&&c.stage===t.stage&&c.scene===t.scene&&(t.extra||t.p1||t.sheet||t.encore?Number.isInteger(c.ordinal)&&c.ordinal>=0:c.ordinal===t.ordinal)&&c.role===t.role&&!!c.mid===t.mid?t:null;
+    return t&&t.actor===id&&c.actor===id&&s.stageIndex+1===t.stage&&s.seg===t.segment&&c.stage===t.stage&&c.scene===t.scene&&Number.isInteger(c.ordinal)&&c.ordinal>=0&&c.role===t.role&&!!c.mid===t.mid?t:null;
   }
   function maxRootY(difficulty){
     const r=P.defaultArena,w=r.x1-r.x0,h=r.y1-r.y0,escape=Math.max(38,Math.round(w*.113));
@@ -193,10 +197,8 @@
       if(alive)rec.finishedAt=s.segTick;
       return false;
     }
-    if(s.cardDown)return false; // A committed cast finishes, but a defeated card never starts a new one.
-    if(rec.index>=slot.themes.length&&!rec.repeated&&rec.finishedAt!==undefined&&s.segTick-rec.finishedAt>=REPEAT_AFTER){
-      rec.index=0;rec.repeated=true;
-    }
+    const owed=owes(s);if(owed)rec.owedWait=(rec.owedWait||0)+1;
+    if(s.cardDown&&!owed)return false; // A committed cast finishes, but a defeated card never starts a new one (except the one big attack this card still owes).
     const theme=slot.themes[rec.index];
     if(!theme)return false;
     const residual=s.n>0||s.mobs?.length||s.floor?.pieces?.length||s.floor?.warns?.length||s.ripples?.length||s.brood||s.bossVolley?.queue?.length;
@@ -206,12 +208,12 @@
     // 큰 공격이 둘인 카드(7·15스테이지): 둘째는 첫째가 끝나고 반 초 뒤에 잇는다. 본 공격이 판을 채우거나 체력이 다하기 전이라 빠지지도, 탄과 겹치지도 않는다
     const due=rec.index&&rec.finishedAt!==undefined?Math.min(48+rec.index*96,rec.finishedAt+30):48+rec.index*96;
     if(!rec.blocked&&!expandedOpening(slot)&&(slot.extra||slot.p1?c.preFire&&(c.legacyBusy||residual||s.calm):c.legacyBusy&&s.segTick>=due))rec.blocked=true;
-    const reserve=slot.sheet||slot.late||slot.encore||rec.repeated||rec.blocked;
+    const reserve=slot.sheet||slot.late||slot.encore||rec.blocked||owed;
     if(reserve){
       if(!visualReady((overrides.get(s)||getSpec)(theme),theme)){rec.tardy=true;return false;} // 그림이 늦는 사이 보통 공격이 시작된다
       if(s.sp?.cur||s.formHold>s.tick||s.wrathTraverse&&!s.wrathTraverse.done)return false;
       if(c.legacyBusy||c.casting||residual||s.figPend||s.calm){
-        if(rec.tardy&&!rec.repeated)return false; // 뒤늦게 온 그림 때문에 보스가 5초나 손을 놓지 않게: 판이 저절로 빌 때만 들어간다
+        if(rec.tardy)return false; // 뒤늦게 온 그림 때문에 보스가 5초나 손을 놓지 않게: 판이 저절로 빌 때만 들어간다
         if(rec.waitFrom===undefined)rec.waitFrom=s.tick;
         if(rec.waitSince===undefined||c.casting||c.legacyBusy&&s.tick-rec.waitFrom<BUSY_LIMIT)rec.waitSince=s.tick; // 시작한 고유 공격·광선·문양을 마저 보이는 동안은 기다린 시간으로 치지 않는다(예전에는 75틱 남기고 포기했다)
         if(s.tick-rec.waitSince>=DRAIN_LIMIT){
@@ -222,15 +224,16 @@
       delete rec.waitSince;delete rec.waitFrom;
     }
     // Other authored cards keep their exact original early admission rules.
-    else if(!expandedOpening(slot)&&(c.legacyBusy||
+    else if(!expandedOpening(slot)&&rec.beatAt===undefined&&(c.legacyBusy||
       (slot.extra||slot.p1?((slot.p1?!c.preFire:s.segTick>2)||residual):s.segTick<due)))return false;
     const provider=overrides.get(s)||getSpec, spec=provider(theme);
     if(!visualReady(spec,theme)||(theme==='falling-vehicles'&&!spec?.alternateSpec)){
       if(rec.openingStart!==undefined)stopOpening(rec,s,true); // no wait for a lost/late source
       return false;
     }
+    if(s.formHold>s.tick)return false; // 모습이 바뀌는 쉼이 끝나는 틱에 연다: 쉬는 동안 열려다 물려 큰 공격을 통째로 잃었다(10스테이지)
     if(c.casting){rec.openingTick=s.tick;return false;} // 고유 공격이 끝난 다음 판을 연다. 그동안 새 공격은 쉰다
-    if(expandedOpening(slot)&&!rec.repeated){
+    if(expandedOpening(slot)){
       if(rec.openingFallback||!c.preFire||s.sp?.cur){stopOpening(rec,s,true);return false;}
       if(c.legacyBusy||residual||s.calm||s.figPend?.seg===s.seg||s.formHold>s.tick){
         if(rec.openingStart===undefined)rec.openingStart=s.tick;
@@ -249,8 +252,9 @@
     }
     if(expandedOpening(slot))stopOpening(rec,s);
     if(!slot.extra&&!slot.p1&&!slot.sheet)s.calm=false;
+    // 여정에서 앞 페이즈가 빠지면 화면의 순번이 달라진다. 구간 번호로 이미 하나로 정해졌으니 그림은 늘 원래 순번으로 부른다(12-31).
     // Priority art is keyed to its original card ordinal. The actual performance segment is checked by exact() and recorded by make().
-    const args={stage:slot.stage,scene:slot.scene,actor:c.actor,cardOrdinal:slot.encore&&!slot.sheet?slot.ordinal:c.ordinal,mid:slot.mid,themeIndex:rec.index,renderSpec:spec};
+    const args={stage:slot.stage,scene:slot.scene,actor:c.actor,cardOrdinal:slot.ordinal,mid:slot.mid,themeIndex:Math.max(0,slots[slot.actor]?slots[slot.actor].themes.indexOf(theme):rec.index),renderSpec:spec};
     const side=s.player.x<=180?1:-1;
     const event=slot.sheet?sheetBundle().make(s,{art:spec,side}):slot.early?earlyBundle().make(s,{art:spec,side}):slot.p1?p1Bundle().make(s,{art:spec,side}):slot.extra?extension().make(s,{art:spec,side}):(P.make(s,{...args,side})||P.make(s,{...args,side:-side}));
     if(!event){rec.skipped.push(theme);rec.index++;return false;}
@@ -263,6 +267,19 @@
     }
     rec.event=event;rec.reach=bottomProjection(event);rec.hintStrip=null;rec.settle=0;
     return true;
+  }
+  /* 이 페이즈가 맡은 큰 공격이 아직 차례를 기다리는가. 고유 공격이 먼저 판을 차지한 사이 체력이 다하면 큰 공격은 끝내 못 나왔다(10·42스테이지) → 큰 공격이 먼저, 고유 공격은 그다음.
+   * 끝내 못 여는 카드가 고유 공격까지 막지 않게 PENDING_MAX 틱까지만 기다려 준다. */
+  function pending(s){
+    const r=encounters.get(s),slot=r&&r.seg===s.seg&&!r.event&&!s.cardDown&&slotFor(s.seg),theme=slot&&slot.themes[r.index];
+    if(!theme||!visualReady((overrides.get(s)||getSpec)(theme),theme))return false;
+    if(r.heldAt!==s.tick){r.heldAt=s.tick;r.held=(r.held||0)+1;}
+    return r.held<PENDING_MAX;
+  }
+  /* 체력은 다했는데 이 페이즈의 큰 공격을 아직 못 보였다: 판이 비면 한 번 보이고 쓰러진다. 큰 공격은 보스전에 한 번뿐이라 여기서 놓치면 되살릴 곳이 없다(12-31, 헬 26스테이지). */
+  function owes(s){
+    const r=encounters.get(s),slot=r&&r.seg===s.seg&&!r.event&&s.bossV44&&s.paced&&s.cardDown&&!s.cardEnding&&slotFor(s.seg),theme=slot&&slot.themes[r.index];
+    return !!theme&&!expandedOpening(slot)&&(r.owedWait||0)<OWED_MAX&&visualReady((overrides.get(s)||getSpec)(theme),theme);
   }
   function active(s){const r=encounters.get(s);return !!r?.event&&r.seg===s.seg&&s.stage==='card'&&!s.cardEnding&&s.boss?.present&&!s.boss.leaving;}
   function holding(s){const r=encounters.get(s);return !!r&&r.seg===s.seg&&r.openingTick===s.tick&&!r.openingFallback&&!r.event&&
@@ -498,7 +515,7 @@
       coverage:p?.cuts?p.coverage:null,maxClip:p&&!p.cuts?p.coverage:null,cuts:P.cutStatus(p,ph),safeLane:p?.safeLane??null,origin:p?.origin??null,timing:p?.timing??null}:null;
   }
   function fixtureAtlas(s,get){overrides.set(s,get);} // test-only injection, not a browser hook.
-  const api={slots,slotFor,preload,step,holding,active,hit,paint,inspect,firstContactAt,touch,landed,cue};
+  const api={slots,slotFor,preload,step,holding,pending,owes,active,hit,paint,inspect,firstContactAt,touch,landed,cue};
   if(typeof module==='object'&&module.exports){api.fixtureAtlas=fixtureAtlas;}
   return Object.freeze(api);
 });

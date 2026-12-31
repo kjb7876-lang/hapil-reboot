@@ -909,12 +909,13 @@
      같은 동작을 잇달아 다시 틀려면 이름이 달라야 해서 a·b 를 번갈아 쓴다. */
   var lifeTurn=0;
   function lifeBeat(){var el=$('arcade-hud-low');lifeTurn^=1;if(el&&el.setAttribute)el.setAttribute('data-beat',lifeTurn?'a':'b');}
+  // 휴대폰은 체력 줄이 판 밖 띠에 있어 흐려질 까닭이 없다: 까닭 없이 회색이 되면 안 맞는 줄 안다(심사 12-31).
   // 보스 체력 줄은 판 맨 위에 얹혀 있다. 그 밑으로 탄이 지나는 동안은 옅어져 탄을 가리지 않는다(12-26). 다시 진해지는 것은 조금 늦춰 깜빡이지 않게 한다.
   var hudUnder=0;
   function hudClear(s){
     var hi=$('arcade-hud-high'),i,was=hudUnder>0;if(!hi||!hi.setAttribute||hi.hidden)return;
     if(hudUnder>0)hudUnder--;
-    for(i=0;i<s.n;i++)if(s.by[i]<44&&s.by[i]>-6&&s.bx[i]>78&&s.bx[i]<W-78){hudUnder=18;break;}
+    if(hudOut!=='mobile')for(i=0;i<s.n;i++)if(s.by[i]<44&&s.by[i]>-6&&s.bx[i]>78&&s.bx[i]<W-78){hudUnder=18;break;}
     if(hudUnder>0!==was)hi.setAttribute('data-under',hudUnder>0?'1':'0');
   }
   /* PC·태블릿: 필살 옆의 꽃 한 송이가 아래부터 물들고, 다 차면 누를 키를 보여 준다 */
@@ -929,8 +930,11 @@
     var b=s.boss,card=s.stage==='card'&&b.present&&!b.leaving,down=card&&!!(s.cardDown||s.cardEnding);
     hi.hidden=!card;lo.hidden=false;
     if(card){
-      var hp=down?0:Math.round(100*Math.max(0,Math.min(1,finite(b.hp/b.maxHp,0))));
-      var title=esc(localText('보스 체력')),warning=down?'<span class="hud-last">'+esc(localText('마지막 공격'))+'</span>':'';
+      /* 체력이 다해도 맡은 공격이 끝날 때까지 보스는 버틴다. 막대의 마지막 HOLD_BAR 칸이 그 버티기라, 0에서 멈춰 있다가 다음 단계에서 갑자기 다시 차는 일이 없다(심사 12-31). 28은 잰 값이다: 노멀에서 버티기가 페이즈의 3할쯤이라 막대가 처음부터 끝까지 비슷한 빠르기로 준다.
+         '마지막 공격' 글은 진짜 마지막 단계에만 쓰고, 남은 단계는 막대 옆 먹점으로 보인다. */
+      var HOLD_BAR=28,hp=Math.round(down?HOLD_BAR*Arcade.holdLeft(s):HOLD_BAR+(100-HOLD_BAR)*Math.max(0,Math.min(1,finite(b.hp/b.maxHp,0))));
+      var turn=Arcade.livePhaseOf(s,s.seg),dots='',di;if(turn&&turn.count>1&&!b.mid)for(di=1;di<=turn.count;di++)dots+='<i class="'+(di<turn.no?'gone':di===turn.no?'now':'')+'"></i>';
+      var title=esc(localText('보스 체력')),warning=dots?'<span class="hud-phases" role="img" aria-label="'+turn.no+' / '+turn.count+'">'+dots+'</span>':'';if(down&&Arcade.finalPhase(s))warning+='<span class="hud-last">'+esc(localText('마지막 공격'))+'</span>';
       setHud(hi,'hi','<div class="hud-boss-meter" role="progressbar" aria-label="'+title+'" title="'+title+'" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+hp+'"><i style="width:'+hp+'%"></i></div>'+warning);
     }else setHud(hi,'hi','');
     var lives=Math.max(0,s.player.hp|0),bombs=Math.max(0,s.bombs|0),lifeLabel=esc(T('lifeLabel')+' '+lives);
@@ -3590,6 +3594,7 @@
       options.party=expeditionConfig(config,expedition);
       if(options.party){oneCreditEligible=false;preparePartySprites();}
     }
+    if(run.carry&&Number.isInteger(run.segment)&&Arcade.onRoute)run.segment=Arcade.onRoute(run.segment); // 예전 저장이 이제 건너뛰는 보스 페이즈를 가리킬 때
     if(Number.isInteger(run.segment))options.segment=run.segment;if(grown&&(grown.exp||grown.expRemainder||grown.fills||grown.union||typeof grown.stock==='number')){options.grown={exp:grown.exp|0,fills:grown.fills|0,expRemainder:grown.expRemainder};if(typeof grown.stock==='number')options.grown.stock=grown.stock;if(grown.union===true)options.grown.union=true;}
     if(state)bankSap(state);
     castBeat=null;casts.length=emblems.length=0;

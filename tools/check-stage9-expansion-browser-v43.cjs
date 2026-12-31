@@ -78,7 +78,7 @@ module.exports=async function stage9ExpansionBrowser(browser,uri,out){
    for(const r of report.frames){
     assert.equal(r.stage,9);assert.equal(r.actor,'p1_staff');assert.equal(r.seg,seg);
     assert.equal(r.form,'8|p1_staff|0');assert.equal(r.difficulty,tier);
-    assert.equal(r.ordinal,tier==='hell'?4:3);
+    assert.equal(r.ordinal,2);assert.equal(r.phaseCount,3); // 12-31: 되풀이 페이즈를 뺀 여정에서는 난이도와 상관없이 세 페이즈 가운데 둘째
     assert(r.strong>=60476, prefix+': real scene coverage ≥30% of 344×586 alpha≥98 + Δluma≥20: '+JSON.stringify(r));
     assert(r.hits>10);assert.equal(r.weakHits,0);assert.equal(r.emptyHits,0);
    }

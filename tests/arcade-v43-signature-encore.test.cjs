@@ -19,17 +19,21 @@ let image, own;
 test.before(async () => { image = await prepareAtlas(sheet); own = await Early.prepare(); });
 const fixture = theme => theme === sheet.theme ? image : own.get(theme) || null;
 
-test('the priority bosses reprise their original attack on another spell of the same form', () => {
+test('a boss shows every one of its big attacks exactly once on the phases it really fights (사용자 12-31 "중복패턴 줄여")', () => {
+  const live = slots.filter(slot => !Arcade.offRoute(slot.segment));
+  const shown = new Map();
+  for (const slot of live) for (const theme of slot.themes) {
+    const key = [slot.stage, slot.actor, !!slot.mid, theme].join('|');
+    assert.ok(!shown.has(key), key + ' repeats on ' + shown.get(key) + ' and ' + slot.segment);
+    shown.set(key, slot.segment);
+  }
   for (const [actor, original] of primarySlots) {
-    const repeat = slots.find(slot => slot.encore && slot.actor === actor && slot.stage === original.stage &&
-      slot.themes.some(theme => original.themes.includes(theme)));
-    assert.ok(repeat, actor);
-    assert.ok(repeat.segment > original.segment, actor);
-    const card = Arcade.SEGMENTS[repeat.segment];
-    assert.ok(card.spell && !card.mid);
-    assert.equal(Arcade.segArt(card), Arcade.segArt(Arcade.SEGMENTS[original.segment]));
-    for (const difficulty of ['gentle', 'normal', 'hell']) {
-      assert.ok(Arcade.plannedSegments(difficulty).includes(repeat.segment), actor + '/' + difficulty);
+    for (const theme of original.themes) {
+      const segment = shown.get([original.stage, actor, false, theme].join('|'));
+      assert.ok(segment !== undefined, actor + ' never shows ' + theme);
+      const card = Arcade.SEGMENTS[segment];
+      assert.ok(card.kind === 'card' && !card.mid);
+      assert.equal(Arcade.segArt(card), Arcade.segArt(Arcade.SEGMENTS[original.segment]));
     }
   }
 });

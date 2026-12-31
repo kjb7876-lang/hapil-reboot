@@ -60,7 +60,7 @@ test('next-segment helper follows authored order, difficulty skips, boss-only sc
 });
 
 test('last cinematic defeat clears all attacks with ordinary rewards exactly once and no bullet-clear bonus',()=>{
- const s=atLast(entered()),control=atLast(entered());hazardSeed(s);
+ const s=atLast(entered()),control=atLast(entered());control.sn=0;hazardSeed(s); // 같은 틱에 맞는 내 탄 점수가 섞이지 않게 둘 다 비운다
  const oldActor=s.boss.actor,seg=s.seg,before=resources(s);defeat(s);defeat(control);
  assert.equal(s.stage,'bossClear');assert.equal(s.seg,seg);assert.equal(s.stageTick,0);assertEmpty(s);
  assert.deepEqual(resources(s),resources(control),'adding residual hazards does not add score, drops, fragments or resource use');
