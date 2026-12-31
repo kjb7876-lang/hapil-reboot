@@ -438,7 +438,7 @@ async function sevenSinsClear(page){
   await dialogue('p2_core');
   seen=await page.evaluate(()=>JSON.parse(localStorage.getItem('hapil-arcade-boss-seen-v4')));assert.equal(seen['19:p2_core'],true);
   const core=await defeatAndPause('p2_core');
-  assert.equal(core.seg,fixture.last,'the actual final core card is defeated');assert.equal(core.stageIndex,19);assert.equal(core.clear.readyTick-core.clear.startedTick,120);
+  assert.equal(core.seg,fixture.last,'the actual final core card is defeated');assert.equal(core.stageIndex,19);assert.equal(core.clear.readyTick-core.clear.startedTick,180,'the stage-ending clear holds one more second so the final wash of colour can finish');
   assert.equal(core.results.filter(r=>r.stage===19).length,1);assert.equal(core.writes.length,1,'the completed stage is saved immediately, before its visual transition');
   assert.equal(core.writes[0].cleared.filter(x=>x===19).length,1);
   for(const k of ['n','sn','lasers','figures'])assert.equal(core[k],0,'final clear removes '+k);
