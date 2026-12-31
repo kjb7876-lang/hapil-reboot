@@ -200,14 +200,14 @@
       if(la>LIFE_POP_TICKS)lifePop=null;else if(la>=0){
       /* 서하 보스 격파 큰 하트 = 목숨 +1(심사 1차 7.49 반영): 잭팟 판이 먼저 뜨고 LIFE_POP_DELAY 뒤, 영웅 머리 바로 위에 인주 도장처럼 '찍힌다'
          (1.25배에서 눌려 .92 → 잠깐 멈춤 → 1), 찍히는 순간 인주 점이 튄다. 마지막 LIFE_FLY 틱은 아래 목숨 칸(◆) 쪽으로 작아지며 날아가 스민다.
-         돕는 순간이라 인주색(사용자 11-16 규칙), 앞에 목숨 칸과 같은 ◆ 를 붙여 같은 '목숨'으로 읽힌다 */
+         돕는 순간이라 인주색(사용자 11-16 규칙), 앞에 목숨 칸과 같은 하트를 붙여 같은 '목숨'으로 읽힌다(먹 화면이 아니면 ◆). 글씨는 화면의 다른 글처럼 명조다 */
       var lt=localText(({life:'목숨 +1',bomb:'목숨 가득 · 필살 +1',score:'목숨·필살 가득 · +10,000'})[lifePop.got]||'목숨 +1'),
         lk=la<5?1.25-.33*(la/5):la<11?.92:la<16?.92+.08*((la-11)/5):1,fly=Math.max(0,(la-(LIFE_POP_TICKS-LIFE_FLY))/LIFE_FLY),fe=fly*fly,
         hx=Math.max(70,Math.min(W-70,p.x-16)),hy=Math.max(78,p.y-46),tx=s.compact?W-50:60,ty=s.compact?8:H-100,lx=hx+(tx-hx)*fe,ly=hy+(ty-hy)*fe,sc=lk*(1-.55*fe);
       ctx.save();ctx.translate(lx,ly);ctx.scale(sc,sc);ctx.globalAlpha=fly>.7?(1-fly)/.3:1;ctx.textAlign='center';ctx.textBaseline='middle';
       if(la>=5&&la<20&&fly===0){var sp=(la-5)/15;ctx.fillStyle='rgba(176,42,28,'+(.55*(1-sp)).toFixed(3)+')';for(var d=0;d<6;d++){var an=d*1.047+.4,rr=22+sp*18+(d%2)*6;ctx.beginPath();ctx.arc(Math.cos(an)*rr*1.6,Math.sin(an)*rr*.55,2.2-(d%3)*.5,0,Math.PI*2);ctx.fill();}} // 찍힐 때 튀는 인주 점(가로로 납작하게)
-      ctx.font='800 17px '+SANS;var tw=ctx.measureText(lt).width;ctx.lineJoin='round';ctx.lineWidth=3;ctx.strokeStyle='rgba(250,244,230,.92)';ctx.fillStyle='#b02a1c';
-      ctx.font='800 14px '+SANS;ctx.strokeText('◆',-tw/2-6,1);ctx.fillText('◆',-tw/2-6,1);ctx.font='800 17px '+SANS;ctx.strokeText(lt,8,0);ctx.fillText(lt,8,0);ctx.restore();}}
+      var face=(Ink?'700 16px '+SERIF:'800 17px '+SANS),pip=Ink&&opt.heart;ctx.font=face;var tw=ctx.measureText(lt).width;ctx.lineJoin='round';ctx.lineWidth=3;ctx.strokeStyle='rgba(250,244,230,.92)';ctx.fillStyle='#b02a1c';
+      if(pip)ctx.drawImage(pip,-tw/2-13,-9,18,18);else{ctx.font='800 14px '+SANS;ctx.strokeText('◆',-tw/2-6,1);ctx.fillText('◆',-tw/2-6,1);ctx.font=face;}ctx.strokeText(lt,8,0);ctx.fillText(lt,8,0);ctx.restore();}}
     ctx.restore();ctx.globalAlpha=1;raw(Ink,-1);
   }
   /* 화면 고정 표시: 봉인 보너스 줄 · 낙관 */
