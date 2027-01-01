@@ -106,8 +106,9 @@
   // 감옥 안을 채우는 검기: 비스듬한 칼자국이 차례로 갈라진다. 먹 네모 한 장이면 뚜껑 덮인 상자로 보였다.
   function cutsArt(c,st,i,K){
     if(!i.live||!K.brush)return;var r=i.rect,w=r[2]-r[0],h=r[3]-r[1],n;c.beginPath();c.rect(r[0],r[1],w,h);c.clip();c.globalAlpha=alpha(i);
-    for(n=0;n<9;n++){var up=Math.min(1,(i.k-n*.7+1)/3);if(!(up>0))continue;var a=(n%2?-.62:.62)+(S.chance(n+st.t0)-.5)*.5,cx=r[0]+w*(.14+.72*S.chance(n*3+st.t0)),cy=r[1]+h*(.14+.72*S.chance(n*5+st.t0+1)),L=w*(.45+.3*S.chance(n*7)),z=1.6+3.4*S.chance(n*2+5);
-      S.taper(c,K,S.path(cx-Math.cos(a)*L,cy-Math.sin(a)*L,cx+Math.cos(a)*L*(2*up-1),cy+Math.sin(a)*L*(2*up-1),14,(n%2?1:-1)*9),function(t){return Math.max(.3,z*Math.sin(Math.PI*Math.min(1,t*.96+.03)));},{rim:0,dry:0,col:K.paper,fade:.92});}
+    // 칼 다섯 번: 굵은 두 획이 크게 엇갈리고 가는 세 획이 그 결을 따라 스친다(고른 굵기로 아홉 줄을 흩으면 깨진 유리 무늬였다, 1-1)
+    for(n=0;n<5;n++){var up=Math.min(1,(i.k-n*1.1+1)/3);if(!(up>0))continue;var big=n<2,a=(n%2?-.78:.66)+(S.chance(n+st.t0)-.5)*(big?.16:.3),cx=r[0]+w*(big?.5+(n?-.06:.06):.24+.5*S.chance(n*3+st.t0)),cy=r[1]+h*(big?.5:.2+.58*S.chance(n*5+st.t0+1)),L=w*(big?.78:.34+.16*S.chance(n*7)),z=big?7.5-n*1.5:2.2;
+      S.taper(c,K,S.path(cx-Math.cos(a)*L,cy-Math.sin(a)*L,cx+Math.cos(a)*L*(2*up-1),cy+Math.sin(a)*L*(2*up-1),18,(n%2?1:-1)*(big?24:12)),function(t){return Math.max(.3,z*Math.pow(Math.sin(Math.PI*Math.min(1,t*.98+.01)),1.6)*(1+.5*t));},{rim:0,dry:0,col:K.paper,fade:.92});}
   }
   function cageScene(c,q,T,K){
     var o=q.strokes.origin;if(!o||T<o.t||T>o.t+o.w+o.a)return;
@@ -143,7 +144,7 @@
     var r=i.rect,up=r[1]<=TOP+2,edgeY=up?r[3]:r[1],d=up?-1:1,pull=i.live?0:(1-i.f)*d*30,E=edgeY+pull;
     if(!K.brush){c.beginPath();c.moveTo(0,E);c.lineTo(W,E);ed(c,K,K.ink,i.live?3:1.8);return;}
     // 살 주름: 눈꺼풀 안쪽으로 갈수록 옅어지는 굽은 획
-    for(n=0;n<3;n++)S.taper(c,K,S.path(-10,E+d*(46+n*30),W+10,E+d*(46+n*30),16,(up?1:-1)*(16-n*4)*-1),function(t,q){return (2.6-n*.6)*(.4+Math.sin(Math.PI*t))*(.7+.6*S.chance(q+n*20));},{rim:0,dry:0,col:K.paper,fade:(i.live?.5:.3)-n*.12});
+    for(n=0;n<5;n++){var fy=E+d*(40+n*26+n*n*3),fl=n%2?W*.42:W*.16,fr=n%2?W*1.04:W*.78;S.taper(c,K,S.path(fl-(n?0:W*.2),fy+d*(n%2?-6:5),fr,fy+d*(n%2?8:-4),16,(up?1:-1)*(20-n*3)*-1),function(t,q){return (3.4-n*.45)*Math.pow(Math.sin(Math.PI*Math.min(1,t*.97+.02)),1.3)*(.75+.5*S.chance(q+n*20));},{rim:0,dry:0,col:K.paper,fade:(i.live?.5:.3)-n*.06});} // 길이와 자리가 다른 주름: 끝에서 끝까지 나란히 그으면 줄무늬였다
     // 속눈썹: 감기는 끝에서 살 쪽으로 말려 올라간다. 판정 밖(틈)으로는 나오지 않는다.
     for(x=12,n=0;x<W;x+=19+S.chance(n)*9,n++){var o=(x-W/2)/(W/2),ln=24+S.chance(n+3)*15,bx=o*16;S.taper(c,K,[[x,E+d*3],[x+bx*.35,E+d*ln*.45],[x+bx*.9,E+d*ln*.82],[x+bx*1.7,E+d*ln]],function(t){return Math.max(.4,3.4*(1-t));},{rim:i.live?0:2,dry:0,col:i.live?K.paper:null,flat:true,fade:i.live?.86:.8});}
     S.taper(c,K,S.path(-10,E+d*4,W+10,E+d*4,14),function(t,q){return 4.6+(S.chance(q*3)-.5)*2;},{rim:i.live?5:3,dry:.5,flat:true});

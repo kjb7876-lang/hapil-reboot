@@ -147,7 +147,15 @@
   function zebraArt(c,st,i,K){
     var r=i.rect,h=r[3]-r[1],n=0;if(h<8)return;c.globalAlpha=alpha(i);
     // 횡단보도: 붓으로 한 칸씩 칠한 굵은 자국. 칸마다 기울고 끝이 닳았다.
-    for(var x=21;x<W;x+=40,n++){var y0=r[1]+5,y1=r[3]-5,o=(S.chance(n+r[1])-.5)*5;S.taper(c,K,S.path(x+o,y0,x-o,y1,7),function(t,q){return 9.6+(S.chance(q*3+n*7)-.5)*2.6;},{rim:0,dry:0,col:K.paper,fade:i.live?.74+.2*S.chance(n):.34});}
+    // 원근을 준다: 윗변·아랫변은 길과 나란하고 옆변만 소실점 쪽으로 눕는다. 칠이 닳아 세로결로 벗겨졌다(반듯한 네모를 줄지어 찍으면 바둑판이었다, 1-1)
+    var y0=r[1]+4,y1=r[3]-4,a0=c.globalAlpha;
+    for(var x=30;x<W;x+=60,n++){
+      var lean=(x-W/2)*.07,z=16+3*S.chance(n+r[1]),q,jx=function(k){return (S.chance(k+n*9+r[1])-.5)*3;};
+      c.globalAlpha=a0*(i.live?.72+.22*S.chance(n+r[1]*2):.32);c.fillStyle=K.paper;c.beginPath();c.moveTo(x-lean-z+jx(1),y0+jx(2));c.lineTo(x-lean+z+jx(3),y0+jx(4)*.6);
+      for(q=1;q<5;q++)c.lineTo(x-lean+2*lean*q/5+z+jx(4+q),y0+(y1-y0)*q/5);c.lineTo(x+lean+z+jx(10),y1+jx(11)*.6);c.lineTo(x+lean-z+jx(12),y1+jx(13));
+      for(q=4;q>0;q--)c.lineTo(x-lean+2*lean*q/5-z+jx(13+q),y0+(y1-y0)*q/5);c.closePath();c.fill();
+      c.globalAlpha=a0*.5;c.strokeStyle=K.ink;c.lineWidth=1.1;c.beginPath();for(q=0;q<3;q++){var u=-z+4+(z*2-8)*S.chance(q*5+n+r[1]),f0=.5*S.chance(q+n*3),f1=f0+.3+.3*S.chance(q+n);c.moveTo(x-lean+2*lean*f0+u,y0+(y1-y0)*f0);c.lineTo(x-lean+2*lean*f1+u,y0+(y1-y0)*Math.min(1,f1));}c.stroke();
+    }c.globalAlpha=a0;
   }
   function lightScene(c,q,T,K){
     var cmd=S.command(q),x=W-34,y=250;c.globalAlpha=.95;
