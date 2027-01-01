@@ -257,7 +257,7 @@
     var o=q.strokes.origin;if(!o)return;
     for(var b=0;b<o.safe.length;b++){var t=T-b*o.gap;if(t>=0&&t<o.w+o.a)S.hint(c,K,o.safe[b]*90+45,o.y,30,Math.min(1,t/o.w));}
   }
-  S.define(33,'p5_furnace',{body:0,trail:true,cueWarn:'inkSwell',cueLive:'charge',pose:POSE,art:ventArt,scene:ventScene,build:function(p,k,act){
+  S.define(33,'p5_furnace',{body:function(K){return K.fx?0:.5;},trail:true,cueWarn:'inkSwell',cueLive:'charge',pose:POSE,art:ventArt,scene:ventScene,build:function(p,k,act){
     var out=[],w=k.w(96),a=k.pick([26,30,34]),gap=w+a+k.pick([30,24,18]),col=clamp(Math.floor(p.x/90),0,3),dir=col<2?1:-1,beats=act>0?3:2,safe=[];
     for(var b=0;b<beats;b++){var s=clamp(col+dir*(b+1),0,3);if(b===2)s=clamp(col+dir,0,3);safe.push(s);
       for(var n=0;n<4;n++)if(n!==s)out.push(k.rect(b*gap,w,a,n*90+6,TOP+70,n*90+84,H,n===(s+1)%4?{}:{mute:true,quiet:true}));}

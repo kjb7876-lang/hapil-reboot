@@ -319,7 +319,8 @@
       if((st.trail||def.trail)&&def.art){c.save();try{def.art(c,st,{live:true,fade:.5*(1-gone)*(1-gone),f:1,k:st.active,T:T,rect:st.kind==='rect'?rectAt(st,st.active):null,bar:st.kind==='bar'?barAt(st,st.active):null,span:st.kind==='bar'?barAt(real,st.active):null},K);}finally{c.restore();}return;}
       if(!soak(c,st,st.active,B,seed,.55*(1-gone)*(1-gone),0))fill(c,st,st.active,B,seed,.5*(1-gone)*(1-gone),1,.3,K.hz);return;
     }
-    var l=T-st.t0,live=state===2,k=live?l-st.warn:0,f=live?1:l/Math.max(1,st.warn),veil=1,body=st.body!=null?st.body:def.body==null||(st.art&&st.art!==def.art)?1:def.body; // body: 그림이 몸을 대신하는 대응은 먹 면을 그만큼만 깐다
+    var l=T-st.t0,live=state===2,k=live?l-st.warn:0,f=live?1:l/Math.max(1,st.warn),veil=1,body=st.body!=null?st.body:def.body==null||(st.art&&st.art!==def.art)?1:def.body; // body: 그림이 몸을 대신하는 대응은 먹 면을 그만큼만 깐다 함수면 지금 그릴 수 있는 그림에 맞춰 정한다
+    if(typeof body==='function')body=body(K);
     if(st.fake){if(live||f>.9)return;veil=f>.62?1-(f-.62)/.28:1;}
     c.save();c.globalAlpha=veil;
     if(st.kind==='safe'){

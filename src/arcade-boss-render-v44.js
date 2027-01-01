@@ -254,6 +254,27 @@
       if(aim&&q.age>0){arc(c,x,y,14,ratio(q.age,q.warn));edge(c,INK,1.6,PAPER);}
     }
   }
+  /* 보스의 눈길(1-1 9차 심사: '움직여라·멈춰라' 를 명하는 3초 동안 판에 아무것도 없어 보스가 쉬는 듯했다). 명령을 말뿐 아니라 그림으로도 한다.
+     움직여라: 보스의 두 눈에서 붉은 겨눔 선이 뻗어 영웅을 한 박자 늦게 쫓으며 좁혀 든다 → 떨쳐 내고 싶어진다.
+     멈춰라: 빛줄기 하나가 판을 훑고 지나간다 → 숨을 죽이고 싶어진다. 둘 다 맞지 않는 그림이고, 판정은 예전 그대로다 */
+  var eye=null;
+  function gaze(c,s,g,K){
+    var q=g.signal,b=s.boss,p=s.player,B=brush();if(!q||q.penalty||!B||!b||!b.present||s.cardEnding||!point(p)||q.age>=q.warn+q.active)return;
+    var live=q.age>=q.warn,f=ratio(q.age,q.warn),a=Math.min(1,q.age/10)*Math.min(1,(q.warn+q.active-q.age)/12),x=b.x,y=b.y+4,k,A,R,l,h,dx,dy,L;
+    if(!eye||eye.q!==q)eye={q:q,x:b.x,y:b.y+180,at:-1};
+    if(eye.at!==q.age){eye.at=q.age;eye.x+=(p.x-eye.x)*.15;eye.y+=(p.y-eye.y)*.15;}
+    if(K.fx&&!live)K.fx.put(c,'burst',x,y,210*(1.25-.8*f),{mid:true,rot:f*2.2,alpha:.5*a*f}); // 먹이 보스에게로 빨려 든다
+    if(q.kind==='stop'){
+      A=Math.atan2(p.y-y,p.x-x)+.52*Math.cos(Math.PI*(q.age/(q.warn+q.active))*2.4);h=.17;R=Math.min(480,(H-6-y)/Math.max(.6,Math.sin(A)));
+      function beam(rgb,w,n,from){var g1=c.createRadialGradient(x,y,24,x,y,R);g1.addColorStop(0,'rgba('+rgb+',0)');g1.addColorStop(.2,'rgba('+rgb+','+w.toFixed(3)+')');g1.addColorStop(.7,'rgba('+rgb+','+(w*.72).toFixed(3)+')');g1.addColorStop(1,'rgba('+rgb+',0)');c.fillStyle=g1;
+        for(k=0;k<n;k++){l=from+(h*.45-from)*k/(n-1);c.beginPath();c.moveTo(x,y);c.arc(x,y,R,A-l,A+l);c.closePath();c.fill();}}
+      c.globalAlpha=1;beam('30,27,33',.055*a,6,h*2.5);beam('255,250,236',.2*a,7,h); // 빛 바깥의 옅은 그늘, 그 안의 빛. 여러 겹으로 겹쳐 가장자리가 안개처럼 풀린다
+      return;
+    }
+    dx=eye.x-x;dy=eye.y-y;L=Math.hypot(dx,dy)||1;dx/=L;dy/=L;h=30-19*f+(live?1.5*Math.sin(q.age*1.9):0);R=Math.max(30,L-34);
+    l=c.createLinearGradient(x,y,x+dx*R,y+dy*R);l.addColorStop(0,'rgba(184,57,45,0)');l.addColorStop(1,'rgba(184,57,45,'+((.1+.16*f)*a).toFixed(3)+')');c.fillStyle=l;c.beginPath();c.moveTo(x-dy*5,y+dx*5);c.lineTo(x+dx*R-dy*h,y+dy*R+dx*h);c.lineTo(x+dx*R+dy*h,y+dy*R-dx*h);c.lineTo(x+dy*5,y-dx*5);c.closePath();c.fill();
+    for(k=-1;k<2;k+=2)B.seg(c,x+dx*40-dy*(5+h*.1)*k,y+dy*40+dx*(5+h*.1)*k,x+dx*R-dy*h*k,y+dy*R+dx*h*k,live?3:1.6+1.1*f,{tone:B.omen(),alpha:(.45+.5*f)*a,under:.6,broken:!live&&f<.5,seed:k+7,one:f>=.5});
+  }
   function current(c,g,p){
     var w=g.wind;
     if(!w||!w.on||!point(p))return;
@@ -293,7 +314,7 @@
   function field(c,s,stamp,room){
     var g=state(s);if(!g)return;
     var zones=g.zones||NONE,marks=g.marks||NONE,rings=g.rings||NONE,escort=g.escort||NONE;
-    if(!zones.length&&!marks.length&&!rings.length&&!escort.length&&!g.gear32&&!g.legion21&&!g.sig&&!g.dash&&!g.blink&&!g.echo&&!(g.duet&&g.duet.active)&&!(g.wind&&g.wind.on)&&!(g.signal&&g.signal.penalty))return;
+    if(!zones.length&&!marks.length&&!rings.length&&!escort.length&&!g.gear32&&!g.legion21&&!g.sig&&!g.dash&&!g.blink&&!g.echo&&!(g.duet&&g.duet.active)&&!(g.wind&&g.wind.on)&&!g.signal)return;
     var i,K=tools(stamp);K.boss=s.boss&&s.boss.present?s.boss:null;K.shade=shadeTone;K.room=room||null;start(c);
     try{
       reach(room);for(i=0;i<rings.length;i++)shelter(c,rings[i],mono());reach(null);
@@ -307,6 +328,7 @@
       guards(c,escort);
       for(i=0;i<zones.length;i++)hazard(c,zones[i],'zone');
       for(i=0;i<marks.length;i++)hazard(c,marks[i],'mark');
+      if(g.signal)gaze(c,s,g,K);
       if(g.signal&&g.signal.penalty)hazard(c,g.signal.penalty,'penalty');
       current(c,g,s.player);
     }finally{finish(c);}
