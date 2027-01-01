@@ -45,7 +45,7 @@
   var img={},want=0,got=0;
   function start(done){ // 그림 다섯 장. 없으면 조용히 아무것도 그리지 않는다(규칙은 그대로 돈다)
     if(want||typeof Image==='undefined')return;
-    ['flowers','petals','dabs','wash','bloom'].forEach(function(k){want++;var im=new Image();im.onload=function(){img[k]=im;got++;if(k==='petals')rimmed(im);if(k==='wash')wet();if(done)done();};im.src=BASE+k+'.webp?v=20270122-stand';});
+    ['flowers','petals','dabs','wash','bloom'].forEach(function(k){want++;var im=new Image();im.onload=function(){img[k]=im;got++;if(k==='petals')rimmed(im);if(k==='wash')wet();if(done)done();};im.src=BASE+k+'.webp?v=20270123-storm';});
   }
   function ready(){return want>0&&got===want;}
   function rimmed(im){ // 적에게 날아가는 꽃잎은 한지빛 테를 둘러 탄·배경과 떼어 놓는다
@@ -58,7 +58,7 @@
   function ease(t){t=clamp(t);return 1-(1-t)*(1-t)*(1-t);}
   function raw(k){var I=global.HapilInk;if(I&&I.raw)I.raw(k);}
 
-  var st={stage:-1,off:0,part:0,seed:0,cur:null,curLv:-1,prev:null,wave:null,src:null,dabs:[],marks:[],flowers:[],loose:[],rush:0,shown:0,count:0,countPunch:0,countUntil:0,countAt:null,bloom:0,v:0,tall:0,hurtAt:0,readyPulse:0,wide:0,aura:56,pops:[],rush2:[],hush:0,from:0,settle:0,mist:0,face:null,burns:[],crush:0,lostAt:0,foot:null,floor:0,wonAt:0,wait:false};
+  var st={stage:-1,off:0,part:0,seed:0,cur:null,curLv:-1,prev:null,wave:null,src:null,dabs:[],marks:[],flowers:[],loose:[],rush:0,shown:0,count:0,countPunch:0,countUntil:0,countAt:null,bloom:0,v:0,tall:0,hurtAt:0,readyPulse:0,wide:0,aura:56,pops:[],rush2:[],hush:0,from:0,settle:0,mist:0,face:null,burns:[],crush:0,lostAt:0,foot:null,floor:0,wonAt:0,wonFor:null,wait:false};
   function reset(){st.dabs.length=st.loose.length=st.marks.length=st.pops.length=st.rush2.length=st.burns.length=0;st.crush=0;st.foot=null;st.hush=0;st.mist=0;st.wave=null;st.bloom=0;st.count=0;st.countUntil=0;st.stage=-1;st.readyPulse=0;}
   function partOf(s,stages){return lookOf(stages[s.stageIndex]);}
 
@@ -173,19 +173,19 @@
      종이 밑에서 세상을 먹빛으로 되돌려 두었다가, 마지막 먹 불꽃이 터지는 순간(WON_WAIT) 그 자리에서 색이 번져 나가고 지나간 자리의 꽃이 핀다 */
   var WON_WAIT=.9,WON_LAST=1.25;
   function front(w,now){var t=clamp((now-w.from)/w.last);return w.up?(w.won&&t<=0?0:40+780*Math.pow(t,w.big?.72:w.won?1.1:.86)):780*Math.pow(1-t,1.25);} // 번지는(빠지는) 물결의 반지름
-  function sync(s,bg,tall,part,now){
-    var won=st.stage===s.stageIndex&&st.floor===5&&s.boss&&s.boss.down&&levelShown(s)===5,going=won&&st.wave&&st.wave.won;
-    if(won&&st.src!==bg&&(going||st.curLv!==5)){ // 쓰러지는 순간 배경 그림도 보스전 것에서 갈아 끼워진다: 물결은 이어 가고 바탕만 새 그림으로 굽는다
+  function sync(s,bg,tall,part,now,lite){
+    var won=!lite&&st.stage===s.stageIndex&&st.floor===5&&s.boss&&s.boss.down&&levelShown(s)===5,fresh=won&&st.wonFor!==s.boss.down,going=won&&st.wave&&st.wave.won; // fresh: 만개 중에 쓰러뜨려 이미 다 물든 판도 먹빛에서 다시 번진다
+    if(won&&st.src!==bg&&(going||fresh)){ // 쓰러지는 순간 배경 그림도 보스전 것에서 갈아 끼워진다: 물결은 이어 가고 바탕만 새 그림으로 굽는다
       st.src=bg;st.tall=tall;if(going){st.cur=bake(bg,5,st.cur);st.prev=bake(bg,0,st.prev);return;}
     }
     if(st.src!==bg||st.stage!==s.stageIndex){
       if(st.stage!==s.stageIndex){Object.keys(ahead.maps).forEach(function(k){if(parseInt(k,10)!==s.stageIndex)delete ahead.maps[k];});if(ahead.key&&parseInt(ahead.key,10)!==s.stageIndex){ahead.key='';ahead.job=null;}plant(s.stageIndex,part,tall);}
       st.stage=s.stageIndex;st.part=part;st.src=bg;st.tall=tall;st.curLv=levelShown(s);st.cur=bake(bg,st.curLv,st.cur);st.wave=null;return;
     }
-    var lv=levelShown(s);if(lv===st.curLv)return;
+    var lv=levelShown(s);if(lv===st.curLv&&!fresh)return;
     var old=st.wave;if(old&&old.up&&!old.big&&lv<st.curLv&&(now-old.from)/old.last<.5){var newer=st.cur;st.cur=st.prev;st.prev=newer;}
     var spare=st.prev;st.prev=st.cur;st.cur=bake(bg,lv,spare);
-    var spent=st.curLv===5,at=won?s.boss.down:spent&&foe(s)||s.player;if(won){st.prev=bake(bg,0,st.prev);st.wonAt=now+WON_WAIT;st.wait=true;}st.wave={won:won,x:at.x,y:at.y,from:now+(won?WON_WAIT:lv===5?.12:0),last:won?WON_LAST:lv===5?.8:lv>st.curLv?1.15:spent?.8:.5,up:lv>st.curLv,big:lv===5&&!won,spent:spent};st.curLv=lv; // 만개가 끝날 때는 색이 꽃잎을 따라 적에게 빨려 들고, 맞았을 때는 영웅에게서 먹이 색을 빨아들인다
+    var spent=st.curLv===5,at=won?s.boss.down:spent&&foe(s)||s.player;won=fresh;if(won){st.wonFor=s.boss.down;st.prev=bake(bg,0,st.prev);st.wonAt=now+WON_WAIT;st.wait=true;}st.wave={won:won,x:at.x,y:at.y,from:now+(won?WON_WAIT:lv===5?.12:0),last:won?WON_LAST:lv===5?.8:lv>st.curLv?1.15:spent?.8:.5,up:won||lv>st.curLv,big:lv===5&&!won,spent:spent&&!won};st.curLv=lv; // 만개가 끝날 때는 색이 꽃잎을 따라 적에게 빨려 들고, 맞았을 때는 영웅에게서 먹이 색을 빨아들인다
   }
   function blob(g,x,y,r,seed){ // 물이 번지는 가장자리: 일그러진 원
     var n=Math.min(200,72+r*.24)|0,i,a,q,px,py,cx,cy,x0,y0;g.beginPath();
@@ -203,7 +203,7 @@
   function ground(g,s,view){ // view:{background,tall,part,now,roll(img,tall)}
     if(!ready()||!view.background)return false;
     st.floor=view.floor|0;st.wait=st.wonAt>view.now&&st.wonAt-view.now<=WON_WAIT&&st.floor===5&&!view.lite;st.bank=view.bank;st.off=view.off===undefined?view.now*14:view.off;
-    sync(s,view.background,view.tall,view.part,view.now);
+    sync(s,view.background,view.tall,view.part,view.now,view.lite);
     var w=st.wave;if(w&&(view.lite||view.now-w.from>=w.last))w=st.wave=null; // 절전 그래픽: 번지는 물결 없이 바로 갈아 끼운다(덧그리기 0번)
     if(!w){if(view.idle)prepare(view);view.roll(st.cur,view.tall);return true;}
     var t=clamp((view.now-w.from)/w.last),r=front(w,view.now),under=w.up?st.prev:st.cur,over=w.up?st.cur:st.prev;

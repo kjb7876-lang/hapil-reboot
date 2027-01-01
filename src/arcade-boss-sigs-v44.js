@@ -322,12 +322,14 @@
     var l=T-st.t0,live=state===2,k=live?l-st.warn:0,f=live?1:l/Math.max(1,st.warn),veil=1,body=st.body!=null?st.body:def.body==null||(st.art&&st.art!==def.art)?1:def.body; // body: 그림이 몸을 대신하는 대응은 먹 면을 그만큼만 깐다 함수면 지금 그릴 수 있는 그림에 맞춰 정한다
     if(typeof body==='function')body=body(K);
     if(st.fake){if(live||f>.9)return;veil=f>.62?1-(f-.62)/.28:1;}
+    else if(!live&&K.hot>0&&st.kind!=='safe')veil=1-.62*Math.min(1,K.hot/7)*(1-Math.max(0,Math.min(1,(f-.62)/.25))); // 지금 맞는 먹이 깔려 있는 동안 다음 예고는 옅게 물러나 있다: 지금 안전한 자리가 붉게 덮여 어디로 가라는지 헷갈렸다(1-1 10차 심사)
     c.save();c.globalAlpha=veil;
     if(st.kind==='safe'){
       var sx=st.x+st.vx*k,sy=st.y+st.vy*k,help=st.fake||(!live&&st.veil&&f<st.veil)?'ink':K.mono?'paper':'jade';
       if(!live&&(st.vx||st.vy)){B.seg(c,st.x,st.y,st.x+st.vx*st.active,st.y+st.vy*st.active,2.4,{broken:true,tone:help,alpha:.7});B.ring(c,st.x+st.vx*st.active,st.y+st.vy*st.active,st.r,{tone:help,alpha:.4});}
       // 바깥은 먹 번짐으로 어두워지고 안은 한지 그대로 남는다.
       gloomAt(c,st,T,K,veil);c.globalAlpha=veil;
+      if(live)storm(c,st,sx,sy,k,K);
       haven(c,B,sx,sy,st.r,help,f,live,live?1-k/st.active:0,seed);
     }else{
       if(!live&&(st.vx||st.vy||st.om||st.dr))preview(c,st,T,f,B,seed);
@@ -380,6 +382,28 @@
     if(b){q=g.createRadialGradient(b.x,b.y,30,b.x,b.y,135);q.addColorStop(0,'rgba(0,0,0,.72)');q.addColorStop(.5,'rgba(0,0,0,.5)');q.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=q;g.fillRect(b.x-136,b.y-136,272,272);}
     q=B.pattern(g,'paper','wash');if(q){g.globalAlpha=.2;g.fillStyle=q;g.fillRect(-GLOOM_SIDE,-GLOOM_TOP,W+GLOOM_SIDE*2,H+GLOOM_TOP+GLOOM_LOW);g.globalAlpha=1;} // 물이 고르지 않게 번진 결
     c.globalAlpha=veil;c.drawImage(gloomCv,-GLOOM_SIDE,-GLOOM_TOP,W+GLOOM_SIDE*2,H+GLOOM_TOP+GLOOM_LOW);c.globalAlpha=1;
+  }
+  /* 원 바깥을 쓸어 내는 붓질(1-1 10차 심사 "들어가야 하는 공격은 맞는 순간에도 판이 비어 있다"): 그 보스의 굵은 붓결이 비스듬히 판을 휩쓸고, 원이 그것을 밀어낸다.
+     맞는 자리는 원 바깥 전체 그대로다(판정은 모른다). 한 획을 네 가닥으로 나눠 붓끝이 들쭉날쭉하게 나간다 */
+  var STORM=[8,58,980],STORM_K=1.5,STORM_BOX=[-30,-150,420,960],stormCv=null,stormKey='';
+  function storm(c,st,x,y,k,K){
+    var tile=K.storm&&K.storm(),out=Math.max(0,Math.min(1,(st.active-k)/9)),b=K.boss,X=STORM_BOX,grow=Math.min(k,18),key,g,q;if(!tile||!(out>0)||typeof document==='undefined')return;
+    key=[st.t0,Math.round(x),Math.round(y),Math.round(grow*2),st.r].join();
+    if(!stormCv){stormCv=document.createElement('canvas');stormCv.width=X[2]*STORM_K;stormCv.height=X[3]*STORM_K;}
+    if(stormKey!==key){stormKey=key;g=stormCv.getContext('2d');g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-over';g.clearRect(0,0,stormCv.width,stormCv.height);g.setTransform(STORM_K,0,0,STORM_K,-X[0]*STORM_K,-X[1]*STORM_K);
+      sweep(g,st,x,y,grow,K,tile);
+      if(b){g.globalCompositeOperation='destination-out';q=g.createRadialGradient(b.x,b.y,46,b.x,b.y,150);q.addColorStop(0,'rgba(0,0,0,.9)');q.addColorStop(.5,'rgba(0,0,0,.66)');q.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=q;g.fillRect(b.x-150,b.y-150,300,300);g.globalCompositeOperation='source-over';}} // 휘두르는 보스는 가리지 않는다
+    q=c.globalAlpha;c.globalAlpha=q*out;c.drawImage(stormCv,X[0],X[1],X[2],X[3]);c.globalAlpha=q;
+  }
+  function sweep(c,st,x,y,k,K,tile){
+    var n=STORM[0],wide=STORM[1],long=STORM[2],turn=((st.t0+Math.round(st.x))%2?1:-1),i,j,p,sw,sh=tile.height/4;
+    c.save();c.beginPath();c.rect(-60,-260,W+120,H+520);c.moveTo(x+st.r+7,y);c.arc(x,y,st.r+7,0,TAU,true);c.clip('evenodd');c.translate(W/2,H/2-10);c.rotate(turn*.98);
+    for(i=0;i<n;i++){c.save();c.translate(0,(i-(n-1)/2)*(wide+15)+6*Math.sin(i*2.7));c.scale(i%2?1:-1,i%3===1?-1:1);
+      p=Math.max(0,Math.min(1,(k-i*.9)/7));if(p>0&&K.fx&&K.fx.finish){c.globalAlpha=1;K.fx.finish(c,'slash',-long*.56,0,long*.56,0,{head:p,fat:.6,alpha:.88,flip:i%2===1});} // 먹을 머금은 몸: 결만 깔면 흰 빗줄기로 보인다
+      for(j=0;j<4;j++){p=(k-i*.9-j*.35-((i*5+j*3)%4)*.4)/6.5;if(p<=0)continue;p=1-Math.pow(1-Math.min(1,p),2);sw=tile.width*p;
+        c.globalAlpha=Math.min(1,p*2)*(.74+.05*((i+j)%3));c.drawImage(tile,0,j*sh,sw,sh,-long/2,-wide/2+j*wide/4,long*p,wide/4+.4);}
+      c.restore();}
+    c.restore();
   }
   function paintStroke(c,st,T,K,def){
     var state=stateOf(st,T);if(state===0||st.kind==='hold')return;
@@ -434,8 +458,9 @@
       if(def.scene){c.save();try{def.scene(c,q,q.age,K);}finally{c.restore();}}
       // 예고는 땅의 얼룩이라 먼저 깔고, 지금 맞는 먹은 그 위에 그린다: 뒤차의 붉은 예고가 달리는 차를 덮어 붉게 묻혔다(12-31 심사). 대피 자리는 제 차례를 지킨다
       var under=function(st){return st.kind!=='safe'&&stateOf(st,q.age)===1;};
+      K.hot=0;q.strokes.forEach(function(z){if(z.fake||z.kind==='safe'||z.kind==='hold'||stateOf(z,q.age)!==2)return;K.hot=Math.max(K.hot,z.t0+z.warn+z.active-q.age);});
       for(var pass=0;pass<2;pass++)for(var i=0;i<q.strokes.length;i++){var st=q.strokes[i];if(under(st)!==!pass)continue;
-        if(pad){if(st.kind==='safe'){gloomAt(c,st,q.age,K,1);c.globalAlpha=1;continue;}if(!reaches(shown(st),pad[0],pad[1]))continue;}
+        if(pad){if(st.kind==='safe'){gloomAt(c,st,q.age,K,1);c.globalAlpha=1;if(stateOf(st,q.age)===2&&!st.fake){var in_=q.age-st.t0-st.warn;storm(c,st,st.x+st.vx*in_,st.y+st.vy*in_,in_,K);}continue;}if(!reaches(shown(st),pad[0],pad[1]))continue;}
         paintStroke(c,st,q.age,K,def);}
     }finally{c.restore();LOW=H;HIGH=0;}
   }
