@@ -5,7 +5,7 @@
 새 그림이 아니라 같은 그림을 다시 새긴다: 밝기의 흐름(구조 텐서)을 따라 붓털 결을 흘리고, 그 결로 어두운 곳을 갈라 긋고, 윤곽에 먹선을 얹는다. 칸·크기·움직임은 그대로다.
 컴퓨터 안에서만 돈다(numpy·scipy·PIL, 비용 없음). 두 번 새기지 않도록 원본은 git 의 BASE 판에서 읽는다.
 
-  python3 tools/engrave-boss-art-v43.py --out <작업 폴더> [--install] <키>[:세기[:밝힘]] …     (밝힘이 1 보다 작으면 어둠에 뭉갠 그림의 중간 밝기를 끌어올린다. 키 하나가 선 자세와 @attack @death @hit 를 모두 뜻한다)
+  python3 tools/engrave-boss-art-v43.py --out <작업 폴더> [--install] <키>[:세기[:밝힘[:곱]]] …     (밝힘이 1 보다 작으면 어둠에 뭉갠 그림의 중간 밝기를 끌어올린다. 곱은 새기기 전에 그림 전체를 그만큼 밝힌다: 너무 어두워 그림자처럼 보이던 그림에만 쓴다. 키 하나가 선 자세와 @attack @death @hit 를 모두 뜻한다)
 """
 import io, json, os, subprocess, sys
 import numpy as np
@@ -13,7 +13,7 @@ from PIL import Image
 from scipy.ndimage import gaussian_filter as G, map_coordinates as at
 
 BASE = '59a5c32'  # 새기기 전 그림이 있는 판
-LOW, LIMIT, BASE_LIMIT = 40, 200000, 89000
+LOW, LIMIT, BASE_LIMIT = 32, 200000, 89000
 
 def flow(L, soft):
     """밝기가 가장 덜 변하는 쪽(선이 흘러야 할 방향)."""
@@ -45,14 +45,17 @@ def engrave(cell, k, seed, lift=1.):
     g = np.clip(out / np.maximum(L0, .03), 0, 2.4)[..., None]; col = np.clip(rgb * g, 0, 1); col = np.clip(np.where(g > 1.6, col * .5 + out[..., None] * .5, col), 0, 1)
     return Image.fromarray((np.dstack([col, al]) * 255 + .5).astype(np.uint8), 'RGBA')
 
+def brighten(im, gain):
+    a = np.asarray(im).astype(np.float32); c = a[..., :3] * gain; over = c > 150; c = np.where(over, 150 + (c - 150) * .35, c); return Image.fromarray(np.dstack([np.clip(c, 0, 250), a[..., 3]]).astype(np.uint8), 'RGBA')  # 밝은 쪽 끝은 눌러 하얗게 타지 않게 한다
+
 def main():
     av = sys.argv[1:]; work = av[av.index('--out') + 1]; os.makedirs(work, exist_ok=True); man = json.load(open('media/arcade-v43/manifest.json')); keys = [v for i, v in enumerate(av) if not v.startswith('--') and av[i - 1] != '--out']
     for q in keys:
-        key, k, lift = (q.split(':') + ['', ''])[:3]; k = float(k or .55); lift = float(lift or 1)
+        key, k, lift, gain = (q.split(':') + ['', '', ''])[:4]; k = float(k or .55); lift = float(lift or 1); gain = float(gain or 1)
         for m in ('', '@attack', '@death', '@hit'):
             name = key + m + '.webp'; e = man.get(name)
             if not e: continue
-            im = Image.open(io.BytesIO(subprocess.check_output(['git', 'show', BASE + ':media/arcade-v43/' + name]))).convert('RGBA'); w, h = e['cell']; sheet = Image.new('RGBA', im.size, (0, 0, 0, 0))
+            im = Image.open(io.BytesIO(subprocess.check_output(['git', 'show', BASE + ':media/arcade-v43/' + name]))).convert('RGBA'); w, h = e['cell']; im = im if gain == 1 else brighten(im, gain); sheet = Image.new('RGBA', im.size, (0, 0, 0, 0))
             for i in range(e['frames']): sheet.paste(engrave(im.crop((i * w, 0, i * w + w, h)), k, 7, lift), (i * w, 0))
             out = os.path.join(work, name); limit = BASE_LIMIT if m in ('', '@attack') else LIMIT
             for quality in range(84, LOW - 1, -4):

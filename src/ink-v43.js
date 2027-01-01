@@ -161,7 +161,7 @@
         var side=Math.abs(x/w-.5)*2,wob=x<w/2?EL[y]:ER[y],lane=Math.max(0,Math.min(1,(side-.40-wob*.5)/.46));lane=lane*lane*(3-2*lane); // 0 가운데 통로 → 1 양옆
         var deep=Math.max(0,Math.min(1,(side-.62-wob)/.38));deep*=deep; // 맨 가장자리로 갈수록 농묵
         var ink=Q[i],pool=Math.max(0,ink-QB[i]),dry=Math.max(0,(D[i]-L[i])/(D[i]+22)); // pool: 겹 안쪽에 고인 물 · dry: 원화의 잔결은 짙은 곳에서만 옅게
-        var tone=1-ink*(.17+.56*lane)-pool*(.34+.5*lane)-dry*(.05+.42*lane)*(.35+.65*ink)-.15*deep*(.25+.75*ink);
+        var tone=1-ink*(.34+.39*lane)-pool*(.62+.22*lane)-dry*(.05+.42*lane)*(.35+.65*ink)-.15*deep*(.25+.75*ink);
         tone+=(rnd()-.5)*.018;                        // 먹 입자
         tone=Math.max(.1,Math.min(1,tone));
         var gx0=x/w*cw-.5,cx=Math.floor(gx0),fx=gx0-cx,c0=Math.max(0,cx),c1=Math.min(cw-1,cx+1),w00=(1-fx)*(1-fy),w10=fx*(1-fy),w01=(1-fx)*fy,w11=fx*fy;

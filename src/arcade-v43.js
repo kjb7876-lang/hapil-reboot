@@ -1293,6 +1293,7 @@
   /* 판정은 그대로 둔 채 지금 방향으로 점점 빨라져 맵 밖으로 나가게 한다(갑자기 사라지거나 판정이 꺼지지 않는다) */
   var HURRY_ACC=300,HURRY_MAX=440;
   function driftBullets(s){for(var j=0;j<s.n&&s.drifted.length<DRIFT_CAP*5;j++)s.drifted.push(s.bx[j],s.by[j],s.bsize[j]===SHAPE_PROP?WHITE:s.bcolor[j],s.ba[j],s.bs[j]*TICK);s.n=0;}
+  function exitStep(s,i){var da=Math.atan2(Math.cos(s.ba[i]),Math.sin(s.ba[i]));s.ba[i]+=da>EXIT_TURN?EXIT_TURN:da<-EXIT_TURN?-EXIT_TURN:da;var es=Math.max(s.bs[i],EXPIRE_SPEED*.5)*EXIT_GROW;s.bs[i]=es>EXIT_MAX?EXIT_MAX:es;var ex2=s.bx[i]+=Math.cos(s.ba[i])*s.bs[i]*TICK,ey2=s.by[i]+=Math.sin(s.ba[i])*s.bs[i]*TICK; if(ex2<-36||ex2>W+36||ey2<-48||ey2>H+36)removeBullet(s,i);}
   function exiting(s){for(var i=0;i<s.n;i++)if(s.bexit[i])return true;return false;}
   function clearNonBullets(s){s.lasers.length=0;s.figures.length=0;s.ripples.length=0;if(s.floor)s.floor.pieces.length=0;}
   /* 패턴·잡몹 구간이 끝날 때 화면 탄을 지우는 것은 1분에 한 번(사용자 11-15 "하트모으면 탄모두없어지는거 쿨타임 1분으로해서 너무 자주 발생하지않게", 카드 답: 패턴 깰 때).
@@ -1522,8 +1523,8 @@
   var HOLD_TAIL=110,HOLD_OWED=420;
   // 떠 있는 탄 때문에 다음으로 넘어가지 못하는 틱(tailPassing 과 같은 잣대). 열 틱에 한 번만 센다
   function holdTail(s){
-    if(s.holdTail===undefined||s.tick%10===0){var i,t,m=0,v,low=!s.boss.mid&&!bossStays(s);
-      for(i=0;i<s.n;i++){if(s.bexit[i]||s.bage[i]<0)continue;t=leaveTicks(s,i);if(!low){v=Math.sin(s.ba[i])*s.bs[i]*TICK;if(s.by[i]>=H*.7)continue;if(v>0)t=Math.min(t,(H*.7-s.by[i])/v);}else if(s.by[i]>s.player.y+40)t=Math.min(t,40);m=Math.max(m,t);}
+    if(s.holdTail===undefined||s.tick%10===0){var i,t,m=0,v,low=!s.boss.mid&&!bossStays(s),line=s.bossV44&&s.paced&&s.entranceAll?Math.min(H-70,s.player.y+46):0;
+      for(i=0;i<s.n;i++){if(s.bexit[i]||s.bage[i]<0)continue;t=leaveTicks(s,i);if(!low){v=Math.sin(s.ba[i])*s.bs[i]*TICK;if(s.by[i]>=H*.7)continue;if(v>0)t=Math.min(t,(H*.7-s.by[i])/v);}else if(line){v=Math.sin(s.ba[i])*s.bs[i]*TICK;if(s.by[i]>=line)continue;if(v>0)t=Math.min(t,(line-s.by[i])/v);} /* 마지막 단계도 탄이 영웅을 지나가면 끝난다(tailPassing) */else if(s.by[i]>s.player.y+40)t=Math.min(t,40);m=Math.max(m,t);}
       s.holdTail=Math.min(480,m);}
     return s.holdTail;
   }
@@ -1568,7 +1569,7 @@
     s.downQuiet=(s.calm?!pendingProjectiles(s):s.paced&&!hasVolley(s)&&fewBullets(s))&&!beamsOrFiguresLive(s)&&!groundLive(s)&&!bossV44Casting(s)?(s.downQuiet||0)+1:0;
     if(s.cardDown&&!open&&farewellWaits(s)&&!beamsOrFiguresLive(s)&&!bossV44Casting(s)){s.riseWait=(s.riseWait||0)+1;if(farewellLow(s)){if(s.boss.downHold>1)s.boss.downHold=1;if(s.boss.targetY>BOSS_REST)s.boss.targetY=BOSS_REST;}}
     if(s.downQuiet>=DOWN_IDLE&&open)s.downEnd=Math.min(s.downEnd,Math.max(cardMin(s),t));
-    if(s.paced&&s.cardDown&&!s.boss.mid&&s.downQuiet>=(t>=s.downEnd?QUIET_WAVE:QUIET_EARLY)&&finalPhase(s)&&!bossStays(s)&&!spQuiet(s)&&!s.spHold&&!s.figPend){s.downQuiet=0;if(t<s.downEnd)s.downEnd=Math.max(cardMin(s),t); /* 소절이 더 쏠 것 없이 남았으면 거기서 닫고 물결로 잇는다 */s.quietWaves=(s.quietWaves||0)+1;lastWave(s,s.quietWaves,true);}
+    if(s.paced&&s.cardDown&&!s.boss.mid&&s.downQuiet>=(t>=s.downEnd?QUIET_WAVE:QUIET_EARLY)&&finalPhase(s)&&!bossStays(s)&&!spQuiet(s)&&!s.spHold&&!s.figPend&&!phase2Native()?.owes?.(s)){ /* 밀린 큰 공격은 판이 다 비어야 열린다: 기다리는 동안 물결을 보태면 판이 비지 않아 큰 공격은 끝내 못 나오고 7초를 서 있었다(1-2, 22스테이지) */s.downQuiet=0;if(t<s.downEnd)s.downEnd=Math.max(cardMin(s),t); /* 소절이 더 쏠 것 없이 남았으면 거기서 닫고 물결로 잇는다 */s.quietWaves=(s.quietWaves||0)+1;lastWave(s,s.quietWaves,true);}
     if(s.paced&&s.cardDown&&!s.boss.mid&&t>=s.downEnd)tailHurry(s,bossStays(s));
   }
   /* 쏠 것을 다 쏜 보스의 마지막 몇 발: 영웅을 이미 지나간 탄은 빨라져 나가고, 몇 발만 남으면 위의 탄도 부드럽게 빨라진다(사용자 11-19 "탄환만 있을때는 탄환을 가속"). 방향과 판정은 그대로다. */
@@ -1598,9 +1599,10 @@
   /* 쓰러지기 전 마지막 먹보라(1-1 12차 심사 셋 "마지막 공격이 싸움에서 가장 한산하다"): 정말 쓰러지는 보스는 남은 힘을 부채꼴 먹물결 두세 겹으로 쏟고 쓰러진다. 빈 판을 보며 기다리는 끝이 아니라 물결을 타고 넘는 끝이 된다.
      물결은 한 겹씩 반 칸 어긋나고 간격과 빠르기가 고르니 틈을 따라 흘러 나갈 수 있다. 밀린 특수 구간을 기다리며 판이 빈 동안에도 한 겹씩 온다(QUIET_WAVE). 수는 난이도를 따르고 휴대폰은 두 알 적다 */
   /* 물결의 장단(1-1 15차 심사 연출 "격파 직전이 오히려 한산하다: 두어 발이 2초 내려오고 끝난다"): 겹은 갈수록 바투 이어지고(LAST_AT) 한 겹마다 조금씩 돌아, 기울어진 틈 하나를 따라 흘러가면 다 넘긴다. 반 칸씩 어긋나던 것보다 많아 보여도 옮길 거리는 짧다 */
-  var LAST_WAVES={gentle:[3,5],normal:[5,7],hell:[6,9]},LAST_AT=[0,14,26,36,44,51],LAST_TURN=.045,LAST_FAN=.2,QUIET_WAVE=24,QUIET_EARLY=34;
+  /* 1-2 16차 심사 연출·VFX "격파 직전 2~3초에 새 공격이 없다": 다섯 겹을 0.7초에 다 쏟고 나면 탄이 내려가는 4초 내내 보스가 서 있었다. 같은 수를 두 배 길게 나누어 쏘되 뒤의 겹일수록 조금씩 빨라(LAST_PUSH) 영웅 높이에 닿는 간격은 전과 같다 */
+  var LAST_WAVES={gentle:[3,5],normal:[5,7],hell:[6,9]},LAST_AT=[0,24,46,66,84,100],LAST_PUSH=.045,LAST_TURN=.045,LAST_FAN=.2,QUIET_WAVE=24,QUIET_EARLY=34;
   function lastWave(s,k,keep){
-    var q=LAST_WAVES[s.difficulty]||LAST_WAVES.normal,n=q[1]-(s.compact?2:0),turn=(s.seg%2?1:-1)*LAST_TURN*(keep?2*Math.sin(k*1.1):k-(q[0]-1)/2),b=s.boss,a=ACTORS[b.actor]||{},i,v=(LAST_MAX[s.difficulty]||LAST_MAX.normal)*.86*mobileSpeed(s);
+    var q=LAST_WAVES[s.difficulty]||LAST_WAVES.normal,n=q[1]-(s.compact?2:0),turn=(s.seg%2?1:-1)*LAST_TURN*(keep?2*Math.sin(k*1.1):k-(q[0]-1)/2),b=s.boss,a=ACTORS[b.actor]||{},i,v=(LAST_MAX[s.difficulty]||LAST_MAX.normal)*.86*mobileSpeed(s)*(keep?1:1+LAST_PUSH*k);
     if(k>=q[0]&&!keep||s.calm||b.y>BOSS_REST+BOSS_SWAY+CALM_BELOW)return; // 탄은 보스가 위에 있을 때만 난다(사용자 11-19)
     for(i=0;i<n;i++)spawn(s,b.x,b.y,Math.PI/2+(i-(n-1)/2)*LAST_FAN+turn,v,{color:a.c2===undefined?a.c1||0:a.c2,size:0,sure:true});note(s,'lastWave');
   }
@@ -1614,13 +1616,16 @@
       s.bacc[i]=LAST_ACC;s.bmax[i]=max;}}
   // 같은 보스의 다음 페이즈는 남은 탄이 모두 영웅 높이 아래로 내려가면 연다. 탄은 지우지도 빠르게 하지도 않고 제 길로 나간다. 빈 판에서 여는 큰 공격은 새 페이즈가 스스로 판이 빌 때까지 기다렸다가 연다(1-1: 빈 막대로 4초 넘게 서 있느니 새 단계 이름과 함께 숨을 고른다).
   // 중간보스가 쓰러지는 때도 같다: 마지막 탄이 영웅을 지나가면 바로 쓰러지고 그 탄은 제 길로 나간다(본 보스는 격파 연출이 판을 비우므로 탄이 다 나간 뒤에 쓰러진다). 다 피한 뒤에도 빈 막대로 몇 초 서 있던 것(심사 12-31 3차)
-  function tailPassing(s){if(!s.bossV44||!s.paced||!s.cardEnding.stays&&!cardKeepsBullets(s)||s.tick-s.cardEnding.tick<CARD_BREAK_PAUSE||s.weapons.length||s.cannons.length)return false;
-    for(var i=0;i<s.n;i++)if(s.by[i]<H*.7&&!(Math.sin(s.ba[i])<-.05&&!s.bbounce[i]&&!s.bturn[i]))return false;return true;} // 튕김이 끝나 위로 빠지는 탄은 기다리지 않는다: 느린 탄 한 발이 7초를 붙들던 것(1-1)
+  /* 정말 쓰러지는 보스: 남은 탄이 모두 영웅을 지나가면 바로 쓰러지고, 지나간 탄은 빨라져 제 길로 맵 밖까지 나간다(1-2 16차 심사: 다 피한 뒤에도 1~2초를 더 서 있었다). 쏘는 중인 묶음·솟는 그림·마지막 물결이 남았으면 기다린다 */
+  function lastTail(s){var e=s.cardEnding;return !!(e&&e.defeated&&!e.stays&&!cardKeepsBullets(s)&&s.bossV44&&s.paced&&s.entranceAll&&!s.boss.mid);}
+  function tailPassing(s){var last=lastTail(s),line=last?Math.min(H-70,s.player.y+46):H*.7;if(!s.bossV44||!s.paced||!s.cardEnding.stays&&!cardKeepsBullets(s)&&!last||s.tick-s.cardEnding.tick<(last?LAST_AT[LAST_AT.length-1]+CARD_BREAK_PAUSE:CARD_BREAK_PAUSE)||s.weapons.length||s.cannons.length)return false;
+    if(last&&(hasVolley(s)||s.risers&&s.risers.some(flyingInk)))return false;
+    for(var i=0;i<s.n;i++)if(s.by[i]<line&&!(Math.sin(s.ba[i])<-.05&&!s.bbounce[i]&&!s.bturn[i]))return false;return true;} // 튕김이 끝나 위로 빠지는 탄은 기다리지 않는다: 느린 탄 한 발이 7초를 붙들던 것(1-1)
   function cardEndingDone(s){var e=s.cardEnding;
     if(s.entranceAll&&(pendingProjectiles(s)&&!tailPassing(s)||s.bombPulse&&!e.stays))return false; // 마지막 순간에 쓴 필살기의 연출이 격파·등장 연출에 지워지지 않게 다 보인 뒤 넘어간다(12-31)
     if(s.entranceAll&&!e.stays&&groundLive(s)&&s.tick-e.tick<GROUND_MAX)return false; // 떨어지던 조각·솟던 그림도 제 길을 다 간다(12-25)
     if(s.tick-e.tick>=CARD_ENDING_MAX)return true;
-    if(e.stays?s.tick-e.tick<CARD_BREAK_PAUSE:s.n&&!cardKeepsBullets(s))return false;
+    if(e.stays?s.tick-e.tick<CARD_BREAK_PAUSE:s.n&&!cardKeepsBullets(s)&&!tailPassing(s))return false;
     for(var i=0;i<s.lasers.length;i++){var l=s.lasers[i];if(l.age<=l.warn+l.active)return false;}return !s.figures.length;}
   /* 반사탄(사용자 11-19 "반사탄도 생성해서 탄환이 벽에 닿으면 반사되어 마치 빛이 거울에 닿으면 반사되는 각도로 … 1-2번 튕기면 맵밖으로"): 실제 게임 보스전에서
      몇 초마다 보스가 좌우 벽을 향해 비스듬한 탄 몇 알을 쏜다. 벽에서 입사각=반사각으로 꺾이고(좌우 벽은 θ→π−θ, 위 벽은 θ→−θ), 이지 1번·노멀 1~2번·헬 2번 튕긴 뒤 화면 밖으로 나간다(아래로는 튕기지 않는다). */
@@ -1633,10 +1638,11 @@
       spawn(s,b.x+side*18,b.y+12,ang,[70,80,86][lvl],{color:c,size:0,bounce:bounce,mirror:1});}
   }
   function endCard(s,defeated){
+    var tail=defeated&&lastTail(s)&&s.n>0;if(tail)flushBullets(s);
     bossV44Clear(s);s.cardEnding=null;
     var card=segment(s),left=timeLeft(s),b=s.boss,nextAt=nextSegmentIndex(s),next=SEGMENTS[nextAt],cinematic=s.cinematicEncounter;
     var hold=defeated&&cinematic&&cinematic.actor===card.actor&&cinematic.stageIndex===card.stage&&(!next||next.kind!=='card'||next.actor!==card.actor||next.stage!==card.stage);
-    var keepB=cardKeepsBullets(s),wiped=0;if(hold)clearBossEntranceHazards(s,keepB);else if(keepB){if(!bossStays(s))clearNonBullets(s);}else if(!(s.entranceAll&&next&&next.kind==='card'&&next.actor===card.actor&&next.stage===card.stage))wiped=breakWipe(s); // 같은 보스가 이어 가면 탄·패턴을 그대로 둔다
+    var keepB=cardKeepsBullets(s),wiped=0;if(hold)clearBossEntranceHazards(s,keepB||tail);else if(keepB){if(!bossStays(s))clearNonBullets(s);}else if(!(s.entranceAll&&next&&next.kind==='card'&&next.actor===card.actor&&next.stage===card.stage))wiped=breakWipe(s); // 같은 보스가 이어 가면 탄·패턴을 그대로 둔다
     if(defeated){s.cleared++;gainExp(s,Math.round((card.spell?16:10)*phaseShare(s,card,'exp')));s.score+=Math.round(left)*300+wiped*30;var nd=card.spell?CARD_DROPS:PLAIN_DROPS,shards=0,fin=!s.spellOnly&&(!next||next.kind!=='card'||next.actor!==card.actor),lifeDrop=fin&&!card.mid&&isSeohaHero(s);if(card.spell){s.shardRest=(s.shardRest||0)+phaseShare(s,card,'named')-1;shards=Math.floor(s.shardRest+1e-6);s.shardRest-=shards;} /* 빠진 페이즈의 필살 조각 몫 */if(fin)nd=card.spell||lifeDrop?1:0; /* 잭팟이 터지는 마지막 패턴은 낱개 하트를 떨구지 않는다(심사 11-20: 잭팟이 흩어진 낱개와 섞여 묽어짐). 스펠이면 필살 조각 하나만 */for(var i=0;i<nd;i++)dropItem(s,dropAt(b.actor,i,nd,b.x,b.y,0),dropAt(b.actor,i,nd,b.x,b.y,1),lifeDrop||card.spell&&(i===1||nd===1)?1:0,lifeDrop);for(i=0;i<shards;i++)dropItem(s,dropAt(b.actor,nd+i,nd+shards,b.x,b.y,0),dropAt(b.actor,nd+i,nd+shards,b.x,b.y,1),1); /* 서하는 보스 격파 큰 하트가 목숨 +1(사용자 11-20) */ /* 하트는 보스 발치 구름 아래에서 솟는다: 먹으로 스미는 몸 한가운데를 가리지 않게(사용자 11-16) */}else s.timeouts++;
     // 이름 붙은 패턴을 폭탄 없이, 맞지 않고 넘기면 보너스
     if(defeated&&!s.spellOnly&&(!next||next.kind!=='card'||next.actor!==card.actor)){bombReward(s,card,next);jackpot(s,!!card.mid,b.x,b.y);} // 이 인물의 마지막 패턴: 잭팟(스펠 연습은 제외)
@@ -2690,8 +2696,7 @@
     var p=s.player,px=p.x,py=p.y,struck=false,grazed=0,hitScale=s.rules.hitScale,i,k,field=slowField(s),fr=field[0],fs=field[1],tempo=abilityOf(s).bulletSpeed;
     for(i=s.n-1;i>=0;i--){
       var age=++s.bage[i];
-      if(s.bexit[i]){var da=Math.atan2(Math.cos(s.ba[i]),Math.sin(s.ba[i]));s.ba[i]+=da>EXIT_TURN?EXIT_TURN:da<-EXIT_TURN?-EXIT_TURN:da;var es=Math.max(s.bs[i],EXPIRE_SPEED*.5)*EXIT_GROW;s.bs[i]=es>EXIT_MAX?EXIT_MAX:es;var ex2=s.bx[i]+=Math.cos(s.ba[i])*s.bs[i]*TICK,ey2=s.by[i]+=Math.sin(s.ba[i])*s.bs[i]*TICK;
-        if(ex2<-36||ex2>W+36||ey2<-48||ey2>H+36)removeBullet(s,i);continue;} // 나가는 탄: 판정 없이 점점 빨라져 화면 밖으로
+      if(s.bexit[i]){exitStep(s,i);continue;} // 나가는 탄: 판정 없이 점점 빨라져 화면 밖으로
       if(s.bat[i]&&age===s.bat[i]){
         var mode=s.bmode[i];
         if(mode===MODE_SPLIT||mode===MODE_BRANCH){
@@ -3419,6 +3424,7 @@
     var v44X=s.player.x,v44Y=s.player.y;
     movePlayer(s,input);enemyClock(s);patternClock(s);
     if(s.stage==='bossClear'){
+      for(var out=s.n-1;out>=0;out--)if(s.bexit[out])exitStep(s,out); // 쓰러지는 순간 영웅 아래로 지나간 탄은 격파 연출 동안 제 길로 맵 밖까지 나간다
       if(s.party)PARTY.follow(s);
       if(s.hue&&s.itemCount&&s.tick-s.bossClear.startedTick>=ITEMS_HOME)updateItems(s,true);
       if(s.tick>=s.bossClear.readyTick)advance(s);

@@ -202,7 +202,7 @@
     if(jack&&opt.hold)jack.t=JACK_START-3;else drawJackpot(ctx,s,c,opt.heart||null,playing); // hold: 보스의 마지막 큰 먹 불꽃을 기다렸다가 그 자리에서 튀어나온다
     // 받은 값: 영웅 머리 위로 띄운다(영웅 그림에 가리지 않게)
     ctx.textAlign='center';ctx.textBaseline='alphabetic';
-    for(i=popups.length-1;i>=0;i--){var q=popups[i],u=q.t/POPUP_TICKS;if(playing)q.t++;if(q.t>POPUP_TICKS){popups.splice(i,1);continue;}
+    for(i=popups.length-1;i>=0;i--){var q=popups[i],u=q.t/POPUP_TICKS;if(playing)q.t++;if(q.t>POPUP_TICKS){popups.splice(i,1);continue;}if(opt.hush)continue;
       ctx.globalAlpha=u<.7?1:(1-u)/.3;ctx.font=(q.top?'800 14px ':'700 12px ')+(Ink?SERIF:SANS);var txt='+'+comma(q.v),sub=q.n>1?' '+localText('{n}개',{n:q.n}):'',half=(ctx.measureText(txt).width+(sub?ctx.measureText(sub).width*.8:0))/2+4;
       var py=Math.max(54,Math.min(q.y,p.y)-46-16*Math.sqrt(u)),px=Math.max(half,Math.min(W-half,q.x));
       ctx.lineJoin='round';ctx.lineWidth=Ink?3:2.6;ctx.strokeStyle=Ink?c.halo:'rgba(44,30,14,.9)';ctx.textAlign='left';var x0=px-half+4,tw=ctx.measureText(txt).width;ctx.strokeText(txt,x0,py);ctx.fillStyle=Ink?(q.top?c.gold:c.text):q.top?'#e8b530':PAPER;ctx.fillText(txt,x0,py);

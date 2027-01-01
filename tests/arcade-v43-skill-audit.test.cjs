@@ -65,8 +65,8 @@ test('필살 단추: 아무것도 없는 등장·격파 직후에는 쓰지 않�
   for(;!(s.bossEntrance&&s.stage==='intro'&&s.bossEntrance.readyTick&&s.bossEntrance.readyTick-s.tick===8)&&t<60*60*6;t++){s.bombs=0;if(s.stage==='wave')for(const m of s.mobs)m.hp=Math.min(m.hp,2);drive(s,t);calm(s);}
   s.bombs=2;const used=s.bombsUsed;drive(s,t++,{bomb:true});for(let i=0;i<14;i++)drive(s,t++);assert.equal(s.bombsUsed,used,'등장 중에 누른 것은 쓰지도 모아 두지도 않는다');
   drive(s,t++,{bomb:true});assert.equal(s.bombsUsed,used+1,'전투가 시작되면 바로 쓰인다');assert(s.events.includes('bomb'));calm(s);
-  // 카드가 끝나 화면이 다 비었을 때: 아낀다
-  for(;!(s.cardEnding&&!s.n&&!s.lasers.length&&!s.figures.length&&!s.bombPulse)&&t<60*60*10;t++){s.bombs=0;drive(s,t);calm(s);}
+  // 카드가 끝나 화면이 다 비었을 때: 아낀다. 1-2 뒤로는 마지막 탄이 영웅을 지나가면 바로 쓰러져 빈 화면이 저절로는 거의 생기지 않는다 → 남은 탄을 걷어 그 순간을 만든다
+  for(;!(s.cardEnding&&!s.n&&!s.lasers.length&&!s.figures.length&&!s.bombPulse)&&t<60*60*10;t++){s.bombs=0;drive(s,t);calm(s);if(s.cardEnding)s.n=0;}
   assert(s.cardEnding);s.bombs=2;const kept=s.bombsUsed;drive(s,t++,{bomb:true});assert.equal(s.bombsUsed,kept);assert(s.bombs>=2);
   // 남은 필살기가 없으면 알린다
   const e=make(1,'normal');for(let i=0;i<200;i++)drive(e,i);calm(e);e.bombs=0;drive(e,200,{bomb:true});assert(e.events.includes('bombEmpty'));

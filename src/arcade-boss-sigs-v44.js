@@ -333,10 +333,18 @@
   /* 공격이 걷히는 모습(1-1 11차 심사 "큰 공격이 투명도만 내려 사라진다"): 먹 면이 얼룩으로 갈라져 온 쪽부터 마르며 걷힌다. 판정은 이미 끝났다 */
   var DRY=20,SINK=10;
   // 마른 결은 처음부터 옅은 얼룩으로만 남는다(1-1 15차 심사 VFX·UX: 걷히는 줄무늬가 진해 다음 예고와 섞였다)
-  function traceOf(past,life){return .2*Math.min(1,past/4)*(past<9?1:1-(past-9)/Math.max(1,life-9));}
+  function traceOf(past,life){return .13*Math.min(1,past/4)*(past<9?1:1-(past-9)/Math.max(1,life-9));}
+  /* 먹이 물러나는 모습(1-2 16차 심사 VFX·UX "끝난 먹이 네모 판째로 옅어져 아직 아픈 자리로 보인다"): 면이 통째로 옅어지지 않고 두 긴 변에서 가운데 한 가닥으로 빠르게 좁아지며 마른다.
+     비켜난 자리가 먼저 깨끗해져, 다음 안전한 길이 그 틈에 바로 드러난다 */
+  function recede(past){return Math.max(0,1-Math.pow(past/SINK,.62));}
+  function shrink(c,st,past,K,seed,a){
+    var q=recede(past),o={alpha:a*.86,seed:seed%977,halo:0,wave:2+5*(1-q),grain:false,tuft:false},r,l,T,m;if(!(q>.02)||!K.slab)return;
+    if(st.kind==='rect'){r=rectAt(st,st.active);if(r[2]-r[0]>r[3]-r[1]){T=(r[3]-r[1])*q;m=(r[1]+r[3])/2;if(T>4)K.slab(c,r[0],m-T/2,r[2],m+T/2,o);}else{T=(r[2]-r[0])*q;m=(r[0]+r[2])/2;if(T>4)K.slab(c,m-T/2,r[1],m+T/2,r[3],o);}}
+    else{l=barAt(st,st.active);T=st.w*q;if(T>4)K.slabBar(c,l[0],l[1],l[2],l[3],T,o);}
+  }
   function dryAway(c,st,past,life,seed,K,way){
     var box,L,T,e,a=c.globalAlpha,l,dx,dy;if(!K||!K.dry||!K.ready()||!(life>4))return false;
-    c.save();if(past<SINK)soak(c,st,st.active,K,seed,a*.5*Math.pow(1-past/SINK,1.4),0); // 먹은 그대로 종이에 스며 사라진다
+    c.save();if(past<SINK&&(st.kind==='rect'||st.w>=14))shrink(c,st,past,K,seed,a);
     if(st.kind==='rect'){box=rectAt(st,st.active);var w=box[2]-box[0],h=box[3]-box[1],wide=w>h;if(Math.min(w,h)<14){c.restore();return false;}L=wide?w:h;T=wide?h:w;
       if(wide){if(st.vx<0){c.translate(box[2],box[1]);c.transform(0,1,-1,0,0,0);}else{c.translate(box[0],box[1]);c.transform(0,1,1,0,0,0);}}
       else if(st.vy<0){c.translate(box[0],box[3]);c.scale(1,-1);}else c.translate(box[0],box[1]);}
@@ -400,7 +408,7 @@
   // 원이 걷힌다: 가운데부터 말라 둥근 물 자국만 남았다가 스러진다
   function dryDisc(c,st,past,life,seed,B){
     var k=st.active,e=past/life,x=st.x+(st.vx||0)*k,y=st.y+(st.vy||0)*k,R=st.r+(st.dr||0)*k,a=c.globalAlpha;if(e>=1)return;
-    if(past<SINK&&B.disc)B.disc(c,x,y,R,{alpha:a*.45*Math.pow(1-past/SINK,1.4),seed:seed,spin:seed});a*=traceOf(past,life);if(!(a>0))return;
+    if(past<SINK&&B.disc&&R*recede(past)>3)B.disc(c,x,y,R*recede(past),{alpha:a*.86,seed:seed,spin:seed});a*=traceOf(past,life);if(!(a>0))return;
     c.save();c.globalAlpha=a*1.25;if(!B.dryRound||!B.dryRound(c,x,y,R*(1+.05*e),Math.min(.97,.1+past/15),{seed:seed%97})){c.globalAlpha=1;B.disc(c,x,y,R,{alpha:a,seed:seed,spin:seed});}c.restore();
   }
   /* 보스의 표식은 고리 밖에 작은 쪽지로 건다(1-1 7차 심사: 고리 안 그림이 보스마다 달라 무엇이 안전한 자리인지 다시 읽어야 했다). 고리 안은 늘 빈 한지다. 거짓 자리만 안에 빗금이 그어진다 */

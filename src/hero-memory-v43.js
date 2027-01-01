@@ -798,6 +798,7 @@
     var l=x-w/2-8,r=x+w/2+9;g.save();g.fillStyle='rgba(246,239,222,.84)';g.beginPath();g.moveTo(l+2,y-8.5);g.lineTo(x-w*.1,y-9.6);g.lineTo(r-3,y-8.8);g.lineTo(r,y-2);g.lineTo(r-2.4,y+3);g.lineTo(r-.6,y+8.2);g.lineTo(x+w*.16,y+9.4);g.lineTo(l+1,y+8.4);g.lineTo(l-1.6,y+1.5);g.lineTo(l+1.4,y-3);g.closePath();g.fill();
     if(sub){g.globalAlpha*=.7;g.fillRect(x-w*.55,y+8,w*1.1,15);}g.restore();
   }
+  function wording(t){for(var i=0;i<texts.length;i++)if((texts[i].growth||texts[i].follow)&&t-texts[i].t0<1)return true;return false;} // 영웅 곁에 글이 떠 있나: 그동안 점수 글은 비켜 준다(1-2 16차 심사 UX)
   function drawTexts(g,t,above){ // above: 판 아래에 보스 신호 띠가 떠 있으면 글을 영웅 머리 위로 옮긴다
     drawCutin(g,t,360,640);
     var rows=[];for(var i=texts.length-1;i>=0;i--){var o=texts[i],age=t-o.t0,life=o.big?1.6:1.1;if(age>life){texts.splice(i,1);continue;}
@@ -884,6 +885,6 @@
   function reset(){hitSparks.length=0;hitArcs.length=0;chainArcs.length=0;chainAnchors.length=0;hitBooms.length=0;skillBolts.length=0;lastSkillLabel=-9;zaps.length=0;pops.length=0;texts.length=0;bombs.length=0;quake=0;cut=null;warps.length=0;pulseBursts.length=0;}
   function hudLine(s){var lv=s.power||1,bl=s.bombLevel||1;return {attack:lv,bomb:bl};}
   load();
-  global.HapilHeroFx={drawUnder:drawUnder,beyond:beyond,strikes:strikes,strikeLevel:function(){return strikeShown;},strikeAt:function(){if(strikeAtNow){strikeAtNow.auto=true;for(var i=0;i<bombs.length;i++)if(!bombs[i].auto)strikeAtNow.auto=false;}return strikeAtNow;},cutting:cutting,hush:hush,yieldTo:yieldTo,poseBeat:poseBeat,poseAt:poseAt,stormLevel:stormLevel,setDim:setDim,setInkRed:setInkRed,shots:shots,draw:draw,drawTexts:drawTexts,clock:clock,field:field,onEvent:onEvent,shake:shake,reset:reset,hudLine:hudLine,SHEETS:SHEETS,
+  global.HapilHeroFx={wording:wording,drawUnder:drawUnder,beyond:beyond,strikes:strikes,strikeLevel:function(){return strikeShown;},strikeAt:function(){if(strikeAtNow){strikeAtNow.auto=true;for(var i=0;i<bombs.length;i++)if(!bombs[i].auto)strikeAtNow.auto=false;}return strikeAtNow;},cutting:cutting,hush:hush,yieldTo:yieldTo,poseBeat:poseBeat,poseAt:poseAt,stormLevel:stormLevel,setDim:setDim,setInkRed:setInkRed,shots:shots,draw:draw,drawTexts:drawTexts,clock:clock,field:field,onEvent:onEvent,shake:shake,reset:reset,hudLine:hudLine,SHEETS:SHEETS,
     debug:function(){return {cut:!!cut,cutHero:cut?cut.hero||'memory':null,cutName:cut?cut.name:null,warps:warps.length,zaps:zaps.length,pops:pops.length,bombs:bombs.length,texts:texts.length,ready:Object.keys(SHEETS).filter(ready)};}};
 })(window);

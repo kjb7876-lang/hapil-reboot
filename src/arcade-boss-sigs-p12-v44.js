@@ -71,12 +71,18 @@
   function doorArt(c,st,i,K){
     var r=i.rect,left=st.x0<=1,ex=left?r[2]:r[0],w=r[2]-r[0],q,x,y,d=left?-1:1;
     if(!(w>6))return;c.beginPath();c.rect(r[0],r[1],w,r[3]-r[1]);c.clip();c.globalAlpha=alpha(i)*(i.live?1:.5);
+    // 널판의 살: 골에서 어두워지고 가운데가 볼록하다. 나뭇결은 세로로 흐르다 옹이를 돌아간다(1-2 16차 심사 미술: 판자가 납작한 색면이었다)
+    for(x=ex,q=0;left?x>r[0]:x<r[2];q++){var pw=q?38+S.chance(q+2)*16:46,px=left?x-pw:x,pg=c.createLinearGradient(px,0,px+pw,0),kx=px+pw*(.3+.4*S.chance(q*5+1)),ky=r[1]+90+S.chance(q*3+4)*240,n;
+      [[0,.62],[.14,.2],[.42,0],[.72,.12],[1,.66]].forEach(function(o){pg.addColorStop(o[0],'rgba(14,11,14,'+o[1]+')');});c.fillStyle=pg;c.fillRect(px,r[1],pw,K.low-r[1]);
+      c.save();c.strokeStyle='rgba(16,12,14,.5)';c.lineWidth=.9;c.beginPath();for(n=1;n<6;n++){var gx=px+pw*n/6+(S.chance(q*7+n)-.5)*3,near=gx-kx,way=near<0?-1:1;c.moveTo(gx,r[1]);for(y=r[1];y<K.low;y+=18){var b=Math.exp(-Math.pow((y-ky)/26,2))*Math.max(0,12-Math.abs(near))*way;c.lineTo(gx+b+Math.sin(y*.021+q+n)*1.6,y);}}c.stroke();
+      c.fillStyle='rgba(16,12,14,.6)';c.beginPath();c.ellipse(kx,ky,3.4,8.5,0,0,TAU);c.fill();c.restore();x+=d*pw;}
     // 널판 사이 골: 자로 그은 줄이 아니라 끊기며 떨리는 마른 선
     c.strokeStyle=K.paper;c.lineWidth=1.2;c.save();c.globalAlpha*=.34;c.beginPath();
     for(x=ex+d*46,q=0;left?x>r[0]:x<r[2];x+=d*(38+S.chance(q+3)*16),q++)for(y=r[1];y<K.low;y+=26)if(S.chance(q*9+y)<.74){c.moveTo(x+(S.chance(y+q)-.5)*3,y);c.lineTo(x+(S.chance(y+26+q)-.5)*3,y+24);}
     c.stroke();c.restore();
     // 쇠띠와 못, 문이 맞물리는 가장자리
     for(y=r[1]+62,q=0;y<K.low;y+=128,q++){
+      pg=c.createLinearGradient(0,y+4,0,y+30);pg.addColorStop(0,'rgba(12,9,12,.72)');pg.addColorStop(1,'rgba(12,9,12,0)');c.fillStyle=pg;c.fillRect(r[0],y+4,w,26); // 쇠띠가 널판에 드리운 그늘
       S.taper(c,K,S.path(ex,y,left?r[0]-8:r[2]+8,y+(S.chance(q)-.5)*5,24,2),function(t,n){return 8.5+(S.chance(n*3+q)-.5)*1.6;},{rim:i.live?4.4:3,dry:.5,seed:q,flat:true});
       for(x=ex+d*16;left?x>r[0]:x<r[2];x+=d*31){c.beginPath();c.arc(x,y,3.1,0,TAU);c.fillStyle=K.paper;c.fill();c.beginPath();c.arc(x+.8,y+.9,2,0,TAU);c.fillStyle=K.ink;c.fill();}
     }
