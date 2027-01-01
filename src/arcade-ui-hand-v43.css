@@ -484,6 +484,8 @@ html.ink .minimal-hud .hud-life>span{display:inline-flex;align-items:center;gap:
 html.ink .minimal-hud .hud-life b{display:inline-block;width:23px;height:23px;overflow:hidden;text-indent:-99px;background:#b8392d;
   -webkit-mask:url("../media/arcade-v43-ink/hud/heart.webp") 50%/100% 100% no-repeat;mask:url("../media/arcade-v43-ink/hud/heart.webp") 50%/100% 100% no-repeat}
 html.ink .minimal-hud .hud-bomb{margin-left:10px;padding-left:10px;border-left:1.5px solid rgba(29,26,32,.4);color:#1d4d3b}
+/* 글쇠는 네모난 글쇠 모양 안에 작게: 숫자 옆의 맨 글자 X 는 '두 배'로 읽힌다 */
+html.ink .minimal-hud kbd{display:inline-block;box-sizing:border-box;min-width:1.7em;margin-left:5px;padding:0 .38em;border:1.5px solid rgba(29,26,32,.62);border-bottom-width:3px;border-radius:4px;background:rgba(255,252,242,.75);color:#3a3440;font-family:inherit;font-size:12px;font-weight:700;line-height:17px;text-align:center;vertical-align:.14em}
 /* PC·태블릿: 목숨과 폭탄 수 뒤에 찢은 종이 한 조각을 깐다. 맵이 어두워도, 판 안에서 몹이 지나가도 숫자가 읽힌다 */
 html.ink #arcade-hud-low:is([data-at="side"],[data-at="inline"]){isolation:isolate;padding:0 12px}
 html.ink #arcade-hud-low:is([data-at="side"],[data-at="inline"])::before{content:"";position:absolute;inset:-5px -2px;z-index:-1;background:rgba(246,238,220,.9);
