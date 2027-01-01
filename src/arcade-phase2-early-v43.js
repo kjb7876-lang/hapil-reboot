@@ -373,6 +373,13 @@
   let sum=0;try{const px=g.getImageData(0,0,w,h).data;for(let i=3;i<px.length;i+=4)sum+=px[i];sum/=255*w*h;}catch(x){}
   d.clear=CORE+(CORE_VAST-CORE)*fit01((sum-.12)/.3);return a;
  }
+ /* 진하기의 층을 고르게(1-1 12차 심사 뒤 직접 확인: 칸(BIN)마다 진하기가 달라 붉은 물에 가로 띠가 서고, 걷히는 끝이 계단으로 보였다).
+    절반씩 두 번 줄였다 늘려 번지게 한다. 칸 그림은 이미 두 겹 넓고 바깥 모양은 edge 가 오리므로 맞을 자리는 그대로다 */
+ function even(d){
+  const w=d.map.width,h=d.map.height,a=d.wide||(d.wide=d.page(w,h)),b=d.half||(d.half=d.page(w/2,h/2)),c=d.tiny||(d.tiny=d.page(w/4,h/4));
+  const copy=(to,from)=>{const q=to.getContext('2d');q.globalCompositeOperation='copy';q.globalAlpha=1;q.imageSmoothingEnabled=true;q.imageSmoothingQuality='high';q.drawImage(from,0,0,to.width,to.height);};
+  copy(b,d.map);copy(c,b);copy(b,c);copy(a,b);return a;
+ }
  function tide(ctx,e,t){
   const list=e.plan.strikes.filter(k=>k.how==='free');if(!list.length)return;
   const doc=ctx.canvas.ownerDocument,brush=root.HapilInkBrush;
@@ -394,8 +401,8 @@
     m.globalCompositeOperation='destination-out';m.globalAlpha=soft;m.drawImage(b.c,0,0);
     m.globalCompositeOperation='source-over';m.globalAlpha=soft*deep(fit01(1-wait/d.warn));m.drawImage(b.c,0,0);
    }
-   c.globalCompositeOperation='source-over';c.clearRect(0,0,W,H);c.drawImage(d.map,0,0,W,H);
-   c.globalCompositeOperation='source-in';if(image)c.drawImage(image,0,0);else{c.fillStyle=brush.TONES[brush.omen()];c.fillRect(0,0,W,H);}
+   c.globalCompositeOperation='source-over';c.clearRect(0,0,W,H);c.drawImage(d.edge?even(d):d.map,0,0,W,H);
+   c.globalCompositeOperation='source-in';if(image)c.drawImage(image,0,0);else{c.fillStyle=brush.TONES[brush.omen()];c.fillRect(0,0,W,H);if(d.edge){c.globalCompositeOperation='destination-in';c.drawImage(d.edge,0,0);}}
    g.globalAlpha=share;g.drawImage(d.cup,0,0);
   };
   dye(null,1-mix,u=>.3+.3*u*u); // 물이 다 구워지기 전에도 첫 순간부터 또렷하게: 옅으면 두 겹이 자리를 바꾸는 동안 붉은빛이 꺼진다
