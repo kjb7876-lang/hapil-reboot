@@ -262,10 +262,14 @@
     // 신경 한 가닥이 아래에서 자라 계단 꼭대기에 세포체를 맺는다. 먹 기둥 위에 한지빛으로 뜬다.
     var pts=[];for(q=0;q<=12;q++){var t=q/12;pts.push([x+Math.sin(t*7+sd)*7*(1-t*.4),K.low+6-(K.low+6-y1)*t]);}
     var pale={rim:0,dry:0,col:i.live?K.paper:null,flat:true,fade:.92};
-    S.taper(c,K,pts,function(t,q){return 3.3-1.2*t+(S.chance(q+sd)-.5);},pale);
-    for(n=1;n<12;n++){if(S.chance(n*3+sd)<.24)continue;var b=pts[n],s=n%2?1:-1,z=13+S.chance(n+sd)*10;S.taper(c,K,[b,[b[0]+s*z*.55,b[1]-z*.6],[b[0]+s*z,b[1]-z*1.5]],function(t){return Math.max(.4,2.1*(1-t*.8));},pale);
-      if(S.chance(n*7+sd)<.6)S.taper(c,K,[[b[0]+s*z*.55,b[1]-z*.6],[b[0]+s*z*1.1,b[1]-z*.62]],function(t){return Math.max(.4,1.4*(1-t));},pale);}
-    if(up>.95){c.beginPath();for(q=0;q<14;q++){var a=q*TAU/14,h=(q%2?7:12.5)+S.chance(q+sd)*2.5;c[q?'lineTo':'moveTo'](x+Math.cos(a)*h,top+Math.sin(a)*h*.8);}c.closePath();c.fillStyle=i.live?K.paper:K.ink;c.fill();c.beginPath();c.arc(x,top,3.4,0,TAU);c.fillStyle=i.live?K.ink:K.paper;c.fill();}
+    S.taper(c,K,pts,function(t,q){return 3.9-2.5*t+(S.chance(q+sd)-.5)*1.1;},pale);
+    // 가지돌기: 줄기에서 비스듬히 나와 위로 휘며 가늘어지고, 끝에서 한 번 더 갈라진다. 곧은 선 두 개를 꺾은 잔가지는 나무 도형으로 읽혔다(1-1 7차 심사)
+    function arm(x0,y0,a,len,w0,bend,deep,k){var p=[[x0,y0]],m=5,g=a,px=x0,py=y0;for(var z=1;z<=m;z++){g+=bend/m;px+=Math.cos(g)*len/m;py+=Math.sin(g)*len/m;p.push([px,py]);}
+      S.taper(c,K,p,function(t){return Math.max(.35,w0*(1-t*.86));},pale);if(deep)for(var e=0;e<2;e++)arm(p[2+e][0],p[2+e][1],a+bend*(e?.7:.4)+(e?-1:1)*(.7+S.chance(k+e)*.5),len*(.42+.2*S.chance(k+e+5)),w0*.5,(e?1:-1)*.5,0,k+9);}
+    for(n=1;n<12;n++){if(S.chance(n*3+sd)<.3)continue;var b=pts[n],s=n%2?1:-1,z=17+S.chance(n+sd)*13;arm(b[0],b[1],-Math.PI/2+s*(1.15+.35*S.chance(n*5+sd)),z,2.1-n*.08,-s*(.5+.5*S.chance(n*11+sd)),S.chance(n*7+sd)<.55,n+sd);}
+    if(up>.95){ // 세포체: 둥근 몸에서 가지돌기 일곱이 뻗고 속에 핵 하나
+      for(q=0;q<7;q++){var a=-Math.PI/2+(q-3)*.82+(S.chance(q+sd)-.5)*.4;arm(x+Math.cos(a)*4,top+Math.sin(a)*3.4,a,13+S.chance(q*3+sd)*8,2.5,(S.chance(q*5+sd)-.5)*1.4,0,q);}
+      c.beginPath();for(q=0;q<=20;q++){var h=7.2+1.1*Math.sin(q*.9+sd)+.7*Math.sin(q*2.3);a=q*TAU/20;c[q?'lineTo':'moveTo'](x+Math.cos(a)*h,top+Math.sin(a)*h*.86);}c.closePath();c.fillStyle=i.live?K.paper:K.ink;c.fill();c.beginPath();c.arc(x+.6,top-.3,2.7,0,TAU);c.fillStyle=i.live?K.ink:K.paper;c.fill();}
   }
   S.define(34,'p5_neuron',{cueWarn:'laserWarn',cueLive:'laserFire',pose:POSE,art:stairArt,build:function(p,k,act){
     var out=[],w=k.w(110),a=k.pick([26,28,30]),high=p.x<W/2?1:-1,stepH=k.pick([46,50,54]),pc=clamp(Math.floor(p.x/60),0,5),pr=Math.max(1,high>0?5-pc:pc),base=clamp(p.y-40-(5-pr)*stepH,TOP+10,H-130),flips=act>0?3:2,t=0;
