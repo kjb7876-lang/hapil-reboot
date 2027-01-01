@@ -37,6 +37,7 @@
     g.fillStyle='rgba(255,251,241,.95)';parts.forEach(function(l){trace(g,l,reach,.8,-.5,-.7);});  // 깨진 종이 결
     g.fillStyle='rgba(30,24,22,.86)';parts.forEach(function(l){trace(g,l,reach,0,0,0);});          // 벌어진 속
   }
+  function reachOf(n){return 40+(R+30)*n/STEPS;}
   function reset(){key='';done=0;show=want=0;parts=[];facets=[];}
   /* level 0~1: 얼마나 갈라졌나. 처음 0을 넘은 순간의 보스 자리에 금이 박힌다 */
   function step(level,x,y,id,dt,Ink){
@@ -44,13 +45,14 @@
     if(key!==String(id)){reset();want=level;key=String(id);plan(id,W/2+(x-W/2)*.5,Math.min(165,y));mx=my=0;if(!cv){cv=document.createElement('canvas');cv.width=cv.height=Math.round(R*2*K);}}
     var f=Math.min(1,dt*7);mx+=(Math.max(-DRIFT_X,Math.min(DRIFT_X,x-ox))-mx)*f;my+=(Math.max(-DRIFT_Y,Math.min(DRIFT_Y,y-oy))-my)*f;
     show=Math.min(1,show+dt*4);var to=Math.floor(Math.min(1,level)*STEPS),g;if(to<=done)return 0;
-    done++;g=cv.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cv.width,cv.height);g.setTransform(K,0,0,K,R*K,R*K);if(Ink&&Ink.raw)Ink.raw(1);paint(g,40+(R+30)*done/STEPS);if(Ink&&Ink.raw)Ink.raw(-1);return 1;
+    done++;g=cv.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cv.width,cv.height);g.setTransform(K,0,0,K,R*K,R*K);if(Ink&&Ink.raw)Ink.raw(1);paint(g,reachOf(done));if(Ink&&Ink.raw)Ink.raw(-1);return 1;
   }
+  /* 지금까지 금이 벌어진 네모만 얹는다(늘 500점 네모를 얹으면 화면 한 장 값이 더 든다). 영웅이 서는 쪽으로 옅어진다 */
   function draw(ctx,alpha){
-    if(!cv||!key||!(show>0))return;var x=ox+mx-R,y=oy+my-R,a=(alpha===undefined?1:alpha)*show,top=LOW-90-y,all=R*2,i,h=18,v;ctx.save();
-    ctx.globalAlpha=a;if(top>=all){ctx.drawImage(cv,x,y,all,all);ctx.restore();return;}
-    if(top>0)ctx.drawImage(cv,0,0,cv.width,top*K,x,y,all,top);
-    for(i=0,v=Math.max(0,top);i<9&&v<all;i++,v+=h){ctx.globalAlpha=a*(1-(i+1)/10);ctx.drawImage(cv,0,v*K,cv.width,Math.min(h,all-v)*K,x,y+v,all,Math.min(h,all-v));} // 영웅이 서는 쪽으로 옅어진다
+    if(!cv||!key||!(show>0))return;var q=Math.min(R,reachOf(done)+4),l=Math.max(0,Math.min(q,ox+mx)),x=ox+mx-l,y=oy+my-q,w=l+Math.max(0,Math.min(q,W-ox-mx)),a=(alpha===undefined?1:alpha)*show,all=q*2,top=Math.min(all,LOW-90-y),i,v,h;
+    function band(from,tall){if(tall>0&&w>0)ctx.drawImage(cv,(R-l)*K,(R-q+from)*K,w*K,tall*K,x,y+from,w,tall);}
+    ctx.save();ctx.globalAlpha=a;if(top>0)band(0,top);
+    for(i=0,v=Math.max(0,top);i<9&&v<all;i++,v+=18){h=Math.min(18,all-v);ctx.globalAlpha=a*(1-(i+1)/10);band(v,h);}
     ctx.restore();
   }
   return {step:step,draw:draw,reset:reset,plan:function(seed,x,y){plan(seed,x,y);return parts;},state:function(){return {key:key,done:done,all:parts.length,show:show,level:want};},R:R,LOW:LOW,DRIFT_X:DRIFT_X,DRIFT_Y:DRIFT_Y};
