@@ -52,7 +52,7 @@ for(const st of stages){
 test('모든 고유 대응 그림은 오류나 잘못된 좌표 없이 끝까지 그려진다',()=>{
   let bad='',saved=0;
   const finite=(name,a)=>{for(const v of a.flat())if(typeof v==='number'&&!Number.isFinite(v))bad=bad||name+' 좌표가 숫자가 아니다';if(name==='arc'&&a[2]<0)bad=bad||'반지름이 음수다';};
-  const c=new Proxy({},{get:(o,k)=>k in o?o[k]:(...a)=>{finite(String(k),a);if(k==='save')saved++;if(k==='restore')saved--;},set:(o,k,v)=>{finite(String(k),[v]);o[k]=v;return true;}});
+  const c=new Proxy({},{get:(o,k)=>k in o?o[k]:(...a)=>{finite(String(k),a);if(k==='save')saved++;if(k==='restore')saved--;if(/Gradient$/.test(String(k)))return {addColorStop:at=>{finite('addColorStop',[at]);assert(at>=0&&at<=1);}};},set:(o,k,v)=>{finite(String(k),[v]);o[k]=v;return true;}});
   const K={ink:'#1e1a18',paper:'#f2e9d6',gray:'#8a7c68',red:'#b23a2c',mono:false};
   for(const st of stages)for(let act=0;act<V44.PROFILES[st].move.length;act++)for(let round=0;round<2;round++)for(const compact of [false,true])for(const p of STARTS.slice(0,3)){
     const q=S.build(S.DEFS[st],p,1,compact,act,round);q.stage=st;
@@ -64,7 +64,7 @@ test('모든 고유 대응 그림은 오류나 잘못된 좌표 없이 끝까지
 });
 // 1-1: 휴대폰은 판 위아래에 여백이 있다. 판 끝에 닿은 획은 여백 끝까지 이어지고, 판에 그린 모양과 여백에 그린 모양이 같으며, 판정은 그대로다.
 test('판 위아래 끝에 닿은 획은 여백까지 같은 모양으로 이어 그리고 판정은 바뀌지 않는다',()=>{
-  const room=[76,74],c=new Proxy({},{get:(o,k)=>k in o?o[k]:k==='createRadialGradient'?()=>({addColorStop(){}}):()=>{},set:(o,k,v)=>{o[k]=v;return true;}});
+  const room=[76,74],c=new Proxy({},{get:(o,k)=>k in o?o[k]:/^create(Radial|Linear)Gradient$/.test(String(k))?()=>({addColorStop(){}}):()=>{},set:(o,k,v)=>{o[k]=v;return true;}});
   let log;const shape=k=>(_,...a)=>{log.push(k+a.filter(v=>typeof v==='number').map(v=>v.toFixed(2)).join());return true;};
   const B=new Proxy({slab:shape('slab'),slabBar:shape('slabBar'),omenArea:shape('omenArea'),omenBar:shape('omenBar'),omen:()=>'red'},{get:(o,k)=>k in o?o[k]:()=>{}});
   const K=o=>Object.assign({ink:'#1e1a18',paper:'#f2e9d6',gray:'#8a7c68',red:'#b23a2c',mono:false,brush:B,room},o);
