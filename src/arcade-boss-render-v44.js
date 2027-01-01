@@ -333,12 +333,18 @@
       current(c,g,s.player);
     }finally{finish(c);}
   }
+  /* 안전한 자리로 들어가 멈춰야 하는 공격(49스테이지): 아직 고리 밖이면 '정지' 팻말을 걸지 않는다. 가라는 고리와 멈추라는 글이 함께 떠서 무엇부터 할지 알 수 없었다(1-1 9차 심사). 들어서는 순간 팻말이 선다 */
+  function apart(q,p){
+    var out=false;if(!point(p))return false;
+    for(var i=0,z,a;i<q.strokes.length;i++){z=q.strokes[i];if(z.kind!=='safe'||z.fake)continue;a=Sigs.stateOf(z,q.age);if(a!==1&&a!==2)continue;if(Math.hypot(p.x-z.x,p.y-z.y)<=z.r)return false;out=true;}
+    return out;
+  }
   function overlay(c,s){
     var g=state(s),sg=g&&g.signal,cmd=!sg&&Sigs&&g&&g.sig&&Sigs.command(g.sig);
     if(cmd)sg={kind:'stop',age:cmd.live?1:0,warn:1,active:0,penalty:null,cmd:cmd};
     var aim=brush(),on=g&&!s.cardEnding&&aim&&((g.marks||NONE).length||g.signal&&g.signal.penalty);
     if(on){start(c);try{(g.marks||NONE).forEach(function(z){aimInk(c,aim,z,'mark');});if(g.signal&&g.signal.penalty)aimInk(c,aim,g.signal.penalty,'penalty');}finally{finish(c);}}
-    if(!sg)return;
+    if(!sg||cmd&&apart(g.sig,s.player))return;
     var penalty=sg.penalty,stop=sg.kind==='stop',live=sg.age>=sg.warn;
     if(!penalty&&sg.active>0&&sg.age>=sg.warn+sg.active)return;
     var idx=penalty?4:(stop?0:2)+(live?1:0),lang=root.HapilI18n&&root.HapilI18n.lang;

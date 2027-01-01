@@ -36,11 +36,16 @@
     g.putImageData(im,0,0);raw(-1);c.style.cssText='position:absolute;width:'+EDGE+'px;height:'+tall+'px';return c;
   }
   /* 먼 산수 두 폭: 판 바깥을 다 덮는 가만한 그림이라 자리와 색이 바뀔 때만 손댄다 */
-  function far(r,vw,vh,tone){
-    var key=[Math.round(r.left),Math.round(r.right),vw,vh,tone].join(),i,w,k,e;if(key===farKey&&fars)return;farKey=key;
-    if(!fars){fars=[0,1].map(function(){var d=document.createElement('div');d.className='wing-far';d.style.cssText='position:absolute;top:0;background-repeat:no-repeat;transition:background-color .9s linear';box.insertBefore(d,box.firstChild);return d;});}
-    for(i=0;i<2;i++){e=fars[i];w=Math.ceil(i?vw-r.right:r.left)+2;k=Math.max(w/PEAK_W,vh/PEAK_H);e.style.left=(i?r.right-2:0).toFixed(1)+'px';e.style.width=w+'px';e.style.height=vh+'px';e.style.backgroundColor='rgb('+tone+')';
-      e.style.backgroundImage='linear-gradient('+(i?'90deg':'270deg')+',rgba(38,34,38,.3),rgba(38,34,38,.04) 45%,rgba(38,34,38,.26)),url("'+PEAKS+'")';e.style.backgroundSize='100% 100%,'+(PEAK_W*2*k).toFixed(1)+'px '+(PEAK_H*k).toFixed(1)+'px';e.style.backgroundPosition='0 0,'+(i?-PEAK_W*k:w-PEAK_W*k).toFixed(1)+'px '+((vh-PEAK_H*k)/2).toFixed(1)+'px';}
+  var VIEWS=[[1,0,0,.5],[1.34,1,0,.86],[1.16,0,1,.2],[1.5,1,1,.55],[1.22,1,0,.1],[1.42,0,1,.9]]; // [크기, 왼쪽과 오른쪽 폭 바꾸기, 좌우 뒤집기, 세로 자리]: 산은 한 장이지만 스테이지마다 다른 자락을 본다(1-1 9차 심사: 어느 스테이지나 같은 산)
+  function far(r,vw,vh,tone,stage){
+    var v=VIEWS[(stage||0)%VIEWS.length],key=[Math.round(r.left),Math.round(r.right),vw,vh,tone].join(),moved=fars&&fars.view!==v,i;if(key===farKey&&fars&&!moved)return;farKey=key;
+    if(!fars){fars=[0,1].map(function(){var d=document.createElement('div');d.className='wing-far';d.style.cssText='position:absolute;top:0;background-repeat:no-repeat;transition:background-color .9s linear,opacity .4s linear';box.insertBefore(d,box.firstChild);return d;});fars.view=v;}
+    for(i=0;i<2;i++)fars[i].style.backgroundColor='rgb('+tone+')';
+    if(moved){fars.view=v;clearTimeout(fars.wait);for(i=0;i<2;i++)fars[i].style.opacity=0;fars.wait=setTimeout(function(){lay(r,vw,vh,v);for(var n=0;n<2;n++)fars[n].style.opacity=1;},420);}else if(fars[0].style.opacity!=='0')lay(r,vw,vh,v); // 산을 바꿀 때는 한 번 안개에 잠겼다가 나온다
+  }
+  function lay(r,vw,vh,v){
+    for(var i=0,w,k,e,half,turn;i<2;i++){e=fars[i];w=Math.ceil(i?vw-r.right:r.left)+2;k=Math.max(w/PEAK_W,vh/PEAK_H)*v[0];half=v[1]?!i:!!i;turn=!!v[2]!==!!v[1];e.style.left=(i?r.right-2:0).toFixed(1)+'px';e.style.width=w+'px';e.style.height=vh+'px';e.style.transform=turn?'scaleX(-1)':'none';
+      e.style.backgroundImage='linear-gradient('+(!!i!==turn?'90deg':'270deg')+',rgba(38,34,38,.3),rgba(38,34,38,.04) 45%,rgba(38,34,38,.26)),url("'+PEAKS+'")';e.style.backgroundSize='100% 100%,'+(PEAK_W*2*k).toFixed(1)+'px '+(PEAK_H*k).toFixed(1)+'px';e.style.backgroundPosition='0 0,'+((half?-PEAK_W*k:0)+(turn===!!i?w-PEAK_W*k:0)).toFixed(1)+'px '+((vh-PEAK_H*k)*v[3]).toFixed(1)+'px';}
   }
   /* 그곳의 물건이 산자락에 선다(1-1 6차 심사: 어느 스테이지나 같은 잿빛 산이었다): 스테이지의 큰 풍경 그림에서 떼어 둔 물건을 먼 것과 가까운 것 둘씩, 그 부의 물감 번짐과 함께 한 장에 굽는다. 스테이지가 바뀔 때 한 번만 굽고 서서히 바꿔 든다. */
   var scenes=[],sceneKey='';
@@ -67,7 +72,7 @@
   function frame(o){
     var r=o.rect,vw=global.innerWidth,vh=global.innerHeight,room=Math.min(r.left,vw-r.right);if(!holder())return false;if(room<48||!o.arts[0]||!o.arts[1]){hide();return false;}
     if(box.style.display)box.style.display='';
-    far(r,vw,vh,o.tone||'206,198,178');if(o.dyes)scene(r,vw,vh,o);
+    far(r,vw,vh,o.tone||'206,198,178',o.stage);if(o.dyes)scene(r,vw,vh,o);
     var dpr=Math.min(1.5,global.devicePixelRatio||1),place=[Math.round(r.left),Math.round(r.right),Math.round(r.top),Math.round(r.height),vh,dpr].join(),key=o.key+'@'+place,i,q,off,G;
     if(edgeKey!==place){edgeKey=place;edges.forEach(function(e){if(e.parentNode)e.parentNode.removeChild(e);e.width=e.height=0;});edges=[stroke(r.height,false,dpr),stroke(r.height,true,dpr)];edges[0].style.left=(r.left-EDGE).toFixed(1)+'px';edges[1].style.left=r.right.toFixed(1)+'px';edges.forEach(function(e){e.style.top=r.top.toFixed(1)+'px';e.style.zIndex=2;box.appendChild(e);});}
     if(!now||now.key!==key){
