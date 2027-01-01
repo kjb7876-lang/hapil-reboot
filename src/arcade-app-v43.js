@@ -3836,7 +3836,7 @@
     if(washed){var rim=1-Math.min(1,paper*1.25);if(rim<1&&Ink&&Ink.rim)Ink.rim(rim);if(rim>0)drawSeams(false,6,rim);if(rim<1)drawSeams(false,7,1-rim);}
     finishAround(s);
     if(banner>0&&fallHold())bannerTick=s.tick;
-    if(banner>0)banner=Math.max(0,Math.min(1,1-(s.tick-bannerTick)/BANNER_TICKS)); // 게임 틱 기준: 화면이 느리거나 빨라도 1.3초 뒤에 걷힌다
+    if(banner>0&&s.tick>=bannerTick)banner=Math.max(0,1-(s.tick-bannerTick)/BANNER_TICKS); // 게임 틱 기준: 화면이 느리거나 빨라도 1.3초 뒤에 걷힌다
     if(bannerSpell&&banner>0)banner=Math.max(0,1-(s.tick-bannerTick)/(Ink&&dots.beam?SPELL_DECLARE_TICKS:SPELL_BANNER_TICKS)); // 스펠 이름 띠는 0.7초: 보스·문양이 뜨는 순간을 오래 가리지 않는다(이름은 오른쪽 위 받침에 남는다) // 게임 틱 기준: 화면이 느리거나 빨라도 1.3초 뒤에 걷힌다
     if(toast&&mode==='playing'&&!fallHold()){/* 다음 스테이지 이름 띠가 뜨면 결산 쪽지는 빨리 물러난다(같은 자리라 글이 겹쳤다) */toast.t-=Math.min(.05,elapsed)*(banner>0&&!bannerSpell?4:1);var hl=Spirit&&Spirit.haul&&Spirit.haul();if(hl&&hl.busy&&!(banner>0&&!bannerSpell))toast.t=Math.max(toast.t,TOAST_READ+TOAST_OUT); /* 하트가 다 들어올 때까지 쪽지를 들고 있는다 */if(toast.t<=0)toast=null;}
   }

@@ -351,7 +351,7 @@
     var duo=!!b.union;
     if(duo||isSeoha(b.hero||heroId(s))){timeBomb(b,s,t,W,H);if(!duo)return;}
     var offset=duo?unionOffset():0,lv=b.level,cx=b.x+offset,cy=Math.max(120,b.y-90),i,tg=b.targets||[],main=tg.length?[tg[0],tg[1]]:[W/2,H*.32];
-    bombs.push({lv:lv,t0:t,tick:s&&s.tick,name:b.name,x:cx,y:b.y,offset:offset,targets:tg.slice(0,24),hits:[],auto:!!b.auto,duo:duo});
+    bombs.push({lv:lv,t0:t,tick:s&&s.tick,name:b.name,x:cx,y:b.y,offset:offset,targets:tg.slice(0,24),hits:[],duo:duo,auto:!!b.auto});
     bombs[bombs.length-1].bursts=[{x:cx,y:cy,t0:t,size:Math.max(EARLY_BURST,150+lv*22)}]; // 사용자 11-19 "영웅들 초반에도 필살기 이펙트를 강화해서 필살기 같아보이게": 1단계부터 큰 폭발
     var B=bombs[bombs.length-1].bursts;
     for(i=0;i<(duo?2:3+(lv>>1));i++)pops.push({x:40+((i*97+lv*31)%(W-80)),y:70+((i*53)%Math.round(H*.45)),t0:t+.08+i*.05,size:70+lv*10,rot:i});
@@ -371,7 +371,7 @@
   function autoWord(b,t,lv){texts.push({text:localText('자동 필살 Lv.{n}',{n:lv}),t0:t,x:b.x,y:b.y,follow:true});}
   function timeBomb(b,s,t,W,H){
     var lv=b.level,targets=b.targets||[],x=targets.length>=2?targets[0]:W/2,y=targets.length>=2?targets[1]:H*.32;
-    bombs.push({hero:b.hero||heroId(s),lv:lv,t0:t,tick:s&&s.tick,x:Math.max(35,Math.min(W-35,x)),y:Math.max(75,Math.min(380,y)),px:b.x,py:b.y,kicks:[],strikes:[],name:b.name||heroBombName(s,lv),auto:!!b.auto,duo:!!b.union});
+    bombs.push({hero:b.hero||heroId(s),lv:lv,t0:t,tick:s&&s.tick,x:Math.max(35,Math.min(W-35,x)),y:Math.max(75,Math.min(380,y)),px:b.x,py:b.y,kicks:[],strikes:[],name:b.name||heroBombName(s,lv),duo:!!b.union,auto:!!b.auto});
     if(b.union)return;
     quake=7+lv*1.4;
     if(b.auto){autoWord(b,t,lv);return;}

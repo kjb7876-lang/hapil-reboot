@@ -28,7 +28,7 @@
   function sound(event){if(event.indexOf('v44Sig:')===0)return event.slice(7);return Object.prototype.hasOwnProperty.call(SFX,event)?SFX[event]:null;}
   // Respect the runtime language switch. Never put translated text in a save.
   var TEXT={
-    ko:['곧 정지','정지 유지','이동 준비','계속 이동','표식 피하기'],
+    ko:['곧 정지','정지 유지','이동 준비','계속 이동','조준 벗어나기'],
     en:['Get ready to stop','Hold still','Get ready to move','Keep moving','Dodge the mark'],
     ja:['停止準備','停止を維持','移動準備','動き続ける','印を避ける'],
     'zh-Hans':['准备停止','保持静止','准备移动','保持移动','躲开标记'],
@@ -119,7 +119,7 @@
     if(live){var hz=root.HapilInkHazards;if(hz&&hz.blast)hz.blast(c,B,x,y,r,{seed:seed,left:left,alpha:Math.min(1,.35+left*4)});else{B.disc(c,x,y,r+3,{tone:'paper',alpha:.7,seed:seed,spin:seed});B.disc(c,x,y,r,{alpha:.55+.4*Math.min(1,left*4),seed:seed,spin:seed});}}
     else B.omenDisc(c,x,y,r,track?0:left,{seed:seed,spin:seed}); // 붉은 물이 고이고(따라오는 동안) 자라며(멈춘 뒤) 끝에 닿으면 먹이 터진다
   }
-  /* 노리는 표식: 세 쪽에서 안을 겨눈 붉은 붓 자국. 영웅 몸과 우리 탄에 묻혀 '표식 피하기' 라는 글만 보이고 표식은 안 보였다(12-31 4차 심사)
+  /* 노리는 표식: 세 쪽에서 안을 겨눈 붉은 붓 자국. 영웅 몸과 우리 탄에 묻혀 '조준 벗어나기' 라는 글만 보이고 표식은 안 보였다(12-31 4차 심사)
      → 영웅 몸 밖에서 시작하고, 1.6배 굵게, 우리 탄 위에 그린다. 조여드는 끝이 닿는 때가 맞는 때다 */
   function aimInk(c,B,z,kind){
     if(!point(z)||!(z.r>0))return;
