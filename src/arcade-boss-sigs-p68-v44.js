@@ -18,8 +18,8 @@
     if(st.curtain){var r0=i.rect,d=st.curtain,ex=d>0?r0[2]:r0[0],arr=i.live?0:1;c.globalAlpha=alpha(i);
       if(!i.live){ex=d>0?st.x1+st.vx*st.active:st.x0+st.vx*st.active;c.beginPath();c.moveTo(d>0?6:W-6,TOP+40);c.lineTo(ex,TOP+40);c.moveTo(ex-d*10,TOP+32);c.lineTo(ex,TOP+40);c.lineTo(ex-d*10,TOP+48);c.setLineDash([5,6]);ed(c,K,K.ink,1.6);c.setLineDash([]);return;}
       // 장막: 천의 주름이 가장자리로 갈수록 촘촘하고, 앞선 끝단이 두껍게 접힌다
-      for(var fx=ex-d*20,fn=0;d>0?fx>r0[0]:fx<r0[2];fx-=d*(17+fn*6),fn++)S.taper(c,K,S.path(fx,TOP-6,fx-d*6,H+6,34,d*(6+S.chance(fn)*8)),function(t,q){return (.9+1.5*S.chance(fn+2))*(.45+.75*S.chance(q*3+fn));},{rim:0,dry:0,col:K.paper,fade:.62-.05*Math.min(8,fn)});
-      S.taper(c,K,S.path(ex-d*7,TOP-6,ex-d*7,H+6,22),function(t,q){return 6.6+(S.chance(q*7)-.5)*2.6;},{rim:4.4,dry:.6,flat:true,seed:3});return;}
+      for(var fx=ex-d*20,fn=0;d>0?fx>r0[0]:fx<r0[2];fx-=d*(17+fn*6),fn++)S.taper(c,K,S.path(fx,TOP-6,fx-d*6,K.low+6,34,d*(6+S.chance(fn)*8)),function(t,q){return (.9+1.5*S.chance(fn+2))*(.45+.75*S.chance(q*3+fn));},{rim:0,dry:0,col:K.paper,fade:.62-.05*Math.min(8,fn)});
+      S.taper(c,K,S.path(ex-d*7,TOP-6,ex-d*7,K.low+6,22),function(t,q){return 6.6+(S.chance(q*7)-.5)*2.6;},{rim:4.4,dry:.6,flat:true,seed:3});return;}
     var r=i.rect,n=Math.max(1,Math.round((r[2]-r[0])/40)),tip=i.live?H-12:r[1]+(H-r[1])*(.18+.4*i.f);c.globalAlpha=alpha(i);
     var plunge=i.live?Math.min(1,(i.k+1)/7):0,ly=r[1]+34+22*i.f*(i.live?0:1)+plunge*(H-r[1]-120);
     if(S.stamp(c,K,'p6_lance',(r[0]+r[2])/2,ly+18,176,Math.PI/2)){for(var g=1;g<n;g++){var o=(g%2?-1:1)*Math.ceil(g/2)*34;S.stamp(c,K,'p6_lance',(r[0]+r[2])/2+o,ly-10*Math.ceil(g/2),150,Math.PI/2);}return;}
@@ -68,10 +68,10 @@
 
   /* S42 교주 2차: 분신 셋이 돌진을 겨눈다. 둘은 흐려지는 잔상이고 하나만 진짜다 → 남는 선을 읽고 비킨다. */
   function cloneArt(c,st,i,K){
-    var l=i.bar,dx=l[2]-l[0],dy=l[3]-l[1],L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L,x=l[0],y=l[1];
+    var l=i.span,dx=l[2]-l[0],dy=l[3]-l[1],L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L,x=l[0],y=l[1];
     c.globalAlpha=st.fake?Math.max(0,.8-i.f*1.3):alpha(i);
     var dash=i.live?Math.min(1,(i.k+1)/9):0;
-    if(i.live&&K.brush)S.sweepStroke(c,K,l,st.w,Math.min(1,(i.k+4)/7),{seed:st.t0,tail:150,bend:10}); // 돌진이 지나간 큰 붓 자국
+    if(i.live&&K.brush)S.sweepStroke(c,K,i.bar,st.w,Math.min(1,(i.k+4)/7),{seed:st.t0,tail:150,bend:10}); // 돌진이 지나간 큰 붓 자국
     if(i.fade!==undefined)return;
     if(S.stamp(c,K,'chief',x+dx*dash*.8,y+16+dy*dash*.8,104,0,st.fake?.9:1)){
       if(!i.live)K.brush.seg(c,x+ux*46,y+uy*46+8,x+dx*(.3+.5*i.f),y+dy*(.3+.5*i.f),3,{broken:true,alpha:.8,seed:3});

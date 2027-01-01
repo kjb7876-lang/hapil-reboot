@@ -73,14 +73,14 @@
     if(!(w>6))return;c.beginPath();c.rect(r[0],r[1],w,r[3]-r[1]);c.clip();c.globalAlpha=alpha(i)*(i.live?1:.5);
     // 널판 사이 골: 자로 그은 줄이 아니라 끊기며 떨리는 마른 선
     c.strokeStyle=K.paper;c.lineWidth=1.2;c.save();c.globalAlpha*=.34;c.beginPath();
-    for(x=ex+d*46,q=0;left?x>r[0]:x<r[2];x+=d*(38+S.chance(q+3)*16),q++)for(y=r[1];y<H;y+=26)if(S.chance(q*9+y)<.74){c.moveTo(x+(S.chance(y+q)-.5)*3,y);c.lineTo(x+(S.chance(y+26+q)-.5)*3,y+24);}
+    for(x=ex+d*46,q=0;left?x>r[0]:x<r[2];x+=d*(38+S.chance(q+3)*16),q++)for(y=r[1];y<K.low;y+=26)if(S.chance(q*9+y)<.74){c.moveTo(x+(S.chance(y+q)-.5)*3,y);c.lineTo(x+(S.chance(y+26+q)-.5)*3,y+24);}
     c.stroke();c.restore();
     // 쇠띠와 못, 문이 맞물리는 가장자리
-    for(y=r[1]+62,q=0;y<H;y+=128,q++){
+    for(y=r[1]+62,q=0;y<K.low;y+=128,q++){
       S.taper(c,K,S.path(ex,y,left?r[0]-8:r[2]+8,y+(S.chance(q)-.5)*5,24,2),function(t,n){return 8.5+(S.chance(n*3+q)-.5)*1.6;},{rim:i.live?4.4:3,dry:.5,seed:q,flat:true});
       for(x=ex+d*16;left?x>r[0]:x<r[2];x+=d*31){c.beginPath();c.arc(x,y,3.1,0,TAU);c.fillStyle=K.paper;c.fill();c.beginPath();c.arc(x+.8,y+.9,2,0,TAU);c.fillStyle=K.ink;c.fill();}
     }
-    S.taper(c,K,S.path(ex+d*7,r[1]-8,ex+d*7,H+8,26),function(t,n){return 6.4+(S.chance(n*5)-.5)*1.8;},{rim:i.live?4.4:2.6,dry:.5,flat:true,seed:7});
+    S.taper(c,K,S.path(ex+d*7,r[1]-8,ex+d*7,K.low+8,26),function(t,n){return 6.4+(S.chance(n*5)-.5)*1.8;},{rim:i.live?4.4:2.6,dry:.5,flat:true,seed:7});
     if(w>58){x=ex+d*32;y=r[1]+126;c.beginPath();c.arc(x,y,10,0,TAU);c.fillStyle=K.paper;c.fill();c.beginPath();c.arc(x,y,7,0,TAU);c.fillStyle=K.ink;c.fill(); // 문고리
       c.lineCap='round';c.beginPath();c.arc(x,y+17,14,-1.15,Math.PI+1.15);c.strokeStyle=K.paper;c.lineWidth=8;c.stroke();c.strokeStyle=K.ink;c.lineWidth=4.2;c.stroke();}
   }

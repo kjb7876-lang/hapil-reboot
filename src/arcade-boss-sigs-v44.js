@@ -42,6 +42,37 @@
     var a=st.om*k,c=Math.cos(a),n=Math.sin(a),ax=st.x0-st.px,ay=st.y0-st.py,bx=st.x1-st.px,by=st.y1-st.py;
     return [st.px+ax*c-ay*n,st.py+ax*n+ay*c,st.px+bx*c-by*n,st.py+bx*n+by*c];
   }
+  /* 판 위아래 끝에 닿은 획은 휴대폰 여백까지 이어 그린다(1-1: 판 아래에서 자로 자른 듯 끝났다). 그림만 길어지고 판정은 st 그대로다.
+     LOW·HIGH 는 지금 그리는 화면의 아래끝과 위끝. 여백이 없으면 판의 끝이다 */
+  var LOW=H,HIGH=0,longs=typeof WeakMap==='function'?new WeakMap():null;
+  function shown(st){
+    var bar=st.kind==='bar',d,o,L,ux,uy,t,end;if(LOW===H&&HIGH===0||st.kind!=='rect'&&(!bar||st.om))return st;
+    if(longs&&(d=longs.get(st))&&d.low===LOW&&d.high===HIGH)return d.st;
+    o=Object.create(st);
+    if(!bar){if(st.y1>=H-1)o.y1=Math.max(st.y1,LOW-Math.min(0,st.vy*st.active));if(st.y0<=1&&!st.vy)o.y0=Math.min(st.y0,HIGH);}
+    else{
+      L=Math.hypot(st.x1-st.x0,st.y1-st.y0)||1;
+      for(end=0;end<2;end++){ux=(end?st.x1-st.x0:st.x0-st.x1)/L;uy=(end?st.y1-st.y0:st.y0-st.y1)/L;d=end?st.y1:st.y0;
+        if(Math.abs(uy)<.2||!(uy>0?d>=H-1:d<=1))continue;t=uy>0?(LOW+st.w-d)/uy:(HIGH-st.w-d)/uy;if(!(t>0))continue;
+        o[end?'x1':'x0']=(end?st.x1:st.x0)+ux*t;o[end?'y1':'y0']=d+uy*t;}
+    }
+    if(longs)longs.set(st,{low:LOW,high:HIGH,st:o});return o;
+  }
+  // 획이 판 안팎의 y0~y1 띠에 한 번이라도 걸치는가(움직이는 길까지)
+  function reaches(st,y0,y1){
+    var n=st.active,a,b,d;
+    if(st.kind==='rect'){d=st.vy*n;a=st.y0+Math.min(0,d);b=st.y1+Math.max(0,d);}
+    else if(st.kind==='bar'){if(st.om)return true;a=Math.min(st.y0,st.y1)-st.w/2;b=Math.max(st.y0,st.y1)+st.w/2;}
+    else if(st.kind==='disc'||st.kind==='ring'){d=(st.vy||0)*n;b=st.r+Math.max(0,st.dr*n)+(st.w||0)/2;a=st.y+Math.min(0,d)-b;b=st.y+Math.max(0,d)+b;}
+    else return false;
+    return b+8>y0&&a-8<y1;
+  }
+  // 지금 보이는 획 가운데 판 위아래 밖으로 이어지는 것이 있는가. 앱이 여백을 매 프레임 다시 그릴지 정한다
+  function spills(q,room){
+    var i,st,v,was=[LOW,HIGH];if(!q||q.phase!=='run'||!room)return false;LOW=H+room[1];HIGH=-room[0];
+    try{for(i=0;i<q.strokes.length;i++){st=q.strokes[i];v=stateOf(st,q.age);if(v!==1&&v!==2&&!(v===3&&q.age-st.t0-st.warn-st.active<15))continue;if(st.kind==='safe'||reaches(shown(st),-1e4,0)||reaches(shown(st),H,1e4))return true;}}finally{LOW=was[0];HIGH=was[1];}
+    return false;
+  }
   function segDist(x,y,l){
     var dx=l[2]-l[0],dy=l[3]-l[1],u=clamp(((x-l[0])*dx+(y-l[1])*dy)/(dx*dx+dy*dy||1),0,1);
     return Math.hypot(x-l[0]-u*dx,y-l[1]-u*dy);
@@ -232,9 +263,9 @@
     c.save();c.globalAlpha*=.8*Math.min(1,left/70);c.beginPath();
     if(st.kind==='rect'){
       r=rectAt(st,k);q=rectAt(st,n);vert=Math.abs(dy)>=Math.abs(dx);fwd=vert?dy>0:dx>0;
-      if(vert)c.rect(0,fwd?r[3]:0,W,fwd?H:r[1]);else c.rect(fwd?r[2]:0,0,fwd?W:r[0],H);
+      if(vert)c.rect(0,fwd?r[3]:HIGH-20,W,fwd?LOW+20-r[3]:r[1]-HIGH+20);else c.rect(fwd?r[2]:0,HIGH-20,fwd?W:r[0],LOW-HIGH+40);
       c.clip();r=rectAt(st,0);
-      if(vert){y0=clamp(fwd?r[3]:r[1],-10,H+10);y1=clamp(fwd?q[3]:q[1],-10,H+10);x0=r[0];x1=r[2];}else{x0=clamp(fwd?r[2]:r[0],-10,W+10);x1=clamp(fwd?q[2]:q[0],-10,W+10);y0=r[1];y1=r[3];}
+      if(vert){y0=clamp(fwd?r[3]:r[1],HIGH-10,LOW+10);y1=clamp(fwd?q[3]:q[1],HIGH-10,LOW+10);x0=r[0];x1=r[2];}else{x0=clamp(fwd?r[2]:r[0],-10,W+10);x1=clamp(fwd?q[2]:q[0],-10,W+10);y0=r[1];y1=r[3];}
       B.omenArea(c,Math.min(x0,x1),Math.min(y0,y1),Math.max(x0,x1),Math.max(y0,y1),1,{along:vert?'y':'x',from:fwd?1:-1,seed:seed,wash:true});
     }else{
       x0=st.x+dx*k;y0=st.y+dy*k;dx/=D;dy/=D;x1=900;
@@ -248,7 +279,7 @@
     if(st.kind==='rect'){
       var r=rectAt(st,0),q=rectAt(st,n),vert=Math.abs(st.vy)>=Math.abs(st.vx),fwd=vert?st.vy>0:st.vx>0;
       if(vert){
-        var y0=clamp(fwd?r[3]:r[1],-10,H+10),y1=clamp(fwd?q[3]:q[1],-10,H+10),L=Math.abs(y1-y0),w=r[2]-r[0],m=clamp(Math.round(w/76),1,5);if(L<4)return;
+        var y0=clamp(fwd?r[3]:r[1],HIGH-10,LOW+10),y1=clamp(fwd?q[3]:q[1],HIGH-10,LOW+10),L=Math.abs(y1-y0),w=r[2]-r[0],m=clamp(Math.round(w/76),1,5);if(L<4)return;
         B.omenArea(c,r[0],Math.min(y0,y1),r[2],Math.max(y0,y1),.2+.8*f,{along:'y',from:fwd?1:-1,alpha:w>150?.66:.86,seed:seed,brush:62});
         for(i=0;i<m;i++)flow(c,r[0]+w*(i+.5)/m,y0,0,fwd?1:-1,L,T,f,B,seed+i);
       }else{
@@ -279,12 +310,12 @@
         B.seg(c,st.x+co*R1,st.y+si*R1,st.x+co*R2,st.y+si*R2,2.4,{broken:true,tone:B.omen(),under:.5,alpha:.4+.5*f,seed:seed+i});}
     }
   }
-  function paintBrush(c,st,T,K,def,B){
-    var state=stateOf(st,T),seed=Math.abs(Math.round(st.t0*7+(st.x0||st.x||0)*3+(st.y0||0)));
+  function paintBrush(c,real,T,K,def,B){
+    var st=shown(real),state=stateOf(st,T),seed=Math.abs(Math.round(real.t0*7+(real.x0||real.x||0)*3+(real.y0||0)));
     if(state===3){
       var gone=(T-st.t0-st.warn-st.active)/14;if(gone>=1||st.kind==='safe')return;
       // trail: 그림이 몸인 대응은 자국도 그 그림이 마르며 남는다(먹 띠로 바뀌면 다른 공격처럼 보였다)
-      if(def.trail&&def.art){c.save();try{def.art(c,st,{live:true,fade:.5*(1-gone)*(1-gone),f:1,k:st.active,T:T,rect:st.kind==='rect'?rectAt(st,st.active):null,bar:st.kind==='bar'?barAt(st,st.active):null},K);}finally{c.restore();}return;}
+      if(def.trail&&def.art){c.save();try{def.art(c,st,{live:true,fade:.5*(1-gone)*(1-gone),f:1,k:st.active,T:T,rect:st.kind==='rect'?rectAt(st,st.active):null,bar:st.kind==='bar'?barAt(st,st.active):null,span:st.kind==='bar'?barAt(real,st.active):null},K);}finally{c.restore();}return;}
       if(!soak(c,st,st.active,B,seed,.55*(1-gone)*(1-gone),0))fill(c,st,st.active,B,seed,.5*(1-gone)*(1-gone),1,.3,K.hz);return;
     }
     var l=T-st.t0,live=state===2,k=live?l-st.warn:0,f=live?1:l/Math.max(1,st.warn),veil=1,body=def.body==null||(st.art&&st.art!==def.art)?1:def.body; // body: 그림이 몸을 대신하는 대응은 먹 면을 그만큼만 깐다
@@ -310,7 +341,7 @@
     }
     c.restore();
     var art=st.art||def.art;
-    if(art){c.save();try{art(c,st,{live:live,f:f,k:k,T:T,rect:st.kind==='rect'?rectAt(st,k):null,bar:st.kind==='bar'?barAt(st,k):null},K);}finally{c.restore();}}
+    if(art){c.save();try{art(c,st,{live:live,f:f,k:k,T:T,rect:st.kind==='rect'?rectAt(st,k):null,bar:st.kind==='bar'?barAt(st,k):null,span:st.kind==='bar'?barAt(real,k):null},K);}finally{c.restore();}}
   }
   /* 들어와야 하는 자리의 한 가지 모양(1-1 6차 심사 두 분야: 공격마다 고리가 달라 뜻을 다시 배워야 했다): 속은 밝은 한지, 붓 고리 하나, 네 쪽에서 안을 가리키는 붓 자국. live 면 남은 시간만큼 바깥 가는 고리가 줄어든다 */
   function haven(c,B,x,y,r,tone,f,live,left,seed){
@@ -322,7 +353,7 @@
     B.tip(c,Math.min(W-14,x+d),y,-1,0,7,2.6,o);B.tip(c,Math.max(14,x-d),y,1,0,7,2.6,o);B.tip(c,x,Math.min(H-14,y+d),0,-1,7,2.6,o);B.tip(c,x,Math.max(14,y-d),0,1,7,2.6,o);
   }
   /* 들어와야 하는 자리 바깥의 어둠(1-1 6차 심사 세 분야: 판 크기의 잿빛 네모가 위아래에서 일자로 끊겼다): 그 자리에서 멀어질수록 짙어지는 먹빛이고, 보스 둘레는 걷혀 있다.
-     판보다 큰 작은 그림 한 장에 섞어 한 번만 얹는다. 앱이 같은 그림을 판 밖 여백에도 얹어(shadeOut) 끝이 보이지 않는다 */
+     판보다 큰 작은 그림 한 장에 섞어 한 번만 얹는다. 앱이 같은 그림을 판 밖 여백에도 얹어(paint 의 pad) 끝이 보이지 않는다 */
   var GLOOM_K=.3,GLOOM_TOP=150,GLOOM_LOW=170,GLOOM_SIDE=30,gloomCv=null;
   function gloomAt(c,st,T,K,veil){
     var state=stateOf(st,T),l=T-st.t0,live=state===2,k=live?l-st.warn:0,f=live?1:l/Math.max(1,st.warn),B=K.brush;if(!B||state!==1&&state!==2||st.fake||typeof document==='undefined')return;
@@ -336,7 +367,6 @@
     q=B.pattern(g,'paper','wash');if(q){g.globalAlpha=.2;g.fillStyle=q;g.fillRect(-GLOOM_SIDE,-GLOOM_TOP,W+GLOOM_SIDE*2,H+GLOOM_TOP+GLOOM_LOW);g.globalAlpha=1;} // 물이 고르지 않게 번진 결
     c.globalAlpha=veil;c.drawImage(gloomCv,-GLOOM_SIDE,-GLOOM_TOP,W+GLOOM_SIDE*2,H+GLOOM_TOP+GLOOM_LOW);c.globalAlpha=1;
   }
-  function shadeOut(c,q,K){var i;if(!q||q.phase!=='run'||!K.brush||!DEFS[q.stage])return;for(i=0;i<q.strokes.length;i++)if(q.strokes[i].kind==='safe')gloomAt(c,q.strokes[i],q.age,K,1);}
   function paintStroke(c,st,T,K,def){
     var state=stateOf(st,T);if(state===0||st.kind==='hold')return;
     if(st.fake&&state!==1)return;
@@ -377,19 +407,23 @@
       if(!live&&!st.quiet){var a=anchor(st);c.beginPath();c.arc(a[0],a[1],11,-Math.PI/2,-Math.PI/2+TAU*f);edge(c,K,K.ink,1.8);}
     }
     var art=st.art||def.art;
-    if(art){c.save();try{art(c,st,{live:live,f:f,k:k,T:T,rect:st.kind==='rect'?rectAt(st,k):null,bar:st.kind==='bar'?barAt(st,k):null},K);}finally{c.restore();}}
+    if(art){c.save();try{art(c,st,{live:live,f:f,k:k,T:T,rect:st.kind==='rect'?rectAt(st,k):null,bar:st.kind==='bar'?barAt(st,k):null,span:st.kind==='bar'?barAt(st,k):null},K);}finally{c.restore();}}
   }
+  // K.room [위, 아래]: 판 밖 여백의 크기. K.pad [y0, y1]: 여백 한쪽만 다시 그릴 때의 띠(걸치는 획만 그린다)
   function paint(c,q,K){
     if(!q||q.phase==='drain')return;
-    var def=DEFS[q.stage];if(!def)return;
+    var def=DEFS[q.stage],pad=K.pad;if(!def||pad&&(!K.brush||q.phase!=='run'))return;
+    HIGH=K.room?-K.room[0]:0;LOW=K.room?H+K.room[1]:H;K.low=LOW;K.high=HIGH;
     c.save();
     try{
       c.lineJoin='round';c.lineCap='round';c.setLineDash([]);c.globalCompositeOperation='source-over';
       if(def.scene){c.save();try{def.scene(c,q,q.age,K);}finally{c.restore();}}
       // 예고는 땅의 얼룩이라 먼저 깔고, 지금 맞는 먹은 그 위에 그린다: 뒤차의 붉은 예고가 달리는 차를 덮어 붉게 묻혔다(12-31 심사). 대피 자리는 제 차례를 지킨다
       var under=function(st){return st.kind!=='safe'&&stateOf(st,q.age)===1;};
-      for(var pass=0;pass<2;pass++)for(var i=0;i<q.strokes.length;i++)if(under(q.strokes[i])===!pass)paintStroke(c,q.strokes[i],q.age,K,def);
-    }finally{c.restore();}
+      for(var pass=0;pass<2;pass++)for(var i=0;i<q.strokes.length;i++){var st=q.strokes[i];if(under(st)!==!pass)continue;
+        if(pad){if(st.kind==='safe'){gloomAt(c,st,q.age,K,1);c.globalAlpha=1;continue;}if(!reaches(shown(st),pad[0],pad[1]))continue;}
+        paintStroke(c,st,q.age,K,def);}
+    }finally{c.restore();LOW=H;HIGH=0;}
   }
   // 열린 문 자리: 붓판에서는 대피 원과 같은 한 붓 고리(예고 시간만큼 이어진다), 선 그림판에서는 네 귀퉁이 꺾쇠.
   function hint(c,K,x,y,half,f){
@@ -469,5 +503,5 @@
     return null;
   }
   return {W:W,H:H,EXCLUSIVE:EXCLUSIVE,GRACE:GRACE,DEFS:DEFS,define:define,defOf:defOf,kit:kit,build:build,stateOf:stateOf,
-    margin:margin,danger:danger,holding:holding,admit:admit,owes:owes,step:step,pose:pose,shadeOut:shadeOut,paint:paint,command:command,hint:hint,stamp:stamp,riser:riser,taper:taper,path:path,sweepStroke:sweepStroke,feather:feather,bolt:bolt,chance:chance,rectAt:rectAt,barAt:barAt,edge:edge,clamp:clamp};
+    margin:margin,danger:danger,holding:holding,admit:admit,owes:owes,step:step,pose:pose,spills:spills,paint:paint,command:command,hint:hint,stamp:stamp,riser:riser,taper:taper,path:path,sweepStroke:sweepStroke,feather:feather,bolt:bolt,chance:chance,rectAt:rectAt,barAt:barAt,edge:edge,clamp:clamp};
 });

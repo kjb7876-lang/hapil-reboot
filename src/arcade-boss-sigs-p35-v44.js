@@ -38,7 +38,7 @@
   /* S24 통제자 2차: 여섯 줄이 한 줄 걸러 박자로 내리꽂힌다. 마지막 비스듬한 투창은 박자 뒤에 온다. */
   function lanceArt(c,st,i,K){
     c.globalAlpha=alpha(i);
-    if(st.kind==='bar'){var l=i.bar,go=i.live?Math.min(1,i.k/9):0,at=.16+.1*i.f+.58*go;if(S.stamp(c,K,'p3_lance',l[0]+(l[2]-l[0])*at,l[1]+(l[3]-l[1])*at,190,Math.atan2(l[3]-l[1],l[2]-l[0])))return;c.beginPath();c.moveTo(l[0],l[1]);c.lineTo(l[2],l[3]);ed(c,K,K.paper,i.live?3:1.4,K.ink);return;}
+    if(st.kind==='bar'){var l=i.span,go=i.live?Math.min(1,i.k/9):0,at=.16+.1*i.f+.58*go;if(S.stamp(c,K,'p3_lance',l[0]+(l[2]-l[0])*at,l[1]+(l[3]-l[1])*at,190,Math.atan2(l[3]-l[1],l[2]-l[0])))return;c.beginPath();c.moveTo(l[0],l[1]);c.lineTo(l[2],l[3]);ed(c,K,K.paper,i.live?3:1.4,K.ink);return;}
     var r=i.rect,x=(r[0]+r[2])/2,fall=i.live?Math.min(1,(i.k+1)/6):0;
     if(S.stamp(c,K,'p3_lance',x,r[1]+44+22*i.f*(i.live?0:1)+fall*(H-r[1]-130),168,Math.PI/2))return;
     var tip=i.live?H-14:r[1]+(H-r[1])*(.15+.4*i.f);
@@ -95,7 +95,7 @@
 
   /* S28 기사: 세로·가로 두 검격으로 축을 보여 준 뒤, 검기 감옥이 닫힌다 → 문 한 곳으로 빠져나온다. */
   function slashArt(c,st,i,K){
-    var l=i.bar,dx=l[2]-l[0],dy=l[3]-l[1],len=Math.hypot(dx,dy),ux=dx/len,uy=dy/len,reach=i.live?len:len*(.2+.6*i.f),h=st.w*.4;
+    var l=i.span,dx=l[2]-l[0],dy=l[3]-l[1],len=Math.hypot(dx,dy),ux=dx/len,uy=dy/len,reach=i.live?len:len*(.2+.6*i.f),h=st.w*.4;
     c.globalAlpha=alpha(i);
     if(K.brush&&st.w<18)return; // 감옥 네 변은 붓 획만으로 충분히 읽힌다
     var go=i.live?Math.min(1,(i.k+1)/7):0,at=Math.min(len-60,70+16*i.f+go*(len-130));
@@ -220,11 +220,11 @@
   // 굴뚝 연기: 아래는 좁고 짙게, 위로 갈수록 넓고 옅게 말려 오른다. 판정이 켜지면 칸 폭을 꽉 채운다.
   function ventSmoke(c,st,i,K){
     if(!K.fx)return false;
-    var r=i.rect,x=(r[0]+r[2])/2,w=r[2]-r[0],grow=i.live?1:.2+.62*i.f,top=H-(H-r[1])*grow,m=i.live?9:7,b,u,y,z,s=st.x0|0;
-    c.save();c.beginPath();c.rect(r[0]-3,r[1]-20,w+6,H-r[1]+24);c.clip();
-    K.fx.put(c,'splat',x,H+2,56,{mid:true,wide:1.5,rot:s,alpha:i.live?.95:.5+.3*i.f}); // 끓는 배출구
+    var r=i.rect,x=(r[0]+r[2])/2,w=r[2]-r[0],grow=i.live?1:.2+.62*i.f,top=K.low-(K.low-r[1])*grow,m=i.live?9:7,b,u,y,z,s=st.x0|0;
+    c.save();c.beginPath();c.rect(r[0]-3,r[1]-20,w+6,K.low-r[1]+24);c.clip();
+    K.fx.put(c,'splat',x,K.low+2,56,{mid:true,wide:1.5,rot:s,alpha:i.live?.95:.5+.3*i.f}); // 끓는 배출구
     for(b=m-1;b>=0;b--){
-      u=((b+i.T*(i.live?.075:.035))%m)/m;y=H+6+(top-H-6)*u;z=(i.live?96:44+30*i.f)*(.72+.62*u);
+      u=((b+i.T*(i.live?.075:.035))%m)/m;y=K.low+6+(top-K.low-6)*u;z=(i.live?96:44+30*i.f)*(.72+.62*u);
       K.fx.put(c,'smoke',x+Math.sin(u*6+s+i.T*.05)*(i.live?7:5)*(.4+u),y,z,{mid:true,rot:-.62+Math.sin(b*2.4+s)*.5,flip:(b+(s/90|0))%2===1,alpha:(i.live?1:.34+.36*i.f)*(1-Math.pow(u,4)*.75)*Math.min(1,u*8+.3)});
     }
     c.restore();return true;
@@ -258,9 +258,9 @@
 
   /* S35 첨탑의 신경: 신경 계단이 한쪽으로 올라갔다가 반대쪽으로 뒤집힌다 → 낮은 쪽으로 계단을 넘어간다. */
   function stairArt(c,st,i,K){
-    var r=i.rect,x=(r[0]+r[2])/2,top=r[1]+13,sd=Math.round(r[0]/60)*7,up=i.live?Math.min(1,(i.k+3)/8):.3+.5*i.f,y1=H+6-(H+6-top)*up,n,q;c.globalAlpha=alpha(i)*(i.live?1:.7);
+    var r=i.rect,x=(r[0]+r[2])/2,top=r[1]+13,sd=Math.round(r[0]/60)*7,up=i.live?Math.min(1,(i.k+3)/8):.3+.5*i.f,y1=K.low+6-(K.low+6-top)*up,n,q;c.globalAlpha=alpha(i)*(i.live?1:.7);
     // 신경 한 가닥이 아래에서 자라 계단 꼭대기에 세포체를 맺는다. 먹 기둥 위에 한지빛으로 뜬다.
-    var pts=[];for(q=0;q<=12;q++){var t=q/12;pts.push([x+Math.sin(t*7+sd)*7*(1-t*.4),H+6-(H+6-y1)*t]);}
+    var pts=[];for(q=0;q<=12;q++){var t=q/12;pts.push([x+Math.sin(t*7+sd)*7*(1-t*.4),K.low+6-(K.low+6-y1)*t]);}
     var pale={rim:0,dry:0,col:i.live?K.paper:null,flat:true,fade:.92};
     S.taper(c,K,pts,function(t,q){return 3.3-1.2*t+(S.chance(q+sd)-.5);},pale);
     for(n=1;n<12;n++){if(S.chance(n*3+sd)<.24)continue;var b=pts[n],s=n%2?1:-1,z=13+S.chance(n+sd)*10;S.taper(c,K,[b,[b[0]+s*z*.55,b[1]-z*.6],[b[0]+s*z,b[1]-z*1.5]],function(t){return Math.max(.4,2.1*(1-t*.8));},pale);
