@@ -469,7 +469,7 @@ html.ink .minimal-hud .hud-boss-meter i{background:#1d1a20}
 html.ink #arcade-hud-high[data-at="mobile"]{filter:drop-shadow(1px 1px 0 rgba(246,238,220,.9)) drop-shadow(-1px -1px 0 rgba(246,238,220,.9))} /* 막대가 검은 공격 위를 지날 때도 또렷한 한지 테로 떨어져 보인다 */
 html.ink #arcade-hud-high[data-at="mobile"]{isolation:isolate}
 html.ink #arcade-hud-high[data-at="mobile"]::before{content:"";position:absolute;inset:-7px -19px -7px -14px;z-index:-1;opacity:0;transition:opacity .2s;background:rgba(246,238,220,.94);-webkit-mask:url("../media/arcade-v43-ink/hud/paper.webp") 50%/100% 100% no-repeat;mask:url("../media/arcade-v43-ink/hud/paper.webp") 50%/100% 100% no-repeat}
-html.ink #arcade-hud-high[data-at="mobile"][data-dark="1"]::before{opacity:1}html.ink #arcade-hud-high[data-at="mobile"]:has(.hud-last)::before{bottom:-17px} /* 막대 밑의 찢은 한지: 검은 깃털이나 돌담이 위 여백을 지나가도 남은 체력이 읽힌다(1-1 8차 심사). 바탕이 한지일 때는 보이지 않는다 */
+html.ink #arcade-hud-high[data-at="mobile"][data-dark="1"]::before{opacity:.84}html.ink #arcade-hud-high[data-at="mobile"]:has(.hud-last)::before{bottom:-17px} /* 막대 밑의 찢은 한지: 검은 깃털이나 돌담이 위 여백을 지나가도 남은 체력이 읽힌다(1-1 8차 심사). 바탕이 한지일 때는 보이지 않는다 */
 html.ink #arcade-hud-high{transition:opacity .16s}html.ink #arcade-hud-high[data-under="1"]{opacity:.62}
 html.ink .minimal-hud .hud-phases{display:inline-flex;flex:none;align-items:center;gap:5px;margin-left:8px}
 html.ink .minimal-hud .hud-phases i{width:9px;height:9px;border-radius:52% 48% 55% 45%;background:#1d1a20}

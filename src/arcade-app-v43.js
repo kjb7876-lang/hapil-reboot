@@ -1320,7 +1320,7 @@
   }
   // 휴대폰: 검은 공격이 위 여백까지 지나가는 동안과 마지막 공격에만 체력 줄 밑에 찢은 한지를 깐다(늘 깔면 막대가 판에서 가장 밝은 것이 된다)
   function hudPaper(s){
-    var hi=$('arcade-hud-high'),dark;if(hudOut!=='mobile'||!hi||hi.hidden)return;dark=sigsOut(s)||roadsOut(s)||beamsOut(s)||s.cardDown&&s.stage==='card'&&Arcade.finalPhase(s);
+    var hi=$('arcade-hud-high'),dark;if(hudOut!=='mobile'||!hi||hi.hidden)return;dark=sigsOut(s)||roadsOut(s)||s.cardDown&&s.stage==='card'&&Arcade.finalPhase(s);
     if(dark)hudDark=24;else if(hudDark>0)hudDark--;if(hudDark>0!==hudDarkOn){hudDarkOn=hudDark>0;hi.setAttribute('data-dark',hudDarkOn?'1':'0');}
   }
   function hudClear(s){
