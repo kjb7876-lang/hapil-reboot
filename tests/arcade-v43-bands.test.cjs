@@ -45,11 +45,11 @@ test('jade lines mark only lanes the coming attack leaves open',()=>{
   }finally{if(old===undefined)delete global.document;else global.document=old;}
   assert(marked>10,'빈 길을 가리키는 공격이 있다 '+marked);
 });
-test('an attack dries away stroke by stroke and is gone before the next board',()=>{
+test('an attack dries away in pools, not in parallel stripes, and is gone before the next board',()=>{
   const old=global.document;global.document={createElement:()=>{const p=pen();return {width:0,height:0,getContext:()=>p.c};}};
   try{const at=Object.keys(S.DEFS).map(Number).find(k=>{const q=S.build(S.DEFS[k],{x:180,y:520},1,false,0,0);return !S.DEFS[k].trail&&q.strokes.some(z=>z.kind==='rect'&&!z.trail&&!z.fake&&z.x1-z.x0>60&&z.y1-z.y0>60);});
     const q=S.build(S.DEFS[at],{x:180,y:520},1,false,0,0),z=q.strokes.find(z=>z.kind==='rect'&&!z.trail&&!z.fake&&z.x1-z.x0>60&&z.y1-z.y0>60),end=z.t0+z.warn+z.active;q.stage=at;q.phase='run';q.strokes=[z];q.total=end+40;
-    const at_=n=>board(q,end+n).filter(c=>c[0]==='put'&&c[2]==='flat').length,first=at_(1),late=at_(20);assert(first>=3);assert(late<first);assert.equal(at_(26),0);
+    const calls=(n,name)=>board(q,end+n).filter(c=>c[0]===name),wet=n=>calls(n,'dry').map(c=>c[3]);assert.equal(wet(1).length,1);assert(wet(20)[0]>wet(1)[0]&&wet(20)[0]<1);assert.equal(wet(26).length,0);assert.equal(calls(1,'put').filter(c=>c[2]==='flat').length,0);
   }finally{if(old===undefined)delete global.document;else global.document=old;}
 });
 test('every shelter attack has a brush path of its own boss',()=>{

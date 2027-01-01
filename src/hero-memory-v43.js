@@ -363,8 +363,8 @@
     if(lv>=7)B.push({x:W/2,y:H*.42,t0:t+1.05,size:240}); // 7단계는 큰 덩어리 대신 憶 획이 그어지는 박자(심사 1차: 5단계와 구분)
     quake=8+lv*1.6;
     if(b.auto){autoWord(b,t,lv);return;}
-    if(duo&&ready('cutin')&&ready(cutinKey('seoha-b')))cut={t0:t,lv:lv,name:b.name,auto:!!b.auto,hero:'seoha-b',union:true,label:unionText('unionName','윤서하 · 기억사수')};
-    else if(!duo&&ready('cutin'))cut={t0:t,lv:lv,name:b.name,auto:!!b.auto};else texts.push({text:b.name.split(' · ').map(function(name){return localText(name);}).join(' · '),sub:localText('필살 Lv.{n}',{n:lv}),t0:t,x:b.x,y:b.y-70,big:true});
+    if(duo&&ready('cutin')&&ready(cutinKey('seoha-b')))cut={t0:t,lv:lv,name:b.name,auto:!!b.auto,hero:'seoha-b',union:true,at:cutAt(s,H),label:unionText('unionName','윤서하 · 기억사수')};
+    else if(!duo&&ready('cutin'))cut={t0:t,lv:lv,name:b.name,auto:!!b.auto,at:cutAt(s,H)};else texts.push({text:b.name.split(' · ').map(function(name){return localText(name);}).join(' · '),sub:localText('필살 Lv.{n}',{n:lv}),t0:t,x:b.x,y:b.y-70,big:true});
   }
   /* 자동 필살(피격 직전)은 띠를 펴지 않는다(12-31 심사): 실수한 순간이 가장 큰 연출이 되고, 띠가 피할 탄과 보스를 가렸다. 영웅 머리 위 짧은 글로만 알린다 */
   function autoWord(b,t,lv){texts.push({text:localText('자동 필살 Lv.{n}',{n:lv}),t0:t,x:b.x,y:b.y,follow:true});}
@@ -374,7 +374,7 @@
     if(b.union)return;
     quake=7+lv*1.4;
     if(b.auto){autoWord(b,t,lv);return;}
-    if(ready(cutinKey(heroId(s))))cut={t0:t,lv:lv,name:b.name||heroBombName(s,lv),auto:!!b.auto,hero:heroId(s),label:heroProfile(s).name};
+    if(ready(cutinKey(heroId(s))))cut={t0:t,lv:lv,name:b.name||heroBombName(s,lv),auto:!!b.auto,hero:heroId(s),at:cutAt(s,H),label:heroProfile(s).name};
     else texts.push({text:b.name||heroBombName(s,lv),sub:localText(heroProfile(s).name)+' · '+localText('필살 Lv.{n}',{n:lv}),t0:t,x:b.x,y:b.y-70,big:true});
   }
   /* ── 윤서하 필살 '시계 폭풍'(사용자 11-20 "시계들이 맵안에서 막 돌아가는게 몇초간 지속 맵전역에 피해 입히는 이펙트까지"):
@@ -665,6 +665,8 @@
    *  눈매에 한지빛 섬광 한 줄, 띠 위아래는 마른 붓 테두리, 띠 안을 가로지르는 먹 속도선. 필살 이름은 붓글씨처럼 굵게. 단계가 높을수록 띠가 두껍고 속도선이 많다.
    *  7단계는 띠가 두 겹. 색은 먹 농담만(인주색 없음). 판정·시간은 멈추지 않는다(필살기 무적 2.5초 안에서 끝난다). ── */
   var cut=null,CUT_LIFE=.95,CUT_HUSH=.22;
+  // 이름 띠는 적과 영웅 사이의 빈 자리에 놓는다(1-1 12차 심사 연출·UX: 가운데 띠가 첫 타격을 맞는 보스를 통째로 가렸다)
+  function cutAt(s,H){var b=s&&s.boss,foot=b&&b.present?b.y+92:H*.3,top=(s&&s.player?s.player.y:H*.85)-52;return Math.max(H*.4,Math.min(H*.64,Math.max((foot+top)/2,foot+46)));}
   function brushEdge(g,x0,x1,y,thick,seed){ // 마른 붓 테두리: 굵기가 출렁이고 끝이 갈라진다
     var n=26,i,sd=seed;function rr(){sd=(sd*16807)%2147483647;return sd/2147483647;}
     g.beginPath();g.moveTo(x0,y);for(i=1;i<=n;i++){var x=x0+(x1-x0)*i/n;g.lineTo(x,y-thick*(.35+rr()*.65));}for(i=n;i>=0;i--){var x2=x0+(x1-x0)*i/n;g.lineTo(x2,y+thick*(.2+rr()*.5));}g.closePath();g.fill();
@@ -685,7 +687,7 @@
   function drawCutin(g,t,W,H){
     if(!cut)return false;var age=t-cut.t0;if(age>CUT_LIFE||age<0){cut=null;return false;}
     var lv=cut.lv,ink=inkOn(),seoha=isSeoha(cut.hero),portrait=cutPortrait(cut.hero),open=Math.min(1,age/.13),close=age>CUT_LIFE-.16?(age-(CUT_LIFE-.16))/.16:0,ease=1-Math.pow(1-open,3);
-    var auto=!!cut.auto,bandH=auto?64+lv*4:118+lv*9,cy=auto?H*.12:H*.4,ang=auto?-.08:-.17,i,subY=bandH*.5-(auto?12:22); // 자동 필살(피격 직전)은 영웅이 탄을 읽어야 하는 순간이라 화면 위쪽 좁은 띠로만(11-18 심사: 가운데를 가림)
+    var auto=!!cut.auto,bandH=auto?64+lv*4:118+lv*9,cy=auto?H*.12:cut.at||H*.4,ang=auto?-.08:-.11,i,subY=bandH*.5-(auto?12:22); // 자동 필살(피격 직전)은 영웅이 탄을 읽어야 하는 순간이라 화면 위쪽 좁은 띠로만(11-18 심사: 가운데를 가림)
     raw(1);g.save();g.globalCompositeOperation='source-over';
     if(!auto){g.globalAlpha=CUT_HUSH*(1-close)*Math.min(1,age/.08);g.fillStyle=ink?'rgb(30,26,24)':'rgb(4,10,20)';g.fillRect(-12,-12,W+24,H+24);} // 화면을 한 겹 누른다(자동 필살은 누르지 않는다)
     g.translate(W/2,cy-close*40);g.rotate(ang);g.globalAlpha=1-close;

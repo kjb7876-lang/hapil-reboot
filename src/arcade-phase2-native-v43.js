@@ -417,6 +417,12 @@
     for(let i=0;i<8;i++)strip(deep,solid+i*SOFT,Math.min(SOFT,H-solid-i*SOFT),full*(1-(i+.5)/8));
     for(let i=0,y=Math.floor(edge)-SOFT;i<HAIR&&y>=head;i++,y-=SOFT)strip(strokes,y,Math.min(SOFT,H-y),full*(1.1-.45*u)*Math.min(1,(i+.5)/6)*(1-i/HAIR));
   }
+  // 판정 한 칸 굵기로 찍힌 모양은 크게 늘리면 가장자리가 계단으로 보인다(1-1 12차 심사). 작게 줄였다 늘려 물이 번진 둥근 가장자리로 만든다
+  function melt(doc,image,c){
+    const t=doc.createElement('canvas');t.width=Math.round(image.width/3);t.height=Math.round(image.height/3);const g=t.getContext('2d');if(!g)return;
+    g.imageSmoothingEnabled=c.imageSmoothingEnabled=true;g.imageSmoothingQuality=c.imageSmoothingQuality='high';g.drawImage(image,0,0,t.width,t.height);
+    c.save();c.globalAlpha=1;c.globalCompositeOperation='copy';c.drawImage(t,0,0,t.width,t.height,0,0,image.width,image.height);c.restore();
+  }
   function dangerWash(ctx,rec,s){
     const e=rec.event,[warn,activeTicks]=e.plan.timing,age=s.tick-e.start,doc=ctx.canvas?.ownerDocument,ink=globalThis.HapilInk,brush=globalThis.HapilInkBrush;
     if(age<0||age>=warn||!doc||!ink?.on||!ink.raw||!brush?.ready?.())return false;
@@ -438,7 +444,7 @@
         if(d.beats===dangerBeats.length)c.drawImage(d.image,0,0); // 성긴 붓결을 메워 고르게
         c.globalCompositeOperation='source-in';c.fillStyle=brush.TONES[hot];c.fillRect(0,0,W,H);
         c.globalCompositeOperation='source-over';
-        if(d.beats===dangerBeats.length){looseTop(c,rec);looseEnds(c);}
+        if(d.beats===dangerBeats.length){looseTop(c,rec);looseEnds(c);melt(doc,d.image,c);}
         if(d.beats===dangerBeats.length)d.wet=soak(doc,d.image,e.start%7,d.wet);
       }finally{ink.raw(-1);}
     }

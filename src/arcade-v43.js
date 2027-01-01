@@ -1564,6 +1564,7 @@
     if(fillsGround(s)){s.downFill=(s.downFill||0)+1;s.downEnd=Math.max(s.downEnd,t+2);}
     s.downQuiet=(s.calm?!pendingProjectiles(s):s.paced&&!hasVolley(s)&&fewBullets(s))&&!beamsOrFiguresLive(s)&&!groundLive(s)&&!bossV44Casting(s)?(s.downQuiet||0)+1:0;
     if(s.downQuiet>=DOWN_IDLE&&open)s.downEnd=Math.min(s.downEnd,Math.max(cardMin(s),t));
+    if(s.paced&&s.cardDown&&!s.boss.mid&&t>=s.downEnd&&s.downQuiet>=QUIET_WAVE&&finalPhase(s)&&!bossStays(s)&&!spQuiet(s)&&!s.spHold&&!s.figPend){s.downQuiet=0;s.quietWaves=(s.quietWaves||0)+1;lastWave(s,s.quietWaves,true);}
     if(s.paced&&s.cardDown&&!s.boss.mid&&t>=s.downEnd)tailHurry(s,bossStays(s));
   }
   /* 쏠 것을 다 쏜 보스의 마지막 몇 발: 영웅을 이미 지나간 탄은 빨라져 나가고, 몇 발만 남으면 위의 탄도 부드럽게 빨라진다(사용자 11-19 "탄환만 있을때는 탄환을 가속"). 방향과 판정은 그대로다. */
@@ -1590,7 +1591,15 @@
     s.cardEnding={defeated:!!defeated,tick:s.tick,stays:bossStays(s)};
     cardEndingStep(s);
   }
-  function cardEndingStep(s){s.boss.hp=Math.max(0,s.boss.hp);if(s.bossV44&&s.paced&&s.entranceAll&&!s.boss.mid){if(!s.cardEnding.stays&&s.tick-s.cardEnding.tick>=LAST_WAIT)lastRush(s);tailHurry(s,s.cardEnding.stays);}}
+  /* 쓰러지기 전 마지막 먹보라(1-1 12차 심사 셋 "마지막 공격이 싸움에서 가장 한산하다"): 정말 쓰러지는 보스는 남은 힘을 부채꼴 먹물결 두세 겹으로 쏟고 쓰러진다. 빈 판을 보며 기다리는 끝이 아니라 물결을 타고 넘는 끝이 된다.
+     물결은 한 겹씩 반 칸 어긋나고 간격과 빠르기가 고르니 틈을 따라 흘러 나갈 수 있다. 밀린 특수 구간을 기다리며 판이 빈 동안에도 한 겹씩 온다(QUIET_WAVE). 수는 난이도를 따르고 휴대폰은 두 알 적다 */
+  var LAST_WAVES={gentle:[2,5],normal:[3,7],hell:[4,9]},LAST_STEP=16,LAST_FAN=.2,QUIET_WAVE=24;
+  function lastWave(s,k,keep){
+    var q=LAST_WAVES[s.difficulty]||LAST_WAVES.normal,n=q[1]-(s.compact?2:0)-(k%2),b=s.boss,a=ACTORS[b.actor]||{},i,v=(LAST_MAX[s.difficulty]||LAST_MAX.normal)*.86*mobileSpeed(s);
+    if(k>=q[0]&&!keep||s.calm||b.y>BOSS_REST+BOSS_SWAY+CALM_BELOW)return; // 탄은 보스가 위에 있을 때만 난다(사용자 11-19)
+    for(i=0;i<n;i++)spawn(s,b.x,b.y,Math.PI/2+(i-(n-1)/2)*LAST_FAN,v,{color:a.c2===undefined?a.c1||0:a.c2,size:0,sure:true});note(s,'lastWave');
+  }
+  function cardEndingStep(s){var since=s.tick-s.cardEnding.tick;s.boss.hp=Math.max(0,s.boss.hp);if(s.bossV44&&s.paced&&s.entranceAll&&!s.boss.mid){if(s.cardEnding.defeated&&!s.cardEnding.stays&&since%LAST_STEP===0)lastWave(s,since/LAST_STEP);if(!s.cardEnding.stays&&s.tick-s.cardEnding.tick>=LAST_WAIT)lastRush(s);tailHurry(s,s.cardEnding.stays);}}
   /* 마지막 몰아치기: 정말 쓰러지는 보스가 더 쏠 것 없이 느린 탄이 나가기만 기다리면 '마지막 공격'이 6~12초 늘어졌다(1-1 7차 심사, 52명 가운데 16명). 체력이 다하고 LAST_WAIT 틱 뒤부터 남은 탄이 모두 제 방향 그대로 서서히 빨라져
      한꺼번에 쏟아지고, 다 지나가면 바로 쓰러진다(사용자 11-19 "몹이나 보스가 없고 탄환만 있을때는 탄환을 가속"). 탄을 지우지 않고, 빠르기는 흔한 탄의 빠르기(LAST_MAX)를 넘지 않는다. 휘어 날던 탄은 아래를 보는 순간 곧게 펴진다 */
   var LAST_WAIT=20,LAST_ACC=75,LAST_MAX={gentle:165,normal:190,hell:215};
@@ -2831,6 +2840,19 @@
   /* 잡몹 구간의 큰 것은 차례로 온다(12-31 심사: 붓글씨 대형, 떨어지는 조각, 솟는 먹 그림이 한꺼번에 겹쳐 6·34·46스테이지에서 무엇을 피할지 읽히지 않았다).
      조각이 떨어지는 동안에는 먹 그림이 기다리고, 먹 그림이 지나가는 동안에는 새 조각이 기다린다. 미룬 먹 그림은 자리가 나면 나온다(riserDue). 붓글씨 대형을 켠 실제 게임에서만. */
   function waveTurns(s){return !!s.glyph&&s.stage==='wave';}
+  /* 잡몹 구간의 가로 먹줄 네 꼴(1-1 12차 심사 UX "12·28·52스테이지가 같은 높이, 같은 박자로 되풀이된다"). 스테이지와 구간마다 시작하는 꼴이 다르고 차례로 바뀐다.
+     climb: 아래에서 한 줄씩 차오른다(전부터 있던 것). band: 위아래 두 줄 사이 넓은 띠에 머문다. stairs: 왼쪽과 오른쪽 반이 번갈아 계단으로 오른다. slant: 비스듬한 두 줄이 한쪽 아래를 비워 준다.
+     줄 수는 전과 같거나 적고, 예고 길이(72틱)와 줄 사이 박자도 같다 */
+  var LINE_FORMS=['climb','stairs','band','slant'],LINE_BAND=96,LINE_SLANT=.2;
+  function lineForm(s,F){return LINE_FORMS[((s.stageIndex*5>>3)+s.seg+F.lines)%4];}
+  function lineRun(s,F){
+    var form=lineForm(s,F),n=s.difficulty==='hell'?3:2+(s.difficulty==='normal'&&F.lines%2),lag=Math.round(LADDER_LAG*s.rules.warn),i,side=F.lines%4<2,from=s.lasers.length;
+    if(form==='band'){floorLine(s,H-40,YELLOW,0);floorLine(s,H-40-LINE_BAND,YELLOW,0);if(n>2&&s.difficulty==='hell')floorLine(s,H-70-LINE_BAND,YELLOW,lag);}
+    else for(i=0;i<n;i++)floorLine(s,form==='slant'?H-22-40*i:form==='stairs'?H-46-46*i:H-40-30*i,YELLOW,i*lag);
+    if(form==='slant')for(i=from;i<s.lasers.length;i++){s.lasers[i].x=side?-12:W+12;s.lasers[i].angle=side?-LINE_SLANT:Math.PI+LINE_SLANT;}
+    if(form==='stairs')for(i=from;i<s.lasers.length;i++){var right=((i-from)%2===0)===side;s.lasers[i].x=W/2+(right?-6:6);s.lasers[i].angle=right?0:Math.PI;}
+    F.lines++;
+  }
   var FLOOR_LESSON=1500; // 첫 스테이지의 바닥 압박은 25초 뒤부터: 획, 스침, 만개를 먼저 배우고 솟는 그림, 바닥 순서로 하나씩 온다(12-31 3차 심사)
   function updateFloor(s){
     var F=s.floor,p=s.player,c,k;if(F.stage!==s.stageIndex)F=s.floor=freshFloor(s,s.stageIndex);
@@ -2841,7 +2863,7 @@
       if(kind==='rise'&&(u-FLOOR_ON)%Math.round(pick(s,150,110,90)*slow)===0)warnRise(s,F);
       if(kind==='blocks'&&(u-FLOOR_ON)%Math.round(pick(s,80,58,46)*slow)===0&&!(waveTurns(s)&&s.risers&&s.risers.some(function(r){return !r.fade;})))dropPiece(s,F);
       if(kind==='terrain'&&(u-FLOOR_ON)%Math.round(pick(s,240,170,150)*slow)===0)raiseMound(s,F);
-      if(kind==='lines'&&(u-FLOOR_ON)%Math.round(pick(s,230,180,150)*slow)===0){var nl=s.entranceAll?(s.difficulty==='hell'?3:2+(s.difficulty==='normal'&&F.lines%2)):1+F.lines%2;for(var li=0;li<nl;li++)floorLine(s,H-40-30*li,YELLOW,li*Math.round(LADDER_LAG*s.rules.warn));F.lines++;} // 바닥이 아래부터 한 줄씩 차오른다(11-19)
+      if(kind==='lines'&&(u-FLOOR_ON)%Math.round(pick(s,230,180,150)*slow)===0&&waveTurns(s))lineRun(s,F);else if(kind==='lines'&&(u-FLOOR_ON)%Math.round(pick(s,230,180,150)*slow)===0){var nl=s.entranceAll?(s.difficulty==='hell'?3:2+(s.difficulty==='normal'&&F.lines%2)):1+F.lines%2;for(var li=0;li<nl;li++)floorLine(s,H-40-30*li,YELLOW,li*Math.round(LADDER_LAG*s.rules.warn));F.lines++;} // 바닥이 아래부터 한 줄씩 차오른다(11-19)
     }
     // 차례가 끝나면 지형은 가라앉고 블록은 위에서부터 한 줄씩 흩어진다.
     if(live&&u===FLOOR_OFF+40&&!(s.sp&&s.sp.cur)){F.goal.fill(0);if(kind==='blocks')F.clearing=1;}

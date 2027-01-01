@@ -105,7 +105,7 @@
       var ok=false,q0;
       if(st.kind==='ring'){var R0=st.r+st.dr*i.k,m0=clamp(Math.round(R0*(TAU-2*st.half)/44),6,26);for(q0=0;q0<m0;q0++){var a0=st.gap+st.half+(TAU-2*st.half)*(q0+.5)/m0;ok=blaze(c,K,i,st.x+Math.cos(a0)*R0,st.y+Math.sin(a0)*R0-6,i.live?40:26,q0)||ok;}}
       else if(st.r>60){for(q0=0;q0<7;q0++){var t0=q0*TAU/7-Math.PI/2;ok=blaze(c,K,i,st.x+Math.cos(t0)*st.r*.62,st.y+Math.sin(t0)*st.r*.62-4,i.live?70:22+22*i.f,q0)||ok;}blaze(c,K,i,st.x,st.y-6,i.live?96:34+26*i.f,9);}
-      else ok=blaze(c,K,i,st.x,st.y-5,i.live?st.r*2.5:st.r*(1+.6*i.f),0);
+      else ok=blaze(c,K,i,st.x,st.y-5,i.live?st.r*(2.9+1.5*Math.exp(-i.k/5)):st.r*(1+.6*i.f),0); // 터지는 순간 불기둥이 크게 솟았다가 제 크기로 가라앉는다
       if(ok)return;
     }
     if(st.kind==='ring'){

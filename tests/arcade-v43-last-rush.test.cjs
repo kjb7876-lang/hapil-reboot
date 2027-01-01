@@ -24,3 +24,22 @@ test('a phase with another phase after it keeps its own bullet speeds',()=>{
  assert.ok(s.cardEnding&&s.cardEnding.stays);for(let k=0;k<30&&s.cardEnding;k++)step(t++);
  for(let i=0;i<s.n;i++)assert.notEqual(s.bacc[i],75);
 });
+// 마지막 먹보라(1-1 12차 심사): 정말 쓰러지는 보스는 부채꼴 물결을 쏟고 쓰러진다. 물결 수는 난이도를 따르고 휴대폰은 두 알 적다.
+function farewell(difficulty,compact){
+ const last=cards(30).pop(),s=A.createRun({ability:7,entranceAll:true,difficulty,seed:30*977+5,segment:last,hero:'seoha',compact,growth:true,pacing:true,rhythm:true,distort:false,bossV44:true,hue:true,glyph:true});let t=0,waves=0,after=0;
+ for(;t<9000&&s.seg===last;t++){s.power=5;s.player.hp=3;s.player.invulnerableUntil=s.tick+99;s.bombs=0;s.events.length=0;A.step(s,{dx:Math.max(-3.4,Math.min(3.4,s.boss.x-s.player.x)),dy:Math.max(-3,Math.min(3,540-s.player.y)),focus:false});
+  if(s.cardEnding&&s.events.some(e=>(e.type||e.kind||e)==='lastWave')){waves++;for(let i=0;i<s.n;i++)if(s.bage[i]<=1)after++;}}
+ return {waves,after};
+}
+test('a falling boss lets go a few fan waves, fewer on a phone and on easier runs',()=>{
+ const phone=farewell('normal',true),pc=farewell('normal',false),easy=farewell('gentle',true);
+ assert.ok(phone.waves>=1&&phone.waves<=3,'waves '+phone.waves);assert.ok(easy.waves<=2,'easy '+easy.waves);assert.ok(pc.after/pc.waves>phone.after/phone.waves,`${pc.after}/${pc.waves} · ${phone.after}/${phone.waves}`);
+});
+test('the floor lines of a wave change their shape but keep the old count and warning',()=>{
+ const shapes=new Set();
+ for(const stage of [12,28,52]){const g=A.STAGES[stage-1].first,make=glyph=>A.createRun({entranceAll:true,difficulty:'normal',seed:9,segment:g,hero:'seoha',compact:true,pacing:true,rhythm:true,distort:false,bossV44:true,glyph});
+  const read=glyph=>{const s=make(glyph),seen=new Set(),out=[];for(let t=0;t<2400&&s.seg===g;t++){s.player.hp=3;s.player.invulnerableUntil=s.tick+99;s.bombs=0;s.events.length=0;const n=s.floor.lines,had=s.lasers.length;A.step(s,{dx:0,dy:0,focus:false});if(s.floor.lines!==n)out.push(s.lasers.slice(-3).filter(l=>l.floor&&l.age<=1).map(l=>({x:Math.round(l.x),y:Math.round(l.y),a:+l.angle.toFixed(2),warn:l.warn})));}return out;};
+  const now=read(true),old=read(false);assert.ok(now.length,'stage '+stage);for(const q of now){assert.ok(q.length>=1&&q.length<=3);shapes.add(q.map(l=>l.a).join()+'|'+(q.length>1?Math.abs(q[1].y-q[0].y):0));}
+  const warn=new Set(old.flat().map(l=>l.warn));for(const l of now.flat())if(warn.size===1)assert.equal(l.warn-[...warn][0]>=0,true);}
+ assert.ok(shapes.size>=3,[...shapes].join(' / '));
+});

@@ -104,6 +104,35 @@
     }
     c.restore();
   }
+  /* 마르는 먹(1-1 12차 심사 두 분야: 공격이 걷히는 줄무늬가 바코드로 읽혔다): 먹 면이 얼룩으로 갈라지며 마르고, 얼룩 가장자리에 안료가 고인다.
+     way 0 = 고인 웅덩이 · 1 = 갈라진 먹판 · 2 = 흘러내린 물 자국. e 0~1 = 마른 정도. x 가 짧은 쪽, y 가 긴 쪽인 자리에 T×L 만큼 칠한다. 걷히는 쪽(y=0)부터 먼저 물러난다. 걸음마다의 얼룩은 처음 쓸 때 한 번만 굽는다 */
+  var PARCH=192,PARCH_STEPS=7,parched={};
+  function parch(way){
+    if(parched[way])return parched[way];
+    var N=PARCH,h=new Float32Array(N*N),rank,i,x,y,k,o,out=[];
+    function r(a,b,q){var n=Math.sin(a*127.1+b*311.7+q*74.7+way*19.3)*43758.5453;return n-Math.floor(n);}
+    function noise(u,v,cx,cy,q){u=u*cx;v=v*cy;var a=Math.floor(u),b=Math.floor(v),fx=u-a,fy=v-b;fx=fx*fx*(3-2*fx);fy=fy*fy*(3-2*fy);a%=cx;b%=cy;var a1=(a+1)%cx,b1=(b+1)%cy;
+      return (r(a,b,q)*(1-fx)+r(a1,b,q)*fx)*(1-fy)+(r(a,b1,q)*(1-fx)+r(a1,b1,q)*fx)*fy;}
+    var P=[];for(i=0;i<16;i++)P.push([(i%4+.15+.7*r(i,1,9))/4,((i>>2)+.15+.7*r(i,2,9))/4]);
+    for(y=0;y<N;y++)for(x=0;x<N;x++){var u=x/N,v=y/N,z;
+      if(way===1){var d1=9,d2=9,wu=u+.03*noise(u,v,9,9,5),wv=v+.03*noise(u,v,9,9,6);for(i=0;i<16;i++){var dx=Math.abs(wu-P[i][0]),dy=Math.abs(wv-P[i][1]);dx=Math.min(dx,1-dx);dy=Math.min(dy,1-dy);o=Math.sqrt(dx*dx+dy*dy);if(o<d1){d2=d1;d1=o;}else if(o<d2)d2=o;}z=(d2-d1)*3.2+.22*noise(u,v,22,22,7)+.3*noise(u,v,3,3,8);}
+      else z=way===2?noise(u,v,7,2,1)+.5*noise(u,v,15,5,2)+.25*noise(u,v,30,13,3):noise(u,v,4,4,1)+.5*noise(u,v,9,9,2)+.25*noise(u,v,21,21,3);
+      h[y*N+x]=z;}
+    rank=Float32Array.from(h).sort();raw(1);
+    try{for(k=0;k<PARCH_STEPS;k++){
+      var at=rank[Math.floor(N*N*(.06+.88*k/PARCH_STEPS))],span=(rank[N*N-1]-rank[0])*.045,c=canvas(N,N),g=c.getContext('2d'),m=g.createImageData(N,N),t;
+      for(i=0;i<N*N;i++){t=(h[i]-at)/span;t=t<=0?0:t<1?t:t<2.4?1-.5*(t-1)/1.4:.5;m.data[i*4]=30;m.data[i*4+1]=27;m.data[i*4+2]=33;m.data[i*4+3]=t*255;}
+      g.putImageData(m,0,0);out.push(c);}}finally{raw(-1);}
+    return parched[way]=out;
+  }
+  function dry(c,T,L,e,o){
+    var set=parch(opt(o,'way',0)%3),k=Math.max(0,Math.min(PARCH_STEPS-1,Math.floor(e*PARCH_STEPS))),seed=opt(o,'seed',0),z=1.15,i,n,p,q,amp=Math.min(9,T*.1)*(.3+e),from=L*.5*e*e,lean=Math.min(70,L*.16)*Math.min(1,e*3);
+    function wob(a,b){return Math.sin(a*.061+b+seed)*.6+Math.sin(a*.143+b*2.3+seed*1.7)*.4;}
+    if(!set[k].ink)set[k].ink=c.createPattern(set[k],'repeat');
+    c.save();c.beginPath();n=Math.max(4,Math.round(T/12));for(i=0;i<=n;i++){p=T*i/n;q=from+lean*(.5+.5*wob(p*1.7,1));c[i?'lineTo':'moveTo'](p,q);}
+    n=Math.max(4,Math.round(L/16));for(i=1;i<=n;i++){p=from+(L-from)*i/n;c.lineTo(T-amp*(.5+.5*wob(p,2)),p);}for(i=n;i>0;i--){p=from+(L-from)*i/n;c.lineTo(amp*(.5+.5*wob(p,4)),p);}c.closePath();
+    c.globalAlpha*=opt(o,'alpha',1);c.translate((seed*37)%PARCH,(seed*53)%PARCH);c.scale(z,z);c.fillStyle=set[k].ink;c.fill();c.restore();
+  }
   /* 젖은 먹 한 면(1-1): 넓은 판정 면을 평붓 줄무늬로 메우면 바코드처럼 보였다. 농담이 번진 먹 결(tools/build-ink-slab-v43.py)을 깔고, 물결치는 가장자리에 먹이 고인다.
      결은 면과 함께 움직인다. 화면 끝에 닿은 변은 곧게 둔다. 결 그림이 아직이면 false → 부르는 쪽이 평붓으로 칠한다. */
   function soaked(){
@@ -453,6 +482,6 @@
   }
   // 이미 놓인 길(path)을 마른 붓결로 긋는다.
   function stroke(c,tone,width){c.strokeStyle=pattern(c,tone,'grain')||TONES[tone]||tone;c.lineWidth=width;c.stroke();}
-  return {SRC:SRC,SIZE:SIZE,CELLS:CELLS,TONES:TONES,load:load,ready:ready,sheet:sheet,pattern:pattern,put:put,area:area,bar:bar,slab:slab,slabBar:slabBar,dress:dress,rubbing:rubbing,wet:wet,seg:seg,beam:beam,lane:lane,box:box,ring:ring,disc:disc,band:band,sweep:sweep,tip:tip,dab:dab,omen:omen,omenArea:omenArea,omenBar:omenBar,omenDisc:omenDisc,omenBand:omenBand,plate:plate,note:note,stroke:stroke,
+  return {SRC:SRC,SIZE:SIZE,CELLS:CELLS,TONES:TONES,load:load,ready:ready,sheet:sheet,pattern:pattern,put:put,area:area,dry:dry,bar:bar,slab:slab,slabBar:slabBar,dress:dress,rubbing:rubbing,wet:wet,seg:seg,beam:beam,lane:lane,box:box,ring:ring,disc:disc,band:band,sweep:sweep,tip:tip,dab:dab,omen:omen,omenArea:omenArea,omenBar:omenBar,omenDisc:omenDisc,omenBand:omenBand,plate:plate,note:note,stroke:stroke,
     _reset:function(fake){img=fake||null;sheets={};cuts={};patterns={};}};
 });
