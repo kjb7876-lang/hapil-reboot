@@ -110,6 +110,14 @@
     if(slabCut)return true;if(!slabImg||!slabImg.complete||slabImg.naturalWidth<SLAB_SIZE)return false;
     slabCut=canvas(SLAB_SIZE,SLAB_SIZE);raw(1);try{slabCut.getContext('2d').drawImage(slabImg,0,0,SLAB_SIZE,SLAB_SIZE);}finally{raw(-1);}return true;
   }
+  /* 넓은 먹 면에 붓이 지나간 결(1-1 6차 심사 세 분야: 고른 검은 판을 오려 붙인 것 같았다): 긴 쪽으로 평붓 몇 획의 갈필이 비치고, 획이 끝나는 쪽은 물이 많아 옅다. 판정 면은 그대로 다 덮인다 */
+  function bristle(c,x0,y0,x1,y1,w,h,a,seed){
+    var wide=w>h,L=wide?w:h,T=wide?h:w,n=Math.max(1,Math.round(T/46)),i,t,g,back=(seed>>1)&1;c.save();c.clip();
+    if(wide)c.transform(0,1,1,0,x0,y0);else c.translate(x0,y0); // 이제 x = 짧은 쪽, y = 긴 쪽
+    g=c.createLinearGradient(0,back?L:0,0,back?0:L);g.addColorStop(0,'rgba(232,222,204,0)');g.addColorStop(.55,'rgba(232,222,204,.02)');g.addColorStop(1,'rgba(232,222,204,.2)');c.globalAlpha=a;c.fillStyle=g;c.fillRect(-4,-4,T+8,L+8);
+    for(i=0;i<n;i++){t=T/n;c.globalAlpha=a*(.06+.06*((seed+i*3)%3)/2);put(c,'paper','flat',seed+i,i*t-t*.16,-L*(.04+.1*((seed*3+i*7)%5)/5),t*1.3,L*(1.02+.16*((seed+i*5)%4)/4));}
+    c.restore();
+  }
   function slab(c,x0,y0,x1,y1,o){
     var w=x1-x0,h=y1-y0;if(!(w>4&&h>4)||!ready())return false;
     if(!slabFill&&!(soaked()&&(slabFill=c.createPattern(slabCut,'repeat'))))return false;
@@ -122,6 +130,7 @@
     c.closePath();c.lineJoin='round';
     c.globalAlpha=a*opt(o,'halo',.85);c.strokeStyle=TONES.paper;c.lineWidth=5.5;c.stroke();
     c.save();c.clip();c.globalAlpha=a;c.translate(x0-(seed*97%320),y0-(seed*61%320));c.scale(.5,.5);c.fillStyle=slabFill;c.fillRect((x0-1-(x0-(seed*97%320)))*2-12,(seed*61%320)*2-12,w*2+24,h*2+24);c.restore();
+    if(opt(o,'grain',true)&&Math.min(w,h)>=40)bristle(c,x0,y0,x1,y1,w,h,a,seed);
     // 가장자리에 고인 먹: 안쪽으로 옅게 풀린다
     c.strokeStyle='#120f14';c.globalAlpha=a*.2;c.lineWidth=17;c.save();c.clip();c.stroke();c.globalAlpha=a*.34;c.lineWidth=8;c.stroke();c.restore();
     c.globalAlpha=a*.95;c.lineWidth=2.6;c.stroke();

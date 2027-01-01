@@ -14,7 +14,7 @@
   function alpha(i){return i.live?i.fade===undefined?1:i.fade:.35+.5*i.f;}
 
   // 도형 위에 얹는 불꽃·칼: 그 보스가 던지는 무기와 같은 그림(S.stamp). 못 받았으면 아래 선 그림이 대신한다.
-  function blaze(c,K,i,x,y,h,n){return S.stamp(c,K,'p2_flame',x,y,h*(1+.07*Math.sin(i.T*.45+n*2.1)),.07*Math.sin(i.T*.3+n));}
+  function blaze(c,K,i,x,y,h,n){return S.stamp(c,K,'p2_flame',x,y,h*(1+.07*Math.sin(i.T*.45+n*2.1)),.07*Math.sin(i.T*.3+n)+.5*Math.sin(n*5.7));}
 
   /* 굵은 뿌리 세 가닥이 서로 감기며 뻗는다. 밑동은 굵고 끝은 뾰족하며 마디마다 잔뿌리가 돋는다(1-1 5차 심사: 전에는 꺾은선 세 줄이 겹쳐 철망 같은 마름모 무늬가 났다). 폭은 판정 띠 안이다. */
   function braidRoot(c,K,x0,y0,ux,uy,nx,ny,L,w,i,seed){
@@ -299,10 +299,10 @@
     var r=i.rect,y=(r[1]+r[3])/2,x;c.globalAlpha=alpha(i);
     if(K.hz){ // 탐할 탐 자를 새긴 인장이 줄마다 찍힌다. 판정이 켜지는 순간 위에서 쾅 내려앉는다.
       var slam=i.live?1+.32*Math.max(0,1-i.k/6):.94,n=0;
-      for(x=r[0]+45;x<r[2]-20;x+=90,n++){
-        c.save();c.translate(x,y);c.rotate(((n*37+Math.round(st.y0))%5-2)*.045);c.scale(slam,slam);
-        K.hz.carved(c,0,0,58,'貪',{font:HANJA,tone:i.live?'paper':'ink',alpha:i.live?1:.55+.45*i.f});c.restore();
-      }
+      // 줄마다 큰 인장 하나, 자리는 줄마다 어긋난다. 같은 도장을 넷씩 늘어놓으면 벽지 무늬로 보였다(1-1 6차 심사)
+      n=Math.max(0,Math.round((st.y0-TOP)/RH));x=W*[.27,.72,.4,.64][n%4];
+      c.save();c.beginPath();c.rect(r[0]-2,r[1]-6,r[2]-r[0]+4,r[3]-r[1]+12);c.clip();c.translate(x,y);c.rotate([-.07,.05,.09,-.05][n%4]);c.scale(slam,slam);
+      K.hz.carved(c,0,0,RH*.92,'貪',{font:HANJA,tone:i.live?'paper':'ink',alpha:i.live?1:.5+.45*i.f});c.restore();
       return;
     }
     for(x=r[0]+45;x<r[2]-20;x+=90){
@@ -340,7 +340,7 @@
     var o=q.strokes.origin;if(!o)return;
     for(var b=0;b<o.beats;b++){var t=T-b*o.gap;if(t>=0&&t<o.w){var odd=(b&1)===0;S.hint(c,K,o.x+(odd?o.dir*o.T:0)+o.T/2,o.y+o.T/2,o.T/2-9,t/o.w);}}
   }
-  S.define(16,'p2_mammon',{scene:coinScene,cueWarn:'grooveAccent',cueLive:'seal',pose:[W/2,118],art:coinArt,build:function(p,k,act){
+  S.define(16,'p2_mammon',{props:['p2_goldcoin'],scene:coinScene,cueWarn:'grooveAccent',cueLive:'seal',pose:[W/2,118],art:coinArt,build:function(p,k,act){
     var out=[],T=92,w=k.w(86),gap=k.pick([64,58,52]),ox=p.x-T/2,oy=clamp(p.y,TOP+T,H-T)-T/2,beats=act>0?4:3;
     for(var b=0;b<beats;b++)for(var gx=-5;gx<=5;gx++)for(var gy=-7;gy<=7;gy++){
       if(((gx+gy)&1)!==(b&1))continue;
@@ -359,8 +359,8 @@
     if(K.brush&&K.prop){
       var lit=false,u,big=i.live?66:24+22*i.f;
       if(st.kind==='disc'){for(u=0;u<8;u++){var b=u*TAU/8;lit=blaze(c,K,i,st.x+Math.cos(b)*st.r*.66,st.y+Math.sin(b)*st.r*.66-6,big,u)||lit;}blaze(c,K,i,st.x,st.y-8,big*1.45,9);}
-      else{var r1=i.rect,flat=r1[2]-r1[0]>r1[3]-r1[1],span=flat?r1[2]-r1[0]:r1[3]-r1[1],m=Math.max(1,Math.round(span/48));
-        for(u=0;u<m;u++){var side=(u%2?1:-1)*.17,d1=(u+.5)/m*span;lit=blaze(c,K,i,flat?r1[0]+d1:(r1[0]+r1[2])/2+side*(r1[2]-r1[0]),flat?(r1[1]+r1[3])/2+side*(r1[3]-r1[1]):r1[1]+d1,big,u)||lit;}}
+      else{var r1=i.rect;c.beginPath();c.rect(r1[0]-3,r1[1]-3,r1[2]-r1[0]+6,r1[3]-r1[1]+6);c.clip();var flat=r1[2]-r1[0]>r1[3]-r1[1],span=flat?r1[2]-r1[0]:r1[3]-r1[1],m=Math.max(1,Math.round(span/74));
+        for(u=0;u<m;u++){var z=S.chance(u*3+Math.round(r1[0])),side=(u%2?1:-1)*(.08+.2*z),d1=(u+.5+(S.chance(u*7+1)-.5)*.5)/m*span,wide1=Math.min(1.9,Math.min(r1[2]-r1[0],r1[3]-r1[1])/58);lit=blaze(c,K,i,flat?r1[0]+d1:(r1[0]+r1[2])/2+side*(r1[2]-r1[0]),flat?(r1[1]+r1[3])/2+side*(r1[3]-r1[1]):r1[1]+d1,big*wide1*(u%3===1?.62:.95+.3*z),u*2.3+z*4)||lit;}} // 큰 불길 사이에 작은 불길: 같은 크기를 같은 간격으로 세우면 벽지 무늬였다(1-1)
       if(lit)return;
     }
     c.beginPath();
