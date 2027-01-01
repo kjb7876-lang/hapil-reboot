@@ -74,6 +74,12 @@
     try{for(i=0;i<q.strokes.length;i++){st=q.strokes[i];v=stateOf(st,q.age);if(v!==1&&v!==2&&!(v===3&&q.age-st.t0-st.warn-st.active<15))continue;if(st.kind==='safe'||reaches(shown(st),-1e4,0)||reaches(shown(st),H,1e4))return true;}}finally{LOW=was[0];HIGH=was[1];}
     return false;
   }
+  // 켜진 먹이 판 위쪽 여백의 체력 줄(가운데 x 100~260) 뒤를 덮고 있는가. 앱이 줄 밑에 한지를 깔지 정한다
+  function roofed(q,room){
+    var i,x,st,v,was=[LOW,HIGH];if(!q||q.phase!=='run'||!room||!(room[0]>0))return false;LOW=H+room[1];HIGH=-room[0];
+    try{for(i=0;i<q.strokes.length;i++){st=q.strokes[i];if(st.fake||st.kind==='hold'||stateOf(st,q.age)!==2)continue;v=shown(st);for(x=100;x<=260;x+=20)if(margin(v,q.age-st.t0-st.warn,x,-room[0]*.45,6)<=0)return true;}}finally{LOW=was[0];HIGH=was[1];}
+    return false;
+  }
   function segDist(x,y,l){
     var dx=l[2]-l[0],dy=l[3]-l[1],u=clamp(((x-l[0])*dx+(y-l[1])*dy)/(dx*dx+dy*dy||1),0,1);
     return Math.hypot(x-l[0]-u*dx,y-l[1]-u*dy);
@@ -653,5 +659,5 @@
     return {wait:wait,gone:gone,x:x,y:y};
   }
   return {W:W,H:H,EXCLUSIVE:EXCLUSIVE,GRACE:GRACE,DEFS:DEFS,define:define,defOf:defOf,kit:kit,build:build,stateOf:stateOf,
-    margin:margin,danger:danger,holding:holding,admit:admit,owes:owes,step:step,pose:pose,spills:spills,paint:paint,command:command,cue:cue,hint:hint,stamp:stamp,riser:riser,taper:taper,path:path,sweepStroke:sweepStroke,links:links,feather:feather,bolt:bolt,chance:chance,rectAt:rectAt,barAt:barAt,edge:edge,clamp:clamp};
+    margin:margin,danger:danger,holding:holding,admit:admit,owes:owes,step:step,pose:pose,spills:spills,roofed:roofed,paint:paint,command:command,cue:cue,hint:hint,stamp:stamp,riser:riser,taper:taper,path:path,sweepStroke:sweepStroke,links:links,feather:feather,bolt:bolt,chance:chance,rectAt:rectAt,barAt:barAt,edge:edge,clamp:clamp};
 });

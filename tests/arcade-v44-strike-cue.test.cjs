@@ -23,3 +23,11 @@ test('몸짓은 작고 튀지 않으며 움직임 줄이기에서는 쉰다',()=
     assert(Math.abs(q.dy)<=23&&Math.abs(q.dx)<=12&&Math.abs(q.tilt)<.08&&Math.abs(q.sy-1)<.07);if(last!==null)assert(Math.abs(q.dy-last)<14,'튀지 않는다 '+t);last=q.dy;}
   assert(Math.abs(last)<1.2);assert.equal(JSON.stringify(s),keep);
 });
+
+test('체력 줄 밑의 한지는 켜진 먹이 바로 그 줄 뒤에 있을 때만',()=>{
+  const room=[90,90],q=k=>{const g=S.build(S.DEFS[k],{x:150,y:500},1,false,0,0);g.stage=k;g.phase='run';return g;};let some=0,none=0;
+  for(const k of Object.keys(S.DEFS)){const g=q(+k);let on=0;for(g.age=0;g.age<g.total;g.age++){const keep=JSON.stringify(g),r=S.roofed(g,room);assert.equal(JSON.stringify(g),keep);
+      if(r){on++;assert(g.strokes.some(z=>{const l=g.age-z.t0;return !z.fake&&l>=z.warn&&l<z.warn+z.active;}),'예고만으로는 깔지 않는다');}}
+    if(on)some++;else none++;}
+  assert(some>3&&none>3,some+'/'+none);assert.equal(S.roofed(null,room),false);assert.equal(S.roofed(q(5),null),false);
+});

@@ -1318,9 +1318,13 @@
     else for(i=0;i<s.n;i++)if(s.bx[i]>b[0]&&s.bx[i]<b[2]&&s.by[i]>b[1]&&s.by[i]<b[3]){bloomUnder=18;break;}
     if(bloomUnder>0!==was)f.setAttribute('data-under',bloomUnder>0?'1':'0');
   }
+  function inkRoof(s){ // 검은 먹이 지금 체력 줄 바로 뒤에 있는가: 고유 공격이나 솟고 떨어지는 큰 그림
+    var S=global.HapilBossSigsV44,i,r;if(!aroundOn)return false;if(S&&S.roofed&&s.v44&&s.v44.sig&&S.roofed(s.v44.sig,roadRoom()))return true;
+    for(i=0;s.risers&&i<s.risers.length;i++){r=s.risers[i];if(!r.fade&&r.age>=Arcade.RISER_WARN&&r.y-r.size<-6&&r.y+r.size>-40&&Math.abs(r.x-W/2)<80+r.size*.5)return true;}return false;
+  }
   // 휴대폰: 검은 공격이 위 여백까지 지나가는 동안과 마지막 공격에만 체력 줄 밑에 찢은 한지를 깐다(늘 깔면 막대가 판에서 가장 밝은 것이 된다)
   function hudPaper(s){
-    var hi=$('arcade-hud-high'),dark;if(hudOut!=='mobile'||!hi||hi.hidden)return;dark=sigsOut(s)||roadsOut(s)||s.cardDown&&s.stage==='card'&&Arcade.finalPhase(s);
+    var hi=$('arcade-hud-high'),dark;if(hudOut!=='mobile'||!hi||hi.hidden)return;dark=inkRoof(s)||s.cardDown&&s.stage==='card'&&Arcade.finalPhase(s);
     if(dark)hudDark=24;else if(hudDark>0)hudDark--;if(hudDark>0!==hudDarkOn){hudDarkOn=hudDark>0;hi.setAttribute('data-dark',hudDarkOn?'1':'0');}
   }
   function hudClear(s){
