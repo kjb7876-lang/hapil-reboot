@@ -83,7 +83,7 @@
     for(i=0;i<2;i++){
       s=i?1:-1;nx=-g.uy*s;ny=g.ux*s;up=ny<0;
       if(show.from){run=-h*.03*(j+f)*(nx*show.dir<0?1:-1);gap=h*(.026*j+.1*f);p={x:nx*gap,y:g.uy*run+h*.05*f,turn:(nx<0?-1:1)*(.015*j+.13*f)};}
-      else{run=up?-h*(.07*j+.17*f):h*(.022*j+.03*f);gap=h*(.016*j+.03*f);p={x:g.ux*run+nx*gap,y:g.uy*run+ny*gap+(up?0:h*.05*f),turn:(up?-1:.35)*show.dir*(.02*j+.15*f)};}
+      else{run=up?-h*(.13*j+.18*f):h*(.05*j+.05*f);gap=h*(.062*j+.085*f);p={x:g.ux*run+nx*gap,y:g.uy*run+ny*gap+(up?0:h*.05*f),turn:(up?-1:.35)*show.dir*(.045*j+.17*f)};} // 비스듬히 벤 몸도 획이 지나간 순간 눈에 띄게 어긋난다: 조금만 밀리니 한 덩어리로 남아 베인 줄 몰랐다(1-1 10차 심사)
       g[i?'b':'a']=p;
     }
     return g;
@@ -91,8 +91,9 @@
   /* 획: 몸 뒤로 긴 먹 획이 지나가고(under), 몸 위에는 한지 빛의 가는 자국만 남는다. 먹 그림자 위에 먹 획을 얹으면 한 덩어리로 뭉쳐 무엇이 잘렸는지 읽히지 않는다 */
   function stroke(c,K,under){
     var q=show,g=line(),t=q.t,h=q.tall,a,d,back=!!q.from;
-    if(under){a=1-ease((t-.4)/.45);if(a>0)K.finish(c,'slash',g.x0,g.y0,g.x1,g.y1,{head:t/CUT_AT,dry:clamp((t-.16)/.42),fat:q.k.fat,alpha:a,flip:q.dir<0,back:back});return;}
-    a=1-ease((t-.12)/.24);if(a>0)d=back?Math.max(h*.86,Math.sqrt((g.x1-g.cx)*(g.x1-g.cx)+(g.y1-g.cy)*(g.y1-g.cy))+EDGE+8):h*.86;K.finish(c,'slash',g.cx-g.ux*h*.74,g.cy-g.uy*h*.74,g.cx+g.ux*d,g.cy+g.uy*d,{head:(t-.015)/.05,fat:.34*a*h*1.6/(h*.74+d),flip:q.dir<0,paper:true,back:back}); // 꿰뚫은 자국은 붓머리까지 가르고 나간다(안에서 끝나면 머리핀처럼 막혀 보인다)
+    if(under){a=1-ease(back?(t-.4)/.45:(t-.2)/.24);if(a>0)K.finish(c,'slash',g.x0,g.y0,g.x1,g.y1,{head:t/CUT_AT,dry:clamp((t-.16)/.42),fat:q.k.fat,alpha:a,flip:q.dir<0,back:back});return;}
+    a=1-ease(back?(t-.12)/.24:(t-.33)/.13);if(a>0)d=back?Math.max(h*.86,Math.sqrt((g.x1-g.cx)*(g.x1-g.cx)+(g.y1-g.cy)*(g.y1-g.cy))+EDGE+8):h*.86;K.finish(c,'slash',g.cx-g.ux*h*.74,g.cy-g.uy*h*.74,g.cx+g.ux*d,g.cy+g.uy*d,{head:(t-.015)/.05,fat:(back?.34*a:.4+.1*ease((t-.1)/.25))*h*1.6/(h*.74+d),dry:back?undefined:clamp((t-.3)/.5),alpha:back?undefined:a,flip:q.dir<0,paper:true,back:back}); // 비스듬히 벤 틈은 두 쪽이 기우는 동안 종이빛으로 열려 있다: 뒤로 지나간 먹 획이 틈을 메워 안 갈라진 듯 보였다(1-1 10차 심사)
+     // 꿰뚫은 자국은 붓머리까지 가르고 나간다(안에서 끝나면 머리핀처럼 막혀 보인다)
   }
   /* 비스듬히 베는 영웅: 서 있던 자리에서 획의 시작까지 스쳐 지나간 마른 자국. 누가 베었는지 한 장 안에서 읽힌다 */
   function trail(c,K){var q=show,g=line(),a=ease(q.t/.03)*(1-ease((q.t-.1)/.2));if(q.from||!(a>.02))return;c.globalAlpha=1;K.finish(c,'slash',q.hero.x,q.hero.y,g.x0,g.y0,{head:.4+q.t/.05,dry:.62,fat:.42,alpha:.62*a,back:true,flip:q.dir>0});}

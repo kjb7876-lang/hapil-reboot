@@ -73,7 +73,7 @@
     var dash=i.live?Math.min(1,(i.k+1)/9):0;
     if(i.live&&K.brush)S.sweepStroke(c,K,i.bar,st.w,Math.min(1,(i.k+4)/7),{seed:st.t0,tail:150,bend:10}); // 돌진이 지나간 큰 붓 자국
     if(i.fade!==undefined)return;
-    if(S.stamp(c,K,'chief',x+dx*dash*.8,y+16+dy*dash*.8,104,0,st.fake?.9:1)){
+    if(S.stamp(c,K,'chief_alt50',x+dx*dash*.8,y+16+dy*dash*.8,104,0,st.fake?.9:1)){ // 지금 싸우는 그 모습의 분신이다
       if(!i.live)K.brush.seg(c,x+ux*46,y+uy*46+8,x+dx*(.3+.5*i.f),y+dy*(.3+.5*i.f),3,{broken:true,alpha:.8,seed:3});
       return;
     }
@@ -83,7 +83,7 @@
     c.setLineDash(i.live?[]:[5,7]);ed(c,K,K.ink,i.live?3:1.6);c.setLineDash([]);
   }
   /* S42 우두머리 2차: 분신 셋이 보스 곁에서 비스듬히 내리꽂힌다. 진짜 하나만 영웅을 겨누고 둘은 예고 중간에 흩어진다(1차의 곧은 돌진과 다르게). */
-  S.define(41,'chief',{body:0,trail:true,cueWarn:'brushStroke',cueLive:'charge',pose:POSE,art:cloneArt,build:function(p,k,act,round){
+  S.define(41,'chief',{actors:['chief_alt50'],body:0,trail:true,cueWarn:'brushStroke',cueLive:'charge',pose:POSE,art:cloneArt,build:function(p,k,act,round){
     var out=[],w=k.w(104),a=k.pick([20,22,24]),bw=k.pick([60,64,68]),runs=act>0?2:1,y=clamp(p.y,330,560);
     for(var q=0;q<runs;q++){
       var t=q*(w+a+k.pick([20,14,8])),real=(round+q+(p.x<W/2?0:2))%3,tx=q?clamp(p.x+(p.x<W/2?90:-90),40,W-40):p.x;

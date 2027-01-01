@@ -44,8 +44,8 @@
     if(moved){fars.view=v;clearTimeout(fars.wait);for(i=0;i<2;i++)fars[i].style.opacity=0;fars.wait=setTimeout(function(){lay(r,vw,vh,v);for(var n=0;n<2;n++)fars[n].style.opacity=1;},420);}else if(fars[0].style.opacity!=='0')lay(r,vw,vh,v); // 산을 바꿀 때는 한 번 안개에 잠겼다가 나온다
   }
   function lay(r,vw,vh,v){
-    for(var i=0,w,k,e,half,turn;i<2;i++){e=fars[i];w=Math.ceil(i?vw-r.right:r.left)+2;k=Math.max(w/PEAK_W,vh/PEAK_H)*v[0];half=v[1]?!i:!!i;turn=!!v[2]!==!!v[1];e.style.left=(i?r.right-2:0).toFixed(1)+'px';e.style.width=w+'px';e.style.height=vh+'px';e.style.transform=turn?'scaleX(-1)':'none';
-      e.style.backgroundImage='linear-gradient('+(!!i!==turn?'90deg':'270deg')+',rgba(38,34,38,.3),rgba(38,34,38,.04) 45%,rgba(38,34,38,.26)),url("'+PEAKS+'")';e.style.backgroundSize='100% 100%,'+(PEAK_W*2*k).toFixed(1)+'px '+(PEAK_H*k).toFixed(1)+'px';e.style.backgroundPosition='0 0,'+((half?-PEAK_W*k:0)+(turn===!!i?w-PEAK_W*k:0)).toFixed(1)+'px '+((vh-PEAK_H*k)*v[3]).toFixed(1)+'px';}
+    for(var i=0,w,k,e,half,turn;i<2;i++){e=fars[i];w=Math.ceil(i?vw-r.right:r.left)+2;k=Math.max(w/PEAK_W,vh*1.06/PEAK_H)*v[0];half=v[1]?!i:!!i;turn=!!v[2]!==!!v[1];e.style.left=(i?r.right-2:0).toFixed(1)+'px';e.style.width=w+'px';e.style.height=Math.ceil(vh*1.06)+'px';e.style.transform=turn?'scaleX(-1)':'none';
+      e.style.backgroundImage='linear-gradient('+(!!i!==turn?'90deg':'270deg')+',rgba(38,34,38,.3),rgba(38,34,38,.04) 45%,rgba(38,34,38,.26)),url("'+PEAKS+'")';e.style.backgroundSize='100% 100%,'+(PEAK_W*2*k).toFixed(1)+'px '+(PEAK_H*k).toFixed(1)+'px';e.style.backgroundPosition='0 0,'+((half?-PEAK_W*k:0)+(turn===!!i?w-PEAK_W*k:0)).toFixed(1)+'px '+((vh*1.06-PEAK_H*k)*v[3]).toFixed(1)+'px';}
   }
   /* 그곳의 물건이 산자락에 선다(1-1 6차 심사: 어느 스테이지나 같은 잿빛 산이었다): 스테이지의 큰 풍경 그림에서 떼어 둔 물건을 먼 것과 가까운 것 둘씩, 그 부의 물감 번짐과 함께 한 장에 굽는다. 스테이지가 바뀔 때 한 번만 굽고 서서히 바꿔 든다. */
   var scenes=[],sceneKey='';
@@ -56,15 +56,25 @@
     [0,1].forEach(function(i){
       var w=Math.ceil(i?vw-r.right:r.left),D=.8,c=make(w*D,vh*D),g=c.getContext('2d'),sd=o.stage*3+i*7,rnd=function(n){var v=Math.sin((n+sd)*78.233)*43758.5453;return v-Math.floor(v);},out=function(f){return i?w*(1-f):w*f;},q,n,x,y,R,im,h,z;
       raw(1);g.scale(D,D);g.imageSmoothingQuality='high';
-      for(n=0;n<4;n++){x=out(.08+.6*rnd(n));y=vh*(.16+.25*n+.08*rnd(n+9));R=vh*(.2+.12*rnd(n+4));q=g.createRadialGradient(x,y,R*.1,x,y,R);q.addColorStop(0,o.dyes[n%2]);q.addColorStop(1,o.dyes[n%2]+'00');g.globalAlpha=.3;g.fillStyle=q;g.fillRect(x-R,y-R,R*2,R*2);}
-      g.filter='saturate(.7) contrast(.9)';
+      for(n=0;n<4;n++){x=out(.08+.6*rnd(n));y=vh*(.16+.25*n+.08*rnd(n+9));R=vh*(.2+.12*rnd(n+4));q=g.createRadialGradient(x,y,R*.1,x,y,R);q.addColorStop(0,o.dyes[n%2]);q.addColorStop(1,o.dyes[n%2]+'00');g.globalAlpha=.36;g.fillStyle=q;g.fillRect(x-R,y-R,R*2,R*2);}
+      g.filter='saturate(.8) contrast(.95)';
       function stand(art,cx,base,tall,a){z=tall/art.height;h=art.width*z;g.globalAlpha=a;g.save();g.translate(cx,base-tall);if((o.stage+i)%2)g.scale(-1,1);var u=make(art.width,art.height),b=u.getContext('2d');b.drawImage(art,0,0);b.drawImage(art,0,0);b.globalCompositeOperation='source-in';b.fillStyle='rgb('+o.tone+')';b.fillRect(0,0,u.width,u.height);g.globalAlpha=1;g.drawImage(u,-h/2,0,h,tall); /* 뒤의 산줄기가 물건을 꿰뚫어 보이지 않게 종이색 몸을 먼저 깐다 */ g.globalAlpha=a;g.drawImage(art,-h/2,0,h,tall);g.restore();u.width=u.height=0;}
-      im=L[(o.stage+i)%L.length];stand(im,out(.5-.1*rnd(2)),vh*(.47+.05*rnd(3)),vh*.27,.42);
-      im=L[(o.stage+i+1)%L.length];stand(im,out(.34+.06*rnd(5)),vh*.95,vh*.42,.74);
-      g.filter='none';g.globalAlpha=1;q=g.createLinearGradient(0,vh*.8,0,vh);q.addColorStop(0,'rgba('+o.tone+',0)');q.addColorStop(1,'rgba('+o.tone+',.8)');g.fillStyle=q;g.fillRect(0,vh*.8,w,vh*.2);raw(-1);
+      im=L[(o.stage+i+1)%L.length];stand(im,out(.36+.08*rnd(5)),vh*1.04,vh*(.5+.08*rnd(3)),.84); // 한쪽에 하나만, 화면 아래 끝에서 올라선다: 산 중턱에 세웠더니 허공에 떠 보였다(1-1 10차 심사 네 분야)
+      g.filter='none';g.globalAlpha=1;q=g.createLinearGradient(0,vh*.74,0,vh);q.addColorStop(0,'rgba('+o.tone+',0)');q.addColorStop(1,'rgba('+o.tone+',.72)');g.fillStyle=q;g.fillRect(0,vh*.74,w,vh*.26);raw(-1);
       c.className='wing-scene';c.style.cssText='position:absolute;top:0;left:'+(i?r.right:0).toFixed(1)+'px;width:'+w+'px;height:'+vh+'px;opacity:0;transition:opacity .9s linear';box.insertBefore(c,fars[0].nextSibling);scenes.push(c);
       (global.requestAnimationFrame||setTimeout)(function(){c.style.opacity=1;});
     });
+  }
+  /* 판의 긴장이 양옆에도 번진다(1-1 10차 심사: 스테이지 내내 같은 그림): 보스가 서면 그 부의 가장 깊은 색이 위아래에서 내려앉고 산이 천천히 멀어진다. 투명도와 자리만 바꾼다 */
+  var mood=null,shade=null,moodTone='',moodNow=-1;
+  function feel(o){
+    var v=Math.max(0,Math.min(1,o.mood||0)),t=o.night||'27,23,48',i;if(!mood){mood=document.createElement('div');mood.className='wing-mood';mood.style.cssText='position:absolute;left:0;top:0;width:100%;height:100%;opacity:0;transition:opacity 1.6s ease-in-out';}
+    if(!mood.parentNode&&fars)box.insertBefore(mood,now?now.walls[0].el:edges[0]||null);
+    /* 바깥으로 갈수록 그늘진다(1-2 14차 심사 구도·공간·조명: 양옆 산수가 판보다 밝고 또렷해 눈이 밖으로 샌다). 판에 가린 가운데는 옅어도 된다 */
+    if(!shade){shade=document.createElement('div');shade.className='wing-shade';shade.style.cssText='position:absolute;left:0;top:0;width:100%;height:100%;background-image:linear-gradient(90deg,rgba(26,22,32,.58),rgba(26,22,32,.34) 16%,rgba(26,22,32,.2) 34%,rgba(26,22,32,.2) 66%,rgba(26,22,32,.34) 84%,rgba(26,22,32,.58))';}
+    if(!shade.parentNode&&mood.parentNode)box.insertBefore(shade,mood);
+    if(moodTone!==t){moodTone=t;mood.style.backgroundImage='linear-gradient(180deg,rgba('+t+',.74),rgba('+t+',.34) 46%,rgba('+t+',.66))';}
+    if(moodNow!==v){moodNow=v;mood.style.opacity=v;for(i=0;fars&&i<2;i++){fars[i].style.transition='background-color .9s linear,opacity .4s linear,translate 9s ease-in-out';fars[i].style.translate='0 '+(-5*v).toFixed(1)+'%';}}
   }
   function drop(G){if(!G)return;G.walls.forEach(function(q){if(q.el.parentNode)q.el.parentNode.removeChild(q.el);q.el.width=q.el.height=0;});}
   function hide(){if(box&&box.style.display!=='none')box.style.display='none';}
@@ -80,7 +90,7 @@
       now={key:key,place:place,walls:[wall(o.arts[0],o.dense[0],false,o.k,vh,dpr,o.seed),wall(o.arts[1],o.dense[1],true,o.k,vh,dpr,(o.seed||0)+1)]};
       now.walls[0].el.style.left=(r.left-now.walls[0].w).toFixed(1)+'px';now.walls[1].el.style.left=r.right.toFixed(1)+'px';now.walls.forEach(function(w){box.insertBefore(w.el,past?past.walls[0].el:edges[0]);});
     }
-    if(past&&!(o.ghost>0)){drop(past);past=null;}
+    feel(o);if(past&&!(o.ghost>0)){drop(past);past=null;}
     for(i=0;i<2;i++){G=i?past:now;if(!G)continue;q=(i?o.ghost:1)*(o.calm===undefined?1:o.calm);
       G.walls.forEach(function(w,j){off=(o.tick*DRIFT*o.k+j*w.lap*.47)%w.lap;w.el.style.transform='translate3d(0,'+(off-w.lap).toFixed(2)+'px,0)';if(w.a!==q){w.a=q;w.el.style.opacity=q;}});}
     return true;

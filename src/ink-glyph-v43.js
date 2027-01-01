@@ -7,6 +7,7 @@
 (function(global){
   'use strict';
   var INK='#1e1a18',G=global.HapilGlyph,W=360,X0=0,Y0=22,LW=360,LH=372,HAIR=30,WIDE=15.5,INK_A=.4,WON_A=.8,GUIDE_A=.1,TAU=Math.PI*2,FINE=1;
+  var INKS=[INK,'#1c3a2a','#4a221c','#1a3458','#242c5a','#46331f','#401f50','#183660','#371b56']; // 마른 먹에도 그 부의 깊은 색을 섞는다: 순한 먹을 옅게 깔면 회색 판지로 보였다(1-2 13차 심사)
   var pages=[],seg=-1,clock=0,pops=[],sums=[];
   function raw(k){var I=global.HapilInk;if(I&&I.raw)I.raw(k);}
   function clamp(v){return v<0?0:v>1?1:v;}
@@ -119,7 +120,7 @@
   function reset(){while(pages.length)drop(pages.pop());pops.length=0;sums.length=0;seg=-1;}
   /* view:{part,scale,lite}. dt 는 멈춤·일시정지 때 0 */
   function draw(c,s,view,dt){
-    clock+=dt;var g=s.glyph,i,k,q,p,tips=[];if(!G)return;load();
+    clock+=dt;var INK=INKS[view.part]||INKS[0],g=s.glyph,i,k,q,p,tips=[];if(!G)return;load();
     if(g&&g.seg>=0&&g.seg!==seg&&g.squads.length&&s.stage==='wave'&&g.seg===s.seg)open(s,view);
     if(g&&g.seg===seg)for(i=0;i<g.squads.length;i++){
       q=g.squads[i];if(!q.state)continue;p=null;for(k=0;k<pages.length;k++)if(pages[k].seg===seg&&pages[k].c===q.c)p=pages[k];if(!p||p.gone>=0)continue;

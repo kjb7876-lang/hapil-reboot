@@ -16,7 +16,7 @@
   /* S23 통제자 1차: 명령 원 두 개가 뜨지만 하나는 거짓 명령이라 예고 중간에 지워진다 → 남은 원으로 옮겨 들어가고, 풀리면 한 걸음 나온다. */
   function orderArt(c,st,i,K){
     c.globalAlpha=st.fake?Math.max(0,.85-i.f*1.4):alpha(i);
-    if(st.kind==='safe'&&K.brush){var B=K.brush,q=st.r*.36;B.box(c,st.x-q,st.y-q,st.x+q,st.y+q,3,{seed:3,one:true});B.seg(c,st.x-5.5,st.y-10,st.x-5.5,st.y+10,6.5,{seed:1,one:true});B.seg(c,st.x+5.5,st.y-10,st.x+5.5,st.y+10,6.5,{seed:2,one:true});
+    if(st.kind==='safe'&&K.brush){var B=K.brush,q=st.r*.36;B.box(c,st.x-q,st.y-q,st.x+q,st.y+q,3,{seed:3,one:true});c.fillStyle=K.ink;c.textAlign='center';c.textBaseline='middle';c.font='900 '+(q*1.5).toFixed(1)+'px "HapilSerif","Noto Serif KR","Noto Serif CJK KR","Nanum Myeongjo","Songti SC","SimSun",serif';c.fillText('令',st.x,st.y+q*.06); /* 세로 두 줄은 일시정지 단추로 읽혔다(1-1 11차 심사): 명령을 뜻하는 글자로 찍는다 */
       if(st.fake&&i.f>.35)B.seg(c,st.x-st.r*.6,st.y-st.r*.6,st.x+st.r*.6,st.y+st.r*.6,8,{seed:5,one:true});return;}
     if(st.kind==='safe'){poly(c,st.x,st.y,st.r*.5,4,Math.PI/4);ed(c,K,K.ink,1.6);c.beginPath();c.rect(st.x-7,st.y-9,5,18);c.rect(st.x+2,st.y-9,5,18);c.fillStyle=K.ink;c.fill();
       if(st.fake&&i.f>.35){c.beginPath();c.moveTo(st.x-st.r*.6,st.y-st.r*.6);c.lineTo(st.x+st.r*.6,st.y+st.r*.6);ed(c,K,K.ink,2.4);}return;}
@@ -162,7 +162,15 @@
 
   /* S30 순환의 교단: 세 갈래 의식 획이 시계 방향으로 돈다 → 획 사이 빈 칸에 붙어 같이 돈다. */
   function ritualScene(c,q,T,K){
-    var st=q.strokes[0];if(!st)return;c.globalAlpha=.5;c.setLineDash([3,7]);
+    var st=q.strokes[0];if(!st)return;
+    if(K.brush){ // 의식의 눈금: 도는 쪽으로 눕힌 붓점 스물넷과 한가운데의 육망성(1-2 14차 심사 미술: 점선 원과 빈 동그라미가 비어 보였다)
+      var z,b,spin=(st.om||0)*T*.5,lean=(st.om>0?1:-1)*.07,hub=15;c.globalAlpha=.6;
+      c.beginPath();c.arc(st.px,st.py,150,0,TAU);c.strokeStyle=K.ink;c.lineWidth=1.4;c.globalAlpha=.34;c.stroke();c.globalAlpha=.66;
+      for(z=0;z<24;z++){b=z*TAU/24+spin;var big=z%4===0;S.taper(c,K,[[st.px+Math.cos(b)*(big?134:143),st.py+Math.sin(b)*(big?134:143)],[st.px+Math.cos(b+lean*.1)*150,st.py+Math.sin(b+lean*.1)*150],[st.px+Math.cos(b+lean*.3)*(big?169:158),st.py+Math.sin(b+lean*.3)*(big?169:158)]],function(t){return Math.max(.5,(big?4.2:2.2)*Math.sin(Math.PI*(.2+t*.8)));},{rim:2,dry:0,flat:true});}
+      c.globalAlpha=1;c.beginPath();c.arc(st.px,st.py,hub+6,0,TAU);c.fillStyle=K.ink;c.fill();c.strokeStyle=K.paper;c.lineWidth=2;c.lineJoin='round';
+      for(z=0;z<2;z++){c.beginPath();for(var v=0;v<3;v++){b=spin*2+z*Math.PI+v*TAU/3-Math.PI/2;c[v?'lineTo':'moveTo'](st.px+Math.cos(b)*hub,st.py+Math.sin(b)*hub);}c.closePath();c.stroke();}
+      return;}
+    c.globalAlpha=.5;c.setLineDash([3,7]);
     c.beginPath();c.arc(st.px,st.py,150,0,TAU);ed(c,K,K.ink,1.4);c.setLineDash([]);
     c.beginPath();c.arc(st.px,st.py,14,0,TAU);c.fillStyle=K.paper;c.globalAlpha=.9;c.fill();ed(c,K,K.ink,2);
   }
@@ -315,11 +323,17 @@
   }});
 
   /* S37 명령 고리: 고리 둘이 차례로 조여든다. 열린 쐐기가 서로 어긋나 있다 → 첫 쐐기에서 다음 쐐기로 한 칸 옮긴다. */
+  var ORDERS='六環鎖命沙柱崩儀';
   function ringArt(c,st,i,K){
     var R=st.r+st.dr*i.k,n,m;if(R<8)return;c.globalAlpha=alpha(i);
     // 오므라드는 물결: 밖으로 튀는 먹 물살. 눈금처럼 고르던 짧은 줄을 걷었다.
     if(i.live&&K.brush)for(n=0;n<17;n++){var a=st.gap+st.half+.08+(TAU-2*st.half-.16)*(n+.2+.6*S.chance(n+st.t0))/17,z=14+S.chance(n*3)*20,lean=.05+.05*S.chance(n+4);
       S.taper(c,K,[[st.x+Math.cos(a)*(R+2),st.y+Math.sin(a)*(R+2)],[st.x+Math.cos(a+lean)*(R+z*.5),st.y+Math.sin(a+lean)*(R+z*.5)],[st.x+Math.cos(a+lean*2.6)*(R+z),st.y+Math.sin(a+lean*2.6)*(R+z)]],function(t){return Math.max(.4,5.5*(1-t));},{rim:2.2,dry:0,flat:true});}
+    // 고리에는 명령이 새겨져 있다: 보스 뒤의 글 고리에서 떼어 온 글자들이 조여들며 따라 돈다(1-2 14차 심사 미술: 고리가 밋밋한 띠였다)
+    if(i.live&&K.brush&&R>34){var len=(TAU-2*st.half)*R,count=Math.floor((len-26)/25),turn=(i.k||0)*.0035*(st.quiet?-1:1);c.save();c.fillStyle=K.paper;c.textAlign='center';c.textBaseline='middle';c.font='900 17px "HapilSerif","Noto Serif KR","Batang",serif';
+      for(n=0;n<count;n++){var at=st.gap+st.half+(TAU-2*st.half)*((((n+.5)/count+turn)%1+1)%1);var near=Math.min(1,Math.min(at-st.gap-st.half,st.gap-st.half+TAU-at)*R/16);if(near<.15)continue;
+        c.save();c.globalAlpha=alpha(i)*.94*near;c.translate(st.x+Math.cos(at)*R,st.y+Math.sin(at)*R);c.rotate(at+Math.PI/2);c.fillText(ORDERS.charAt((n+(st.quiet?3:0))%ORDERS.length),0,1);c.restore();}
+      c.restore();c.globalAlpha=alpha(i);}
     c.beginPath();for(m=-1;m<=1;m+=2){var b=st.gap+m*st.half,x=st.x+Math.cos(b)*R,y=st.y+Math.sin(b)*R,tx=-Math.sin(b)*m,ty=Math.cos(b)*m;c.moveTo(x-tx*9+Math.cos(b)*8,y-ty*9+Math.sin(b)*8);c.lineTo(x,y);c.lineTo(x-tx*9-Math.cos(b)*8,y-ty*9-Math.sin(b)*8);}
     ed(c,K,K.mono?K.gray:K.red,2.2);
   }

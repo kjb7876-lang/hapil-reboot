@@ -5,7 +5,8 @@ const root=path.join(__dirname,'..'),app=fs.readFileSync(path.join(root,'src/arc
 
 test('보스 그림은 머리 끝이 판 위쪽에 남도록 내려오고, 떠날 때와 전투 밖에서는 건드리지 않는다',()=>{
   const line=app.match(/if\(s\.stage==='card'&&!b\.leaving\)\{(var crown=[^}]+;)\}/);assert(line,'머리 자리');
-  const crown=+app.match(/BOSS_CROWN=(\d+)/)[1],at=(by,tall,call)=>Function('by','tall','call','BOSS_CROWN',line[1]+'return by;')(by,tall,call,crown);
+  const crown=+app.match(/BOSS_CROWN=(\d+)/)[1],at=(by,tall,call,top=.43)=>Function('by','tall','call','BOSS_CROWN','crownOf','ak',line[1]+'return by;')(by,tall,call,crown,()=>top,'x');
+  assert(at(60,300,null,.6)-300*.6>=crown-1e-9,'팔을 치켜든 자세의 끝까지 판 안에 든다');
   for(const tall of [165,180,307])for(const call of [null,{sy:1.055},{sy:.94}])for(const by of [60,116,156,342]){
     const y=at(by,tall,call);assert(y>=by&&y-tall*.43*(call?call.sy:1)>=crown-1e-9);if(by===342)assert.equal(y,by);}
 });

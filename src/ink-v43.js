@@ -518,6 +518,17 @@
       for(i=0;i<p.length;i+=4){if(!p[i+3])continue;y=(p[i]*.299+p[i+1]*.587+p[i+2]*.114)/255;v=Math.min(1,y*1.5);v=.1+.62*v; // 짙은 속은 농묵, 밝은 결은 담묵
         p[i]=INK[0]+(PAPER[0]-INK[0])*v;p[i+1]=INK[1]+(PAPER[1]-INK[1])*v;p[i+2]=INK[2]+(PAPER[2]-INK[2])*v;p[i+3]=Math.min(255,p[i+3]*1.25);}
       g.putImageData(d,0,0);mistInk=c;}catch(e){mistInk=null;}};mist.src='media/arcade-v43-fx/fx-poison-mist.webp';}catch(e){}})();
+  /* 보스 구름의 빛깔(1-1 12차 심사 조명: 어느 무대에서나 같은 회색 구름이라 보스만 다른 그림에서 오려 온 듯했다): 짙은 속은 그 부의 그늘색, 밝은 결은 그 부의 안개색. 부가 바뀔 때 한 번만 굽는다.
+     dark·light = 'r,g,b', 없으면 먹빛 그대로 */
+  var mistGrey=null,mistKey='';
+  function mistTone(dark,light){
+    var key=dark?dark+'/'+light:'';if(key===mistKey||!mistInk)return;mistGrey=mistGrey||mistInk;mistKey=key;if(!key){mistInk=mistGrey;return;}
+    var a=dark.split(','),b=light.split(','),c=canvasOf(mistGrey.width,mistGrey.height),g=c.getContext('2d',{willReadFrequently:true}),d,p,i,v,k;rawDraw.call(g,mistGrey,0,0);d=g.getImageData(0,0,c.width,c.height);p=d.data;
+    a=a.map(function(n,k){return INK[k]*.45+n*.55;});b=b.map(function(n,k){return PAPER[k]*.3+n*.7;});
+    for(i=0;i<p.length;i+=4){if(!p[i+3])continue;v=(p[i]-INK[0])/(PAPER[0]-INK[0]);v=v<0?0:v>1?1:v;for(k=0;k<3;k++)p[i+k]=a[k]+(b[k]-a[k])*v;}
+    g.putImageData(d,0,0);mistInk=c;
+  }
+  global.HapilInk.mistTone=mistTone;
   function mistCloud(g,x,y,tall,time,alpha){
     if(!mistInk)return;var f=Math.floor(time*MIST.fps)%MIST.frames,w=tall*1.3,h=w*MIST.ch/MIST.cw,a0=g.globalAlpha;
     hold++;g.save();g.globalCompositeOperation='source-over';g.globalAlpha=a0*(alpha||1);

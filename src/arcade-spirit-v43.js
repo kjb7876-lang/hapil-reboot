@@ -192,9 +192,11 @@
       ctx.globalAlpha=a;ctx.strokeStyle=on?c.gold:c.text;ctx.lineWidth=1.5;ctx.setLineDash([3,6]);ctx.lineDashOffset=on?-(s.tick%18)*.5:0; // 켜진 동안 점선이 흐른다
       ctx.beginPath();ctx.moveTo(10,y0);ctx.lineTo(W-10,y0);ctx.stroke();ctx.setLineDash([]);ctx.lineDashOffset=0;
       }
-      if(la>0){ctx.font='700 11px '+(Ink?SERIF:SANS);ctx.textAlign='left';ctx.textBaseline='alphabetic';var label=localText(above?'모두 거두는 중 · 최대값':'선 위에 위치하는 자, 소소한 행복이 있으리.');
-        ctx.globalAlpha=Math.min(1,a*1.3)*la;ctx.lineWidth=3;ctx.strokeStyle=c.halo;ctx.strokeText(label,12,y0-6);ctx.fillStyle=above?c.gold:c.text;ctx.fillText(label,12,y0-6);
-        if(!B){ctx.textAlign='right';ctx.strokeText('▲',W-12,y0-6);ctx.fillText('▲',W-12,y0-6);}}
+      /* 첫 안내 글은 몹과 탄 위에 얹는다(1-2 14차 심사 UX: 몹과 탄에 가려 못 읽었다). 영웅이 선 위로 올라온 뒤의 글은 제 층에 둔다: 그때는 그 높이에서 탄을 피한다 */
+      if(la>0){var write=function(ctx){ctx.save();raw(Ink,1);ctx.font='700 11px '+(Ink?SERIF:SANS);ctx.textAlign='left';ctx.textBaseline='alphabetic';var label=localText(above?'모두 거두는 중 · 최대값':'선 위에 위치하는 자, 소소한 행복이 있으리.');
+          if(B&&B.note&&B.ready&&B.ready()){ctx.globalAlpha=Math.min(1,a*1.2)*la;B.note(ctx,6,y0-21,Math.min(W-12,ctx.measureText(label).width+14),20,{seed:3,alpha:.95});} // 몹과 꽃 위에서도 읽히게 찢은 종이를 깐다(1-1 11차 심사: 첫 안내 글이 몹에 묻혔다)
+          ctx.globalAlpha=Math.min(1,a*1.3)*la;ctx.lineWidth=3;ctx.strokeStyle=c.halo;ctx.strokeText(label,12,y0-6);ctx.fillStyle=above?c.gold:c.text;ctx.fillText(label,12,y0-6);
+          if(!B){ctx.textAlign='right';ctx.strokeText('▲',W-12,y0-6);ctx.fillText('▲',W-12,y0-6);}raw(Ink,-1);ctx.restore();};if(opt.late&&!above)opt.late.push(write);else write(ctx);}
     }
     if(playing&&lineGlow>0)lineGlow=Math.max(0,lineGlow-.03);
     if(jack&&opt.hold)jack.t=JACK_START-3;else drawJackpot(ctx,s,c,opt.heart||null,playing); // hold: 보스의 마지막 큰 먹 불꽃을 기다렸다가 그 자리에서 튀어나온다

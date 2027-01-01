@@ -96,7 +96,7 @@
   "table": "tools/arcade-art-v43/base.json"
  },
  "asmodeus.webp": {
-  "bytes": 46304,
+  "bytes": 66724,
   "cell": [
    234,
    368
@@ -120,7 +120,7 @@
   "table": "tools/arcade-art-v43/base.json"
  },
  "asmodeus@attack.webp": {
-  "bytes": 62188,
+  "bytes": 85168,
   "cell": [
    254,
    368
@@ -144,7 +144,7 @@
   "table": "tools/arcade-art-v43/base.json"
  },
  "asmodeus@death.webp": {
-  "bytes": 55246,
+  "bytes": 79908,
   "cell": [
    318,
    368
@@ -168,7 +168,7 @@
   "table": "tools/arcade-art-v43/base.json"
  },
  "asmodeus@hit.webp": {
-  "bytes": 43002,
+  "bytes": 66968,
   "cell": [
    270,
    368
@@ -192,7 +192,7 @@
   "table": "tools/arcade-art-v43/base.json"
  },
  "balrog.webp": {
-  "bytes": 73720,
+  "bytes": 85616,
   "cell": [
    342,
    372
@@ -216,7 +216,7 @@
   "table": "tools/arcade-art-v43/base.json"
  },
  "balrog@attack.webp": {
-  "bytes": 79288,
+  "bytes": 87604,
   "cell": [
    440,
    434
@@ -240,7 +240,7 @@
   "table": "tools/arcade-art-v43/base.json"
  },
  "balrog@death.webp": {
-  "bytes": 157800,
+  "bytes": 183154,
   "cell": [
    480,
    476
@@ -264,7 +264,7 @@
   "table": "tools/arcade-art-v43/base.json"
  },
  "balrog@hit.webp": {
-  "bytes": 124722,
+  "bytes": 148072,
   "cell": [
    520,
    498
@@ -15803,7 +15803,7 @@
   "table": "tools/arcade-art-v43/p2.json"
  },
  "p2_greed.webp": {
-  "bytes": 37736,
+  "bytes": 63616,
   "cell": [
    262,
    368
@@ -15827,7 +15827,7 @@
   "table": "tools/arcade-art-v43/p2.json"
  },
  "p2_greed@attack.webp": {
-  "bytes": 44828,
+  "bytes": 74130,
   "cell": [
    252,
    368
@@ -15851,7 +15851,7 @@
   "table": "tools/arcade-art-v43/p2.json"
  },
  "p2_greed@death.webp": {
-  "bytes": 47638,
+  "bytes": 76660,
   "cell": [
    368,
    356
@@ -15875,7 +15875,7 @@
   "table": "tools/arcade-art-v43/p2.json"
  },
  "p2_greed@hit.webp": {
-  "bytes": 34232,
+  "bytes": 60376,
   "cell": [
    280,
    368
@@ -16281,7 +16281,7 @@
   "table": "tools/arcade-art-v43/p2.json"
  },
  "p3_body.webp": {
-  "bytes": 44748,
+  "bytes": 80682,
   "cell": [
    368,
    250
@@ -16305,7 +16305,7 @@
   "table": "tools/arcade-art-v43/p3.json"
  },
  "p3_body@attack.webp": {
-  "bytes": 41152,
+  "bytes": 73414,
   "cell": [
    368,
    238
@@ -16329,7 +16329,7 @@
   "table": "tools/arcade-art-v43/p3.json"
  },
  "p3_body@death.webp": {
-  "bytes": 56450,
+  "bytes": 103384,
   "cell": [
    368,
    324
@@ -16353,7 +16353,7 @@
   "table": "tools/arcade-art-v43/p3.json"
  },
  "p3_body@hit.webp": {
-  "bytes": 63480,
+  "bytes": 130778,
   "cell": [
    362,
    368
@@ -16460,7 +16460,7 @@
   "table": "tools/arcade-art-v43/p3.json"
  },
  "p3_gate.webp": {
-  "bytes": 53894,
+  "bytes": 81314,
   "cell": [
    238,
    354
@@ -16484,7 +16484,7 @@
   "table": "tools/arcade-art-v43/p3.json"
  },
  "p3_gate@attack.webp": {
-  "bytes": 51922,
+  "bytes": 85088,
   "cell": [
    316,
    346
@@ -16508,7 +16508,7 @@
   "table": "tools/arcade-art-v43/p3.json"
  },
  "p3_gate@death.webp": {
-  "bytes": 87802,
+  "bytes": 168352,
   "cell": [
    424,
    520
@@ -16532,7 +16532,7 @@
   "table": "tools/arcade-art-v43/p3.json"
  },
  "p3_gate@hit.webp": {
-  "bytes": 97900,
+  "bytes": 186110,
   "cell": [
    398,
    520
@@ -18983,7 +18983,7 @@
   "table": "tools/arcade-art-v43/p8.json"
  },
  "pride.webp": {
-  "bytes": 35002,
+  "bytes": 55380,
   "cell": [
    186,
    368
@@ -19007,7 +19007,7 @@
   "table": "tools/arcade-art-v43/base.json"
  },
  "pride@attack.webp": {
-  "bytes": 43512,
+  "bytes": 70462,
   "cell": [
    236,
    440
@@ -19031,7 +19031,7 @@
   "table": "tools/arcade-art-v43/base.json"
  },
  "pride@death.webp": {
-  "bytes": 55074,
+  "bytes": 86986,
   "cell": [
    270,
    368
@@ -19055,7 +19055,7 @@
   "table": "tools/arcade-art-v43/base.json"
  },
  "pride@hit.webp": {
-  "bytes": 37130,
+  "bytes": 57860,
   "cell": [
    186,
    368

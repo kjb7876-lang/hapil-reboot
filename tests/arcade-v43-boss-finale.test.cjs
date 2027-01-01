@@ -50,7 +50,7 @@ test('갈라진 몸: 획이 지나간 뒤에 두 쪽이 어긋나기 시작해 �
       if(g){assert(far(g)>=was-1e-9,'다시 붙었다');was=far(g);assert(Math.abs(Math.hypot(g.ux,g.uy)-1)<.01);assert(g.uy<0,'획은 영웅 쪽 아래에서 위로');for(const p of [g.a,g.b])assert(Math.abs(p.turn)<.4&&p.y>-BOSS.tall*.06,'몸이 떠오르거나 뒤집힌다');}
       assert(b<=left+1e-9);left=b;if(t<K.end-DT)assert.equal(b,1,'큰 불꽃 전에 몸이 옅어졌다(벤 몸은 끝까지 벤 채로 남는다)');
     }
-    assert(was>BOSS.tall*.1&&was<BOSS.tall*.4,'벌어진 거리 '+was);assert.equal(left,0);
+    assert(was>BOSS.tall*(o.from?.1:.3)&&was<BOSS.tall*(o.from?.4:.55),'벌어진 거리 '+was);assert.equal(left,0);
   }
   F.start(Object.assign({},BOSS,{dir:-1}));for(let i=0;i<9;i++)F.tick(DT);assert(F.cut().ux<0,'반대로 넘어지면 획도 반대쪽');F.stop();assert.equal(F.on(),false);
 });

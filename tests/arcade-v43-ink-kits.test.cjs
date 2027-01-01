@@ -57,11 +57,12 @@ test('솟는 그림: 소재마다 그림 한 장(왼쪽 먹, 오른쪽 테)이 �
 
 test('보스 고유 공격이 적어 둔 소재·무기 이름이 실제로 있다',()=>{
   const A=require('../src/arcade-v43.js'),boxes=plain(table(read('src/ink-risers-v43.js'),/BOXES=\/\* boxes \*\/(\{[^}]*\})/));
-  const props=new Set(A.PROPS.map(p=>typeof p==='string'?p:p.key||p.id));let named=0;
+  const props=new Set(A.PROPS.map(p=>typeof p==='string'?p:p.key||p.id)),forms=new Set([...read('src/arcade-v43.js').match(/BOSS_FORMS=\{[^}]*\}/)[0].matchAll(/:'([^']+)'/g)].map(m=>m[1]));let named=0; // forms: 보스가 바꿔 입는 모습
   for(const f of fs.readdirSync(path.join(ROOT,'src')).filter(f=>/^arcade-boss-sigs-.*-v44\.js$/.test(f))){
     const s=read('src/'+f);
     for(const m of s.matchAll(/\brisers:\[([^\]]+)\]/g))for(const q of m[1].matchAll(/'([^']+)'/g)){named++;assert(boxes[q[1]],f+': 솟는 그림 '+q[1]);}
     for(const m of s.matchAll(/\bprops:\[([^\]]+)\]/g))for(const q of m[1].matchAll(/'([^']+)'/g)){named++;assert(props.has(q[1]),f+': 무기 '+q[1]);}
+    for(const m of s.matchAll(/\bactors:\[([^\]]+)\]/g))for(const q of m[1].matchAll(/'([^']+)'/g)){named++;assert(forms.has(q[1]),f+': 보스 모습 '+q[1]);}
   }
   assert(named>=12,'이름을 '+named+'개밖에 못 찾았다');
 });

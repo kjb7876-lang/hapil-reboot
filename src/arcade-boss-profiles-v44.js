@@ -169,6 +169,10 @@
     }
     return g;
   }
+  /* 탄을 비우고 혼자 도는 기믹(환한 고리·신호·격자) 뒤에는 본 공격이 적어도 이만큼 돈다(1-2 13차 심사 UX "후반 보스전이 비어 보인다"):
+     앞선 탄이 나가기를 오래 기다린 뒤에는 다음 차례가 이미 지나 있어서, 같은 기믹이 곧바로 한 번 더 돌며 판이 6초 넘게 비었다 */
+  var GIMMICK_REST=150;
+  function rest(g){g.nextExclusive=Math.max(g.nextExclusive,g.clock+GIMMICK_REST);}
   function ease(b,x,y,k){b.targetX=x;b.targetY=y;b.x+=(x-b.x)*k;b.y+=(y-b.y)*k;}
   function move(s,r,c){
     var g=ensure(s,r),b=s.boss,m=r.move,t=g.clock;if(g.dash)g.dash.hit=false;
@@ -247,7 +251,7 @@
     }
     var hit=q.penalty&&hazard(s,g,q.penalty,p,c);
     if(q.penalty&&q.penalty.age>=q.penalty.warn+q.penalty.active)q.penalty=null;
-    if(q.age>=q.warn+q.active&&!q.penalty){g.signal=null;g.exclusive=gridAfter?'grid':'';g.drain=0;}
+    if(q.age>=q.warn+q.active&&!q.penalty){g.signal=null;g.exclusive=gridAfter?'grid':'';g.drain=0;if(!gridAfter)rest(g);}
     return !!hit;
   }
   function escortStep(s,g,c,rest){ // rest: 겨누던 한 발만 마저 쏘고 새로 겨누지 않는다
@@ -313,9 +317,9 @@
     if(g.rings.length){
       z=g.rings[0];z.age++;
       if(z.age>=z.warn&&z.age<z.warn+z.active&&!inside(p,z,-p.r))hit=true;
-      if(z.age>=z.warn+z.active){g.rings.length=0;g.exclusive='';}
+      if(z.age>=z.warn+z.active){g.rings.length=0;g.exclusive='';rest(g);}
     }
-    if(g.grid&&++g.grid.age>=g.grid.warn+g.grid.active+g.grid.fade+2){g.grid=null;g.exclusive='';}
+    if(g.grid&&++g.grid.age>=g.grid.warn+g.grid.active+g.grid.fade+2){g.grid=null;g.exclusive='';rest(g);}
     if(Echo&&g.echo&&Echo.step(s,g,c))hit=true;
     if(Gear&&g.gear32&&Gear.step(s,g,c))hit=true;
     if(Legion&&g.legion21&&Legion.step(s,g,c))hit=true;

@@ -55,10 +55,11 @@
   // 붓 도구(ink-brush-v43.js). 그림을 아직 못 받았거나 수묵 화풍이 아니면 null → 예전 선 그림.
   function brush(){var B=root.HapilInkBrush,ink=root.HapilInk;return B&&ink&&ink.on&&B.ready()?B:null;}
   // 그리는 쪽에 넘기는 도구 묶음: 색, 붓, 무기 그림 도장.
+  var bandArt=null; // 지금 보스의 굵은 붓결 한 장을 돌려주는 함수(앱이 건다). 원 바깥을 쓸어 내는 붓질이 쓴다
   function tools(stamp){
     var B=brush(),R=B&&root.HapilInkRisers,F=B&&root.HapilInkFx;
     return {ink:INK,paper:PAPER,gray:GRAY,red:RED,mono:mono(),brush:B,prop:stamp||null,
-      riser:R&&R.put||null,fx:F&&F.ready()?F:null,hz:B&&root.HapilInkHazards||null}; // 솟는 그림 원화 · 구운 먹 효과 · 돌담과 새긴 인장
+      riser:R&&R.put||null,fx:F&&F.ready()?F:null,hz:B&&root.HapilInkHazards||null,storm:B&&bandArt||null}; // 솟는 그림 원화 · 구운 먹 효과 · 돌담과 새긴 인장
   }
   function line(c,x0,y0,x1,y1){c.beginPath();c.moveTo(x0,y0);c.lineTo(x1,y1);}
   function arc(c,x,y,r,f){c.beginPath();c.arc(x,y,r,UP,UP+TAU*f);}
@@ -177,6 +178,13 @@
     var g=state(s),b=g&&g.blink;
     return b ? .2+.8*ratio(Math.abs(b.t-24),24):1;
   }
+  /* 지금 맞는 먹이 보스 몸 위를 덮고 있나(0~1): 덮은 만큼 탄 위에 비추는 보스를 또렷하게 한다. 깃털·차·벽이 몸을 통째로 가려 누가 공격하는지 사라졌다(1-1 10차 심사 구도·UX) */
+  function covered(s){
+    var g=state(s),q=g&&g.sig,b=s.boss,i,st,k,m,out=0;if(!q||q.phase!=='run'||!b||!Sigs||!Sigs.margin)return 0;
+    for(i=0;i<q.strokes.length;i++){st=q.strokes[i];if(st.fake||st.kind==='safe'||st.kind==='hold'||Sigs.stateOf(st,q.age)!==2)continue;k=q.age-st.t0-st.warn;m=Sigs.margin(st,k,b.x,b.y,0);out=Math.max(out,clamp01(1-(m-20)/50)*Math.min(1,k/5));}
+    return out;
+  }
+  function clamp01(v){return v<0?0:v>1?1:v;}
   // 그림이 보스 앞을 지나는 대응(S26 성벽)이 몸에 걸친 동안은 탄 위에 한 번 더 비추는 보스를 거둔다: 팔이 돌담을 뚫고 비쳐 보였다.
   function inFront(s){
     var g=state(s),q=g&&g.sig,b=s.boss,def=Sigs&&q&&q.phase==='run'?Sigs.DEFS[q.stage]:null,i,st,k,r;
@@ -339,6 +347,8 @@
     for(var i=0,z,a;i<q.strokes.length;i++){z=q.strokes[i];if(z.kind!=='safe'||z.fake)continue;a=Sigs.stateOf(z,q.age);if(a!==1&&a!==2)continue;if(Math.hypot(p.x-z.x,p.y-z.y)<=z.r)return false;out=true;}
     return out;
   }
+  // 멈춰 서라: 나란히 선 두 발자국. 세로 두 줄은 왼쪽 위 일시정지 단추와 같은 그림이었다(1-1 11차 심사)
+  function feet(c,x){for(var k=-1;k<=1;k+=2){c.beginPath();c.ellipse(x+k*3.9,-2.4,2.7,4.3,k*.16,0,Math.PI*2);c.fill();c.beginPath();c.ellipse(x+k*3.3,4.7,2.1,2.3,0,0,Math.PI*2);c.fill();}}
   function overlay(c,s){
     var g=state(s),sg=g&&g.signal,cmd=!sg&&Sigs&&g&&g.sig&&Sigs.command(g.sig);
     if(cmd)sg={kind:'stop',age:cmd.live?1:0,warn:1,active:0,penalty:null,cmd:cmd};
@@ -372,10 +382,10 @@
       c.fillStyle=colour;
       var z=-half+15;
       if(penalty){cross(c,z,0,7,2);edge(c,colour,1.7);}
-      else if(stop){c.fillRect(z-5,-6,3.8,12);c.fillRect(z+1.2,-6,3.8,12);}
+      else if(stop)feet(c,z);
       else{c.beginPath();vee(c,z,0,1,0,6);vee(c,z+6,0,1,0,6);edge(c,colour,2);}
       c.fillStyle=PAPER;c.fillText(words[idx],9,0,2*half-36);
     }finally{finish(c);}
   }
-  return {field:field,beyond:beyond,spills:spills,tint:tint,dark:dark,dim:dim,overlay:overlay,bossAlpha:bossAlpha,inFront:inFront,sound:sound,tools:tools};
+  return {field:field,beyond:beyond,spills:spills,tint:tint,dark:dark,dim:dim,overlay:overlay,bossAlpha:bossAlpha,inFront:inFront,covered:covered,sound:sound,tools:tools,bandWith:function(f){bandArt=f;}};
 });
