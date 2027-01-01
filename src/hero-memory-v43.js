@@ -584,6 +584,11 @@
     if(w>3){g.globalAlpha=a*.85;g.fillStyle=ink?'rgba(255,253,246,1)':'rgba(255,255,255,1)';g.fillRect(10,-w*.13,len*.55,w*.26);} // 가운데 흰 결(빛줄기로 읽히게)
     g.restore();
   }
+  /* 광선 한 줄기를 마른 붓 획으로: 단숨에 뻗고(첫 5분의 1), 마르며 가늘어진다. u 가 없으면 이어지는 줄기(살짝 떨린다). 예고에 길을 비켜 먹빛으로 식을 때는 마른 획으로: 젖은 획을 한 색으로 물들이면 납작한 회색 막대가 된다 */
+  function rayBeam(g,x,y,ang,len,w,a,u,t,i){
+    var K=finishKit(),f=Math.floor(t*16)+i,one=u!==null;if(!K||!K.ray||!inkRed)return boltBeam(g,x,y,ang,len,w*1.4,a,u,t,0,1);
+    return K.ray(g,x,y,ang,len,w*2.1*(one?u<.2?1.15:1.15-.75*(u-.2):.92+.16*rnd(f*3.1)),{head:one?.35+.65*Math.min(1,u/.2):1,dry:Math.max(one?(u-.3)/.5:.12+.16*(f%2),giveWay>.02?Math.min(1,giveWay*1.3):0),alpha:one?u<.55?1:1-(u-.55)/.45*.85:Math.min(1,a*1.1),flip:!!(f&1)});
+  }
   function laserVolley(o,age,s,W,H){ // 지금 화면에 살아 있는 레이저 목록(시간으로 계산: 상태를 쌓지 않는다)
     var lv=o.lv,out=[],px=s&&s.player?s.player.x+(o.offset||0):o.x,py=s&&s.player?s.player.y:o.y,gap=.16-lv*.006,life=.2+lv*.01,per=o.duo?2:2+Math.floor(lv/3),i,k,tg=o.targets||[];
     if(age<LASER_START||age>LASER_END+life||age>STRIKE_AT-.11&&age<STRIKE_AT+.24)return out; // 마지막 한 방 앞뒤는 숨을 멈춘다: 그 순간 한 획만 보인다
@@ -600,10 +605,10 @@
   function drawLaserStorm(g,o,age,W,H,s,t){
     var list=laserVolley(o,age,s,W,H),lv=o.lv,i,fin=age-STRIKE_AT;if(!list.length&&!o.hits.length)return;
     raw(1);g.save();blend(g);
-    for(i=0;i<list.length;i++){var b=list[i],once=b.born<1&&!b.side&&!b.core;if(!boltBeam(g,b.x,b.y,b.ang,b.len,b.w*1.4*(1+.55*swellOf(age)),b.a,once?Math.min(.99,b.born/(.2+lv*.012)):null,t+i*.07,0,Math.min(1,9/list.length)))beamShape(g,b.x,b.y,b.ang,b.len,b.w,b.a);if(b.born<.05&&!b.side){var K=kit();if(K)K.put(g,'burst',b.x,b.y,b.w*6.5,{rot:b.ang*7+i,alpha:.95,tone:kitTone(false)});else{g.globalAlpha=.7;g.fillStyle=inkRed?RED_INK:inkOn()?'rgba(30,26,24,1)':'rgba(220,255,255,1)';g.beginPath();g.ellipse(b.x,b.y,b.w*1.6,b.w*1.1,0,0,TAU);g.fill();}}
+    for(i=0;i<list.length;i++){var b=list[i],once=b.born<1&&!b.side&&!b.core;if(!rayBeam(g,b.x,b.y,b.ang,b.len,b.w*(1+.55*swellOf(age)),b.a,once?Math.min(.99,b.born/(.2+lv*.012)):null,t+i*.07,i))beamShape(g,b.x,b.y,b.ang,b.len,b.w,b.a);if(b.born<.05&&!b.side){var K=kit();if(K)K.put(g,'burst',b.x,b.y,b.w*6.5,{rot:b.ang*7+i,alpha:.95,tone:kitTone(false)});else{g.globalAlpha=.7;g.fillStyle=inkRed?RED_INK:inkOn()?'rgba(30,26,24,1)':'rgba(220,255,255,1)';g.beginPath();g.ellipse(b.x,b.y,b.w*1.6,b.w*1.1,0,0,TAU);g.fill();}}
       if(lv>=3&&b.hitAt&&b.born<.08)cell(g,'shatter',Math.floor(b.born*60),b.hitAt[0],b.hitAt[1],b.ang,58+lv*6,.9);}
     if(!(finishKit()&&fin>=-REACH))for(i=0;i<o.hits.length;i++){var h=o.hits[i],ha=t-h.t;if(ha<0||ha>.32)continue;var hx=s&&s.player?s.player.x+(o.offset||0):o.x,hy=(s&&s.player?s.player.y:o.y)-16;
-      for(var k=0;k+1<h.tg.length&&k<(lv>=4?16:4);k+=2){var ang=Math.atan2(h.tg[k+1]-hy,h.tg[k]-hx),len=Math.sqrt(Math.pow(h.tg[k]-hx,2)+Math.pow(h.tg[k+1]-hy,2));if(!boltBeam(g,hx,hy,ang,len,(4+lv*.7)*1.4,.9,Math.min(.99,ha/.32),t,0,Math.min(1,5/Math.max(1,h.tg.length/2))))beamShape(g,hx,hy,ang,len,4+lv*.7,(1-ha/.32));cell(g,'shatter',Math.floor(ha*18),h.tg[k],h.tg[k+1],ang,70+lv*8,.85*(1-ha/.32));}} // 피해 박자: 과녁마다 굵은 일제 사격(4단계부터 전부). 마지막 박자는 큰 번개 하나에 맡긴다(붉은 튐이 먹 그림자가 된 보스를 덮지 않게)
+      for(var k=0;k+1<h.tg.length&&k<(lv>=4?16:4);k+=2){var ang=Math.atan2(h.tg[k+1]-hy,h.tg[k]-hx),len=Math.sqrt(Math.pow(h.tg[k]-hx,2)+Math.pow(h.tg[k+1]-hy,2));if(!rayBeam(g,hx,hy,ang,len*1.5,4+lv*.7,1,Math.min(.99,ha/.32),t,k))beamShape(g,hx,hy,ang,len,4+lv*.7,(1-ha/.32));cell(g,'shatter',Math.floor(ha*18),h.tg[k],h.tg[k+1],ang,70+lv*8,.85*(1-ha/.32));}} // 피해 박자: 과녁마다 굵은 일제 사격(4단계부터 전부). 마지막 박자는 큰 번개 하나에 맡긴다(붉은 튐이 먹 그림자가 된 보스를 덮지 않게)
     var fk=kit();if(fk&&fin>-GATHER&&fin<0&&s&&s.player)strikeGather(g,s.player.x+(o.offset||0),s.player.y-26,1+fin/GATHER,104+lv*6);
     if(fk&&fin>=-REACH&&fin<STRIKE_LIFE&&s&&s.player){
       var last=o.hits[o.hits.length-1],at=o.shot;if(!at){var fx=s.player.x+(o.offset||0),fy=s.player.y-26,aim=last&&last.tg.length>1;at=strikeAim(o,s,aim?last.tg[0]:fx,aim?last.tg[1]:130);at=o.shot=[fx,fy,at[0],Math.min(at[1],fy-90)];} // 과녁이 없으면 곧장 위로. 한번 그은 획은 영웅이 움직여도 제자리에 남는다

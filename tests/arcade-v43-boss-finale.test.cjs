@@ -26,7 +26,7 @@ test('박: 작은 불꽃은 간격이 좁아지며 터지고, 큰 불꽃 하나�
     assert.equal(hits.length,K.beats.length+1);assert.deepEqual(hits.map(h=>!!h.last),Array.from(K.beats,()=>false).concat(true));
     assert(hits[0].t>K.still,'멈춘 한 장이 끝난 뒤에 터진다');
     const small=hits.slice(0,-1).map(h=>h.t);for(let i=2;i<small.length;i++)assert(small[i]-small[i-1]<=small[i-1]-small[i-2]+1e-6,'간격이 넓어졌다');
-    assert(Math.abs(pend-hits.at(-1).t)<=DT*1.5,'잭팟 하트는 큰 불꽃에서 나온다');assert(busy>hits.at(-1).t+.3,'결산 쪽지가 큰 불꽃을 가린다');
+    assert(pend-hits.at(-1).t>.1&&pend-hits.at(-1).t<=.3,'잭팟 하트는 큰 불꽃이 활짝 핀 모습을 한 번 보인 뒤에 그 불꽃에서 나온다 '+(pend-hits.at(-1).t));assert(busy>hits.at(-1).t+.3,'결산 쪽지가 큰 불꽃을 가린다');
     for(const h of hits)assert(Math.abs(h.x-o.x)<o.tall*.5&&Math.abs(h.y-o.y)<o.tall*.5,'불꽃이 몸 밖에서 터진다');
     assert(K.still<=.25,'한 장으로 멈추는 시간이 길다');
   }
@@ -48,7 +48,7 @@ test('갈라진 몸: 획이 지나간 뒤에 두 쪽이 어긋나기 시작해 �
     for(let t=0;t<K.gone+.05;t+=DT){
       F.tick(DT);while((q=F.next()));const g=F.cut(),b=F.body();
       if(g){assert(far(g)>=was-1e-9,'다시 붙었다');was=far(g);assert(Math.abs(Math.hypot(g.ux,g.uy)-1)<.01);assert(g.uy<0,'획은 영웅 쪽 아래에서 위로');for(const p of [g.a,g.b])assert(Math.abs(p.turn)<.4&&p.y>-BOSS.tall*.06,'몸이 떠오르거나 뒤집힌다');}
-      assert(b<=left+1e-9);left=b;if(F.pending())assert.equal(b,1,'큰 불꽃 전에 몸이 옅어졌다(벤 몸은 끝까지 벤 채로 남는다)');
+      assert(b<=left+1e-9);left=b;if(t<K.end-DT)assert.equal(b,1,'큰 불꽃 전에 몸이 옅어졌다(벤 몸은 끝까지 벤 채로 남는다)');
     }
     assert(was>BOSS.tall*.1&&was<BOSS.tall*.4,'벌어진 거리 '+was);assert.equal(left,0);
   }

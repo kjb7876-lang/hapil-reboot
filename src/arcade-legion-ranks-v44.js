@@ -77,7 +77,7 @@
   }
   // 붓 도구가 있을 때: 포열이 내려오는 자리는 평붓 띠, 그 앞머리에 포탄 그림이 나란히 내리꽂힌다. 빈칸은 한지 그대로 남는다.
   function paintInk(c,q,K){
-    var b=edges(q),warn=q.phase==='warn',t=warn?q.age/q.warn:1,B=K.brush,tone=K.mono?'paper':'red',x,i;
+    var b=edges(q),warn=q.phase==='warn',t=warn?q.age/q.warn:1,B=K.brush,tone=K.mono?'paper':'jade',x,i;
     function shells(y,long,a){for(x=12;x<W;x+=24)if(x<b.left-9||x>b.right+9)if(!(K.prop&&K.prop(c,'p3_casing',x,y+(Math.round(x/24)%2?6:0),long,Math.PI/2,a)))B.disc(c,x,y,long*.2,{alpha:a,seed:x});}
     if(warn){
       // 포구 앞의 먹 바림이 짙어지다 끝까지 닿는 순간 쏜다. 빈칸 양 끝만 아래까지 획으로 이어 준다.

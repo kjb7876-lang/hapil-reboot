@@ -323,7 +323,7 @@
     if(st.fake){if(live||f>.9)return;veil=f>.62?1-(f-.62)/.28:1;}
     c.save();c.globalAlpha=veil;
     if(st.kind==='safe'){
-      var sx=st.x+st.vx*k,sy=st.y+st.vy*k,help=st.fake||(!live&&st.veil&&f<st.veil)?'ink':K.mono?'paper':'red';
+      var sx=st.x+st.vx*k,sy=st.y+st.vy*k,help=st.fake||(!live&&st.veil&&f<st.veil)?'ink':K.mono?'paper':'jade';
       if(!live&&(st.vx||st.vy)){B.seg(c,st.x,st.y,st.x+st.vx*st.active,st.y+st.vy*st.active,2.4,{broken:true,tone:help,alpha:.7});B.ring(c,st.x+st.vx*st.active,st.y+st.vy*st.active,st.r,{tone:help,alpha:.4});}
       // 바깥은 먹 번짐으로 어두워지고 안은 한지 그대로 남는다.
       gloomAt(c,st,T,K,veil);c.globalAlpha=veil;
@@ -355,7 +355,7 @@
     c.translate(x,cy);c.scale(z,z);c.translate(-x,-y);c.beginPath();c.rect(x-CREST/z,y-CREST/z,CREST*2/z,CREST*2/z);c.clip();
     try{art(c,st,i,K);}finally{c.restore();}
   }
-  /* 들어와야 하는 자리의 한 가지 모양(1-1 6차 심사 두 분야: 공격마다 고리가 달라 뜻을 다시 배워야 했다): 속은 밝은 한지, 붓 고리 하나, 네 쪽에서 안을 가리키는 붓 자국. live 면 남은 시간만큼 바깥 가는 고리가 줄어든다 */
+  /* 들어와야 하는 자리의 한 가지 모양(1-1 8차 심사: 피할 자리와 같은 붉은 고리라 헷갈렸다 → 안전한 자리는 보상과 같은 비취색, 붉은색은 피할 자리에만. 6차 심사 두 분야: 공격마다 고리가 달라 뜻을 다시 배워야 했다): 속은 밝은 한지, 붓 고리 하나, 네 쪽에서 안을 가리키는 붓 자국. live 면 남은 시간만큼 바깥 가는 고리가 줄어든다 */
   function haven(c,B,x,y,r,tone,f,live,left,seed){
     var a=c.globalAlpha,o={tone:tone,seed:2,alpha:live?1:.55+.45*f},d=r-8;
     B.disc(c,x,y,r*1.02,{tone:'paper',alpha:live?.92:.6+.26*f,seed:seed||0});c.globalAlpha=a;
@@ -366,11 +366,12 @@
   }
   /* 들어와야 하는 자리 바깥의 어둠(1-1 6차 심사 세 분야: 판 크기의 잿빛 네모가 위아래에서 일자로 끊겼다): 그 자리에서 멀어질수록 짙어지는 먹빛이고, 보스 둘레는 걷혀 있다.
      판보다 큰 작은 그림 한 장에 섞어 한 번만 얹는다. 앱이 같은 그림을 판 밖 여백에도 얹어(paint 의 pad) 끝이 보이지 않는다 */
+  // 어둠은 쪽빛 섞인 먹이다: 누런 종이 위에서 순수한 먹빛은 흙탕물처럼 갈회색이 됐다(1-1 8차 심사)
   var GLOOM_K=.3,GLOOM_TOP=150,GLOOM_LOW=170,GLOOM_SIDE=30,gloomCv=null;
   function gloomAt(c,st,T,K,veil){
     var state=stateOf(st,T),l=T-st.t0,live=state===2,k=live?l-st.warn:0,f=live?1:l/Math.max(1,st.warn),B=K.brush;if(!B||state!==1&&state!==2||st.fake||typeof document==='undefined')return;
     if(!live&&st.veil&&f<st.veil)return; // 어느 쪽이 진짜인지 아직 숨긴 동안에는 어둠도 말하지 않는다
-    var x=st.x+st.vx*k,y=st.y+st.vy*k,red=!live&&!K.mono,rgb=red?'176,48,38':K.shade||'34,29,36',a=live?.3+.24*Math.min(1,k/7):.06+.2*f,w=Math.round((W+GLOOM_SIDE*2)*GLOOM_K),h=Math.round((H+GLOOM_TOP+GLOOM_LOW)*GLOOM_K),g,q,b=K.boss;
+    var x=st.x+st.vx*k,y=st.y+st.vy*k,red=!live&&!K.mono,rgb=red?'176,48,38':'18,22,48',a=live?.3+.24*Math.min(1,k/7):.06+.2*f,w=Math.round((W+GLOOM_SIDE*2)*GLOOM_K),h=Math.round((H+GLOOM_TOP+GLOOM_LOW)*GLOOM_K),g,q,b=K.boss;
     if(!gloomCv){gloomCv=document.createElement('canvas');gloomCv.width=w;gloomCv.height=h;}
     g=gloomCv.getContext('2d');g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.globalCompositeOperation='copy';g.fillStyle='rgba(0,0,0,0)';g.fillRect(0,0,w,h);g.globalCompositeOperation='source-over';g.setTransform(GLOOM_K,0,0,GLOOM_K,GLOOM_SIDE*GLOOM_K,GLOOM_TOP*GLOOM_K);
     q=g.createRadialGradient(x,y,st.r*.9,x,y,470);q.addColorStop(0,'rgba('+rgb+','+(a*.34).toFixed(3)+')');q.addColorStop(.3,'rgba('+rgb+','+(a*.72).toFixed(3)+')');q.addColorStop(1,'rgba('+rgb+','+a.toFixed(3)+')');g.fillStyle=q;g.fillRect(-GLOOM_SIDE,-GLOOM_TOP,W+GLOOM_SIDE*2,H+GLOOM_TOP+GLOOM_LOW);
@@ -439,7 +440,7 @@
   }
   // 열린 문 자리: 붓판에서는 대피 원과 같은 한 붓 고리(예고 시간만큼 이어진다), 선 그림판에서는 네 귀퉁이 꺾쇠.
   function hint(c,K,x,y,half,f){
-    if(K.brush){haven(c,K.brush,x,y,half+3,K.mono?'paper':'red',f,false,0,3);return;}
+    if(K.brush){haven(c,K.brush,x,y,half+3,K.mono?'paper':'jade',f,false,0,3);return;}
     var h=half,d=Math.min(12,h*.5),col=K.mono?K.paper:K.red;c.globalAlpha=.55+.4*f;c.beginPath();
     for(var sx=-1;sx<=1;sx+=2)for(var sy=-1;sy<=1;sy+=2){c.moveTo(x+sx*h,y+sy*(h-d));c.lineTo(x+sx*h,y+sy*h);c.lineTo(x+sx*(h-d),y+sy*h);}
     edge(c,K,col,2.2,K.mono?K.ink:K.paper);c.globalAlpha=1;
@@ -474,6 +475,13 @@
   /* 큰 붓 한 획: 눌러 시작해 판정 폭을 다 채우며 달리고, 끝에서 붓털이 갈라진다. l 은 [x0,y0,x1,y1], grow 0~1 은 뻗은 만큼. */
   function sweepStroke(c,K,l,w,grow,o){
     var x0=l[0],y0=l[1],dx=l[2]-x0,dy=l[3]-y0,L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L,far=L*grow,seed=o&&o.seed||0,tail=Math.min(o&&o.tail!=null?o.tail:120,far*.34),body=far-tail,bend=o&&o.bend||0,H2=w*.5,left=[],right=[],q,n,d,h,b,cx,cy,teeth=Math.max(4,Math.round(w/8)),e,g,z;if(far<12)return;
+    /* 구운 붓 획이 있으면 그 획으로 긋는다(1-1 8차 심사: 코드로 그은 나란한 흰 줄이 나무판자로 읽혔다). 획은 뒤로 갈수록 가늘다 → 판 밖까지 길게 그어 판 안에서는 판정 폭을 다 채운다 */
+    var F=K.fx,out=l[2]<0||l[2]>W||l[3]<0||l[3]>H;
+    if(F&&F.finish&&F.finishReady&&F.finishReady()){
+      var back=w*.4,end=L*(out?1.62:1.2),all=end+back;
+      F.finish(c,'slash',x0-ux*back,y0-uy*back,x0+ux*end,y0+uy*end,{head:Math.min(1,(far*(grow>=1?2:1)+back)/all),fat:w*(out?1.1:1.2)*1016/(104*all),dry:o&&o.dry!=null?o.dry:.16,flip:!!(seed&1)});
+      c.save();c.fillStyle=K.ink;for(e=0;e<9;e++){g=(chance(e*7+seed)<.5?-1:1)*(H2+3+11*chance(e+seed));d=far*chance(e*3+seed);z=.8+2.1*chance(e*11+seed);c.beginPath();c.ellipse(x0+ux*d-uy*g,y0+uy*d+ux*g,z*(1.2+chance(e*5)),z*.7,Math.atan2(uy,ux),0,TAU);c.fill();}c.restore();return;
+    }
     function at(d,off){var b=bend*Math.sin(Math.PI*Math.min(1,d/L));return [x0+ux*d-uy*(b+off),y0+uy*d+ux*(b+off)];}
     n=Math.max(10,Math.ceil((body+H2)/9));
     for(q=0;q<=n;q++){d=-H2+(body+H2)*q/n;z=Math.min(1,(d+H2)/H2);h=H2*Math.sqrt(Math.max(.02,z*(2-z)))*(1+(chance(q*3+seed)-.5)*.1);left.push(at(d,h));right.push(at(d,-h*(1+(chance(q*7+seed)-.5)*.08)));}

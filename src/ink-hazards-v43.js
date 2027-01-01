@@ -185,6 +185,19 @@
       if(F.hill[i-1]>3&&F.hill[i+1]>3||i===0&&F.hill[1]>3||i===N-1&&F.hill[i-1]>3)c.fillRect(i*C,H-8,C,36);else{var lf=F.hill[i-1]>3,rt=F.hill[i+1]>3;c.beginPath();c.moveTo(i*C-(lf?0:2),H-8);c.lineTo((i+1)*C+(rt?0:2),H-8);c.lineTo((i+1)*C+(rt?0:1),H);c.quadraticCurveTo((i+(rt?1:lf?.55:.8))*C,H+8,(i+(rt?1:lf?.12:.55))*C,H+28);c.lineTo((i+(lf?0:rt?.88:.45))*C,H+28);c.quadraticCurveTo((i+(lf?0:rt?.45:.2))*C,H+8,i*C-(lf?0:1),H);c.closePath();c.fill();} // 끝 칸은 안쪽으로 오므라들어 곧게 잘린 벽이 되지 않는다
       for(k=0;k<3;k++){var u=((i*13+k*29)%11)/11,v=((i*5+k*17)%7)/7;c.save();c.translate((i+.2+k*.3)*C+(u-.5)*5,H-3+9*v);c.rotate(Math.PI/2+(v-.5)*.12);c.globalAlpha=a*(.5+.35*u);B.put(c,'ink','line',i+k,0,-w*.24,18+26*v,w*.48);c.restore();}}});
   }
+  /* 밑동을 감추는 것(1-1 8차 심사 구도·공간: 바위와 돌이 판 끝 높이에서 일직선으로 잘려 허공에 떴다). 솟은 바위는 산수화처럼 발치가 운무에 잠기고, 쌓인 돌은 붓으로 그은 바닥 한 획 위에 앉는다.
+     판과 아래 여백에 같은 좌표로 두 번 부른다: 판 끝이 보이지 않는다. o.tone: 그 부의 한지빛(r,g,b) */
+  function footing(c,B,F,o){
+    var C=o.cell,N=o.cols,i,j,top;
+    inked(c,function(){
+      for(i=0;i<N;i=j){for(j=i,top=0;j<N&&F.hill[j]>3;j++)top=Math.max(top,F.hill[j]);if(j===i){j++;continue;}
+        for(var m=i;m<j;m++){var n=noise(m*3.7+1),ry=Math.min(54,24+top*.36)*(.78+.4*n),rx=C*(1.7+.5*noise(m*5.3)),g=c.createRadialGradient(0,0,0,0,0,1);g.addColorStop(0,'rgba('+o.tone+',.9)');g.addColorStop(.3,'rgba('+o.tone+',.72)');g.addColorStop(.66,'rgba('+o.tone+',.24)');g.addColorStop(1,'rgba('+o.tone+',0)');
+          c.save();c.globalAlpha=Math.min(1,top/22);c.translate((m+.5)*C+(n-.5)*10,H+5);c.scale(rx,ry);c.fillStyle=g;c.fillRect(-1,-1,2,2);c.restore();}}
+      if(F.grid)for(i=0;i<N;i=j){for(j=i;j<N&&F.grid[j];j++);if(j===i){j++;continue;}
+        var x0=i*C,x1=j*C,w=x1-x0;c.globalAlpha=1;for(var k=0;k<3;k++)B.put(c,'wash','flat',i+k,x0-6+k*3,H+1+k*3,w+12-k*9,13-k*2);
+        B.seg(c,x0-12,H+1.8,x1+14,H+2.6,4.6,{one:true,under:0,alpha:.95,seed:i+2});B.seg(c,x0+w*.14,H+6.6,x1+5,H+6.2,2,{one:true,under:0,alpha:.5,seed:i+5});}
+    });
+  }
   /* 솟는 바위가 다 자랐을 때의 능선을 붉은 붓으로 먼저 긋는다(12-31 4차 심사 UX: 예고 없이 발밑이 솟았다). 바위가 차오를수록 옅어진다 */
   function crest(c,B,F,o){
     var C=o.cell,N=o.cols,i=0,j,k,left,most;
@@ -270,7 +283,7 @@
     if(o&&stoneReady()&&root.document){
       var S=o.scale||2,top=1e9,key=S+'|';cells.forEach(function(q){top=Math.min(top,q[1]);key+=q[0]+','+q[1]+';';});top-=8;
       if(pile.key!==key){
-        var cv=pile.cv=pile.cv||root.document.createElement('canvas'),g;cv.width=Math.ceil(o.width*S);cv.height=Math.ceil((o.bottom-top)*S);g=cv.getContext('2d');
+        var cv=pile.cv=pile.cv||root.document.createElement('canvas'),g;cv.width=Math.ceil(o.width*S);cv.height=Math.ceil((Math.min(o.bottom,H+12)-top)*S);g=cv.getContext('2d');
         if(g){g.setTransform(S,0,0,S,0,-top*S);inked(g,function(){rock(g,cells.map(function(q){var x=q[0],y=q[1],has=function(dx,dy){return cells.some(function(z){return Math.abs(z[0]-x-dx)<1&&Math.abs(z[1]-y-dy)<1;});};return [x,y,has(-C,0),has(C,0),has(0,-C),has(0,C)];}),C,{seed:4,out:[0,o.width,o.bottom]});});pile.key=key;pile.top=top;}
       }
       if(pile.key===key){inked(c,function(){c.globalAlpha=1;c.drawImage(pile.cv,0,pile.top,o.width,pile.cv.height/S);});return;}
@@ -402,5 +415,5 @@
     c.save();c.translate(x,y);c.rotate(o.lean||0);c.scale(o.flip?-k:k,k);c.globalAlpha*=o.alpha===undefined?1:o.alpha;
     c.drawImage(grasp,b[0],b[1],b[2],b[3]*up,-b[2]/2,-b[3]*up,b[2],b[3]*up);c.restore();return true;
   }
-  return {hands:hands,hand:hand,stoneReady:stoneReady,riserWarn:riserWarn,riserRoad:riserRoad,seal:seal,wall:wall,carved:carved,cannon:cannon,emblem:emblem,weapon:weapon,hill:hill,crest:crest,rockRoot:rockRoot,stones:stones,block:block,landing:landing,blast:blast,mobWarn:mobWarn,path:path,swirl:swirl};
+  return {hands:hands,hand:hand,stoneReady:stoneReady,riserWarn:riserWarn,riserRoad:riserRoad,seal:seal,wall:wall,carved:carved,cannon:cannon,emblem:emblem,weapon:weapon,hill:hill,crest:crest,rockRoot:rockRoot,footing:footing,stones:stones,block:block,landing:landing,blast:blast,mobWarn:mobWarn,path:path,swirl:swirl};
 });

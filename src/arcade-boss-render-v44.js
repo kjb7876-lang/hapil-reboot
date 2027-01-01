@@ -131,7 +131,7 @@
     }
   }
   function shelterInk(c,B,x,y,r,live,progress,bw){
-    var tone=bw?'paper':'red',seed=Math.abs(Math.round(x+y))%97;
+    var tone=bw?'paper':'jade',seed=Math.abs(Math.round(x+y))%97;
     c.beginPath();c.rect(0,0,W,H);c.moveTo(x+r,y);c.arc(x,y,r,0,-TAU,true);
     c.fillStyle=B.pattern(c,'ink','wash')||INK;c.globalAlpha=live?.5:.05+.1*progress;c.fill();c.globalAlpha=1;
     B.disc(c,x,y,r*1.02,{tone:'paper',alpha:live?.4:.18+.2*progress,seed:seed});

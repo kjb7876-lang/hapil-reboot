@@ -131,6 +131,25 @@
       g.putImageData(d,0,0);}catch(e){c=null;}finally{raw(-1);}
     return bloods[name]=c;
   }
+  /* 기억사수 필살의 광선 한 줄기(1-1 8차 심사: 번진 붉은 기둥이라 적의 예고와 헷갈린다). 마른 붓 한 획을 밝은 주홍으로 물들이고 붓털의 결을 넣어 한 장으로 굽는다.
+     (x,y)에서 ang 쪽으로 len 만큼 뻗는다. wide 는 가장 굵은 자리의 굵기, head 는 뻗은 만큼(0~1), dry 는 마른 만큼(0~1) */
+  var RAY=[900,60],RAY_BODY=40,rays=null;
+  function rayStroke(){
+    if(rays)return rays;var w=RAY[0],h=RAY[1],c=root.document&&root.document.createElement?root.document.createElement('canvas'):null,g,j,q,l,i,y,a;if(!c)return null;
+    c.width=w;c.height=h*2;g=c.getContext('2d');if(!g)return null;raw(1);
+    try{for(j=0;j<2;j++){q=FINISH[j?'slash-dry':'slash'];g.save();g.beginPath();g.rect(0,j*h,w,h);g.clip();g.drawImage(fin,q[0],q[1],q[2],q[3],-6,j*h,w+6,h);
+        g.globalCompositeOperation='source-atop';l=g.createLinearGradient(0,0,w,0);l.addColorStop(0,'#b02a1c');l.addColorStop(.3,'#cf3a24');l.addColorStop(1,'#e2553a');g.fillStyle=l;g.fillRect(0,j*h,w,h);
+        for(i=0;i<16;i++){y=j*h+h*(.24+.5*((i*7)%16)/16);a=((i*37)%23)/23*w*.5;g.globalAlpha=.55+.4*((i*5)%7)/7;g.fillStyle=i%4===3?'#7e1c14':i%3?'#f6a27c':'#fff0d8';g.beginPath();g.moveTo(a,y);g.lineTo(a+w*(.1+.05*(i%4)),y-.5-.5*(i%3));g.lineTo(a+w*(.3+.07*(i%5)),y+.2);g.lineTo(a+w*.14,y+.7+.4*(i%2));g.fill();} // 붓털이 지나간 결: 밝은 줄과 짙은 줄이 엇갈린다. 속에 곧은 흰 심을 넣으면 유리관으로 보인다
+        g.restore();}}finally{raw(-1);}
+    return rays=c;
+  }
+  function ray(c,x,y,ang,len,wide,o){
+    if(!finishReady())return false;var src=rayStroke();if(!src)return false;
+    var head=Math.max(.02,Math.min(1,opt(o,'head',1))),dry=Math.max(0,Math.min(1,opt(o,'dry',0))),a=opt(o,'alpha',1),w=RAY[0],h=RAY[1],k=wide/RAY_BODY*h,j;
+    c.save();c.translate(x,y);c.rotate(ang);if(opt(o,'flip',false))c.scale(1,-1);raw(1);
+    try{for(j=0;j<2;j++){c.globalAlpha=Math.max(0,Math.min(1,a*(j?Math.min(1,dry*1.6):1-dry)));if(c.globalAlpha>.01)c.drawImage(src,0,j*h,w,h,0,-k*.485,len*head,k);}}finally{raw(-1);}
+    c.restore();return true;
+  }
   /* 먹 불꽃(12-25): 한 점에서 터진 마른 붓 획의 다발. (x,y)가 터진 자리, size 는 그림의 한 변. 둥근 고리가 아니라 길이가 제각각인 획이다 */
   function bloom(c,x,y,size,o){return pair(c,'bloom',x,y,size,o,.5);}
   /* 잡몹이 터지는 먹 다발. 한지 테가 없다 */
@@ -160,5 +179,5 @@
   }
   function reset(){sheets={};dyed={};}
   load();
-  return {load:load,ready:ready,sheet:sheet,put:put,hand:hand,clock:clock,finish:finish,bloom:bloom,pop:pop,spray:spray,splash:splash,clump:clump,finishReady:finishReady,reset:reset,CELLS:CELLS,SIZE:SIZE,PAPER:PAPER,SRC:SRC,FINISH:FINISH,FINISH_SIZE:FINISH_SIZE,FINISH_SRC:FINISH_SRC,BIG:BIG,BIG_SIZE:BIG_SIZE};
+  return {load:load,ready:ready,sheet:sheet,put:put,hand:hand,clock:clock,finish:finish,ray:ray,bloom:bloom,pop:pop,spray:spray,splash:splash,clump:clump,finishReady:finishReady,reset:reset,CELLS:CELLS,SIZE:SIZE,PAPER:PAPER,SRC:SRC,FINISH:FINISH,FINISH_SIZE:FINISH_SIZE,FINISH_SRC:FINISH_SRC,BIG:BIG,BIG_SIZE:BIG_SIZE};
 });

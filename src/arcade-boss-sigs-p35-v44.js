@@ -330,9 +330,9 @@
   }
   function handArt(c,st,i,K){
     var l=i.bar,dx=l[2]-l[0],dy=l[3]-l[1],len=Math.hypot(dx,dy),ux=dx/len,uy=dy/len,w=st.w;c.globalAlpha=alpha(i)*(i.live?1:.6);
-    // 옛 시계의 바늘: 가는 목에서 넓어지다 달 모양 고리를 지나 창끝으로 모인다. 가장 넓은 곳이 판정 폭이다.
+    // 옛 시계의 바늘: 가는 목에서 넓어져 창끝으로 모인다. 가장 넓은 곳이 판정 폭이다.
     c.save();c.translate(l[0],l[1]);c.rotate(Math.atan2(uy,ux));
-    // 속이 뚫린 대성당 시계의 바늘: 축에서 가늘게 나와 판정 폭까지 벌어지고, 아몬드꼴 구멍이 이어지다 창끝으로 모인다. 뒤로는 초승달 추가 달린다
+    // 대성당 시계의 쇠 바늘: 축에서 가늘게 나와 판정 폭까지 벌어지고 창끝으로 모인다. 뒤로는 초승달 추가 달린다
     var h=w*.5,N=Math.max(2,Math.floor((len-96)/50)),q,x0=46,bay=(len-60-x0)/N;
     function body(){
       c.beginPath();c.moveTo(-20,-h*.2);c.lineTo(16,-h*.22);c.quadraticCurveTo(x0-16,-h*.2,x0,-h*.86);
@@ -340,12 +340,12 @@
       c.quadraticCurveTo(len-34,-h*.5,len,0);c.quadraticCurveTo(len-34,h*.5,x0+bay*N,h*.84);
       for(q=N-1;q>=0;q--)c.quadraticCurveTo(x0+bay*(q+.5),h*1.14,x0+bay*q,h*.86);
       c.quadraticCurveTo(x0-16,h*.2,16,h*.22);c.lineTo(-20,h*.2);c.closePath();
-      for(q=0;q<N;q++){var m=x0+bay*(q+.5),e=bay*.37,v=h*.56;c.moveTo(m-e,0);c.quadraticCurveTo(m,v*1.5,m+e,0);c.quadraticCurveTo(m,-v*1.5,m-e,0);c.closePath();}
     }
-    c.lineJoin='round';body();c.strokeStyle=K.paper;c.lineWidth=4;c.stroke();c.fillStyle=K.brush&&K.brush.wet?K.brush.wet(c):K.ink;c.fill('evenodd');c.strokeStyle=K.ink;c.lineWidth=1.3;c.stroke();
-    // 구멍마다 가는 창살 하나, 이음매마다 쇠못
-    c.strokeStyle=K.ink;c.lineWidth=2;c.beginPath();for(q=0;q<N;q++){c.moveTo(x0+bay*(q+.13),0);c.lineTo(x0+bay*(q+.87),0);}c.stroke();
-    c.fillStyle=K.paper;for(q=0;q<=N;q++){c.beginPath();c.arc(x0+bay*q,0,2,0,TAU);c.fill();}
+    c.lineJoin='round';body();c.strokeStyle=K.paper;c.lineWidth=4;c.stroke();c.fillStyle=K.brush&&K.brush.wet?K.brush.wet(c):K.ink;c.fill();c.strokeStyle=K.ink;c.lineWidth=1.3;c.stroke();
+    // 새긴 골: 가운데 등줄기 하나와, 마디마다 아몬드꼴 홈을 가는 한지빛으로 판다. 속을 뚫으면 예고의 붉은 물이 비쳐 필름 띠로 읽혔다(1-1 8차 심사)
+    c.strokeStyle=K.paper;c.lineCap='round';var deep=c.globalAlpha;c.globalAlpha=deep*.72;c.lineWidth=1.1;c.beginPath();
+    for(q=0;q<N;q++){var m=x0+bay*(q+.5),e=bay*.4,v=h*.5;c.moveTo(m-e,0);c.quadraticCurveTo(m,v*1.5,m+e,0);c.moveTo(m-e*.9,-h*.08);c.quadraticCurveTo(m,-v*1.35,m+e*.9,-h*.08);}c.stroke();
+    c.globalAlpha=deep*.5;c.lineWidth=.9;c.beginPath();c.moveTo(18,0);c.lineTo(x0+bay*N+30,0);c.stroke();c.globalAlpha=deep*.22;c.lineWidth=h*.34;c.beginPath();c.moveTo(x0,-h*.42);c.lineTo(x0+bay*N,-h*.4);c.stroke();c.globalAlpha=deep; // 등줄기와 윗면에 스친 빛
     c.beginPath();c.arc(-30,0,13,.5,TAU-.5);c.arc(-25,0,9,TAU-.75,.75,true);c.closePath();c.strokeStyle=K.paper;c.lineWidth=3.4;c.stroke();c.fillStyle=K.ink;c.fill();
     c.restore();
     if(!(K.brush&&S.riser(c,K,'gear',l[0],l[1],19,{plate:true,rot:st.t0+(i.live?Math.min(1,i.k/3)*.26:0)}))){c.beginPath();c.arc(l[0],l[1],w*.3,0,TAU);c.fillStyle=K.ink;c.fill();ed(c,K,K.paper,2.4,K.ink);}

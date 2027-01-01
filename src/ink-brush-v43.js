@@ -24,7 +24,7 @@
     wet:[[2,898,38,384],[44,898,68,384],[116,898,132,384],[252,898,252,384]],
     cap:[[514,898,38,128],[556,898,68,128],[628,898,132,128],[764,898,252,128]]
   };
-  var TONES={ink:'#1d1a20',paper:'#fff3dc',red:'#b8392d',frost:'#f3f6fa'}; // frost: 붉은 예고 밑에 까는 찬 흰빛. 따뜻한 종이색 스테이지에서 예고가 바탕에 녹던 것(7차 심사)
+  var TONES={ink:'#1d1a20',paper:'#fff3dc',red:'#b8392d',frost:'#f3f6fa',jade:'#1f7359'}; // frost: 붉은 예고 밑에 까는 찬 흰빛. 따뜻한 종이색 스테이지에서 예고가 바탕에 녹던 것(7차 심사)
   var RING=.43,BLOT=.42,BEAM=.6,START=-Math.PI/2-.12,RIM=8,FINE=2; // 고리·얼룩의 바깥 반지름(칸 너비 비율), 빛줄기 몸통 두께(칸 높이 비율), 고리를 그리기 시작하는 각, 번진 띠의 물 자국 자리와 촘촘함(칸 px ÷ 화면 단위)
   var NONE={},img=null,sheets={},cuts={},patterns={};
   function raw(n){var ink=root.HapilInk;if(ink&&ink.raw)ink.raw(n);}
@@ -135,8 +135,8 @@
   function bristle(c,x0,y0,x1,y1,w,h,a,seed){
     var wide=w>h,L=wide?w:h,T=wide?h:w,n=Math.max(1,Math.round(T/46)),i,t,g,back=(seed>>1)&1;c.save();c.clip();
     if(wide)c.transform(0,1,1,0,x0,y0);else c.translate(x0,y0); // 이제 x = 짧은 쪽, y = 긴 쪽
-    g=c.createLinearGradient(0,back?L:0,0,back?0:L);g.addColorStop(0,'rgba(232,222,204,0)');g.addColorStop(.55,'rgba(232,222,204,.02)');g.addColorStop(1,'rgba(232,222,204,.2)');c.globalAlpha=a;c.fillStyle=g;c.fillRect(-4,-4,T+8,L+8);
-    for(i=0;i<n;i++){t=T/n;c.globalAlpha=a*(.06+.06*((seed+i*3)%3)/2);put(c,'paper','flat',seed+i,i*t-t*.16,-L*(.04+.1*((seed*3+i*7)%5)/5),t*1.3,L*(1.02+.16*((seed+i*5)%4)/4));}
+    g=c.createLinearGradient(0,back?L:0,0,back?0:L);g.addColorStop(0,'rgba(232,222,204,0)');g.addColorStop(.5,'rgba(232,222,204,.03)');g.addColorStop(1,'rgba(232,222,204,.27)');c.globalAlpha=a;c.fillStyle=g;c.fillRect(-4,-4,T+8,L+8);
+    for(i=0;i<n;i++){t=T/n;c.globalAlpha=a*(.1+.09*((seed+i*3)%3)/2);put(c,'paper','flat',seed+i,i*t-t*.16,-L*(.04+.1*((seed*3+i*7)%5)/5),t*1.3,L*(1.02+.16*((seed+i*5)%4)/4));}
     c.restore();
   }
   function slab(c,x0,y0,x1,y1,o){
@@ -153,7 +153,7 @@
     c.save();c.clip();c.globalAlpha=a;c.translate(x0-(seed*97%320),y0-(seed*61%320));c.scale(.5,.5);c.fillStyle=slabFill;c.fillRect((x0-1-(x0-(seed*97%320)))*2-12,(seed*61%320)*2-12,w*2+24,h*2+24);c.restore();
     if(opt(o,'grain',true)&&Math.min(w,h)>=40)bristle(c,x0,y0,x1,y1,w,h,a,seed);
     // 가장자리에 고인 먹: 안쪽으로 옅게 풀린다
-    c.strokeStyle='#120f14';c.globalAlpha=a*.2;c.lineWidth=17;c.save();c.clip();c.stroke();c.globalAlpha=a*.34;c.lineWidth=8;c.stroke();c.restore();
+    c.strokeStyle='#120f14';c.globalAlpha=a*.26;c.lineWidth=24;c.save();c.clip();c.stroke();c.globalAlpha=a*.42;c.lineWidth=9;c.stroke();c.restore();
     c.globalAlpha=a*.95;c.lineWidth=2.6;c.stroke();
     c.restore();return true;
   }
@@ -275,11 +275,11 @@
       /* 12-31 심사("붉은 판이 화면을 덮는다, 정작 맞을 때 옅어진다"): 속은 배경이 비치게 옅은 물, 맞을 자리의 끝은 양쪽에 진한 붓 획. 다 차오를수록 획이 굵고 진해진다 */
       var broad=short>48?Math.max(.4,48/short):1,rimW=Math.min(3.1,1.2+short*.022)*(.85+.4*t);
       c.globalAlpha=a*.5*(broad+(1-broad)*.35);stain(c,'frost',short,long,seed+1,head);
-      c.globalAlpha=a*(.4+.2*t)*(broad+(1-broad)*.6*late);stain(c,hot,short,long,seed,head);
+      c.globalAlpha=a*(.4+.2*t)*(broad+(1-broad)*.3*late);stain(c,hot,short,long,seed,head);
       c.globalAlpha=a*(.66+.3*t);seg(c,1.2,head?3:-6,1.2,long-3,rimW,{tone:hot,under:0,seed:seed+2,one:long<420});seg(c,short-1.2,long-3,short-1.2,head?3:-6,rimW,{tone:hot,under:0,seed:seed+5,one:long<420});
     }
     if(t>.02&&!opt(o,'wash',false)){
-      c.globalAlpha=a*(.4+.24*t)*(calm+(1-calm)*late); // 넓은 띠는 옅게 자라다가 맞기 직전에만 한 번 짙어진다(12-31 2차 심사: 붉은 판이 화면의 넷 중 하나를 내내 덮었다)
+      c.globalAlpha=a*(.4+.24*t)*(calm+(1-calm)*.45*late); // 넓은 띠는 옅게 자라다가 맞기 직전에만 한 번 짙어진다(12-31 2차 심사: 붉은 판이 화면의 넷 중 하나를 내내 덮었다)
       var n=Math.max(1,Math.round(short/opt(o,'brush',54)));combs(c,hot,short,n,{seed:seed,y:-4,h:Math.min(long,long*t+6)+4,join:opt(o,'join',null),ragged:n>1?.05:0});
     }
     c.restore();
