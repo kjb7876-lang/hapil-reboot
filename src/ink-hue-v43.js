@@ -304,14 +304,18 @@
   }
   /* 만개를 누른 순간 판 전체를 한 박자 누른다. 앱이 판 밖 여백도 같은 만큼 누른다(HeroFx.hush 와 같은 약속) */
   function hush(now){var a=now-st.from;return st.bloom&&a>=0&&a<.34?.26*Math.min(1,a/.04)*clamp((.34-a)/.16):0;}
+  /* 만개를 누른 순간의 어둠과 터지는 종이빛. 휴대폰에서는 앱이 판 위아래 여백에도 같은 것을 얹는다: 판에만 그리면 판 끝에 가로줄이 선다(1-1 9차 심사) */
+  function flare(g,s,now){
+    if(!st.bloom)return;var dark=hush(now),lit=now-st.from;if(dark>0){g.globalAlpha=dark;g.fillStyle='#1e1a18';g.fillRect(-12,-90,W+24,H+180);g.globalAlpha=1;}
+    if(lit<.34){var lr=70+230*ease(lit/.2),lg=g.createRadialGradient(s.player.x,s.player.y,8,s.player.x,s.player.y,lr),la=.86*clamp(lit/.03)*clamp((.34-lit)/.2);lg.addColorStop(0,'rgba(255,251,238,'+la+')');lg.addColorStop(.62,'rgba(255,250,234,'+la*.72+')');lg.addColorStop(1,'rgba(255,250,234,0)');g.fillStyle=lg;g.fillRect(s.player.x-lr,s.player.y-lr,lr*2,lr*2);} // 터지는 순간의 종이빛: 꽃보다 먼저 퍼져 보라 꽃도 묻히지 않는다
+  }
   /* 영웅·몹보다 아래: 꽃, 자국, 발밑 물감 */
   function under(g,s,now,dt,lite){
     if(!ready()||!st.cur)return;var h=s.hue,on=h.until&&s.tick<h.until,i;if(on&&!st.bloom)st.from=now;st.bloom=on?1:0;
     raw(1);
     flowers(g,s,now,dt,lite);
     dabs(g,dt);
-    var dark=hush(now);if(dark>0){g.globalAlpha=dark;g.fillStyle='#1e1a18';g.fillRect(-12,-12,W+24,H+24);g.globalAlpha=1;}
-    var lit=on?now-st.from:9;if(lit<.34){var lr=70+230*ease(lit/.2),lg=g.createRadialGradient(s.player.x,s.player.y,8,s.player.x,s.player.y,lr),la=.86*clamp(lit/.03)*clamp((.34-lit)/.2);lg.addColorStop(0,'rgba(255,251,238,'+la+')');lg.addColorStop(.62,'rgba(255,250,234,'+la*.72+')');lg.addColorStop(1,'rgba(255,250,234,0)');g.fillStyle=lg;g.fillRect(s.player.x-lr,s.player.y-lr,lr*2,lr*2);} // 터지는 순간의 종이빛: 꽃보다 먼저 퍼져 보라 꽃도 묻히지 않는다
+    flare(g,s,now);
     var p=s.player,z=on?st.aura*3.1+10*Math.sin(now*6):18+34*h.v/100,m=tinted(st.part);
     if((h.v>8||on)&&s.stage!=='lost'){g.globalCompositeOperation='multiply';for(i=0;i<(on?3:1);i++){g.globalAlpha=on?.34:.20+.22*h.v/100;g.save();g.translate(p.x,p.y+(on?0:12));g.rotate(now*(i%2?-.5:.4)+i*2);var q=z*(1-.22*i);g.drawImage(m[i*6+(on?1:3)],-q*.5,-q*.5,q,q);g.restore();}g.globalAlpha=1;g.globalCompositeOperation='source-over';}
     if(on&&dt>0&&!lite){st.gust=(st.gust||0)+dt*22;while(st.gust>1){st.gust--;if(st.loose.length<90){var gx=Math.random()*(W+60)-30;st.loose.push({x:gx,y:-14,vx:(Math.random()-.5)*60,vy:120+Math.random()*170,k:Math.random()<.75?PARTS[st.part].k:PARTS[st.part].m,r:Math.random()*TAU,w:(Math.random()-.5)*7,f:Math.random()*6,z:9+Math.random()*11,t:0,life:3.4});}}}
@@ -394,5 +398,5 @@
     var c=B[key]=make(N,N),h=c.getContext('2d');raw(1);h.drawImage(mask,0,0);h.globalCompositeOperation='source-in';h.fillStyle=color;h.fillRect(0,0,N,N);raw(-1);return c;
   }
   function stamp(g,part,x,y,rot,z,a){faceAt(g,PARTS[part].k,x,y,rot,z,a);} // 붓길 편대가 쓰는 꽃 도장
-  global.HapilInkHue={stamp:stamp,shed:shed,easel:easel,start:start,ready:ready,reset:reset,ground:ground,groundOn:groundOn,flowersOn:flowersOn,keepClear:keepClear,under:under,foot:foot,shots:shots,mid:mid,count:count,tick:tick,onEvent:onEvent,partOf:partOf,lookOf:lookOf,tintSeam:tintSeam,margin:margin,strength:strength,hush:hush,mist:mist,mistColor:mistColor,PARTS:PARTS,images:img,state:st};
+  global.HapilInkHue={stamp:stamp,shed:shed,easel:easel,start:start,ready:ready,reset:reset,ground:ground,groundOn:groundOn,flowersOn:flowersOn,keepClear:keepClear,under:under,foot:foot,shots:shots,mid:mid,count:count,tick:tick,onEvent:onEvent,partOf:partOf,lookOf:lookOf,tintSeam:tintSeam,margin:margin,strength:strength,hush:hush,flare:flare,mist:mist,mistColor:mistColor,PARTS:PARTS,images:img,state:st};
 })(typeof window!=='undefined'?window:globalThis);

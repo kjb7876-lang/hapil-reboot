@@ -130,19 +130,21 @@
       B.seg(c,z.x+u*(k+n),z.y+v*(k+n),z.x+u*k,z.y+v*k,5.2,{seed:i,tone:live?'ink':B.omen(),under:.8});
     }
   }
+  var TOP=0,FOOT=H; // 대피 원이 이어질 수 있는 위아래 끝: 휴대폰에서는 판 밖 여백까지
+  function reach(room){TOP=room?-room[0]:0;FOOT=room?H+room[1]:H;}
   function shelterInk(c,B,x,y,r,live,progress,bw){
     var tone=bw?'paper':'jade',seed=Math.abs(Math.round(x+y))%97;
-    c.beginPath();c.rect(0,0,W,H);c.moveTo(x+r,y);c.arc(x,y,r,0,-TAU,true);
+    c.beginPath();c.rect(0,TOP,W,FOOT-TOP);c.moveTo(x+r,y);c.arc(x,y,r,0,-TAU,true);
     c.fillStyle=B.pattern(c,'ink','wash')||INK;c.globalAlpha=live?.5:.05+.1*progress;c.fill();c.globalAlpha=1;
     B.disc(c,x,y,r*1.02,{tone:'paper',alpha:live?.4:.18+.2*progress,seed:seed});
     if(live){B.ring(c,x,y,r+2,{tone:tone});B.ring(c,x,y,r+9,{tone:tone,thin:true,alpha:.7,reveal:progress,under:0});}
     else{B.ring(c,x,y,r+2,{tone:tone,alpha:.28,under:.4});B.ring(c,x,y,r+2,{tone:tone,reveal:progress});}
     var o={tone:tone,seed:2},d=r-9;
     B.tip(c,Math.min(W-14,x+d),y,-1,0,7,2.6,o);B.tip(c,Math.max(14,x-d),y,1,0,7,2.6,o);
-    B.tip(c,x,Math.min(H-14,y+d),0,-1,7,2.6,o);B.tip(c,x,Math.max(14,y-d),0,1,7,2.6,o);
+    B.tip(c,x,Math.min(FOOT-14,y+d),0,-1,7,2.6,o);B.tip(c,x,Math.max(TOP+14,y-d),0,1,7,2.6,o);
     // 화면 끝에 잘린 원은 끝선을 따라 한 획 더 긋는다.
     if(x-r<3||x+r>W-3){var e=x-r<3?3:W-3,h=Math.sqrt(Math.max(0,r*r-(x-e)*(x-e)));B.seg(c,e,y-h,e,y+h,3,o);}
-    if(y-r<3||y+r>H-3){var f=y-r<3?3:H-3,w=Math.sqrt(Math.max(0,r*r-(y-f)*(y-f)));B.seg(c,x-w,f,x+w,f,3,o);}
+    if(y-r<TOP+3||y+r>FOOT-3){var f=y-r<TOP+3?TOP+3:FOOT-3,w=Math.sqrt(Math.max(0,r*r-(y-f)*(y-f)));B.seg(c,x-w,f,x+w,f,3,o);}
   }
   function shelter(c,q,bw){
     if(!point(q)||!(q.r>0))return;
@@ -284,15 +286,17 @@
   var shadeTone=null; // 대피 자리 밖의 어둠이 띠는 색. 앱이 그 부의 빛깔을 눌러 알려 준다
   function tint(rgb){shadeTone=rgb||null;}
   // 판 밖 여백의 한 띠(y0~y1)에 이어지는 고유 공격과 어둠. room [위, 아래] 는 field 에 준 것과 같아야 판 끝에서 그림이 맞는다
-  function beyond(c,s,stamp,room,y0,y1){var g=state(s),K;if(!Sigs||!g||!g.sig||s.cardEnding)return;K=tools(stamp);K.boss=s.boss&&s.boss.present?s.boss:null;K.shade=shadeTone;K.room=room;K.pad=[y0,y1];start(c);try{Sigs.paint(c,g.sig,K);}finally{finish(c);}}
-  function spills(s,room){var g=state(s);return !!(Sigs&&Sigs.spills&&g&&g.sig&&!s.cardEnding&&brush()&&Sigs.spills(g.sig,room));}
+  function beyond(c,s,stamp,room,y0,y1){var g=state(s),K;if(!g)return;K=tools(stamp);K.boss=s.boss&&s.boss.present?s.boss:null;K.shade=shadeTone;K.room=room;K.pad=[y0,y1];start(c);reach(room);
+    try{(g.rings||NONE).forEach(function(z){shelter(c,z,mono());});if(Sigs&&g.sig&&!s.cardEnding)Sigs.paint(c,g.sig,K);(g.zones||NONE).forEach(function(z){if(over(z))hazard(c,z,'zone');});(g.marks||NONE).forEach(function(z){if(over(z))hazard(c,z,'mark');});}finally{reach(null);finish(c);}}
+  function over(z){return point(z)&&(z.y+z.r*1.25>H-16||z.y-z.r*1.25<26);} // 동그란 위험 자리가 판 끝에 걸치는가(끝자락 띠 포함)
+  function spills(s,room){var g=state(s);if(!g||!brush())return false;return !!((g.rings||NONE).length||(g.zones||NONE).some(over)||(g.marks||NONE).some(over)||Sigs&&Sigs.spills&&g.sig&&!s.cardEnding&&Sigs.spills(g.sig,room));}
   function field(c,s,stamp,room){
     var g=state(s);if(!g)return;
     var zones=g.zones||NONE,marks=g.marks||NONE,rings=g.rings||NONE,escort=g.escort||NONE;
     if(!zones.length&&!marks.length&&!rings.length&&!escort.length&&!g.gear32&&!g.legion21&&!g.sig&&!g.dash&&!g.blink&&!g.echo&&!(g.duet&&g.duet.active)&&!(g.wind&&g.wind.on)&&!(g.signal&&g.signal.penalty))return;
     var i,K=tools(stamp);K.boss=s.boss&&s.boss.present?s.boss:null;K.shade=shadeTone;K.room=room||null;start(c);
     try{
-      for(i=0;i<rings.length;i++)shelter(c,rings[i],mono());
+      reach(room);for(i=0;i<rings.length;i++)shelter(c,rings[i],mono());reach(null);
       if(g.blink)warp(c,g.blink);
       if(Echo&&g.echo&&(g.echo.age>0||g.echo.settle>0)&&!s.cardEnding)Echo.paint(c,g.echo,INK,PAPER,K);
       if(g.dash&&!g.dash.pursuit)charge(c,g.dash,s.boss);

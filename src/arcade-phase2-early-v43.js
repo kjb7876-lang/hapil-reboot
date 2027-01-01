@@ -195,15 +195,15 @@
   return k.from==='end'?{from:1-g,to:1,dy:0}:{from:0,to:g,dy:0};
  }
  // 자라는 획의 앞머리. 원화를 곧게 자른 금이 보이지 않게, 마지막 토막을 가늘게 썰어 가운데 줄로 모은다: 붓끝이 앞장선다
- const NIB=40,CUTS=20;
+ const NIB=40,CUTS=20,THIN=60;
  const middle=(q,f)=>{const m=q.mid,at=cap(f,0,1)*(m.length-1),i=Math.floor(at);return lerp(m[i],m[Math.min(m.length-1,i+1)],at-i);};
  function stroke(ctx,e,name,layer,at,w,g,long=0){ // long: 채찍처럼 길게 가늘어지는 끝(논리 px)
   const q=e.art.pieces[name],L=size(e,name,layer).long,far=w.from>0||w.to<1,nib=long||NIB,tip=Math.min(nib/L,g*(long?.9:.7)),blunt=fit01((1-g)*L/nib),back=w.from>0;
   if(!q.mid||!far||!(tip>0)){cell(ctx,e,name,layer,at,w.from,w.to);return;}
   if(back)cell(ctx,e,name,layer,at,w.from+tip,w.to);else cell(ctx,e,name,layer,at,w.from,w.to-tip);
-  const base=ctx.globalAlpha,pale=base<.99,lap=pale?0:1.5/size(e,name,layer).px,forked=/^crack/.test(name); // 갈래가 멀리 벌어진 획은 가운데로 모으면 갈래가 층계로 끌려온다: 모으지 않고 번지듯 옅어진다 // 진한 먹은 토막끼리 한 픽셀 남짓 겹친다: 맞댄 금이 비치지 않게. 옅은 것은 겹치면 사다리 무늬가 선다
-  for(let i=0;i<CUTS;i++){
-   const a=i/CUTS,b=(i+1)/CUTS,u=(i+.5)/CUTS,z=1-blunt*(long?u*(pale?1:.76):1-Math.sqrt(1-u*u)),from=back?w.from+tip*(1-b):w.to-tip*(1-a),to=back?w.from+tip*(1-a):w.to-tip*(1-b);
+  const base=ctx.globalAlpha,pale=base<.99,lap=pale?0:1.5/size(e,name,layer).px,forked=/^crack/.test(name),cuts=!pale&&!forked&&ctx.canvas&&ctx.canvas.width>W*1.3?THIN:CUTS; // 선명한 화면에서는 세 배로 가늘게 썬다: 넓은 쇳물의 둥근 끝이 층계로 보였다(1-1 9차 심사). 판정을 재는 작은 판은 그대로다. 갈래가 멀리 벌어진 획은 가운데로 모으면 갈래가 층계로 끌려온다: 모으지 않고 번지듯 옅어진다 // 진한 먹은 토막끼리 한 픽셀 남짓 겹친다: 맞댄 금이 비치지 않게. 옅은 것은 겹치면 사다리 무늬가 선다
+  for(let i=0;i<cuts;i++){
+   const a=i/cuts,b=(i+1)/cuts,u=(i+.5)/cuts,z=1-blunt*(long?u*(pale?1:.76):1-Math.sqrt(1-u*u)),from=back?w.from+tip*(1-b):w.to-tip*(1-a),to=back?w.from+tip*(1-a):w.to-tip*(1-b);
    if(forked)ctx.globalAlpha=base*(1-blunt*u*u);
    cell(ctx,e,name,layer,at,back?from:Math.max(0,from-(forked?0:lap)),back&&!forked?Math.min(1,to+lap):to,forked?null:[middle(q,(from+to)/2),z]);
   }
