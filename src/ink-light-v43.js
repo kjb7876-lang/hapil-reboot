@@ -68,8 +68,8 @@ function(g,t,v){ // 골목 사이로 드는 새벽빛: 줄이 고르면 창살 �
   /* 밤: 위쪽 하늘과 양옆이 남빛 담묵으로 잠기고, 영웅이 다니는 가운데 아래는 달빛에 남는다(1-1 5차 심사 "밤 스테이지가 밤 같지 않다"). 검은 탄은 한지빛 테를 두르고 밝은 가운데로 내려온다 */
   function dusk(){
     var c=canvas(),g=c.getContext('2d'),q,i;g.scale(K,K);
-    q=g.createLinearGradient(0,0,0,H);q.addColorStop(0,'rgba(30,42,74,.78)');q.addColorStop(.3,'rgba(34,46,78,.5)');q.addColorStop(.62,'rgba(40,52,84,.2)');q.addColorStop(1,'rgba(40,52,84,.3)');g.fillStyle=q;g.fillRect(0,0,W,H);
-    for(i=0;i<2;i++){q=g.createLinearGradient(i?W:0,0,i?W-110:110,0);q.addColorStop(0,'rgba(24,34,62,.6)');q.addColorStop(.5,'rgba(24,34,62,.22)');q.addColorStop(1,'rgba(24,34,62,0)');g.fillStyle=q;g.fillRect(0,0,W,H);}
+    q=g.createLinearGradient(0,0,0,H);q.addColorStop(0,'rgba(22,38,102,.78)');q.addColorStop(.3,'rgba(27,44,110,.5)');q.addColorStop(.62,'rgba(36,54,118,.2)');q.addColorStop(1,'rgba(36,54,118,.3)');g.fillStyle=q;g.fillRect(0,0,W,H);
+    for(i=0;i<2;i++){q=g.createLinearGradient(i?W:0,0,i?W-110:110,0);q.addColorStop(0,'rgba(18,30,92,.6)');q.addColorStop(.5,'rgba(18,30,92,.22)');q.addColorStop(1,'rgba(18,30,92,0)');g.fillStyle=q;g.fillRect(0,0,W,H);}
     return c;
   }
   /* 세 장을 작은 판(180×320)에서 먼저 섞고 화면에는 한 번만 얹는다: 판 전체를 덮는 덧칠은 한 번이라도 줄인다(docs/v43/frame-cost.md). 빛은 천천히 움직이므로 네 프레임(보스전에는 여덟 프레임)에 한 번만 다시 섞는다. 열쇠를 판에 달지 않는다: canvas.part 는 브라우저가 이미 쓰는 이름이라 값이 남지 않아 매 프레임 다시 섞고 있었다(12-31) */
