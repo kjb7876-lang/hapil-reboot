@@ -96,12 +96,56 @@
   return at(masks[e.plan.theme],f.frame,p.x,p.y,e.plan.safeLane)&&
    (!source||source.test({event:e,state:s,painter:paint,x:p.x,y:p.y,threshold:120}));
  }
+ /* 22스테이지 성벽: 작은 시트를 일곱 배로 늘이면 돌결도 윤곽도 뭉개진 검은 덩어리였다(1-1 8차 심사). 큰 화면에서는 같은 판정 격자를 따라 돌로 쌓은 망루를 선명하게 다시 세운다.
+  * 격자의 칸은 하나도 빠짐없이 덮는다(맞는데 안 보이는 자리 금지). 판정을 재는 쪽(작은 판)은 시트 그림 그대로다. */
+ const STONES='sheet-22-p3_rampart',STONE_W=78,STONE_H=430,outlines={};let built=null;
+ function outline(m,frame){ // 칸 격자 → 양쪽 벽의 망루들(열 묶음): [첫 열, 끝 열, 꼭대기, 열마다 밑]
+  if(outlines[frame])return outlines[frame];
+  const bits=m.frames[frame],top=[],low=[],sides=[[],[]];if(!bits)return null;
+  for(let x=0;x<m.w;x++){top[x]=-1;for(let y=0;y<m.h;y++){const i=y*m.w+x;if(bits[i>>3]&(1<<(i&7))){if(top[x]<0)top[x]=y;low[x]=y+1;}}}
+  for(let x=0;x<m.w;x++){if(top[x]<0)continue;const side=sides[x<m.w/2?0:1],last=side[side.length-1];
+   if(last&&last.c1===x&&(Math.abs(last.top-top[x])<2||x-last.c0<2)){last.c1=x+1;last.top=Math.min(last.top,top[x]);last.low.push(low[x]);}else side.push({c0:x,c1:x+1,top:top[x],low:[low[x]]});}
+  return outlines[frame]=sides;
+ }
+ function stoneWall(ctx,e,frame,alpha,dy){
+  const brush=globalThis.HapilInkBrush,ink=globalThis.HapilInk,hz=globalThis.HapilInkHazards,m=masks[STONES],doc=ctx.canvas?.ownerDocument;
+  if(!doc||!ink?.on||!ink.raw||!brush?.ready?.()||!hz?.wall||!ctx.getTransform)return false;
+  const sides=outline(m,frame),k=Math.max(1,Math.min(2.2,ctx.getTransform().a||1)),[l0,l1]=e.plan.safeLane,ch=m.drawHeight/m.h,key=[frame,l0,k].join();if(!sides)return false;
+  if(!built)built={image:doc.createElement('canvas'),key:''};
+  if(built.key!==key){
+   const w=Math.ceil(A.WIDTH*k),h=Math.ceil((A.HEIGHT+20)*k),c=built.image.getContext('2d');if(!c)return false;
+   if(built.image.width!==w||built.image.height!==h){built.image.width=w;built.image.height=h;}
+   const X=g=>{const u=g/m.w;return u<.5?area.x0+u/LANE[0]*(l0-area.x0):l1+(u-LANE[1])/(1-LANE[1])*(area.x1-l1);},Y=g=>area.y0+g*ch,rough=n=>{const v=Math.sin(n*53.7+9.1)*4375.85;return v-Math.floor(v);};
+   c.setTransform(1,0,0,1,0,0);c.globalAlpha=1;c.globalCompositeOperation='source-over';c.clearRect(0,0,w,h);ink.raw(1);
+   try{c.setTransform(k,0,0,k,0,0);c.lineJoin='round';
+    sides.forEach((side,si)=>{if(!side.length)return;
+     const ends=[Math.max(0,X(side[0].c0)),Math.min(A.WIDTH,X(side[side.length-1].c1))];
+     const trace=()=>{c.beginPath();let x=ends[0],y=Y(side[0].low[0]);c.moveTo(x,y+8);
+      side.forEach((t,ti)=>{const x0=ti?X(t.c0):ends[0],x1=ti<side.length-1?X(side[ti+1].c0):ends[1],top=Y(t.top)-1,n=Math.max(1,Math.round((x1-x0)/15)),q=(x1-x0)/n/2;
+       for(let j=0;j<n;j++){const a=x0+j*q*2;c.lineTo(a,top-7);c.lineTo(a+q*1.1,top-7-1.5*rough(j+ti));c.lineTo(a+q*1.1,top);c.lineTo(a+q*2,top);}c.lineTo(x1,top);}); // 윗변은 성가퀴
+      for(let ti=side.length-1;ti>=0;ti--){const t=side[ti];for(let j=t.low.length-1;j>=0;j--){const a=X(t.c0+j+1),b=X(t.c0+j),ly=Y(t.low[j]),d=rough(ti*7+j*3+si);c.lineTo(Math.min(ends[1],a),ly+3+5*rough(j+ti*5));c.lineTo((a+b)/2+(d-.5)*3,ly+9+13*d);c.lineTo(Math.max(ends[0],b),ly+2+4*d);}} // 밑은 뜯겨 나간 돌
+      c.closePath();};
+     trace();c.strokeStyle='rgba(246,239,224,.95)';c.lineWidth=7;c.stroke();c.fillStyle='#1d1a1c';c.fill();c.save();c.clip();
+     side.map((t,ti)=>[t,ti]).sort((p,q)=>p[0].top-q[0].top).forEach(([t,ti])=>{const x0=ti?X(t.c0):ends[0],x1=ti<side.length-1?X(side[ti+1].c0):ends[1],top=Y(t.top);
+      c.save();c.beginPath();c.rect(x0,top-12,x1-x0,A.HEIGHT);c.clip();for(let x=x0;x<x1;x+=STONE_W-6)hz.wall(c,brush,x-3,top-4,STONE_W,STONE_H);
+      const inner=si?x0:x1,g=c.createLinearGradient(inner,0,inner+(si?16:-16),0);g.addColorStop(0,'rgba(250,240,218,.2)');g.addColorStop(.3,'rgba(20,16,18,0)');g.addColorStop(1,'rgba(20,16,18,.3)');c.fillStyle=g;c.fillRect(x0,top-12,x1-x0,A.HEIGHT);
+      if(ti<side.length-1&&!si||ti&&si){const e0=si?x0:x1,next=c.createLinearGradient(e0,0,e0+(si?9:-9),0);next.addColorStop(0,'rgba(14,11,13,.72)');next.addColorStop(1,'rgba(14,11,13,0)');c.fillStyle=next;c.fillRect(x0,top-12,x1-x0,A.HEIGHT);}c.restore();}); // 망루 사이의 그늘
+     c.restore();trace();c.globalAlpha=1;brush.stroke(c,'ink',2.6);
+     for(let j=0;j<13;j++){const t=side[j%side.length],x=X(t.c0)+rough(j*3+si)*(X(t.c1)-X(t.c0)),y=Y(Math.max(...t.low))+16+rough(j*5+frame)*64,r=1.4+4.2*rough(j*7+si)**2;c.fillStyle='#2a2526';c.beginPath();c.moveTo(x-r,y);c.lineTo(x-r*.2,y-r);c.lineTo(x+r,y-r*.3);c.lineTo(x+r*.5,y+r*.9);c.closePath();c.fill();} // 떨어지는 돌 부스러기
+    });
+   }finally{ink.raw(-1);}
+   built.key=key;
+  }
+  ink.raw(1);ctx.save();try{ctx.globalAlpha*=alpha;ctx.drawImage(built.image,0,dy,A.WIDTH+(built.image.width/k-A.WIDTH),built.image.height/k);}finally{ctx.restore();ink.raw(-1);}
+  return true;
+ }
  function paint(ctx,e,s){
   const f=frameOf(e,s);if(!f)return false;
   const a=e.art,k=f.frame;
   ctx.save();try{
    ctx.beginPath();ctx.rect(area.x0,area.y0,AW,AH);ctx.clip();
    const ph=phase(e,s),[l0,l1]=e.plan.safeLane,wide=a.cellWidth*LANE[0],h=masks[e.plan.theme].drawHeight;
+   const big=e.plan.theme===STONES&&ctx.hapilSoftRows!==undefined,last=Math.max(...Object.keys(masks[e.plan.theme].frames).map(Number));
    const walls=n=>{const x=(n%a.columns)*a.cellWidth,y=Math.floor(n/a.columns)*a.cellHeight; // 길 왼쪽 벽과 오른쪽 벽
     ctx.drawImage(a.image,x,y,wide,a.cellHeight,area.x0,area.y0,l0-area.x0,h);
     ctx.drawImage(a.image,x+a.cellWidth*LANE[1],y,a.cellWidth-a.cellWidth*LANE[1],a.cellHeight,l1,area.y0,area.x1-l1,h);};
@@ -111,7 +155,7 @@
     const brush=globalThis.HapilInkBrush,ink=globalThis.HapilInk;
     if(ctx.canvas&&ink?.on&&brush?.ready()){ // 맞을 자리의 붉은 물은 부르는 쪽(dangerWash)이 깐다. 닥쳐오는 그림은 반쯤 비치게, 비켜설 길은 한지빛으로 환하게(12-25 심사: 길 양옆의 붉은 줄이 오히려 위험한 길로 읽혔다)
      ink.raw(1);const LOW=36,lit=ctx.createLinearGradient(l0,0,l1,0),k0=.5*Math.min(1,(ph.local+1)/10);for(const [q,v] of [[0,0],[.3,1],[.7,1],[1,0]])lit.addColorStop(q,'rgba(255,248,230,'+(k0*v).toFixed(3)+')');ctx.fillStyle=lit;const soft=ctx.globalAlpha;for(let y=area.y0;y<area.y1;){const up=Math.min(1,(y-area.y0+4)/112),low=area.y1-y,h=up<1?8:low>LOW?low-LOW:Math.min(4,low);ctx.globalAlpha=soft*Math.min(up,low>LOW?1:low/LOW);ctx.fillRect(l0,y,l1-l0,h);y+=h;}ctx.globalAlpha=soft;ink.raw(-1); // 위아래 끝은 자로 자른 듯 서지 않게 서서히 밝아지고 옅어진다
-     ctx.globalAlpha=.34+.26*u;walls(k);
+     if(!big||!stoneWall(ctx,e,masks[STONES].preview,.3+.3*u,-70*(1-u)*(1-u))){ctx.globalAlpha=.34+.26*u;walls(k);}
     }else{
      ctx.globalAlpha=(.12+.3*u)*Math.min(1,(ph.local+1)/8);walls(masks[e.plan.theme].preview);
      ctx.globalAlpha=1;walls(k);
@@ -120,6 +164,7 @@
     }
    }else{
     if(f.phase==='decay'){const u=ph.local/Math.max(1,ph.duration-1);ctx.globalAlpha=1-u*u*(3-2*u);}
+    if(big&&stoneWall(ctx,e,Math.min(k,last),1,f.phase==='decay'?26*(ph.local/Math.max(1,ph.duration-1))**2:0))return true;
     walls(k);
     if(f.phase==='active'){ctx.globalAlpha=.35;ctx.globalCompositeOperation='multiply';walls(k);} // 공격 칸은 한 번 더 곱해 짙게: 맞는 먹이 무해한 바탕보다 확실히 어둡다
    }

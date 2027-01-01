@@ -1590,7 +1590,14 @@
     s.cardEnding={defeated:!!defeated,tick:s.tick,stays:bossStays(s)};
     cardEndingStep(s);
   }
-  function cardEndingStep(s){s.boss.hp=Math.max(0,s.boss.hp);if(s.bossV44&&s.paced&&s.entranceAll&&!s.boss.mid)tailHurry(s,s.cardEnding.stays);}
+  function cardEndingStep(s){s.boss.hp=Math.max(0,s.boss.hp);if(s.bossV44&&s.paced&&s.entranceAll&&!s.boss.mid){if(!s.cardEnding.stays&&s.tick-s.cardEnding.tick>=LAST_WAIT)lastRush(s);tailHurry(s,s.cardEnding.stays);}}
+  /* 마지막 몰아치기: 정말 쓰러지는 보스가 더 쏠 것 없이 느린 탄이 나가기만 기다리면 '마지막 공격'이 6~12초 늘어졌다(1-1 7차 심사, 52명 가운데 16명). 체력이 다하고 LAST_WAIT 틱 뒤부터 남은 탄이 모두 제 방향 그대로 서서히 빨라져
+     한꺼번에 쏟아지고, 다 지나가면 바로 쓰러진다(사용자 11-19 "몹이나 보스가 없고 탄환만 있을때는 탄환을 가속"). 탄을 지우지 않고, 빠르기는 흔한 탄의 빠르기(LAST_MAX)를 넘지 않는다. 휘어 날던 탄은 아래를 보는 순간 곧게 펴진다 */
+  var LAST_WAIT=20,LAST_ACC=75,LAST_MAX={gentle:165,normal:190,hell:215};
+  function lastRush(s){var max=LAST_MAX[s.difficulty]||LAST_MAX.normal,i;
+    for(i=0;i<s.n;i++){if(s.bexit[i]||s.bacc[i]>=LAST_ACC||s.bs[i]>=max||(s.bat[i]&&s.bage[i]<s.bat[i]))continue;
+      if(s.bturn[i]){if(Math.sin(s.ba[i])<.6)continue;s.bturn[i]=0;}
+      s.bacc[i]=LAST_ACC;s.bmax[i]=max;}}
   // 같은 보스의 다음 페이즈는 남은 탄이 모두 영웅 높이 아래로 내려가면 연다. 탄은 지우지도 빠르게 하지도 않고 제 길로 나간다. 빈 판에서 여는 큰 공격은 새 페이즈가 스스로 판이 빌 때까지 기다렸다가 연다(1-1: 빈 막대로 4초 넘게 서 있느니 새 단계 이름과 함께 숨을 고른다).
   // 중간보스가 쓰러지는 때도 같다: 마지막 탄이 영웅을 지나가면 바로 쓰러지고 그 탄은 제 길로 나간다(본 보스는 격파 연출이 판을 비우므로 탄이 다 나간 뒤에 쓰러진다). 다 피한 뒤에도 빈 막대로 몇 초 서 있던 것(심사 12-31 3차)
   function tailPassing(s){if(!s.bossV44||!s.paced||!s.cardEnding.stays&&!cardKeepsBullets(s)||s.tick-s.cardEnding.tick<CARD_BREAK_PAUSE||s.weapons.length||s.cannons.length)return false;
@@ -2824,7 +2831,7 @@
   /* 잡몹 구간의 큰 것은 차례로 온다(12-31 심사: 붓글씨 대형, 떨어지는 조각, 솟는 먹 그림이 한꺼번에 겹쳐 6·34·46스테이지에서 무엇을 피할지 읽히지 않았다).
      조각이 떨어지는 동안에는 먹 그림이 기다리고, 먹 그림이 지나가는 동안에는 새 조각이 기다린다. 미룬 먹 그림은 자리가 나면 나온다(riserDue). 붓글씨 대형을 켠 실제 게임에서만. */
   function waveTurns(s){return !!s.glyph&&s.stage==='wave';}
-  var FLOOR_LESSON=900; // 첫 스테이지의 바닥 압박은 15초 뒤부터: 획, 스침, 만개를 먼저 배우고 솟는 그림, 바닥 순서로 하나씩 온다(12-31 3차 심사)
+  var FLOOR_LESSON=1500; // 첫 스테이지의 바닥 압박은 25초 뒤부터: 획, 스침, 만개를 먼저 배우고 솟는 그림, 바닥 순서로 하나씩 온다(12-31 3차 심사)
   function updateFloor(s){
     var F=s.floor,p=s.player,c,k;if(F.stage!==s.stageIndex)F=s.floor=freshFloor(s,s.stageIndex);
     var live=(s.stage==='wave'||s.stage==='card')&&!(s.glyph&&s.stageIndex===0&&s.stage==='wave'&&!F.t&&(F.wait=(F.wait||0)+1)<FLOOR_LESSON),t=live?F.t++:F.t,plan=floorPlan(s.stageIndex,s.difficulty),u=t%FLOOR_CYCLE,kind=plan[Math.floor(t/FLOOR_CYCLE)%plan.length],on=live&&u>=FLOOR_ON&&u<FLOOR_OFF;
@@ -2981,7 +2988,7 @@
   function updateRisers(s){
     riserInit(s);
     var R=s.risers,p=s.player,k,live=s.stage==='wave'||s.stage==='card',every=Math.round(pick(s,560,330,270));
-    if(live&&allowAmbientStart(s)){var t=s.riserT++,lead=s.glyph&&s.stageIndex===0?660:120; // 첫 스테이지의 첫 10초는 획과 스침만 배운다(12-31 심사: 처음 20초에 배울 것이 몰렸다)
+    if(live&&allowAmbientStart(s)){var t=s.riserT++,lead=s.glyph&&s.stageIndex===0?1080:120; // 첫 스테이지의 첫 18초는 획과 스침만 배운다(12-31 심사: 처음 20초에 배울 것이 몰렸다)
       if(t>=lead&&(t-lead)%every===0&&s.riserDue<2)s.riserDue++; // 자리가 없으면 미뤘다가 자리가 나면 솟는다
       if(s.riserDue>0&&!(waveTurns(s)&&s.floor&&s.floor.pieces.length)&&R.length<(s.floor&&s.floor.kind?1:pick(s,1,2,2))){s.riserDue--;pushRiser(s);}}
     var struck=false,rush=s.entranceAll&&s.stage==='card'&&s.cardEnding&&!s.cardEnding.stays?1.5:1; // 보스가 쓰러진 뒤 아직 솟고 있는 그림은 남은 탄처럼 빨라져 끝까지 솟는다(GROUND_MAX 에 걸려 다 솟기 전에 지워지던 것, 12-31). 떨어지는 것은 기다리는 데 상한이 없어 그대로 둔다

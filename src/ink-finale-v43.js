@@ -12,9 +12,9 @@
 })(typeof window!=='undefined'?window:typeof globalThis!=='undefined'?globalThis:this,function(root){
   'use strict';
   // still 한 장으로 멈춰 있는 시간 · fade 종이가 걷히는 시간(초) · wash 판을 비우는 진하기 · rays 뒤로 뻗는 결 · last 마지막 불꽃(둘 다 보스 키의 배수) · back,far,fat 획이 몸 앞뒤로 뻗는 길이(키의 배수)와 굵기 · extra 마지막 불꽃 둘레에서 뒤따라 터지는 갈래 수
-  // beats 작은 불꽃이 터지는 때(간격이 점점 좁아진다) · end 큰 불꽃 · gone 몸이 다 지워지는 때 · clear 결산 쪽지가 떠도 되는 때 · rest 바닥 얼룩까지 걷히는 때(초)
-  var KIND={boss:{still:.2,fade:.24,wash:.92,rays:3.1,last:2.7,back:1.5,far:1.85,fat:.9,extra:5,beats:[.38,.53,.66,.77],end:.95,gone:1.12,clear:1.75,rest:2.7},
-    mid:{still:.13,fade:.18,wash:.62,rays:2.1,last:1.8,back:1.05,far:1.15,fat:.5,extra:2,beats:[.28,.41],end:.55,gone:.7,clear:1.05,rest:1.7}};
+  // beats 작은 불꽃이 터지는 때(간격이 점점 좁아진다) · end 큰 불꽃 · gone 몸이 다 지워지는 때 · loot 큰 불꽃 뒤 하트가 나오기까지 · clear 결산 쪽지가 떠도 되는 때 · rest 바닥 얼룩까지 걷히는 때(초)
+  var KIND={boss:{still:.2,fade:.24,wash:.92,rays:3.1,last:2.7,back:1.5,far:1.85,fat:.9,extra:5,beats:[.38,.53,.66,.77],end:.95,gone:1.12,loot:.26,clear:1.85,rest:2.7},
+    mid:{still:.13,fade:.18,wash:.62,rays:2.1,last:1.8,back:1.05,far:1.15,fat:.5,extra:2,beats:[.28,.41],end:.55,gone:.7,loot:.14,clear:1.15,rest:1.7}};
   // 작은 불꽃: 자리 x,y 와 크기(보스 키의 배수), 생김새(splash 는 획을 따라 한쪽으로, clump 는 사방으로). 획의 양쪽을 오가며 무너지는 몸을 따라 내려가고, 뒤로 갈수록 크다
   var SPOT=[[-.22,.04,.74,'splash'],[.26,-.17,.76,'clump'],[-.17,.22,.92,'splash'],[.21,.15,1.04,'clump']],LOW=.12; // LOW: 큰 불꽃은 주저앉은 몸 위
   var GATHER=.72,GATHER_FOR=.13,HITCH=.05; // 모으는 크기와 시간, 터지는 첫 프레임에 멈추는 시간(초)
@@ -54,8 +54,9 @@
     }
     if(make==='soft'){
       out=line();a=Math.atan2(out.uy,out.ux); // 벤 쪽으로 바람이 분다
-      for(g=0;g<k.extra+3;g++){out=a+(g%2?-1:1)*(.18+.21*g);blooms.push({kind:'splash',x:x+Math.cos(out)*h*(.05+.1*g),y:y+Math.sin(out)*h*(.05+.08*g),size:h*(1.9-.13*g),rot:out+Math.PI/2,flip:g%2>0,t:-.03*g,life:LAST_LIFE*1.05});}
-      blooms.push({kind:'splash',x:x-Math.cos(a)*h*.2,y:y-Math.sin(a)*h*.2,size:h*k.last*.95,rot:a+Math.PI/2,flip:false,t:0,life:LAST_LIFE,last:true,wind:a});return;
+      blooms.push({kind:'bloom',x:x,y:y,size:h*k.last*.78,rot:show.turn+.6,flip:true,t:-.04,life:LAST_LIFE}); // 가운데에서 먼저 터지고, 그 둘레를 바람이 쓸고 간다: 쏠린 획만 있으니 터진 자리가 비었다(1-1 8차 심사)
+      for(g=0;g<k.extra+3;g++){out=a+(g%2?-1:1)*(.2+.36*g);blooms.push({kind:'splash',x:x+Math.cos(out)*h*(.04+.055*g),y:y+Math.sin(out)*h*(.04+.045*g),size:h*(1.7-.1*g),rot:out+Math.PI/2,flip:g%2>0,t:-.03*g,life:LAST_LIFE*1.05});}
+      blooms.push({kind:'bloom',x:x,y:y,size:h*k.last*.92,rot:show.turn,flip:false,t:0,life:LAST_LIFE,last:true,wind:a});return;
     }
     blooms.push({kind:'bloom',x:x,y:y,size:h*k.last*.8,rot:show.turn+1.1,flip:true,t:-.04,life:LAST_LIFE});
     for(g=0;g<k.extra;g++){out=a+g*2.39996;blooms.push({kind:g%2?'splash':'clump',x:x+Math.cos(out)*h*(.34+.09*(g%3)),y:y+Math.sin(out)*h*(.28+.08*((g+1)%3)),size:h*(1.32-.13*(g%3)),rot:g%2?out+Math.PI/2:out*2.3,flip:g%4>1,t:-.03-.022*g,life:LAST_LIFE*.8});} // 둘레에서 뒤따라 터지는 갈래: 보스마다 다른 윤곽이 되고, 불꽃이 바깥으로 한 번 더 자란다
@@ -145,8 +146,8 @@
     if(a>0){if(ink&&ink.raw)ink.raw(1);r=q.tall*1.05;g=c.createRadialGradient(q.x,q.y,r*.2,q.x,q.y,r);g.addColorStop(0,'rgba(242,233,214,'+a+')');g.addColorStop(.55,'rgba(242,233,214,'+a*.7+')');g.addColorStop(1,'rgba(242,233,214,0)');c.fillStyle=g;c.fillRect(q.x-r,q.y-r,r*2,r*2);if(ink&&ink.raw)ink.raw(-1);}
     if(!stillOn())stroke(c,K,true);c.restore();
   }
-  function pending(){return !!show&&show.t<show.k.end;} // 큰 불꽃이 아직이다: 잭팟 하트는 그 불꽃에서 튀어나온다
-  function loot(){return show?ease((show.t-show.k.end-.06)/.22):1;} // 보스에게서 나온 하트가 보이는 정도
+  function pending(){return !!show&&show.t<show.k.end+show.k.loot;} // 큰 불꽃이 아직이다: 잭팟 하트는 불꽃이 활짝 핀 모습을 한 번 보인 뒤에 그 속에서 튀어나온다(1-1 8차 심사: 하트가 정점을 덮었다)
+  function loot(){return show?ease((show.t-show.k.end-show.k.loot)/.18):1;} // 보스에게서 나온 하트가 보이는 정도
   function busy(){return !!show&&show.t<show.k.clear;}
   return {start:start,stop:stop,on:on,isMid:isMid,aim:aim,tick:tick,next:next,fall:fall,body:body,gather:gather,stain:stain,light:light,wash:wash,cut:cut,under:under,still:still,stillOn:stillOn,draw:draw,beyond:beyond,pending:pending,loot:loot,busy:busy,KIND:KIND};
 });

@@ -134,7 +134,12 @@
     function blur(src,dst,rad){var acc,k;for(y=0;y<h;y++){acc=0;for(k=-rad;k<=rad;k++)acc+=src[y*w+Math.min(w-1,Math.max(0,k))];for(x=0;x<w;x++){T[y*w+x]=acc/(rad*2+1);acc+=src[y*w+Math.min(w-1,x+rad+1)]-src[y*w+Math.max(0,x-rad)];}}
       for(x=0;x<w;x++){acc=0;for(k=-rad;k<=rad;k++)acc+=T[((k+h)%h)*w+x];for(y=0;y<h;y++){dst[y*w+x]=acc/(rad*2+1);acc+=T[((y+rad+1)%h)*w+x]-T[((y-rad+h)%h)*w+x];}}}
     var D=new Float32Array(n),W6=new Float32Array(n);
-    blur(L,D,1);blur(L,W6,Math.round(7*u));blur(W6,W6,Math.round(7*u));
+    /* 몰골(沒骨) 굽기(1-1): 윤곽선을 따서 긋지 않고 면으로 칠한다. 결을 지우되 경계는 남기는 흐림(guided)으로 덩어리를 만들고, 그 농담을 담묵·중묵·농묵 몇 겹으로 나눠 겹친다. 겹의 안쪽 가장자리에만 물이 고인다.
+       예전에는 원화의 경계마다 선을 그어 어느 장소든 윤곽선 필터를 씌운 도면처럼 보였다(5차 심사) */
+    function guided(src,dst,rad,eps){var m=new Float32Array(n),q=new Float32Array(n),j,v,a0;blur(src,m,rad);for(j=0;j<n;j++)q[j]=src[j]*src[j];blur(q,q,rad);for(j=0;j<n;j++){v=Math.max(0,q[j]-m[j]*m[j]);a0=v/(v+eps);q[j]=a0;m[j]*=1-a0;}blur(q,q,rad);blur(m,m,rad);for(j=0;j<n;j++)dst[j]=q[j]*src[j]+m[j];}
+    blur(L,D,1);guided(D,D,Math.round(5*u),70);blur(L,W6,Math.round(9*u));blur(W6,W6,Math.round(9*u));
+    var NG=9,NV=16,nz=new Float32Array(NG*NV);for(i=0;i<nz.length;i++)nz[i]=rnd()-.5; // 물이 번지는 얼룩: 겹의 경계를 흔든다(위아래로 이어진다)
+    var Q=new Float32Array(n),QB=new Float32Array(n);
     // 넓은 색 기운: 원화를 성긴 칸(가로 30칸)으로 모아 번지게 한 뒤 부드럽게 되읽는다 = 그 자리의 담채. 칸으로 하면 여섯 번 흐리는 것보다 훨씬 빠르다
     var cw=30,ch=Math.max(4,Math.round(h/w*cw)),C=new Float32Array(cw*ch*3),N=new Float32Array(cw*ch),mr=0,mg=0,mb=0,c,q;
     for(y=0;y<h;y+=2)for(x=0;x<w;x+=2){i=(y*w+x)*4;c=Math.min(ch-1,y*ch/h|0)*cw+Math.min(cw-1,x*cw/w|0);C[c*3]+=p[i];C[c*3+1]+=p[i+1];C[c*3+2]+=p[i+2];N[c]++;mr+=p[i];mg+=p[i+1];mb+=p[i+2];}
@@ -145,16 +150,19 @@
     for(c=0;c<cw*ch;c++){var m=Math.max(C[c*3],C[c*3+1],C[c*3+2],1),cr=C[c*3]/m*.7+mr*.3,cg=C[c*3+1]/m*.7+mg*.3,cb=C[c*3+2]/m*.7+mb*.3,red=Math.max(0,cr-Math.max(cg,cb)*1.05);cg+=red*.34;cb+=red*.26;C[c*3]=cr;C[c*3+1]=cg;C[c*3+2]=cb;}
     for(i=0;i<n;i++)hist[Math.min(255,D[i]|0)]++;
     var rank=new Float32Array(256),acc=0;for(i=0;i<256;i++){acc+=hist[i];rank[i]=acc/n;}
-    for(y=0;y<h;y++){var gy0=y/h*ch-.5,cy=Math.floor(gy0),fy=gy0-cy,r0=((cy+ch)%ch)*cw,r1=((cy+1+ch)%ch)*cw,up=((y-1+h)%h)*w,dn=((y+1)%h)*w;
+    function wash1(v,at,soft){v=(v-at)/soft+.5;return v<=0?0:v>=1?1:v*v*(3-2*v);}
+    for(y=0;y<h;y++){var ny=y/h*NV,n0=ny|0,nf=ny-n0;nf=nf*nf*(3-2*nf);
+      for(x=0;x<w;x++){i=y*w+x;var nx=x/w*(NG-1),m0=nx|0,mf=nx-m0,m1=Math.min(NG-1,m0+1);mf=mf*mf*(3-2*mf);var na=(n0%NV)*NG,nb=((n0+1)%NV)*NG,wv=(nz[na+m0]*(1-mf)+nz[na+m1]*mf)*(1-nf)+(nz[nb+m0]*(1-mf)+nz[nb+m1]*mf)*nf;
+        var v=1-(rank[Math.min(255,D[i]|0)]*.62+rank[Math.min(255,W6[i]|0)]*.38)+wv*.16;
+        Q[i]=.24*wash1(v,.34,.2)+.26*wash1(v,.55,.12)+.27*wash1(v,.74,.09)+.23*wash1(v,.9,.07);}}
+    blur(Q,QB,Math.round(3*u));
+    for(y=0;y<h;y++){var gy0=y/h*ch-.5,cy=Math.floor(gy0),fy=gy0-cy,r0=((cy+ch)%ch)*cw,r1=((cy+1+ch)%ch)*cw;
       for(x=0;x<w;x++){i=y*w+x;
-        var xl=Math.max(0,x-1),xr=Math.min(w-1,x+1),gx=(D[y*w+xr]-D[y*w+xl])*u,gy=(D[dn+x]-D[up+x])*u,norm=W6[i]*.5+18;
-        var line=Math.max(0,Math.min(1,(Math.sqrt(gx*gx+gy*gy)/norm-.10)/.45)),dark=Math.max(0,Math.min(1,((W6[i]-D[i])/norm-.06)*1.6));
-        var side=Math.abs(x/w-.5)*2,wob=x<w/2?EL[y]:ER[y],lane=Math.max(0,Math.min(1,(side-.44-wob*.5)/.42));lane=lane*lane*(3-2*lane); // 0 가운데 통로 → 1 양옆
-        var deep=Math.max(0,Math.min(1,(side-.62-wob)/.38));deep*=deep;                                                                 // 맨 가장자리로 갈수록 농묵
-        var a6=1-rank[Math.min(255,W6[i]|0)],a1=1-rank[Math.min(255,D[i]|0)];
-        var tone=1-(.20*a6+.16*a1)*(.46+.54*lane)-(.26*a6+.20*a1)*lane-.17*deep*(.2+.8*a6);
-        tone-=(line*.52+dark*.44)*(.27+.73*lane);
-        tone+=(rnd()-.5)*.02;                        // 먹 입자
+        var side=Math.abs(x/w-.5)*2,wob=x<w/2?EL[y]:ER[y],lane=Math.max(0,Math.min(1,(side-.40-wob*.5)/.46));lane=lane*lane*(3-2*lane); // 0 가운데 통로 → 1 양옆
+        var deep=Math.max(0,Math.min(1,(side-.62-wob)/.38));deep*=deep; // 맨 가장자리로 갈수록 농묵
+        var ink=Q[i],pool=Math.max(0,ink-QB[i]),dry=Math.max(0,(D[i]-L[i])/(D[i]+22)); // pool: 겹 안쪽에 고인 물 · dry: 원화의 잔결은 짙은 곳에서만 옅게
+        var tone=1-ink*(.17+.56*lane)-pool*(.34+.5*lane)-dry*(.05+.42*lane)*(.35+.65*ink)-.15*deep*(.25+.75*ink);
+        tone+=(rnd()-.5)*.018;                        // 먹 입자
         tone=Math.max(.1,Math.min(1,tone));
         var gx0=x/w*cw-.5,cx=Math.floor(gx0),fx=gx0-cx,c0=Math.max(0,cx),c1=Math.min(cw-1,cx+1),w00=(1-fx)*(1-fy),w10=fx*(1-fy),w01=(1-fx)*fy,w11=fx*fy;
         var A0=(r0+c0)*3,A1=(r0+c1)*3,A2=(r1+c0)*3,A3=(r1+c1)*3,kk=.47+.24*lane;
@@ -219,11 +227,18 @@
       spread(C,C,2,cx,cy);spread(C,C,2,cx,cy);
       if(J){spread(A,J,6,cx,cy);spread(J,J,4,cx,cy);} // 조각들이 모인 자리(넓게 번진 짙기): 틈까지 한 획의 몸으로 본다
     }
-    // 글씨가 뭉개져 물결로 보이던 납작한 판(23스테이지 명찰): 판마다 제 왼쪽 위를 기준으로 글줄을 새로 새긴다. 판이 떨어져도 글줄이 함께 움직인다
+    // 글씨가 뭉개져 물결로 보이던 납작한 판(23스테이지 명찰): 판마다 제 왼쪽 위를 기준으로 테두리 한 줄, 줄 꿰는 구멍, 곧은 글줄을 새로 새긴다. 판이 떨어져도 함께 움직인다
+    // (1-1: 물결 글줄은 화면 가득 늘어나면 검은 판에 무늬를 찍은 것처럼 보였다)
     if(V)for(var seen=new Uint8Array(n),Q=new Int32Array(n),s0=0;s0<n;s0++)if(!seen[s0]&&C[s0]>.7){
-      var qa=0,qb=1,bx=s0%w,by=s0/w|0,q1,nb;Q[0]=s0;seen[s0]=1;
-      while(qa<qb){q1=Q[qa++];x=q1%w;y=q1/w|0;if(x<bx)bx=x;for(k=0;k<4;k++){nb=k===0?(x%cw?q1-1:-1):k===1?((x+1)%cw?q1+1:-1):k===2?(y%ch?q1-w:-1):((y+1)%ch?q1+w:-1);if(nb>=0&&nb<n&&!seen[nb]&&C[nb]>.7){seen[nb]=1;Q[qb++]=nb;}}}
-      for(k=1;k<qb-1;k++){q1=Q[k];x=q1%w-bx;y=(q1/w|0)-by;if(C[q1]>.9)V[q1]=(.5+.5*Math.sin((y-2+.7*Math.sin(x*.5)+.35*Math.sin(x*1.3))*1.05))*(Math.sin(x*.37+Math.floor(y/6)*2.4)+.5*Math.sin(x*.83+Math.floor(y/6))>-.7?1:.2);}}
+      var qa=0,qb=1,bx=s0%w,by=s0/w|0,ex=bx,ey=by,q1,nb,tw,th,row,col,cut;Q[0]=s0;seen[s0]=1;
+      while(qa<qb){q1=Q[qa++];x=q1%w;y=q1/w|0;if(x<bx)bx=x;if(x>ex)ex=x;if(y>ey)ey=y;for(k=0;k<4;k++){nb=k===0?(x%cw?q1-1:-1):k===1?((x+1)%cw?q1+1:-1):k===2?(y%ch?q1-w:-1):((y+1)%ch?q1+w:-1);if(nb>=0&&nb<n&&!seen[nb]&&C[nb]>.7){seen[nb]=1;Q[qb++]=nb;}}}
+      tw=ex-bx;th=ey-by;
+      for(k=1;k<qb-1;k++){q1=Q[k];x=q1%w-bx;y=(q1/w|0)-by;if(C[q1]<.86)continue;
+        cut=Math.min(x,tw-x,y,th-y);                                       // 테두리에서 떨어진 깊이
+        if(cut===3)V[q1]=1;                                                // 눌러 새긴 테두리
+        else if(cut>5&&y>=7){row=(y-7)%6;col=(y-7)/6|0;                    // 글줄: 두 점 굵기, 줄마다 길이와 끊긴 자리가 다르다
+          nb=x-7;if(row<2&&nb>=0&&x<tw-7-(col%3===1?tw*.28:col%3===2?tw*.12:0)&&(nb+col*5)%(col%2?9:14)>1)V[q1]=1;}
+      }}
     if(plain){ // 크게 늘리면 뭉개진 글자처럼 보이는 잔무늬(22스테이지 탑의 둥근 창)는 둘레 밝기로 눌러 붓 자국만 남긴다
       for(i=0;i<n;i++)J11[i]=L[i];for(cy=0;cy+ch<=h;cy+=ch)for(cx=0;cx+cw<=w;cx+=cw){spread(J11,J11,5,cx,cy);spread(J11,J11,3,cx,cy);}
       for(i=0;i<n;i++)L[i]=Math.min(L[i],J11[i]+3);}

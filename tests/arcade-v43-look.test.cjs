@@ -34,3 +34,9 @@ test('a stage that began before the picture list arrived asks for its pictures a
   assert.match(APP,/manifest=m&&typeof m==='object'\?m:null;lateList\(\);done\(\);/);
   const body=/function lateList\(\)\{[\s\S]*?\n  \}/.exec(APP)[0];for(const w of ['delete failed[key]','loadImage(key)','backgroundStage=-1','sheets={}'])assert(body.includes(w),w);
 });
+
+test('휴대폰: 세로 광선과 낙하 예고의 붉은 길은 판 위아래 여백까지 이어진다', () => {
+  const fs = require('node:fs'), path = require('node:path'), app = fs.readFileSync(path.join(__dirname, '../src/arcade-app-v43.js'), 'utf8');
+  assert.match(app, /drawLaserWash\(s\);beamsBeyond\(s,false\)/); assert.match(app, /drawLasers\(s\);beamsBeyond\(s,true\)/); assert.match(app, /drawRisers\(s,true\);roadsBeyond\(s\)/);
+  assert.match(app, /function coverMoves\(s\)\{[^\n]*beamsOut\(s\)[^\n]*roadsOut\(s\)/); // 띠를 묵히면 한 프레임 늦은 광선이 판 끝에 남는다
+});

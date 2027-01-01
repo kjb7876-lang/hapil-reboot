@@ -74,9 +74,9 @@
   function path(c,l){c.moveTo(l[0][0],l[0][1]);for(var i=1;i<l.length;i++)c.lineTo(l[i][0],l[i][1]);}
   function edge(c,body,key,width){c.lineWidth=width+2.5;c.strokeStyle=key;c.stroke();c.lineWidth=width;c.strokeStyle=body;c.stroke();}
   function point(x,y,r,a){return [x+r*Math.cos(a),y+r*Math.sin(a)];}
-  // 붓 도구가 있을 때: 깨진 시계판 둘이 맞물려 돌고, 닫히는 둘레는 붓 띠가 돌아가며 채운다. 열린 두 곳은 인주색 화살촉이 가리킨다.
+  // 붓 도구가 있을 때: 깨진 시계판 둘이 맞물려 돌고, 닫히는 둘레는 붓 띠가 돌아가며 채운다. 열린 두 곳은 비취색 화살촉이 가리킨다.
   function paintInk(c,q,K){
-    var B=K.brush,tone=K.mono?'paper':'red';
+    var B=K.brush,tone=K.mono?'paper':'jade'; // 비키면 사는 자리는 비취색, 맞는 자리만 인주색
     for(var j=0;j<2;j++){
       var s=q.rings[j],selected=j===q.leg,warning=selected&&q.phase==='warn',live=selected&&q.phase==='active',t=warning?q.age/q.warn:live?1:0,spin=(j?1:-1)*t*PI/5;
       if(!(K.prop&&K.prop(c,'p5_ring',s.x,s.y,2*(R-9),spin+j*.6,selected?.5+.35*t:.3)))B.ring(c,s.x,s.y,R-16,{alpha:selected?.5:.25,thin:true,spin:spin});

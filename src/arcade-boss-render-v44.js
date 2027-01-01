@@ -28,7 +28,7 @@
   function sound(event){if(event.indexOf('v44Sig:')===0)return event.slice(7);return Object.prototype.hasOwnProperty.call(SFX,event)?SFX[event]:null;}
   // Respect the runtime language switch. Never put translated text in a save.
   var TEXT={
-    ko:['곧 정지','정지 유지','이동 준비','계속 이동','표식 피하기'],
+    ko:['곧 정지','정지 유지','이동 준비','계속 이동','조준 벗어나기'],
     en:['Get ready to stop','Hold still','Get ready to move','Keep moving','Dodge the mark'],
     ja:['停止準備','停止を維持','移動準備','動き続ける','印を避ける'],
     'zh-Hans':['准备停止','保持静止','准备移动','保持移动','躲开标记'],
@@ -119,7 +119,7 @@
     if(live){var hz=root.HapilInkHazards;if(hz&&hz.blast)hz.blast(c,B,x,y,r,{seed:seed,left:left,alpha:Math.min(1,.35+left*4)});else{B.disc(c,x,y,r+3,{tone:'paper',alpha:.7,seed:seed,spin:seed});B.disc(c,x,y,r,{alpha:.55+.4*Math.min(1,left*4),seed:seed,spin:seed});}}
     else B.omenDisc(c,x,y,r,track?0:left,{seed:seed,spin:seed}); // 붉은 물이 고이고(따라오는 동안) 자라며(멈춘 뒤) 끝에 닿으면 먹이 터진다
   }
-  /* 노리는 표식: 세 쪽에서 안을 겨눈 붉은 붓 자국. 영웅 몸과 우리 탄에 묻혀 '표식 피하기' 라는 글만 보이고 표식은 안 보였다(12-31 4차 심사)
+  /* 노리는 표식: 세 쪽에서 안을 겨눈 붉은 붓 자국. 영웅 몸과 우리 탄에 묻혀 '조준 벗어나기' 라는 글만 보이고 표식은 안 보였다(12-31 4차 심사)
      → 영웅 몸 밖에서 시작하고, 1.6배 굵게, 우리 탄 위에 그린다. 조여드는 끝이 닿는 때가 맞는 때다 */
   function aimInk(c,B,z,kind){
     if(!point(z)||!(z.r>0))return;
@@ -131,7 +131,7 @@
     }
   }
   function shelterInk(c,B,x,y,r,live,progress,bw){
-    var tone=bw?'paper':'red',seed=Math.abs(Math.round(x+y))%97;
+    var tone=bw?'paper':'jade',seed=Math.abs(Math.round(x+y))%97;
     c.beginPath();c.rect(0,0,W,H);c.moveTo(x+r,y);c.arc(x,y,r,0,-TAU,true);
     c.fillStyle=B.pattern(c,'ink','wash')||INK;c.globalAlpha=live?.5:.05+.1*progress;c.fill();c.globalAlpha=1;
     B.disc(c,x,y,r*1.02,{tone:'paper',alpha:live?.4:.18+.2*progress,seed:seed});
@@ -281,11 +281,16 @@
   }
   function dim(s){var g=state(s);return !!g&&g.darkAlpha>.02;} // 어둠이 깔린 동안(예고를 어둠 위에 그려야 보인다)
   // stamp: 앱이 주는 무기 그림 도장 (c,key,x,y,긴 변,각도,투명도) → 찍었으면 true. 없으면 고유 대응이 선 그림을 쓴다.
-  function field(c,s,stamp){
+  var shadeTone=null; // 대피 자리 밖의 어둠이 띠는 색. 앱이 그 부의 빛깔을 눌러 알려 준다
+  function tint(rgb){shadeTone=rgb||null;}
+  // 판 밖 여백의 한 띠(y0~y1)에 이어지는 고유 공격과 어둠. room [위, 아래] 는 field 에 준 것과 같아야 판 끝에서 그림이 맞는다
+  function beyond(c,s,stamp,room,y0,y1){var g=state(s),K;if(!Sigs||!g||!g.sig||s.cardEnding)return;K=tools(stamp);K.boss=s.boss&&s.boss.present?s.boss:null;K.shade=shadeTone;K.room=room;K.pad=[y0,y1];start(c);try{Sigs.paint(c,g.sig,K);}finally{finish(c);}}
+  function spills(s,room){var g=state(s);return !!(Sigs&&Sigs.spills&&g&&g.sig&&!s.cardEnding&&brush()&&Sigs.spills(g.sig,room));}
+  function field(c,s,stamp,room){
     var g=state(s);if(!g)return;
     var zones=g.zones||NONE,marks=g.marks||NONE,rings=g.rings||NONE,escort=g.escort||NONE;
     if(!zones.length&&!marks.length&&!rings.length&&!escort.length&&!g.gear32&&!g.legion21&&!g.sig&&!g.dash&&!g.blink&&!g.echo&&!(g.duet&&g.duet.active)&&!(g.wind&&g.wind.on)&&!(g.signal&&g.signal.penalty))return;
-    var i,K=tools(stamp);start(c);
+    var i,K=tools(stamp);K.boss=s.boss&&s.boss.present?s.boss:null;K.shade=shadeTone;K.room=room||null;start(c);
     try{
       for(i=0;i<rings.length;i++)shelter(c,rings[i],mono());
       if(g.blink)warp(c,g.blink);
@@ -340,5 +345,5 @@
       c.fillStyle=PAPER;c.fillText(words[idx],9,0,2*half-36);
     }finally{finish(c);}
   }
-  return {field:field,dark:dark,dim:dim,overlay:overlay,bossAlpha:bossAlpha,inFront:inFront,sound:sound,tools:tools};
+  return {field:field,beyond:beyond,spills:spills,tint:tint,dark:dark,dim:dim,overlay:overlay,bossAlpha:bossAlpha,inFront:inFront,sound:sound,tools:tools};
 });

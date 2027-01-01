@@ -16,7 +16,7 @@
   }
   var W=360,H=640,TAU=Math.PI*2,VERMILION='#a8382a',GOLD='#ffd86a',PAPER='#f6ead2',INK='rgba(20,16,14,.78)';
   var SERIF='"HapilSerif","Noto Serif KR","Noto Serif CJK KR","Nanum Myeongjo",serif',SANS='system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif';
-  var BOOK_KEY='hapil-arcade-v43-spellbook',POPUP_CAP=24,POPUP_TICKS=42,STAMP_TICKS=132,MISS_TICKS=84,LINE_FROM=1080,LINE_INTRO=300;
+  var BOOK_KEY='hapil-arcade-v43-spellbook',POPUP_CAP=24,POPUP_TICKS=42,STAMP_TICKS=132,MISS_TICKS=84,LINE_INTRO=300;
   var book=null,popups=[],stamp=null,lineGlow=0,lineSeen=0,lineAge=0,lineReach=0,lineShows=0,bonusShown=-1,cleanSeg=-1,lostAt=-1e9,LABEL_TICKS=150,LOST_TICKS=36;
   function finite(n,d){return typeof n==='number'&&isFinite(n)?n:d;}
   function comma(n){n=Math.max(0,Math.floor(finite(n,0)));return String(n).replace(/\B(?=(\d{3})+(?!\d))/g,',');}
@@ -152,14 +152,15 @@
   }
   /* 중간보스 보상 쪽지: 결산 쪽지와 같은 자리(위쪽 한가운데)에 한 장으로, 탄보다 위에 그린다. 영웅 곁에 두니 남은 탄과 겹치고 시선이 갈라졌다(12-31 4차 심사 네 분야) */
   function drawMid(ctx,s,Ink,playing){
-    var J=jack,c=tone(Ink);if(!J||!J.mid||!c.paper||!(J.got>0))return;
-    var end=J.done>=0?J.t-J.done:-1,fade=end>=0?Math.max(0,Math.min(1,(JACK_TAIL-end)/20)):1,pop=end>=0&&end<10?1+.16*(1-end/10):1,B=global.HapilInkBrush,x,w,a,b,w1,w2,w3,y=Math.round(H*.225);if(fade<=0)return;
-    J.show=Math.min(1,(J.show||0)+(playing?.12:0));var land=1-Math.pow(1-J.show,3),n='×'+J.got,sum='+'+comma(J.got*J.worth),gift=J.bwant>0?(J.bs.length?localText(J.bfull?'필살기 +{n} (가득)':'필살기 +{n}',{n:J.bs.length}):localText('필살기 가득')):'',title=localText('하트 보상');
+    var J=jack,c=tone(Ink),A=global.HapilArcade;if(!J||!J.mid||!c.paper||J.t<36)return; // 하트가 퍼지고 나면 적는다. 다 모은 뒤에 적으면 곧바로 보스 등장이 덮고(1-1 7차 심사), 터지는 순간에 적으면 불꽃을 덮는다(8차)
+    if(A&&A.entrancePhase&&A.entrancePhase(s))J.out=(J.out||0)+(playing?.14:0);if(J.out>=1)return; // 보스가 들어서면 쪽지는 먼저 걷힌다
+    var end=J.done>=0?J.t-J.done:-1,fade=end>=0?Math.max(0,Math.min(1,(JACK_TAIL-end)/20)):1,pop=end>=0&&end<10?1+.16*(1-end/10):1,B=global.HapilInkBrush,x,w,a,b,w1,w2,w3,y=92;if(fade<=0)return; // 체력 막대 바로 아래: 불꽃이 핀 자리를 비켜 선다
+    J.show=Math.min(1,(J.show||0)+(playing?.12:0));var land=1-Math.pow(1-J.show,3),n='×'+J.n,sum='+'+comma(J.n*J.worth),gift=J.bwant>0?(J.bs.length?localText(J.bfull?'필살기 +{n} (가득)':'필살기 +{n}',{n:J.bs.length}):localText('필살기 가득')):'',title=localText('하트 보상');
     raw(Ink,1);ctx.save();ctx.globalCompositeOperation='source-over';ctx.textBaseline='alphabetic';ctx.textAlign='left';
-    ctx.font='700 15px '+SERIF;w1=ctx.measureText(title).width;w2=ctx.measureText(n).width;ctx.font='700 13px '+SERIF;w3=ctx.measureText(sum).width;a=w1+w2+w3+18;b=gift?ctx.measureText(gift).width+18:0;w=Math.min(W-40,Math.max(a,b)+40);x=W/2-w/2;var h=gift?54:36,k=Math.min(1,(w-28)/Math.max(a,b));
-    ctx.globalAlpha=fade*land;ctx.translate(W/2,y-12*(1-land));ctx.rotate(-.012);ctx.scale(pop,pop);plate(ctx,-w/2,-h/2,w,h,5,c);ctx.scale(k,k);
+    ctx.font='700 15px '+SERIF;w1=ctx.measureText(title).width;w2=ctx.measureText(n).width;ctx.font='700 13px '+SERIF;w3=ctx.measureText(sum).width;a=w1+w2+w3+18;b=gift?ctx.measureText(gift).width+26:0;w=Math.min(W-40,Math.max(a,b)+40);x=W/2-w/2;var h=gift?54:36,k=Math.min(1,(w-28)/Math.max(a,b));
+    fade*=1-(J.out||0);ctx.globalAlpha=fade*land;ctx.translate(W/2,y-12*(1-land));ctx.rotate(-.012);ctx.scale(pop,pop);plate(ctx,-w/2,-h/2,w,h,5,c);ctx.scale(k,k);
     x=-a/2;var ty=gift?-5:5;ctx.font='700 15px '+SERIF;ctx.fillStyle=c.text;ctx.fillText(title,x,ty);ctx.fillStyle='#8a2f22';ctx.fillText(n,x+w1+9,ty);ctx.font='700 13px '+SERIF;ctx.fillStyle=c.gold;ctx.fillText(sum,x+w1+w2+18,ty);
-    if(gift){ctx.fillStyle=c.jade;ctx.fillText(gift,-b/2+9,17);bloom(ctx,b/2-4,12.5,7,0,fade*land,c);}
+    if(gift){ctx.fillStyle=c.jade;ctx.fillText(gift,-b/2,17);bloom(ctx,b/2-7,12.5,7,0,fade*land,c);}
     ctx.restore();raw(Ink,-1);
   }
   /* 판 위에 그리는 것(흔들림을 같이 탄다): 수집선 · 받은 값 · 보스 위치 표식 */
@@ -169,8 +170,8 @@
   function drawWorld(ctx,s,A,Ink,playing,opt){
     opt=opt||{};var p=s.player,y0=A.AUTO_COLLECT_Y,i,c=tone(Ink);
     raw(Ink,1);ctx.save();ctx.globalCompositeOperation='source-over';
-    // 수집선: 하트가 있을 때, 그리고 여정 첫 구간에서 잠깐. 붓글씨 대형이 켜진 판에서는 획과 스침을 먼저 겪은 뒤(LINE_FROM)에야 알려 준다: 첫 20초에 배울 것이 한꺼번에 몰렸다(12-31 심사)
-    var first=s.stageIndex===0&&!s.results.length&&!!s.glyph,early=first&&s.tick<LINE_FROM&&lineGlow<=0&&p.y>=y0,intro=s.started!==false&&s.stageIndex===0&&!s.results.length&&!early&&s.tick<LINE_INTRO+(first?LINE_FROM:0),want=s.itemCount>0||intro||lineGlow>0;
+    // 수집선: 하트가 있을 때, 그리고 여정 첫 구간에서 잠깐. 붓글씨 대형이 켜진 판에서는 첫 잡몹 구간에 획·스침·만개만 겪고, 선은 중간보스 다음 구간에서 알려 준다: 첫 30초에 배울 것이 한꺼번에 몰렸다(12-31, 1-1 심사)
+    var first=s.stageIndex===0&&!s.results.length&&!!s.glyph,early=first&&(s.stage!=='wave'||s.seg===A.STAGES[0].first)&&lineGlow<=0&&p.y>=y0,intro=s.started!==false&&s.stageIndex===0&&!s.results.length&&!early&&(first?s.stageTick:s.tick)<LINE_INTRO,want=s.itemCount>0||intro||lineGlow>0;
     if(playing){lineSeen+=((want?1:0)-lineSeen)*.12;if(want&&!lineAge&&!early)lineShows++;lineAge=want?lineAge+1:lineSeen<.05?0:lineAge;}
     if(lineSeen>.02&&s.stage!=='lost'&&s.stage!=='won'&&!stamp){ // 낙관이 떠 있는 동안에는 선을 감춘다(낙관 쪽지 뒤로 점선이 지나가지 않게)
       var above=p.y<y0,on=above||lineGlow>0,a=lineSeen*(on?.95:.7)*(opt.dim?.25:1); // dim: 보스가 모습을 바꾸는 동안은 선을 물린다(보스 몸 위로 안내선이 지나가지 않게)

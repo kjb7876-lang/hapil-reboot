@@ -15,11 +15,12 @@
   // 그리는 동안만 먹 변환을 끈다(색을 이미 먹·한지·인주로 골라 쓴다).
   function inked(c,fn){c.save();raw(1);try{c.setLineDash([]);c.globalCompositeOperation='source-over';c.globalAlpha=1;fn();}finally{raw(-1);c.restore();}}
 
+  // o.room=[위, 아래]: 휴대폰 여백까지 길을 이어 물들일 만큼(그림만. 1-1: 붉은 길이 판 끝에서 뚝 끊겼다).
   // 솟는 그림이 지나갈 길. 끝은 그림이 다다를 자리의 바깥 테두리(o.box, 크기 비율)까지다: 불꽃 끝·병목이 붉은 자리 밖으로 비어져 나왔다(12-25).
   function riserPath(r,o){
-    var dir=r.dir||'up',side=dir==='left'||dir==='right',w=o.wide,b=o.box||[-.9,-.9,.9,.9],g=12,
-      from=dir==='up'?H:dir==='right'?W:0,to=dir==='up'?r.apex+b[1]*r.size-g:dir==='down'?H:dir==='left'?r.ax+b[2]*r.size+g:r.ax+b[0]*r.size-g;
-    return {side:side,from:from,to:to,s:to<from?-1:1,seed:Math.round(side?r.y:r.x)&3,x0:side?Math.min(from,to):r.x-w,x1:side?Math.max(from,to):r.x+w,y0:side?r.y-w:Math.min(from,to),y1:side?r.y+w:Math.max(from,to)};
+    var dir=r.dir||'up',side=dir==='left'||dir==='right',w=o.wide,b=o.box||[-.9,-.9,.9,.9],g=12,up=o.room?o.room[0]:0,low=o.room?o.room[1]:0,
+      from=dir==='up'?H+low:dir==='right'?W:dir==='down'?-up:0,to=dir==='up'?r.apex+b[1]*r.size-g:dir==='down'?H+low:dir==='left'?r.ax+b[2]*r.size+g:r.ax+b[0]*r.size-g;
+    return {side:side,from:from,edge:dir==='up'?H:dir==='down'?0:from,to:to,s:to<from?-1:1,seed:Math.round(side?r.y:r.x)&3,x0:side?Math.min(from,to):r.x-w,x1:side?Math.max(from,to):r.x+w,y0:side?r.y-w:Math.min(from,to),y1:side?r.y+w:Math.max(from,to)};
   }
   /* 솟을 자리: 지나갈 길의 폭을 인주 붓이 오는 쪽부터 물들이고, 다다를 자리에 그 그림이 옅게 비친다.
      r=엔진의 솟는 그림, o={warn:예고 틱, wide:반폭, art:구운 그림, duck:보스 앞 옅기, over:탄 위에 얹는 차례}.
@@ -37,7 +38,7 @@
         return;
       }
       if(o.over)return;
-      var p0=riserPath(r,o),side=p0.side,from=p0.from,s=p0.s;
+      var p0=riserPath(r,o),side=p0.side,from=p0.edge,s=p0.s;
       c.globalAlpha=a;
       B.lane(c,p0.x0,p0.y0,p0.x1,p0.y1,{along:side?'x':'y',t:t,from:s,seed:p0.seed,brush:62});
       if(art){ // 무엇이 어디에 설지: 다다를 자리(내려오는 것은 들어오는 자리)에 그림이 비친다
@@ -138,8 +139,21 @@
   /* 솟은 지형의 겉(12-31 4차 심사: 가장자리가 톱니처럼 고르게 갈라져 보였다). 떨어지는 블록과 같은 돌 겉면으로 채우고, 능선과 벼랑을 정으로 쪼은 듯 어긋난 간격으로 깎는다.
      깎는 쪽은 늘 안쪽이라 판정보다 넓어 보이지 않는다. 솟는 동안에는 바로 그리고, 멈추면 한 번 구워 둔 그림을 쓴다. 돌 그림이 아직 안 왔으면 아래의 붓결로 그린다 */
   var bluff={key:'',cv:null,seen:0};
-  function cliff(c,p,top,C,S){
-    if(!stoneReady()||!root.document)return false;var N=p.length,key=S+'|',i,k,y0=H-top-10,g=c,lit=false;for(i=0;i<N;i++)key+=(p[i][2]*2|0)+',';
+  /* 솟은 바위의 몸(1-1): 젖은 먹 한 덩이에 능선에서 흘러내린 마른 붓결(피마준). 돌 겉면을 뒤집어 이어 붙이면 넓은 면에서 같은 무늬가 되풀이되고 갈색 사진처럼 떠 보였다 */
+  function mass(q,B,pts,p,C,top){
+    var i,k,N=p.length,x,y,L,lean,j,n;q.save();ring(q,[pts],0,0);q.clip();q.globalAlpha=1;q.fillStyle=B.wet(q);q.fillRect(-9,H-top-9,W+18,top+18);q.lineCap='round';
+    for(k=0;k<3;k++){ // 0 짙은 골, 1 옅은 결, 2 빛 받은 능선 밑
+      q.strokeStyle=k?PAPER:'#0f0d0c';
+      for(i=0;i<N*(k===2?5:4);i++){var u=noise(i*1.7+k*31),v=noise(i*2.9+k*17),col=Math.min(N-1,Math.floor((i+.5)/(k===2?5:4)));if(p[col][2]<9||u<(k===1?.34:.16))continue;
+        x=(i+.2+.6*v)*C/(k===2?5:4);y=p[col][1]+(k===2?2.5:3+u*p[col][2]*.42);L=k===2?5+15*u*v:14+p[col][2]*(.22+.4*v);
+        var a=p[Math.max(0,col-1)],b=p[Math.min(N-1,col+1)];lean=Math.max(-.7,Math.min(.7,(b[1]-a[1])/(2*C)*.5))+(noise(i*5+k)-.5)*.16;
+        q.globalAlpha=k===0?.34+.3*u:k===1?.1+.24*v:.32+.34*v;n=5;
+        for(j=0;j<n;j++){var t0=j/n,t1=(j+1)/n,w0=(k===0?3.4:k===1?1.5:2.1)*(1-.8*t0)*(.6+.7*u);q.lineWidth=w0;q.beginPath();q.moveTo(x+lean*L*t0+Math.sin(t0*5+i)*1.2,y+L*t0);q.lineTo(x+lean*L*t1+Math.sin(t1*5+i)*1.2,y+L*t1);if(k!==1||noise(i*7+j)>.3)q.stroke();}}
+    }
+    q.restore();
+  }
+  function cliff(c,B,p,top,C,S){
+    if(!(B&&B.wet&&B.wet(c)!==INK)&&!stoneReady()||!root.document)return false;var N=p.length,key=S+'|',i,k,y0=H-top-10,g=c,lit=false;for(i=0;i<N;i++)key+=(p[i][2]*2|0)+',';
     if(bluff.key===key)bluff.seen++;else{bluff.key=key;bluff.seen=0;}
     function face_(q){
       var pts=[[-9,H+9]],px=-9,py=p[0][1];pts.push([px,py]);
@@ -149,8 +163,8 @@
         pts.push([x,y]);px=x;py=y;}
       for(i=0;i<N;i++){to(i*C+2,p[i][1]+(p[i][2]>4?3*noise(i+4):0),i*5+1);to((i+1)*C-2,p[i][1]+(p[i][2]>4?3*noise(i+9):0),i*5+3);}
       pts.push([W+9,py],[W+9,H+9]);q.lineJoin='round';q.lineCap='round';
-      ring(q,[pts],0,0);q.strokeStyle=PAPER;q.globalAlpha=.95;q.lineWidth=6;q.stroke();slab(q,[pts],{seed:7,bevel:1.5});
-      q.save();ring(q,[pts],0,0);q.clip();var m=q.createLinearGradient(0,H-top,0,H);m.addColorStop(0,'rgba(196,184,166,0)');m.addColorStop(.55,'rgba(196,184,166,.12)');m.addColorStop(1,'rgba(196,184,166,.3)');q.globalAlpha=1;q.fillStyle=m;q.fillRect(-9,H-top-9,W+18,top+18); // 밑동은 안개에 잠긴다
+      ring(q,[pts],0,0);q.strokeStyle=PAPER;q.globalAlpha=.95;q.lineWidth=6;q.stroke();if(B&&B.wet)mass(q,B,pts,p,C,top);else slab(q,[pts],{seed:7,bevel:1.5});
+      q.save();ring(q,[pts],0,0);q.clip();var m=q.createLinearGradient(0,H-top,0,H);m.addColorStop(0,'rgba(196,184,166,0)');m.addColorStop(.5,'rgba(196,184,166,.05)');m.addColorStop(1,'rgba(196,184,166,.02)');q.globalAlpha=1;q.fillStyle=m;q.fillRect(-9,H-top-9,W+18,top+18); // 밑동은 안개에 잠긴다
       q.restore();ring(q,[pts],0,0);q.globalAlpha=1;q.strokeStyle=STONE_EDGE;q.lineWidth=2.6;q.stroke();
     }
     c.save();raw(1);
@@ -167,8 +181,22 @@
   function rockRoot(c,B,F,o){
     var C=o.cell,N=o.cols,i,k,h,g;for(i=0;i<N&&!(F.hill[i]>3);i++);if(i===N)return;
     inked(c,function(){for(i=0;i<N;i++){h=F.hill[i];if(h<=3)continue;var a=Math.min(1,h/16),w=C*1.25;
-      g=c.createLinearGradient(0,H-2,0,H+16);g.addColorStop(0,'rgba(96,87,77,.9)');g.addColorStop(1,'rgba(96,87,77,0)');c.globalAlpha=a;c.fillStyle=g;c.fillRect(i*C-(F.hill[i-1]>3?0:3),H-8,C+(F.hill[i+1]>3?0:3)+(F.hill[i-1]>3?0:3),26);
-      for(k=0;k<3;k++){var u=((i*13+k*29)%11)/11,v=((i*5+k*17)%7)/7;c.save();c.translate((i+.2+k*.3)*C+(u-.5)*5,H-9);c.rotate(Math.PI/2+(v-.5)*.12);c.globalAlpha=a*(.5+.35*u);B.put(c,'ink','line',i+k,0,-w*.24,18+26*v,w*.48);c.restore();}}});
+      g=c.createLinearGradient(0,H-2,0,H+27);g.addColorStop(0,'rgba(52,49,49,.98)');g.addColorStop(.3,'rgba(52,48,48,.9)');g.addColorStop(.62,'rgba(54,49,48,.42)');g.addColorStop(1,'rgba(54,49,48,0)');c.globalAlpha=a;c.fillStyle=g;
+      if(F.hill[i-1]>3&&F.hill[i+1]>3||i===0&&F.hill[1]>3||i===N-1&&F.hill[i-1]>3)c.fillRect(i*C,H-8,C,36);else{var lf=F.hill[i-1]>3,rt=F.hill[i+1]>3;c.beginPath();c.moveTo(i*C-(lf?0:2),H-8);c.lineTo((i+1)*C+(rt?0:2),H-8);c.lineTo((i+1)*C+(rt?0:1),H);c.quadraticCurveTo((i+(rt?1:lf?.55:.8))*C,H+8,(i+(rt?1:lf?.12:.55))*C,H+28);c.lineTo((i+(lf?0:rt?.88:.45))*C,H+28);c.quadraticCurveTo((i+(lf?0:rt?.45:.2))*C,H+8,i*C-(lf?0:1),H);c.closePath();c.fill();} // 끝 칸은 안쪽으로 오므라들어 곧게 잘린 벽이 되지 않는다
+      for(k=0;k<3;k++){var u=((i*13+k*29)%11)/11,v=((i*5+k*17)%7)/7;c.save();c.translate((i+.2+k*.3)*C+(u-.5)*5,H-3+9*v);c.rotate(Math.PI/2+(v-.5)*.12);c.globalAlpha=a*(.5+.35*u);B.put(c,'ink','line',i+k,0,-w*.24,18+26*v,w*.48);c.restore();}}});
+  }
+  /* 밑동을 감추는 것(1-1 8차 심사 구도·공간: 바위와 돌이 판 끝 높이에서 일직선으로 잘려 허공에 떴다). 솟은 바위는 산수화처럼 발치가 운무에 잠기고, 쌓인 돌은 붓으로 그은 바닥 한 획 위에 앉는다.
+     판과 아래 여백에 같은 좌표로 두 번 부른다: 판 끝이 보이지 않는다. o.tone: 그 부의 한지빛(r,g,b) */
+  function footing(c,B,F,o){
+    var C=o.cell,N=o.cols,i,j,top;
+    inked(c,function(){
+      for(i=0;i<N;i=j){for(j=i,top=0;j<N&&F.hill[j]>3;j++)top=Math.max(top,F.hill[j]);if(j===i){j++;continue;}
+        for(var m=i-1;m<=j;m++){var n=noise(m*3.7+1),ry=Math.min(58,30+top*.36)*(.78+.4*n),rx=C*(1.7+.5*noise(m*5.3)),g=c.createRadialGradient(0,0,0,0,0,1);g.addColorStop(0,'rgba('+o.tone+',.9)');g.addColorStop(.3,'rgba('+o.tone+',.72)');g.addColorStop(.66,'rgba('+o.tone+',.24)');g.addColorStop(1,'rgba('+o.tone+',0)');
+          c.save();c.globalAlpha=Math.min(1,top/22);c.translate((m+.5)*C+(n-.5)*10,H+13);c.scale(rx,ry);c.fillStyle=g;c.fillRect(-1,-1,2,2);c.restore();}}
+      if(F.grid)for(i=0;i<N;i=j){for(j=i;j<N&&F.grid[j];j++);if(j===i){j++;continue;}
+        var x0=i*C,x1=j*C,w=x1-x0;c.globalAlpha=1;for(var k=0;k<3;k++)B.put(c,'wash','flat',i+k,x0-6+k*3,H+1+k*3,w+12-k*9,13-k*2);
+        B.seg(c,x0-12,H+1.8,x1+14,H+2.6,4.6,{one:true,under:0,alpha:.95,seed:i+2});B.seg(c,x0+w*.14,H+6.6,x1+5,H+6.2,2,{one:true,under:0,alpha:.5,seed:i+5});}
+    });
   }
   /* 솟는 바위가 다 자랐을 때의 능선을 붉은 붓으로 먼저 긋는다(12-31 4차 심사 UX: 예고 없이 발밑이 솟았다). 바위가 차오를수록 옅어진다 */
   function crest(c,B,F,o){
@@ -183,7 +211,7 @@
   function hill(c,B,F,o){
     var C=o.cell,N=o.cols,p=[],top=0,i,k,h;
     for(i=0;i<N;i++){h=F.hill[i];top=Math.max(top,h);p.push([(i+.5)*C,H-h+(h>4?((i*37)%7-3)*1.6:0),h]);}
-    if(top<.5)return;if(cliff(c,p,top,C,o.scale||2))return;
+    if(top<.5)return;if(cliff(c,B,p,top,C,o.scale||2))return;
     function ridge(){c.beginPath();c.moveTo(-6,p[0][1]);for(i=0;i<N;i++){var q=p[Math.min(N-1,i+1)];c.lineTo(p[i][0]-6,p[i][1]+1.5);c.quadraticCurveTo(p[i][0],p[i][1]-2,(p[i][0]+q[0])/2,(p[i][1]+q[1])/2);}c.lineTo(W+6,p[N-1][1]);}
     function fibres(tone,from,reach,every,wide,seed){ // 비탈을 따라 흘러내리는 붓결. 가파를수록 옆으로 눕고, 길이와 굵기는 가닥마다 다르다
       for(i=0;i<N;i++){if(p[i][2]<7)continue;
@@ -255,7 +283,7 @@
     if(o&&stoneReady()&&root.document){
       var S=o.scale||2,top=1e9,key=S+'|';cells.forEach(function(q){top=Math.min(top,q[1]);key+=q[0]+','+q[1]+';';});top-=8;
       if(pile.key!==key){
-        var cv=pile.cv=pile.cv||root.document.createElement('canvas'),g;cv.width=Math.ceil(o.width*S);cv.height=Math.ceil((o.bottom-top)*S);g=cv.getContext('2d');
+        var cv=pile.cv=pile.cv||root.document.createElement('canvas'),g;cv.width=Math.ceil(o.width*S);cv.height=Math.ceil((Math.min(o.bottom,H+12)-top)*S);g=cv.getContext('2d');
         if(g){g.setTransform(S,0,0,S,0,-top*S);inked(g,function(){rock(g,cells.map(function(q){var x=q[0],y=q[1],has=function(dx,dy){return cells.some(function(z){return Math.abs(z[0]-x-dx)<1&&Math.abs(z[1]-y-dy)<1;});};return [x,y,has(-C,0),has(C,0),has(0,-C),has(0,C)];}),C,{seed:4,out:[0,o.width,o.bottom]});});pile.key=key;pile.top=top;}
       }
       if(pile.key===key){inked(c,function(){c.globalAlpha=1;c.drawImage(pile.cv,0,pile.top,o.width,pile.cv.height/S);});return;}
@@ -387,5 +415,5 @@
     c.save();c.translate(x,y);c.rotate(o.lean||0);c.scale(o.flip?-k:k,k);c.globalAlpha*=o.alpha===undefined?1:o.alpha;
     c.drawImage(grasp,b[0],b[1],b[2],b[3]*up,-b[2]/2,-b[3]*up,b[2],b[3]*up);c.restore();return true;
   }
-  return {hands:hands,hand:hand,stoneReady:stoneReady,riserWarn:riserWarn,riserRoad:riserRoad,seal:seal,wall:wall,carved:carved,cannon:cannon,emblem:emblem,weapon:weapon,hill:hill,crest:crest,rockRoot:rockRoot,stones:stones,block:block,landing:landing,blast:blast,mobWarn:mobWarn,path:path,swirl:swirl};
+  return {hands:hands,hand:hand,stoneReady:stoneReady,riserWarn:riserWarn,riserRoad:riserRoad,seal:seal,wall:wall,carved:carved,cannon:cannon,emblem:emblem,weapon:weapon,hill:hill,crest:crest,rockRoot:rockRoot,footing:footing,stones:stones,block:block,landing:landing,blast:blast,mobWarn:mobWarn,path:path,swirl:swirl};
 });

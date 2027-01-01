@@ -23,7 +23,7 @@ W, H, CW, CH = 480, 400, 160, 200
 DIRS = {'a': 'r96/runtime-text/assets/r1674', 'b': 'r96/runtime-text/assets/r1677', 'c': 'r96/runtime-text/assets/r299',
         'd': 'r96/runtime-text/assets/r810', 'e': 'r96/runtime-text/assets/r105/drive', 'f': 'r96/runtime-text/assets/r415/props',
         't': 'r96/runtime-text/assets/r99/outdoor'}
-# 뒤 배경: m 산줄기, c 동굴 천장, w 물결, p 기둥 늘어선 실내, n 없음, ch-n 챕터 삽화
+# 뒤 배경: m 산줄기, c 동굴 천장, w 물결, 실내 다섯(p 기둥, pw 높은 창, pb 배관, pc 휘장, ps 기계 선반), n 없음, ch-n 챕터 삽화
 # 물건: 이름@가운데x,밑y,높이[,좌우뒤집기f][,짙기]. 앞의 것이 멀리 선다. 이름 r:… 는 risers
 LAND = [
  'm t:tree-dead-04@118,318,190,f,.7 b:shrine-out@250,300,90,.5 a:tree-freed@352,352,318',            # 1 악마화 나무의 정원
@@ -33,41 +33,41 @@ LAND = [
  'm r:moon@330,170,150,.5 c:statue@376,338,190,.8 a:coffin-shut@240,322,90,.6 a:tomb-broken@112,340,170', # 5 시체들이 되살아난 밤
  'ch-2',                                                                                            # 6 일곱 기둥
  'm c:obelisk@112,322,250,.7 a:circle-broken@250,130,120,.5 b:shrine-out@352,352,280',                # 7 추락
- 'p a:monitor-on@372,330,190,.75 b:locker-dent@250,300,150,.45 c:bed@122,350,210',                    # 8 피로 물든 병원
- 'p a:counter-dent@112,346,170,.8 b:monitor-flat@250,300,170,.5 r:syringe@368,330,300',              # 9 주사실
+ 'pw a:monitor-on@372,330,190,.75 b:locker-dent@250,300,150,.45 c:bed@122,350,210',                    # 8 피로 물든 병원
+ 'pw a:counter-dent@112,346,170,.8 b:monitor-flat@250,300,170,.5 r:syringe@368,330,300',              # 9 주사실
  'm c:arch@110,340,250,.7 a:mask-split@345,250,220',                                                 # 10 천사의 가면
- 'p r:hexagram@240,210,230,.4 a:seal-pillar@108,344,270 a:seal-pillar@376,330,220,f,.75',            # 11 솔로몬의 봉인식
- 'p b:clock-stopped@112,342,290 e:prop-gothic-chair@250,300,130,.5 a:bed-out@368,344,190,.8',         # 12 나태의 집
- 'p a:mirror-empty@108,342,270,.8 r:glasses@330,220,170',                                           # 13 금이 간 안경
- 'p r:cauldron@112,344,190,.8 b:diner@252,300,150,.45 a:furnace-out@360,350,290',                    # 14 탐식의 주방
- 'p e:prop-manet-mirror@110,344,220,.8 r:heel@350,330,270',                                         # 15 붉은 하이힐
+ 'p r:hexagram@240,210,230,.4 a:seal-pillar@108,344,270 a:reliquary-open@372,330,170,.75',            # 11 솔로몬의 봉인식
+ 'pw b:clock-stopped@112,342,290 e:prop-gothic-chair@250,300,130,.5 a:bed-out@368,344,190,.8',         # 12 나태의 집
+ 'pc a:mirror-empty@108,342,270,.8 r:glasses@330,220,170',                                           # 13 금이 간 안경
+ 'pb r:cauldron@112,344,190,.8 b:diner@252,300,150,.45 a:furnace-out@360,350,290',                    # 14 탐식의 주방
+ 'pc e:prop-manet-mirror@110,344,220,.8 r:heel@350,330,270',                                         # 15 붉은 하이힐
  'p b:gold-cut@112,344,200,.8 a:brazier-out@250,306,110,.5 r:coin@356,300,230',                     # 16 맘몬의 금고
- 'm a:tree-bare@250,280,130,.4 a:tree-bare@112,320,220,.7 a:tree-bare@366,356,320,f a:snow-cable@230,350,80,.5', # 17 눈보라 속의 소년
+ 'm a:tree-bare@250,280,130,.4 t:tree-dead-07@112,320,220,.7 a:tree-bare@366,356,320,f a:snow-cable@230,350,80,.5', # 17 눈보라 속의 소년
  'm r:flame@116,320,200,.7 d:ruined-house@346,350,240',                                             # 18 불을 지른 남자
  'm r:cloud@330,330,150,.5 a:spire-cut@122,350,330 r:cloud@120,372,110,.7',                          # 19 하늘에 서려는 자
- 'p r:sun@330,190,190,.45 a:anchor-out@118,350,300 a:node-broken@366,346,150,.8',                    # 20 생체 부트로더
- 'm b:pylon@250,290,180,.4 a:barricade-out@112,346,170 a:barricade-out@372,330,140,f,.75 r:spear@330,300,230,.6', # 21 방어의 군단
+ 'pb r:sun@330,190,190,.45 a:anchor-out@118,350,300 a:node-broken@366,346,150,.8',                    # 20 생체 부트로더
+ 'm b:pylon@250,290,180,.4 a:barricade-out@112,346,170 b:barricade@372,330,150,f,.75 r:spear@330,300,230,.6', # 21 방어의 군단
  'p b:pylon@112,330,290,.6 b:wall@350,352,300',                                                     # 22 잔인한 구원
- 'p b:beacon-lock@108,342,240,.8 a:gate-out@346,350,280',                                           # 23 시스템의 거부권
- 'p a:obelisk-out@118,350,320 a:console-out@362,346,200,.85',                                       # 24 관리자 권한
- 'p a:node-broken@112,344,150,.8 a:rings-out@350,350,290',                                         # 25 중앙 코어 이주실
+ 'ps b:beacon-lock@108,342,240,.8 a:gate-out@346,350,280',                                           # 23 시스템의 거부권
+ 'ps a:obelisk-out@118,350,320 a:console-out@362,346,200,.85',                                       # 24 관리자 권한
+ 'ps a:node-broken@112,344,150,.8 a:rings-out@350,350,290',                                         # 25 중앙 코어 이주실
  'm b:record-named@110,344,190,.8 c:arch@342,352,330',                                              # 26 기억의 문
  'm r:rose@346,220,200,.55 b:market@120,352,270 b:lamp-out@372,350,210,.8',                          # 27 고블린 두목과 장미 인장
  'm a:pillar-out@106,344,280,.8 r:sword@250,250,230,.4 c:statue@364,350,240',                       # 28 타락천사 기사
  'm d:lantern-post-off@106,344,240 d:herb-rack@244,310,110,.5 d:yakbang-house-a@358,350,220',        # 29 한약과 불면귀
  'm b:memorial-notice@112,344,210,.8 a:command-out@352,352,320',                                    # 30 최초명령의 세계
- 'm b:gate-barred@250,284,140,.4 b:gate-barred@112,340,230,.75 b:gate-barred@366,356,290,f',         # 31 예순여섯 수문장
+ 'm b:gate@250,284,140,.4 c:chained-pillar@112,340,240,.75 b:gate-barred@366,356,290,f',         # 31 예순여섯 수문장
  'm t:tree-joseon-08@366,344,280,.75 r:hourglass@250,280,130,.4 b:clock-stopped@112,350,310',        # 32 빼앗긴 시간
- 'p b:beacon-lock@372,342,250,.8 a:slab-broken@128,346,240',                                        # 33 닫힌 층의 명령
- 'p b:gear-wedged@112,250,210,.8 b:wheel-cut@250,310,130,.4 a:hoses-cut@360,350,290',               # 34 검은 공방
+ 'ps b:beacon-lock@372,342,250,.8 a:slab-broken@128,346,240',                                        # 33 닫힌 층의 명령
+ 'pb b:gear-wedged@112,250,210,.8 b:wheel-cut@250,310,130,.4 a:hoses-cut@360,350,290',               # 34 검은 공방
  'n a:root-cut@110,330,140,.7 a:circuit-cut@300,350,330',                                          # 35 뉴런 게이트
  'm t:tree-joseon-10@250,290,140,.4 c:obelisk@110,344,300 a:tomb-broken@362,346,180,f,.85',          # 36 망각의 묘지
  'p r:candle@112,340,210,.8 a:seal-broken@250,300,90,.5 a:seal-cut@356,352,310',                    # 37 붕괴 의식장
  'm b:lamp-out@108,340,290,.8 b:chain-bound@350,352,300',                                          # 38 유예의 수문장
  'w r:moon@340,220,200,.6 d:boat@116,326,110',                                                    # 39 세이렌 모르
  'ch-6',                                                                                          # 40 성 안에 소환된 의목사
- 'p e:prop-gothic-chair@116,350,290 e:prop-gothic-chair@364,350,290,f',                             # 41 두 주인의 각성
- 'p b:lotus@112,344,200,.8 a:turret-asleep@350,350,310',                                           # 42 함께 되찾은 코어
+ 'pc e:prop-gothic-chair@116,350,290 e:prop-gogh-chair@364,350,270,f',                             # 41 두 주인의 각성
+ 'pb b:lotus@112,344,200,.8 a:turret-asleep@350,350,310',                                           # 42 함께 되찾은 코어
  'ch-7/s a:signal-red@112,352,320 b:lamp-out@372,346,220,.8',                                       # 43 윤하람
  'ch-7/s f:mailbox@112,344,170,.8 f:display-window@354,352,310',                                    # 44 장민재와 새빛호텔
  'n b:locker-dent@110,344,260,.8 e:prop-window-1@352,340,280',                                     # 45 고서진과 청록빌라
@@ -77,10 +77,17 @@ LAND = [
  'ch-7',                                                                                          # 49 돌아오는 현실의 기억
  'ch-8',                                                                                          # 50 사몽의 문턱
  'm t:tree-joseon-05@116,340,240,.8 a:sand-obelisk@352,354,340',                                    # 51 처음 세웠던 목표
- 'n r:lotus@240,210,220,.45 c:arch@104,352,310 c:arch@376,352,310,f a:command-out@240,300,150,.5',    # 52 교주의 사몽
+ 'n r:lotus@240,210,220,.45 c:arch@104,352,310 c:statue@376,352,260,f a:command-out@240,300,150,.5',    # 52 교주의 사몽
 ]
-# 잡몹 구간의 물건 세 칸. 풍경이 챕터 삽화뿐인 곳은 따로 적는다
-MORE = {4: 'c:arch c:statue c:obelisk', 6: 'c:chained-pillar a:pillar-out c:obelisk', 40: 'b:lamp-out b:gate c:arch', 49: 'a:signal-red b:lamp f:mailbox', 50: 'r:hourglass b:shrine-out d:lantern-post-off'}
+# 잡몹 구간의 물건 세 칸. 세 칸은 늘 서로 다르다: 같은 물건이 한 화면 양쪽에 서면 복사한 티가 난다(1-1 6차 심사). 풍경에 물건이 셋이 안 되는 곳은 여기에 따로 적는다
+MORE = {4: 'c:arch c:statue c:obelisk', 6: 'c:chained-pillar a:pillar-out c:obelisk', 10: 'a:mask-split c:arch c:statue', 11: 'a:seal-pillar c:hexagram a:reliquary-open',
+        13: 'r:glasses a:mirror-empty c:suitcase', 15: 'r:heel e:prop-manet-mirror e:prop-cloth', 17: 'a:tree-bare a:snow-cable t:tree-dead-07', 18: 'd:ruined-house r:flame d:talisman-post',
+        19: 'a:spire-cut b:pylon-cut a:command-broken', 20: 'a:node-broken a:anchor-out a:circuit-cut', 21: 'r:spear a:barricade-out b:pylon', 22: 'b:wall b:pylon b:barricade',
+        23: 'a:gate-out b:beacon-lock b:rail-red', 24: 'a:console-out a:obelisk-out a:wall-console', 25: 'a:rings-out a:node-broken a:circuit-cut', 26: 'c:arch b:record-named f:memory-rack',
+        30: 'a:command-out b:memorial-notice b:wall-down', 33: 'a:slab-broken b:beacon-lock b:wall-down', 35: 'a:circuit-cut a:root-cut a:cable-cut', 38: 'b:chain-bound b:lamp-out b:link-cut',
+        39: 'd:boat d:fish-rack d:seaweed-1', 40: 'b:lamp-out b:gate c:arch', 41: 'e:prop-gothic-chair e:prop-gogh-chair f:two-chair', 42: 'a:turret-asleep b:lotus a:reliquary-open',
+        43: 'b:lamp-out a:signal-red f:waiting-bench', 44: 'f:display-window f:mailbox f:lobby-counter', 45: 'e:prop-window-1 b:locker-dent f:low-table', 46: 'a:vent-torn b:pylon f:waiting-bench',
+        49: 'a:signal-red b:lamp f:mailbox', 50: 'r:hourglass b:shrine-out d:lantern-post-off', 51: 'a:sand-obelisk t:tree-joseon-05 r:hourglass', 52: 'c:arch a:command-out r:lotus'}
 
 
 def blur(a, r):
@@ -153,7 +160,49 @@ def backdrop(kind, seed):
             body = np.where(d < 1, .42 + .5 * d ** 3, 0); m = np.maximum(m, body * smooth((y - top) / 16.) * smooth((low - y) / 60.) * (.2 + .34 * dist))
             for q, (ww, hh) in enumerate(((1.25, 15), (1.55, 9), (1.8, 4))):  # 머리받침: 세 켜로 넓어진다
                 m = np.maximum(m, np.where((np.abs(x - cx) < w * ww) & (y > top - 10 + q * -4) & (y < top - 10 + q * -4 + hh * (.5 + .6 * dist)), .3 + .12 * q, 0) * (.3 + .6 * dist))
-    return blur(m, .8) if kind == 'p' else m
+    elif kind in ('pw', 'pb', 'pc', 'ps'): m = room(kind, r)
+    return blur(m, .8) if kind[0] == 'p' else m
+
+
+def room(kind, r):
+    '''실내 넷. 기둥과 같은 원근(가운데로 갈수록 멀고 옅다)을 쓰되 사물이 다르다: 실내 스테이지의 뒷벽이 모두 같은 기둥이었다(1-1 7차 심사)'''
+    m = np.zeros((H, W)); x = np.arange(W)[None, :].astype(float); y = np.arange(H)[:, None].astype(float)
+    def put(t): np.maximum(m, t, out=m)
+    def box(cx, w, top, low, k, e=1.6):  # 먹 획으로 두른 네모
+        ax, ay = np.abs(x - cx) - w, np.maximum(top - y, y - low); d = np.maximum(ax, ay); put(np.exp(-(d / e) ** 2) * k * smooth((low + 30 - y) / 60.))
+    if kind == 'pw':  # 높은 창: 위가 둥글고 창살이 있다. 유리에는 빛이 비어 있고 둘레 벽이 어둡다
+        for cx in (52, 138, 204, 276, 342, 428):
+            z = abs(cx - 240) / 188.; w = 12 + 22 * z; top = 132 - 92 * z; low = 250 + 54 * z; k = .22 + .4 * z
+            arch = np.where(y < top + w, np.hypot(x - cx, (y - top - w)) - w, np.abs(x - cx) - w); ins = (arch < 0) & (y < low)
+            put(np.exp(-(arch / (1.4 + 1.8 * z)) ** 2) * (y < low + 2) * k * 1.25); put(np.where((arch > 0) & (arch < 9 + 9 * z) & (y < low + 8), k * .42, 0))
+            for q in (-.34, .34): put(np.exp(-((x - cx - q * w) / (.9 + .7 * z)) ** 2) * ins * k)
+            for q in range(1, 6): put(np.exp(-((y - top - (low - top) * q / 5.6) / (.9 + .7 * z)) ** 2) * ins * k * .9)
+            put(np.where((np.abs(x - cx) < w * 1.35) & (np.abs(y - low - 3) < 2 + 3 * z), k * 1.3, 0))
+    elif kind == 'pb':  # 배관: 굵기가 다른 관이 천장에서 내려와 꺾이고, 이음매마다 테가 있다
+        for cx, w0 in ((34, 15), (74, 7), (122, 10), (166, 5), (206, 6), (282, 6), (318, 5), (362, 11), (408, 7), (448, 14)):
+            z = abs(cx - 240) / 208.; w = w0 * (.55 + .6 * z); d = np.abs(x - cx) / w; k = .2 + .42 * z; low = 236 + 84 * z + 20 * r.rand()
+            put(np.where(d < 1, .34 + .66 * d ** 2.4, 0) * k * smooth((low - y) / 46.))
+            for q in range(3): yy = 40 + q * 74 + r.rand() * 42; put(np.where((d < 1.42) & (np.abs(y - yy) < 2.6 + 3 * z) & (yy < low - 30), k * 1.35, 0))
+        for yy, h, a, b in ((46, 9, 20, 200), (74, 6, 262, 470), (28, 6, 210, 400)):
+            d = np.abs(y - yy - 3 * np.sin(x / 90.)) / h; put(np.where((d < 1) & (x > a) & (x < b), .3 + .6 * d ** 2, 0) * (.24 + .36 * np.abs(x - 240) / 240.))
+    elif kind == 'pc':  # 휘장: 양옆에서 늘어져 가운데로 걷힌 천. 주름이 위에서 아래로 벌어진다
+        for side in (-1, 1):
+            u = (x - 240) * side / 240.; edge = .2 + .62 * smooth((y - 30) / 170.) - .16 * smooth((y - 205) / 90.); inn = u - edge
+            fold = .5 + .5 * np.sin((u * (19 - 4 * y / H) + .35 * np.sin(y / 47. + side)) * np.pi); put(np.where(inn > 0, (.14 + .5 * fold ** 2.2) * (.32 + .55 * u), 0) * smooth(inn / .03) * smooth((330 - y) / 90.))
+            put(np.exp(-(inn / .011) ** 2) * .5 * smooth((316 - y) / 70.))
+            tie = np.exp(-((y - 204 - 18 * (u - .8)) / 5.) ** 2) * (u > edge - .01); put(tie * .6)
+        sag = 34 + 20 * np.abs(np.sin(x / W * np.pi * 4)); put(np.where(y < sag, (.2 + .3 * (.5 + .5 * np.sin(x / 5.3))) * (.4 + .6 * y / sag), 0)); put(np.exp(-((y - sag) / 2.) ** 2) * .5)
+    else:  # 기계 선반: 키 큰 함이 늘어서고 층마다 가는 줄과 작은 창이 있다
+        for cx in (44, 122, 184, 296, 358, 436):
+            z = abs(cx - 240) / 196.; w = 13 + 24 * z; top = 118 - 78 * z; low = 250 + 62 * z; k = .2 + .4 * z; ins = (np.abs(x - cx) < w) & (y > top) & (y < low)
+            put(np.where(ins, k * (.36 + .3 * (np.abs(x - cx) / w) ** 3), 0) * smooth((low - y) / 50.)); box(cx, w, top, low, k * 1.3, 1.2 + z)
+            n = 9
+            for q in range(1, n):
+                yy = top + (low - top) * q / n; put(np.exp(-((y - yy) / (.8 + .6 * z)) ** 2) * ins * k * 1.25)
+                mid, off = yy + (low - top) / n * .5, (r.rand() - .5) * w * .5; put(np.where((np.abs(x - cx - off) < w * (.2 + .25 * r.rand())) & (np.abs(y - mid) < .9 + .9 * z), k * 1.7, 0))  # 얇은 틈: 네모 창을 내면 빌딩으로 읽힌다
+                if r.rand() < .6: put(np.where(np.hypot(x - cx + off * .8 + w * .3, y - mid + 3 * z) < 1.1 + 1.2 * z, k * 1.9, 0))
+            yy = top + 10 + 50 * np.abs(np.sin((x - cx) / (w * 2.4))); put(np.exp(-((y - yy - 26 * z) / 1.5) ** 2) * (np.abs(x - cx) < w * 1.9) * k * .9)  # 함과 함을 잇는 늘어진 전선
+    return m * (.9 + .1 * r.rand(H, W))
 
 
 def item(tok):
@@ -172,6 +221,7 @@ def bake(i):
     m = m * (1 - smooth((yy - 262) / 100.)) * smooth((np.arange(H)[:, None] + 4) / 46.) * side[None, :]
     cells = np.zeros((CH, W)); names = (MORE[i + 1].split() if i + 1 in MORE else [t.split('@')[0] for t in things][::-1])
     names = [n for n in names if n not in ('r:cloud', 'r:sun', 'r:moon')] or names
+    names = list(dict.fromkeys(names)); assert len(names) >= 3, (i + 1, names)
     for c in range(3):
         n = names[c % len(names)]; t = ink(n, 178 if c < len(names) else 132, c >= len(names), 148); h, w = t.shape
         t = t * (1 - .8 * smooth((np.arange(h) / h - .74) / .26))[:, None]; over(cells, t, c * CW + (CW - w) // 2, CH - 6 - h)

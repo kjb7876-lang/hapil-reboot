@@ -27,6 +27,9 @@
 | media/arcade-v43-ink/finish-ink.webp | 1 | 12-25 저장소의 붓 획 계산 코드로 그림(외부 그림·생성 도구 없음). 도구 tools/build-finish-ink-v43.py | 직접 제작 | 필요 없음 |
 | media/arcade-v43-ink/burst-ink.webp | 1 | 1-1 저장소의 붓 획 계산 코드로 그림(외부 그림·생성 도구 없음). 도구 tools/build-big-burst-v43.py | 직접 제작 | 필요 없음 |
 | media/arcade-v43-ink/side-peaks.webp | 1 | 1-1 저장소의 산수 계산 코드로 그림(외부 그림·생성 도구 없음). 도구 tools/build-side-peaks-v43.py | 직접 제작 | 필요 없음 |
+| media/arcade-v43-ink/slab.webp | 1 | 1-1 저장소의 계산 코드로 그린 젖은 먹 결(외부 그림·생성 도구 없음). 도구 tools/build-ink-slab-v43.py | 직접 제작 | 필요 없음 |
+| media/arcade-v43/p7_sedan.webp | 1 | 위 12-24 조각을 1-1 저장소의 계산 코드로 먹 덩이로 다시 칠함(외부 그림·생성 도구 없음). 도구 tools/ink-night-car-v43.py | 직접 제작 | 필요 없음 |
+| media/arcade-v43 보스·중간보스 시트(manifest 의 hd:2) | 298 | 1-1 같은 원화를 두 배 크기로 다시 자름. 확대는 이 컴퓨터 안에서 Real-ESRGAN(BSD-3-Clause)으로 함. 새로 그린 그림 아님. 도구 tools/build-hd-art-v43.py | 원화의 권리를 그대로 따름 | 필요 없음(모델은 게임에 들어가지 않음) |
 | 효과음 (녹음 조각을 받기 전·없는 소리) | - | 코드로 합성(src/audio-v37.js 등) | 가능 | 필요 없음 |
 | src/janggu-bank-v43.js(장구·가야금 소리) | 1 | Fluid R3 GM 원음을 다듬음(tools/build-janggu-bank-v43.py) | 가능(CC BY 3.0) | 배경음악과 같은 줄로 이미 표기돼 있음 |
 | media/gunner.webp | 1 | 기억사수 기본 그림. 사용자가 AI 로 만든 그림(사용자 12-20 "다ai로 만들었는데") | AI 도구 약관 확인(아래 3) | 필요 없음 |

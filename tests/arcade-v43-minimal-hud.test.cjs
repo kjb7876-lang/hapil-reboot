@@ -52,3 +52,17 @@ test('minimal HUD: the boss HP bar steps back while bullets pass under it',()=>{
  // 휴대폰은 줄이 판 밖 띠에 있다: 밑으로 지나는 탄이 없으니 흐려지지 않는다(까닭 없는 회색, 심사 12-31)
  const phone={hidden:false,n:0,setAttribute(){this.n++;}};make('mobile',phone)(run(180,20));assert.equal(phone.n,0,'on phones the bar sits outside the board and never fades');
 });
+
+test('the bloom flower steps back while a bullet or the hero is under it, and is measured only once per bloom',()=>{
+  const el={hidden:false,at:{},n:0,setAttribute(k,v){this.at[k]=v;this.n++;},getBoundingClientRect(){return {left:280,top:560,right:350,bottom:630,width:70,height:70};}};
+  let measured=0;const canvas={getBoundingClientRect(){measured++;return {left:0,top:0,width:360,height:640};}};
+  const step=new Function('$','W','canvas','compact','var hudUnder=0,bloomBox=null,bloomWait=0,bloomUnder=0;'+body('bloomClear')+'return bloomClear;')(()=>el,360,canvas,true);
+  const run=(x,y,ready=true,px=180,py=500)=>({n:x===undefined?0:1,bx:[x],by:[y],player:{x:px,y:py},hue:{ready}});
+  step(run(300,600,false));assert.equal(el.n,0,'no flower, nothing written');
+  for(let i=0;i<40;i++)step(run());assert.equal(el.n,0,'nothing under it: full ink');assert.equal(measured,1,'layout is read once');
+  step(run(300,600));assert.equal(el.at['data-under'],'1');
+  for(let i=0;i<10;i++)step(run());assert.equal(el.at['data-under'],'1','no flicker between bullets');
+  for(let i=0;i<10;i++)step(run());assert.equal(el.at['data-under'],'0');
+  step(run(undefined,undefined,true,320,600));assert.equal(el.at['data-under'],'1','the hero is never hidden either');
+  step(run(undefined,undefined,false));assert.equal(el.at['data-under'],'0','spent: the next flower opens in full ink');
+});
