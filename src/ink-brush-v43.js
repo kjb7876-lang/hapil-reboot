@@ -144,17 +144,25 @@
       c.closePath();c.translate((seed*37)%PARCH,(seed*53)%PARCH);c.scale(z,z);c.fillStyle=set[k].ink;c.fill();c.restore();}
     c.restore();
   }
-  /* 원이 걷힌다: 한 방울 떨어진 먹처럼 가운데부터 말라, 까슬한 가장자리만 남았다가 스러진다. 붓결을 둥글게 오리면 얼룩말 무늬나 돌멩이로 보였다(1-2) */
-  var ROUND=192,rounds=[],roundInk='';
+  /* 원이 걷힌다: 한 방울 떨어진 먹처럼 가운데부터 말라, 둘레에 마른 붓털 자국만 토막토막 남았다가 스러진다. 매끈하게 옅어지면 갈색 공이나 도넛으로 보였고, 붓결을 둥글게 오리면 얼룩말 무늬나 돌멩이로 보였다(1-2) */
+  var ROUND=192,HAIRS=34,rounds=[],roundInk='';
+  function bakeRound(k){
+    var d=canvas(ROUND,ROUND),g=d.getContext('2d'),u=k/(PARCH_STEPS-1),f=ROUND*BLOT,M=ROUND/2,h,i,q,a,p,v,on,t;
+    function roll(n){n=Math.sin(n*127.1+31.7)*43758.5453;return n-Math.floor(n);}
+    function edge(a){return 1+.02*Math.sin(a*3+.4)+.014*Math.sin(a*5+1.3)+.011*Math.sin(a*11)+.008*Math.sin(a*19+2.1);}
+    raw(1);try{g.fillStyle=g.strokeStyle='rgb('+dryInk+')';g.lineCap='round';
+      for(q=0;q<3&&u<.5;q++){g.globalAlpha=.1*(1-2*u);g.beginPath();for(i=0;i<=90;i++){a=Math.PI*2*i/90;p=f*(.96-.05*q)*edge(a+q);g.lineTo(M+Math.cos(a)*p,M+Math.sin(a)*p);}g.fill();} // 아직 젖은 속
+      for(h=0;h<HAIRS;h++){t=h/HAIRS;on=false;g.globalAlpha=(.95-.55*t)*(.55+.45*roll(h*3.7));g.lineWidth=f*(.008+.014*roll(h*5.1));
+        for(i=0;i<=120;i++){a=Math.PI*2*i/120;v=.58+.24*Math.sin(a*2+1.1)+.17*Math.sin(a*3+2.4+t*1.5)+.34*(roll((i>>2)+h*41)-.5)+.2*(roll((i>>4)+h*7)-.5);p=f*(.985-.34*t*(1-.4*u))*edge(a);
+          if(v>.36+.5*u+.26*t){if(!on){g.beginPath();g.moveTo(M+Math.cos(a)*p,M+Math.sin(a)*p);on=true;}else g.lineTo(M+Math.cos(a)*p,M+Math.sin(a)*p);}else if(on){g.stroke();on=false;}}
+        if(on)g.stroke();}
+    }finally{raw(-1);}
+    return d;
+  }
   function dryRound(c,x,y,R,e,o){
-    if(!ready())return false;var k=Math.floor((e*1.1+.02)*PARCH_STEPS),q,g,d,z=R/BLOT,u,h,i,a,f,p;if(k>=PARCH_STEPS)return true;k=Math.max(0,k);
+    if(!ready())return false;var k=Math.floor((e*1.1+.02)*PARCH_STEPS),z=R/BLOT;if(k>=PARCH_STEPS)return true;k=Math.max(0,k);
     if(roundInk!==dryInk){rounds.forEach(function(r){if(r)r.width=r.height=0;});rounds=[];roundInk=dryInk;}
-    if(!rounds[k]){d=rounds[k]=canvas(ROUND,ROUND);g=d.getContext('2d');u=k/(PARCH_STEPS-1);f=ROUND*BLOT;raw(1);
-      try{g.fillStyle='rgb('+dryInk+')'; // 둘레는 잔물결이 겹친 물 자국이다. 얼룩 그림의 윤곽을 그대로 쓰면 옅어졌을 때 팔각형으로 보였다
-        for(q=0;q<5;q++){g.globalAlpha=.34;g.beginPath();for(i=0;i<=120;i++){a=Math.PI*2*i/120;p=f*(.97-.02*q)*(1+.02*Math.sin(a*3+k*.2)+.014*Math.sin(a*5+1.3)+.011*Math.sin(a*11+q)+.009*Math.sin(a*19+q*2.1)+.006*Math.sin(a*31+q*3.3));g.lineTo(ROUND/2+Math.cos(a)*p,ROUND/2+Math.sin(a)*p);}g.fill();}
-        g.globalAlpha=1;g.globalCompositeOperation='destination-out';
-        for(i=0;i<9;i++){a=i*2.4+k*.15;p=i?f*.34*(.5+.5*Math.sin(i*5.3)):0;h=f*(.42+.72*u)*(i?.62:1);p=g.createRadialGradient(ROUND/2+Math.cos(a)*p,ROUND/2+Math.sin(a)*p,0,ROUND/2+Math.cos(a)*p,ROUND/2+Math.sin(a)*p,h);p.addColorStop(0,'rgba(0,0,0,'+(.3+.4*u).toFixed(2)+')');p.addColorStop(.55,'rgba(0,0,0,'+(.24+.3*u).toFixed(2)+')');p.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=p;g.fillRect(0,0,ROUND,ROUND);}
-      }finally{raw(-1);}}
+    if(!rounds[k])rounds[k]=bakeRound(k);
     c.save();c.globalAlpha*=opt(o,'alpha',1);c.translate(x,y);c.rotate(opt(o,'seed',0)*1.7);c.drawImage(rounds[k],-z/2,-z/2,z,z);c.restore();return true;
   }
   /* 젖은 먹 한 면(1-1): 넓은 판정 면을 평붓 줄무늬로 메우면 바코드처럼 보였다. 농담이 번진 먹 결(tools/build-ink-slab-v43.py)을 깔고, 물결치는 가장자리에 먹이 고인다.

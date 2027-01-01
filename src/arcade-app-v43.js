@@ -2395,11 +2395,11 @@
   var FAN_LOOK={braid:'vine',feather:'plume',flame:'flame',wave:'curl',ripple:'curl',eye:'curl',crack:'crack',coins:'shard',bricks:'shard',gear:'shard',chain:'hand',clock:'hand',circuit:'wire',road:'wire'};
   function fanLook(s){var B=global.HapilInkBands,t=B&&B.THEMES[sheetWho(s)];return t&&FAN_LOOK[t[0]]||'ray';}
   function fanRay(g,look,a,len,w,seed){
-    var P=[],n=look==='crack'||look==='wire'?9:22,i,t,x,y,side=hash01(seed*3)<.5?-1:1,ph=hash01(seed)*TAU,off=0,L=[],R=[],half,c=Math.cos(a),e=Math.sin(a);
+    var P=[],n=look==='crack'||look==='wire'?9:look==='shard'?11:22,i,t,x,y,side=hash01(seed*3)<.5?-1:1,ph=hash01(seed)*TAU,off=0,L=[],R=[],half,c=Math.cos(a),e=Math.sin(a);
     for(i=0;i<=n;i++){t=i/n;x=16+(len-16)*t;
       y=look==='vine'?len*.055*Math.sin(ph+t*7.5)*(.35+t)+len*.02*Math.sin(ph*2+t*19):look==='flame'?len*.07*Math.sin(ph+t*5.2)*t*(1+t):look==='plume'?side*len*.24*t*t:look==='curl'?side*len*.3*Math.pow(t,2.6):0;
       if(look==='crack')y=off=i&&i<n?off*.5+(hash01(seed*7+i*3)-.5)*len*.17:off*.5;if(look==='wire'){if(i%3===1)off+=(hash01(seed*5+i)<.5?-1:1)*len*.055;y=off;}
-      half=look==='hand'?(t<.72?w*.34:t<.8?w*(.34+(t-.72)*13):w*1.38*(1-t)/.2):look==='wire'?w*.36:look==='crack'?w*.8*(1-t*.9):look==='plume'?w*1.5*Math.sin(Math.PI*Math.min(1,.1+t*.9)):look==='flame'?w*1.5*Math.pow(1-t,.8):look==='curl'?w*1.15*(1-t*.86):w*(1-t*.92);
+      half=look==='hand'?(t<.72?w*.34:t<.8?w*(.34+(t-.72)*13):w*1.38*(1-t)/.2):look==='wire'?w*.36:look==='crack'?w*.8*(1-t*.9):look==='plume'?w*1.5*Math.sin(Math.PI*Math.min(1,.1+t*.9)):look==='flame'?w*1.5*Math.pow(1-t,.8):look==='curl'?w*1.15*(1-t*.86):look==='shard'?w*1.35*Math.pow(1-t,.7)*(.55+.75*hash01(seed*29+i*3)):w*(1-t*.92);
       P.push([c*x-e*y,e*x+c*y,half*(.82+.36*hash01(seed*11+i))]);}
     g.fillStyle=g.strokeStyle='#fffaf0';g.beginPath();
     for(i=0;i<=n;i++){var p=P[Math.max(0,i-1)],q=P[Math.min(n,i+1)],nx=p[1]-q[1],ny=q[0]-p[0],d=Math.hypot(nx,ny)||1;nx*=P[i][2]/d;ny*=P[i][2]/d;L.push([P[i][0]+nx,P[i][1]+ny]);R.push([P[i][0]-nx,P[i][1]-ny]);}
@@ -2407,7 +2407,7 @@
     if(look==='vine'||look==='plume'||look==='crack')for(i=3;i<n-1;i+=look==='crack'?2:3){var up=(i+seed|0)%2?1:-1,at=a+up*(look==='plume'?.5:.85),k=len*(look==='vine'?.045:look==='plume'?.13:.15)*(.6+.7*hash01(seed+i*5)),bw=P[i][2]*.55;g.beginPath();g.moveTo(P[i][0]+e*bw,P[i][1]-c*bw);g.lineTo(P[i][0]+Math.cos(at)*k,P[i][1]+Math.sin(at)*k);g.lineTo(P[i][0]-e*bw,P[i][1]+c*bw);g.closePath();g.fill();} // 가시, 깃가지, 곁금
     if(look==='curl'){g.lineWidth=w*.5;g.lineCap='round';g.beginPath();var z=P[n],r0=len*.075,ca=a+side*1.05;g.moveTo(z[0],z[1]);for(i=1;i<=16;i++){t=i/16;ca+=side*.34;r0*=.93;z=[z[0]+Math.cos(ca)*r0*.5,z[1]+Math.sin(ca)*r0*.5];g.lineTo(z[0],z[1]);}g.stroke();} // 끝이 말린 물결
     if(look==='wire')for(i=2;i<=n;i+=3){g.beginPath();g.arc(P[i][0],P[i][1],w*(i===n?1:.75),0,TAU);g.fill();}
-    if(look==='shard'){g.save();g.globalCompositeOperation='destination-out';g.strokeStyle='#000';g.lineCap='butt';for(i=0;i<5;i++){t=.16+.17*i+.07*hash01(seed*13+i);g.lineWidth=len*(.012+.03*hash01(seed*17+i));g.beginPath();x=16+(len-16)*t;y=w*3;off=(hash01(seed*19+i)-.5)*len*.07;g.moveTo(c*(x-off)+e*y,e*(x-off)-c*y);g.lineTo(c*(x+off)-e*y,e*(x+off)+c*y);g.stroke();}g.restore();} // 부서진 돌 조각
+    if(look==='shard'){g.save();g.globalCompositeOperation='destination-out';g.strokeStyle='#000';g.lineCap='butt';for(i=0;i<3;i++){t=.3+.2*i+.1*hash01(seed*13+i);g.lineWidth=2.2+2.6*i*hash01(seed*17+i);g.beginPath();x=16+(len-16)*t;y=w*3;off=(hash01(seed*19+i)<.5?-1:1)*w*(2.2+2.4*hash01(seed*23+i));g.moveTo(c*(x-off)+e*y,e*(x-off)-c*y);g.lineTo(c*(x+off)-e*y,e*(x+off)+c*y);g.stroke();}g.restore();} // 부서진 돌 조각
   }
   function standFan(n,id,look){
     look=look||'ray';if(fansFor!==id+look){fans.forEach(dropCanvas);fans=[];fansFor=id+look;}if(fans[n])return fans[n];
