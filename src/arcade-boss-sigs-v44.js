@@ -238,7 +238,7 @@
   // 예고: 맞을 자리 전체에 붉은 물이 들고 같은 붉은 붓이 f 만큼 자란다(붓 도구의 omen). 먹은 판정이 켜질 때에만 쓴다.
   function omen(c,st,k,B,seed,f){
     var o={seed:seed};
-    if(st.kind==='rect'){var r=rectAt(st,k);o.from=st.vy<0||st.vx<0?-1:1;B.omenArea(c,r[0],r[1],r[2],r[3],f,o);}
+    if(st.kind==='rect'){var r=rectAt(st,k);if(st.vy<0){r[3]=Math.min(r[3],LOW+10);o.along='y';}o.from=st.vy<0||st.vx<0?-1:1;B.omenArea(c,r[0],r[1],r[2],r[3],f,o);}
     else if(st.kind==='bar'){var l=barAt(st,k);B.omenBar(c,l[0],l[1],l[2],l[3],st.w,f,o);}
     else if(st.kind==='ring')B.omenBand(c,st.x,st.y,st.r+st.dr*k,st.w,st.gap+st.half,st.gap-st.half+TAU,f,o);
     else B.omenDisc(c,st.x+(st.vx||0)*k,st.y+(st.vy||0)*k,st.r+(st.dr||0)*k,f,o);
