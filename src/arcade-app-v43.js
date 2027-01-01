@@ -1028,10 +1028,10 @@
     var dv=Math.max(0,Math.min(.05,visual-waySeen)),dt=Math.max(0,Math.min(6,s.tick-wayTick)),was=landBoss,rush,ease=Math.min(1,dv*2.2);waySeen=visual;wayTick=s.tick;landBoss=atPlace(s);
     if(landBoss&&!was)landRush=0;landRush+=dv;var t=Math.min(1,landRush/RUSH);rush=landBoss?Math.sin(Math.PI*Math.sqrt(t)):0;
     wayPace+=((landBoss?.3:1)-wayPace)*Math.min(1,dv*1.6);way+=dv*14*(wayPace+rush*11);wayWall+=dt*.42*(Math.max(.34,wayPace)+rush*5);bankStep(s,Math.min(.1,dt/60));
-    var on=landBoss&&landRush>RUSH*.3?1:0;landK+=(on-landK)*Math.min(1,dv*(on?1.5:3));openK+=((landBoss?1:0)-openK)*ease*.6;
+    var on=landBoss&&landRush>RUSH*.3?1:!landBoss&&s.boss&&s.boss.present&&s.boss.mid&&s.stage==='card'?LAND_MID:0;landK+=(on-landK)*Math.min(1,dv*(on>landK?1.5:3));openK+=((landBoss?1:0)-openK)*ease*.6;
     landNear+=((landBoss&&hueSeg.last?1:0)-landNear)*Math.min(1,dv*.9);if(!landBoss&&landK<.01){landK=0;landNear=0;}
   }
-  var wayPace=1;
+  var wayPace=1,LAND_MID=.46; // 중간보스 뒤에는 같은 풍경이 안개에 잠긴 채 어렴풋이 비친다(보스전에서야 걷힌다). 아무것도 없어 허전했다(1-1 7차 심사)
   function loadLand(index){ // 물감은 받을 때 한 번 입힌다: 위는 그곳의 색, 아래는 먹. 한 장에서 먼 풍경(480×400)과 물건 세 칸(160×200)을 떼어 둔다
     if(!Ink||!Ink.raw||lite||landArt[index]||typeof Image==='undefined'||!Arcade.STAGES[index])return;for(var k in landArt)if(+k!==index&&+k!==index+1&&+k!==index-1)delete landArt[k];landArt[index]=1;
     var im=new Image();im.onload=function(){
