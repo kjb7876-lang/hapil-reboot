@@ -787,13 +787,18 @@
         else{clockwork(g,b.x,b.y,b.size*.28,b.rot+f*.18,(1-f/10)*.62,10,true);timeNeedle(g,b.x,b.y,b.rot,b.size*.5,(1-f/10)*.55,7);}}else{var M=kit();if(M){if(inkRed)M.put(g,'burst',b.x,b.y,b.size*(.3+.36*(1-Math.pow(1-f/10,3))),{rot:b.rot,alpha:.72*(f<3?1:1-(f-3)/7)*(1-.65*giveWay),tone:RED_INK});else splash(g,M,b.x,b.y,b.size*.7,f/10,b.rot,.5);}else cell(g,'burst',f,b.x,b.y,b.rot,b.size,(f<3?.8:f<8?.62:.62*(1-(f-8)/2)));}}
     g.restore();raw(-1);
   }
+  /* 영웅 곁에 뜨는 작은 글 밑의 한지 한 조각(1-1 12차 준비: 바위와 먹 공격 위에서 '자동 필살 Lv.5' 가 읽히지 않았다) */
+  function wordStrip(g,x,y,w,sub){
+    var l=x-w/2-8,r=x+w/2+9;g.save();g.fillStyle='rgba(246,239,222,.84)';g.beginPath();g.moveTo(l+2,y-8.5);g.lineTo(x-w*.1,y-9.6);g.lineTo(r-3,y-8.8);g.lineTo(r,y-2);g.lineTo(r-2.4,y+3);g.lineTo(r-.6,y+8.2);g.lineTo(x+w*.16,y+9.4);g.lineTo(l+1,y+8.4);g.lineTo(l-1.6,y+1.5);g.lineTo(l+1.4,y-3);g.closePath();g.fill();
+    if(sub){g.globalAlpha*=.7;g.fillRect(x-w*.55,y+8,w*1.1,15);}g.restore();
+  }
   function drawTexts(g,t,above){ // above: 판 아래에 보스 신호 띠가 떠 있으면 글을 영웅 머리 위로 옮긴다
     drawCutin(g,t,360,640);
     var rows=[];for(var i=texts.length-1;i>=0;i--){var o=texts[i],age=t-o.t0,life=o.big?1.6:1.1;if(age>life){texts.splice(i,1);continue;}
       var a=age<.12?age/.12:1-Math.max(0,age-life*.6)/(life*.4),y=o.y-age*16,x=Math.max(70,Math.min(290,o.x));if(o.follow&&heroAt){x=Math.max(70,Math.min(290,heroAt[0]));y=heroAt[1]<560&&!(above&&heroAt[1]>500)?heroAt[1]+62:heroAt[1]-78;} // 자동 필살 글은 영웅을 따라다닌다(제자리에 두면 움직인 영웅이 덮었다)
       var up=o.big?19:13,down=o.sub?20:5;rows.forEach(function(r){if(Math.abs(r[0]-x)<150&&y+down>r[1]&&y-up<r[2])y=r[1]-down;});rows.push([x,y-up,y+down]); // 한꺼번에 뜬 글(필살과 공격이 같이 오를 때)은 겹치지 않게 위로 쌓는다. 새 글일수록 제자리다
       raw(1);g.save();g.globalAlpha=a;g.textAlign='center';g.font=(o.big?'700 20px ':'700 13px ')+SERIF;g.lineWidth=3;g.strokeStyle='rgba(255,253,246,.9)';g.fillStyle='rgba(30,26,24,1)';
-      if(!inkOn()){g.strokeStyle='rgba(0,0,0,.7)';g.fillStyle='#bff6ff';}var line=localText(o.text),width=Math.min(x,360-x)*2-8;g.strokeText(line,x,y,width);g.fillText(line,x,y,width);
+      if(!inkOn()){g.strokeStyle='rgba(0,0,0,.7)';g.fillStyle='#bff6ff';}var line=localText(o.text),width=Math.min(x,360-x)*2-8;if(inkOn()&&!o.big)wordStrip(g,x,y-4.5,Math.min(width,g.measureText(line).width),o.sub);g.strokeText(line,x,y,width);g.fillText(line,x,y,width);
       if(o.sub){g.font='600 11px '+SERIF;var sub=localText(o.sub);g.strokeText(sub,x,y+15,width);g.fillText(sub,x,y+15,width);}g.restore();raw(-1);}
   }
 
