@@ -560,7 +560,8 @@
     const c=layer.getContext('2d');if(!c)return false;
     // 판만 한 층을 새로 칠하는 값이 한 프레임에서 가장 컸다(12-31 렉): 한 틱 전에 칠한 것이면 그대로 한 번 더 얹는다. 맞는 동안에는 늘 새로 칠한다: 그림 칸이 넘어가는 틱에 빈 자리에서 맞았다(1-1, 3스테이지)
     const top=areaTop(rec),y0=top>24&&!OPEN_TOP.has(e.art.style)?Math.floor(top)-2:0; // 이 위는 어차피 붓털로 지운다: 칠하지도 얹지도 않는다
-    const lay=()=>{ink.raw(1);ctx.save();try{ctx.drawImage(layer,0,y0*k,w,h-y0*k,0,y0,W,H-y0);}finally{ctx.restore();ink.raw(-1);}};
+    // 판 밖으로 이어지는 화면에서는 맨 끝줄을 바로 안쪽 줄로 덮는다: 원화의 밝은 테가 끝줄에도 둘려 여백과의 이음매에 흰 줄이 섰다(1-1)
+    const lay=()=>{ink.raw(1);ctx.save();try{ctx.drawImage(layer,0,y0*k,w,h-y0*k,0,y0,W,H-y0);if(room[1])ctx.drawImage(layer,0,h-Math.round(3*k),w,1,0,H-2,W,2);}finally{ctx.restore();ink.raw(-1);}};
     if(layerFor===e&&tick>=layerTick&&tick-layerTick<=1&&layerK===k&&(tick===layerTick||!mayHurt(e,tick))){lay();kept();return true;}
     layerFor=null;layerTick=tick;layerK=k;
     c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='source-over';c.globalAlpha=1;c.clearRect(0,0,w,h);c.save();c.beginPath();c.rect(0,y0*k,w,h);c.clip();c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
@@ -599,7 +600,8 @@
       coverage:p?.cuts?p.coverage:null,maxClip:p&&!p.cuts?p.coverage:null,cuts:P.cutStatus(p,ph),safeLane:p?.safeLane??null,origin:p?.origin??null,timing:p?.timing??null}:null;
   }
   function fixtureAtlas(s,get){overrides.set(s,get);} // test-only injection, not a browser hook.
-  const api={around,slots,slotFor,preload,step,holding,pending,owes,left,active,hit,paint,inspect,firstContactAt,touch,landed,cue};
+  const pieces=s=>!!encounters.get(s)?.event?.earlySource; // 낱낱의 조각으로 그리는 공격인가(앱이 여백을 잇는 법이 다르다)
+  const api={around,pieces,slots,slotFor,preload,step,holding,pending,owes,left,active,hit,paint,inspect,firstContactAt,touch,landed,cue};
   if(typeof module==='object'&&module.exports){api.fixtureAtlas=fixtureAtlas;}
   return Object.freeze(api);
 });
