@@ -49,7 +49,7 @@
   var images={},loading={},failed={},tries={},raws={},want={},manifest=null,orbs=[],shotSprite=null,redShotSprite=null,homingSprite=null,circleSprite=null,wrathCircleSprite=null,itemSprites=[],background=null,backgroundStage=-1,loadedStage=-1;
   var scale=1,lite=false,frameMs=16,framesSeen=0,seenMs=0,offsetX=0,offsetY=0,scaleCap=2,qualityMemo='',pendingElapsed=0,idleDirty=true,idleAt=-1;
   var state=null,mode='title',difficulty='normal',accumulator=0,lastStamp=0,visual=0,lastRun=null;
-  var particles=[],spellDim=0,flash=0,hurtFlash=0,hurtBeat=0,hurtDark=0,hurtRing=null,blow=null,VERMILION='#a8382a',shake=0,shock=null,banner=0,bannerTick=0,BANNER_TICKS=80,SPELL_BANNER_TICKS=42,bannerSpell=false,bannerTitle='',bannerSub='',toast=null;
+  var particles=[],spellDim=0,flash=0,hurtFlash=0,hurtBeat=0,hurtDark=0,hurtRing=null,blow=null,phaseCut=null,VERMILION='#a8382a',shake=0,shock=null,banner=0,bannerTick=0,BANNER_TICKS=80,SPELL_BANNER_TICKS=42,bannerSpell=false,bannerTitle='',bannerSub='',toast=null;
   var keys={},finger={active:false,id:null,x:0,y:0,relative:false,targetX:0,targetY:0},focusHeld=false,focusPointer=null,focusLatched=false,bombQueued=false,bloomQueued=false;
   var settings={music:true,sfx:true,hitSound:true,musicVolume:1,sfxVolume:1,screenShake:true,haptics:true,inkRedShots:true,lowQuality:false,abilityMemory:7,abilitySeoha:3,abilitySeohaB:7,abilityV:4,keyFocus:'Shift',keyBomb:'KeyX',handicapSpeed:1}; // 능력조절(사용자 11-20): 영웅별 0(끔)~7단계
   var fx=null,music=null,best=0,bests={},lastSpell=null,drill=null,DRILL_KEY='hapil-arcade-v43-drill',lastItemSound=0,progress=Progress.fresh(),saveOk=true;
@@ -1593,7 +1593,7 @@
   }
   function clearCombatPresentation(){
     particles.length=drifts.length=flashes.length=casts.length=emblems.length=0;
-    flash=hurtFlash=hurtBeat=hurtDark=shake=banner=0;shock=hurtRing=fall=blow=null;bombQueued=bloomQueued=false;heroOpacity=1;
+    flash=hurtFlash=hurtBeat=hurtDark=shake=banner=0;shock=hurtRing=fall=blow=phaseCut=null;bombQueued=bloomQueued=false;heroOpacity=1;
     if(HeroFx)HeroFx.reset();if(Finale)Finale.stop();if(Pop)Pop.reset();mobSeen.length=0;if(fx&&fx.reset)fx.reset();
   }
   function addParticle(x,y,vx,vy,life,color,size){if(particles.length<MAX_PARTICLES)particles.push({x:x,y:y,vx:vx,vy:vy,life:life,max:life,color:color,size:size});}
@@ -1705,7 +1705,7 @@
           flash=fall.finale?0:Ink?.18:.8;shake=16;play(card&&card.mid?'bossBurst':'bossDown',dn.x);aim=fall.finale&&Finale.aim();bump(card&&card.mid?'midBoss':'boss',dn.x,dn.y,aim?aim.x:0,aim?aim.y:-1); // 획이 지나간 쪽으로 밀린다
         }
       }
-      else if(e==='break'){play('phaseBreak',s.boss.x);flash=.6;shock={x:s.boss.x,y:s.boss.y,r:10,ink:true};shake=3;bump('phase',s.boss.x,s.boss.y,0,-1);}
+      else if(e==='break'){play('phaseBreak',s.boss.x);flash=.6;shock={x:s.boss.x,y:s.boss.y,r:10,ink:true};shake=3;if(s.boss.present&&!s.boss.leaving)breakPhase(s.boss);bump('phase',s.boss.x,s.boss.y,0,-1);}
       else if(e==='extend')play('extend',s.player.x);
       else if(e==='capture'||e==='bombGain')play('seal');
       else if(e==='autoBomb'||e==='captureMiss')noteSpell(s);
@@ -2130,8 +2130,16 @@
      밝아지는 것은 내가 때린 순간이다(맞은 순간은 어두워진다). 화면 흔들림을 껐으면 번쩍이지 않고 몸만 짙어진다. */
   var BLOW_HOLD=.1,BLOW_FADE=.34;
   function strikeHome(s){var b=s.boss,p=s.player,on=b&&b.present,x=on?b.x:W/2,y=on?b.y:H*.36,dx=x-p.x,dy=y-p.y,d=Math.max(1,Math.sqrt(dx*dx+dy*dy));if(Ink&&finaleReady())blow={t:0,x:x,y:y,dx:dx/d,dy:dy/d,quiet:calmMotion||!settings.screenShake};}
+  /* 한 페이즈가 깨지는 순간(1-1 7차 심사: 페이즈가 바뀌어도 아무 일이 없었다): 필살의 절정과 같은 종이와 먹선 한 컷에 보스가 먹 그림자로 굳고, 등 뒤로 큰 먹이 터져 바닥에 얼룩으로 남는다. 탄과 하트는 이 위에 그대로 보인다 */
+  function breakPhase(b){
+    if(!Ink||lite||calmMotion||!settings.screenShake||!finaleReady())return;phaseCut={x:b.x,y:b.y,t:0,turn:hash01(b.x*.13+b.y*.07+visual)*TAU};flash=.25;shock=null;shake=9;
+    if(inkFlows()){Living.splash(b.x,b.y+10,62,2.6,1100,visual*5);Living.splash(b.x-46,b.y+46,26,1.7,620,visual*3+1);Living.splash(b.x+52,b.y+30,30,1.7,620,visual*3+2);}
+  }
+  function burstPhase(g,c){var K=global.HapilInkFx,u=c.t,grow=1-Math.pow(1-Math.min(1,u/.16),3),dry=Math.max(0,(u-.12)/.22),out=1-Math.max(0,(u-.2)/(CLIMAX_HOLD+CLIMAX_FADE-.2));if(!K||!(out>.01))return;g.save();g.globalAlpha=1;
+    K.bloom(g,c.x,c.y,210+230*grow+60*u,{rot:c.turn,dry:dry,alpha:out});K.bloom(g,c.x,c.y,150+150*grow,{rot:c.turn+1.9,flip:true,dry:dry,alpha:out});g.restore();}
   function blowLevel(){return blow?blow.t<BLOW_HOLD?1:Math.pow(Math.max(0,1-(blow.t-BLOW_HOLD)/BLOW_FADE),1.5):0;}
   function drawBlow(elapsed){
+    if(phaseCut){if(mode==='playing')phaseCut.t+=Math.min(.05,elapsed);if(phaseCut.t>CLIMAX_HOLD+CLIMAX_FADE)phaseCut=null;}
     if(!blow)return;var k=blowLevel(),g;if(mode==='playing')blow.t+=Math.min(.05,elapsed);if(blow.t>BLOW_HOLD+BLOW_FADE)blow=null;if(!blow||blow.quiet||!(k>.01))return;
     Ink.raw(1);ctx.save();ctx.globalAlpha=k;g=ctx.createRadialGradient(blow.x,blow.y,10,blow.x,blow.y,H*.8);g.addColorStop(0,'rgba(242,233,214,.94)');g.addColorStop(.3,'rgba(242,233,214,.74)');g.addColorStop(1,'rgba(242,233,214,.4)');ctx.fillStyle=g;ctx.fillRect(-24,-24,W+48,H+48);ctx.restore();Ink.raw(-1);cover(g,k);
   }
@@ -3282,13 +3290,15 @@
     var at=Ink&&!lite&&HeroFx&&HeroFx.strikes&&HeroFx.strikeAt?HeroFx.strikeAt():null;return !!at&&!at.auto&&at.u<=CLIMAX_HOLD+CLIMAX_FADE&&mode==='playing'&&s.tick<s.player.invulnerableUntil;
   }
   function drawClimax(s,ground){ // ground: 배경만 그려진 때. 맞기 직전 저절로 나간 필살의 종이는 여기서 배경만 밝힌다(보스와 큰 공격 위에 덮으면 먹이 잿빛으로 죽었다, 12-31 4차 심사)
-    var at=Ink&&!lite&&HeroFx&&HeroFx.strikeAt?HeroFx.strikeAt():null,b=s.boss,k,i,seed,g,a,r0,wide,c,n,far=900;climaxNow=0;if(!at||at.u>CLIMAX_HOLD+CLIMAX_FADE||mode!=='playing')return;
+    var at=Ink&&!lite&&HeroFx&&HeroFx.strikeAt?HeroFx.strikeAt():null,b=s.boss,k,i,seed,g,a,r0,wide,c,n,far=900;climaxNow=0;if((!at||at.u>CLIMAX_HOLD+CLIMAX_FADE)&&phaseCut)at={x:phaseCut.x,y:phaseCut.y,u:phaseCut.t,burst:phaseCut};if(!at||at.u>CLIMAX_HOLD+CLIMAX_FADE||mode!=='playing')return;
     k=at.u<CLIMAX_HOLD?1:1-(at.u-CLIMAX_HOLD)/CLIMAX_FADE;k=k*k*(3-2*k);if(at.auto)k*=ground?.5:.34;climaxNow=k*.8; /* 맞기 직전 저절로 나간 필살은 옅게만: 탄을 읽어야 하는 때이고, 잦으면 화면이 번쩍거린다 */if(!!ground!==!!at.auto)return;ctx.save();if(Ink.raw)Ink.raw(1);
     g=ctx.createRadialGradient(at.x,at.y,30,at.x,at.y,620);g.addColorStop(0,'rgba(255,252,244,'+(.97*k).toFixed(3)+')');g.addColorStop(.55,'rgba(250,244,230,'+(.9*k).toFixed(3)+')');g.addColorStop(1,'rgba(240,230,208,'+(.74*k).toFixed(3)+')');ctx.fillStyle=g;ctx.fillRect(-40,-40,W+80,H+80);cover(g);
     // 모이는 먹선: 바깥이 굵고 안으로 갈수록 뾰족하다. 두 틱마다 다른 결로 떨린다
     seed=Math.floor(at.u*22)*37+11;g=ctx.createLinearGradient(0,0,0,H);[[0,0],[.12,.86],[.84,.86],[.985,0]].forEach(function(e){g.addColorStop(e[0],'rgba(22,18,22,'+(e[1]*k).toFixed(3)+')');});ctx.fillStyle=g;ctx.beginPath(); // 판 위아래 끝에서는 붓이 떨어진다(띠에서 뚝 끊기지 않게)
     for(i=0;i<54;i++){n=Math.sin((i*12.9898+seed)*4.1414)*43758.5453;n-=Math.floor(n);a=TAU*(i+n*.8)/54;r0=170+190*((n*7.13)%1)+70*(1-k);wide=.006+.022*((n*3.7)%1);c=Math.cos;ctx.moveTo(at.x+c(a)*r0,at.y+Math.sin(a)*r0);ctx.lineTo(at.x+c(a-wide)*far,at.y+Math.sin(a-wide)*far);ctx.lineTo(at.x+c(a+wide)*far,at.y+Math.sin(a+wide)*far);ctx.closePath();}
     ctx.fill();
+    if(at.burst){burstPhase(ctx,at.burst);if(aroundOn)(function(c){aroundOver.push([null,1,function(g){Ink.raw(1);burstPhase(g,c);Ink.raw(-1);}]);})(at.burst);
+      if(b&&b.present&&bossDraw.layerOk&&meltBox){ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;ctx.drawImage(meltLayer,0,0,meltBox.w,meltBox.h,meltBox.x,meltBox.y,meltBox.w,meltBox.h);ctx.restore();}} // 터진 먹 앞으로 보스가 선다: 몸이 먹에 묻혀 사라졌다 나타나지 않게
     if(!ground&&b&&b.present&&bossDraw.layerOk&&meltBox){ // 보스는 먹 그림자 한 덩이로
       if(!climaxShade||climaxShade.width!==meltBox.w||climaxShade.height!==meltBox.h){dropCanvas(climaxShade);climaxShade=offscreen(meltBox.w,meltBox.h);}
       g=climaxShade.getContext('2d');g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='copy';g.drawImage(meltLayer,0,0,meltBox.w,meltBox.h,0,0,meltBox.w,meltBox.h);g.globalCompositeOperation='source-in';g.fillStyle='rgb(18,15,19)';g.fillRect(0,0,meltBox.w,meltBox.h);
@@ -4164,7 +4174,7 @@
     if(dq)seenDrill=dq[1]==='0';else if(global.navigator&&global.navigator.webdriver)seenDrill=true; // 자동 검사 브라우저는 실습을 건너뛴다(?drill=1 이면 보인다): 기존 화면 검사가 1스테이지 진행을 본다
     if(!continued&&!seenDrill&&!quiet&&!devMode&&run.stage===0&&!run.bossOnly&&!run.spellOnly&&!Number.isInteger(run.segment))drill={step:0,t:0,all:0,moved:0,focusT:0,bombs:0,done:-1,lx:state.player.x,ly:state.player.y};
     show('arcade-drill-skip',!!drill);
-    particles.length=0;drifts.length=0;inks.length=0;flash=hurtFlash=hurtBeat=hurtDark=shake=banner=0;shock=blow=null;hurtRing=null;toast=null;if(Impact)Impact.reset();if(HeroFx)HeroFx.reset();if(Finale)Finale.stop();accumulator=0;lastStamp=0;framesSeen=0;seenMs=0;rushStage=false;setMode('playing');
+    particles.length=0;drifts.length=0;inks.length=0;flash=hurtFlash=hurtBeat=hurtDark=shake=banner=0;shock=blow=phaseCut=null;hurtRing=null;toast=null;if(Impact)Impact.reset();if(HeroFx)HeroFx.reset();if(Finale)Finale.stop();accumulator=0;lastStamp=0;framesSeen=0;seenMs=0;rushStage=false;setMode('playing');
     if(global.HapilEyes)global.HapilEyes[quiet?'clear':'open'](); // 눈 뜨기(arcade-eyes-v43.js). 디버그 건너뛰기는 연출 없이
     if(continued&&continued.status==='rest'&&openPartyRest(state))return;
     if(expedition)saveExpedition(state,true);
