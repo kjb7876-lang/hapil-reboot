@@ -16,7 +16,7 @@ from PIL import Image, ImageFilter
 import importlib.util
 _s = importlib.util.spec_from_file_location('art', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'build-arcade-art-v43.py'))
 art = importlib.util.module_from_spec(_s); _s.loader.exec_module(art)
-HD, LIMIT, BASE_LIMIT = 2, 200000, 89000  # 선 자세 시트는 90KB 아래(tests/arcade-v43.test.cjs)
+HD, MID, LOW, LIMIT, BASE_LIMIT = 2, 1.5, 48, 200000, 89000  # 선 자세와 공격 시트는 90KB 아래(tests/arcade-v43.test.cjs, arcade-v43-skins.test.cjs)
 
 def specs():
     out = {}
@@ -39,13 +39,14 @@ def bleed(im):
     if know.any(): out[~done] = rgb[know].mean(0)
     return out.astype(np.uint8), al
 
-def net_of(models):
+def net_of(models, name='realesr-animevideov3-x4'):
     import ncnn
     n = ncnn.Net(); n.opt.num_threads = 1
-    n.load_param(models + '/realesrgan-x4plus-anime.param'); n.load_model(models + '/realesrgan-x4plus-anime.bin')
+    n.load_param(f'{models}/{name}.param'); n.load_model(f'{models}/{name}.bin')
     def one(a):
-        ex = n.create_extractor(); ex.input('data', ncnn.Mat(np.ascontiguousarray(a.transpose(2, 0, 1))))
-        return np.array(ex.extract('output')[1]).transpose(1, 2, 0)
+        keep = np.ascontiguousarray(a.transpose(2, 0, 1)); ex = n.create_extractor(); ex.input('data', ncnn.Mat(keep).clone())  # Mat 은 numpy 의 메모리를 그대로 본다: 복사해 두지 않으면 지워진 자리를 읽어 엉뚱한 그림이 나온다
+        o = np.array(ex.extract('output')[1]).transpose(1, 2, 0); assert np.isfinite(o).all() and abs(o).max() < 4, '모델 출력이 깨졌다'
+        return o
     def run(rgb, p=10, size=140):
         """작은 조각으로 나눠 키운다(한 번에 키우면 칸 하나에 2GB 넘게 쓴다). 조각은 p 점씩 겹쳐 이음매가 없다."""
         h, w = rgb.shape[:2]; a = np.pad(rgb, ((p, p), (p, p), (0, 0)), 'edge').astype(np.float32) / 255; out = np.zeros((h * 4, w * 4, 3), np.float32)
@@ -65,31 +66,35 @@ def grow(run, cell, w, h):
     a = np.clip((a - .5) * 1.35 + .5, 0, 1) * (a > .04)
     return Image.merge('RGBA', (*big.split(), Image.fromarray((a * 255 + .5).astype(np.uint8))))
 
+small = lambda e: [round(v / e.get('hd', 1)) for v in e['cell']]
+big = lambda v, k: int(v * k + .5)
+
 def main():
     av = sys.argv[1:]; opt = lambda k, d=None: av[av.index(k) + 1] if k in av else d
     work = opt('--out'); man = json.load(open('media/arcade-v43/manifest.json'))
     if '--install' in av:
         n = 0
         for f in sorted(glob.glob(work + '/*.webp')):
-            name = os.path.basename(f); e = man[name]; im = Image.open(f); cw, ch = e['cell']
-            if e.get('hd'): continue
-            assert im.size == (cw * HD * e['frames'], ch * HD), (name, im.size, e['cell'])
-            shutil.copyfile(f, 'media/arcade-v43/' + name); e.update(cell=[cw * HD, ch * HD], size=list(im.size), bytes=os.path.getsize(f), hd=HD); n += 1
+            name = os.path.basename(f); e = man[name]; im = Image.open(f); cw, ch = small(e); k = next((k for k in (HD, MID) if im.size == (big(cw, k) * e['frames'], big(ch, k))), 0)
+            assert k, (name, im.size, e['cell'])
+            shutil.copyfile(f, 'media/arcade-v43/' + name); e.update(cell=[big(cw, k), big(ch, k)], size=list(im.size), bytes=os.path.getsize(f), hd=k); n += 1
         json.dump(man, open('media/arcade-v43/manifest.json', 'w'), indent=1, ensure_ascii=False, sort_keys=True)
         print(n, 'sheets installed'); return
-    os.makedirs(work, exist_ok=True); lane, lanes = map(int, opt('--lane', '0/1').split('/')); used = {opt(k) for k in ('--out', '--lane', '--models')}
-    keys = [k for k in av if not k.startswith('--') and k not in used][lane::lanes]; table = specs(); run = net_of(opt('--models'))
+    os.makedirs(work, exist_ok=True); lane, lanes = map(int, opt('--lane', '0/1').split('/')); used = {opt(k) for k in ('--out', '--lane', '--models', '--model')}
+    keys = [k for k in av if not k.startswith('--') and k not in used][lane::lanes]; table = specs(); run = net_of(opt('--models'), opt('--model', 'realesr-animevideov3-x4'))
     for key in keys:
         out = f'{work}/{key}.webp'; e = man[key + '.webp']
-        if os.path.exists(out) or e.get('hd'): continue
-        t = time.time(); cw, ch = e['cell']; cells = art.frames_of(table[key]); assert len(cells) == e['frames'], key
-        sheet = Image.new('RGBA', (cw * HD * len(cells), ch * HD), (0, 0, 0, 0))
-        for i, c in enumerate(cells): sheet.paste(grow(run, c, cw * HD, ch * HD), (i * cw * HD, 0))
-        q = 84
-        while True:
-            sheet.save(out + '.tmp', 'WEBP', quality=q, method=6, alpha_quality=70)
-            if os.path.getsize(out + '.tmp') < (LIMIT if '@' in key else BASE_LIMIT) or q <= 40: break
-            q -= 6
+        if os.path.exists(out): continue
+        t = time.time(); cw, ch = small(e); cells = art.frames_of(table[key]); assert len(cells) == e['frames'], key
+        for k in (HD, MID):  # 두 배로 상한을 못 지키면 화질을 뭉개는 대신 1.5배로 둔다(앱은 칸의 비율만 쓴다)
+            w, h, q = big(cw, k), big(ch, k), 84; sheet = Image.new('RGBA', (w * len(cells), h), (0, 0, 0, 0))
+            for i, c in enumerate(cells): sheet.paste(grow(run, c, w, h), (i * w, 0))
+            while True:
+                sheet.save(out + '.tmp', 'WEBP', quality=q, method=6, alpha_quality=70); fits = os.path.getsize(out + '.tmp') < (LIMIT if '@' in key and not key.endswith('@attack') else BASE_LIMIT)
+                if fits or q <= LOW: break
+                q -= 6
+            if fits: break
+        assert fits, (key, os.path.getsize(out + '.tmp'))
         os.replace(out + '.tmp', out); print(key, sheet.size, os.path.getsize(out), 'q', q, round(time.time() - t, 1), 's', flush=True)
 
 if __name__ == '__main__': main()
