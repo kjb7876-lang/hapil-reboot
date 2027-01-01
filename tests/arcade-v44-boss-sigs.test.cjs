@@ -62,3 +62,24 @@ test('모든 고유 대응 그림은 오류나 잘못된 좌표 없이 끝까지
     }
   }
 });
+// 1-1: 휴대폰은 판 위아래에 여백이 있다. 판 끝에 닿은 획은 여백 끝까지 이어지고, 판에 그린 모양과 여백에 그린 모양이 같으며, 판정은 그대로다.
+test('판 위아래 끝에 닿은 획은 여백까지 같은 모양으로 이어 그리고 판정은 바뀌지 않는다',()=>{
+  const room=[76,74],c=new Proxy({},{get:(o,k)=>k in o?o[k]:k==='createRadialGradient'?()=>({addColorStop(){}}):()=>{},set:(o,k,v)=>{o[k]=v;return true;}});
+  let log;const shape=k=>(_,...a)=>{log.push(k+a.filter(v=>typeof v==='number').map(v=>v.toFixed(2)).join());return true;};
+  const B=new Proxy({slab:shape('slab'),slabBar:shape('slabBar'),omenArea:shape('omenArea'),omenBar:shape('omenBar'),omen:()=>'red'},{get:(o,k)=>k in o?o[k]:()=>{}});
+  const K=o=>Object.assign({ink:'#1e1a18',paper:'#f2e9d6',gray:'#8a7c68',red:'#b23a2c',mono:false,brush:B,room},o);
+  const low=S.H+room[1],draw=(q,o)=>{log=[];S.paint(c,q,K(o));return log;};let floors=0,falls=0;
+  for(const st of stages)for(let act=0;act<V44.PROFILES[st].move.length;act++){
+    const q=S.build(S.DEFS[st],STARTS[0],1,false,act,0),before=JSON.stringify(q.strokes);q.stage=st;
+    for(q.age=0;q.age<q.total;q.age+=6){
+      const all=draw(q),foot=draw(q,{pad:[S.H-4,low+4]});
+      for(const x of foot)assert(all.includes(x),`S${st+1}: 여백에만 다른 모양 ${x}`);
+      const down=q.strokes.filter(z=>z.kind==='rect'&&!z.fake&&!z.vy&&z.y1>=S.H-1&&[1,2].includes(S.stateOf(z,q.age))&&z.x1-z.x0>=14);
+      if(down.length){floors++;assert(S.spills(q,room),`S${st+1}: 여백을 다시 그려야 한다`);assert(!S.spills(q,null));
+        assert(foot.some(x=>/^(slab|omenArea)/.test(x)&&+x.split(',')[3]>=low),`S${st+1}: ${q.age}틱에 판 끝에서 멈춘다`);falls++;}
+    }
+    assert.equal(JSON.stringify(q.strokes),before,'그리기가 판정을 건드렸다');
+  }
+  assert(floors>100&&falls===floors);
+  assert.match(require('node:fs').readFileSync(require('node:path').join(__dirname,'../src/arcade-app-v43.js'),'utf8'),/V44R\.field\(ctx,s,stampProp,roadRoom\(\)\);if\(sigsOut\(s\)\)/);
+});
