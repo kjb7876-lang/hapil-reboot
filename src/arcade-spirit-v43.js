@@ -152,7 +152,7 @@
   }
   /* 중간보스 보상 쪽지: 결산 쪽지와 같은 자리(위쪽 한가운데)에 한 장으로, 탄보다 위에 그린다. 영웅 곁에 두니 남은 탄과 겹치고 시선이 갈라졌다(12-31 4차 심사 네 분야) */
   function drawMid(ctx,s,Ink,playing){
-    var J=jack,c=tone(Ink),A=global.HapilArcade;if(!J||!J.mid||!c.paper||J.t<22)return; // 하트가 퍼지고 나면 적는다. 다 모은 뒤에 적으면 곧바로 보스 등장이 덮고(1-1 7차 심사), 터지는 순간에 적으면 불꽃을 덮는다(8차)
+    var J=jack,c=tone(Ink),A=global.HapilArcade;if(!J||!J.mid||!c.paper||J.t<36)return; // 하트가 퍼지고 나면 적는다. 다 모은 뒤에 적으면 곧바로 보스 등장이 덮고(1-1 7차 심사), 터지는 순간에 적으면 불꽃을 덮는다(8차)
     if(A&&A.entrancePhase&&A.entrancePhase(s))J.out=(J.out||0)+(playing?.14:0);if(J.out>=1)return; // 보스가 들어서면 쪽지는 먼저 걷힌다
     var end=J.done>=0?J.t-J.done:-1,fade=end>=0?Math.max(0,Math.min(1,(JACK_TAIL-end)/20)):1,pop=end>=0&&end<10?1+.16*(1-end/10):1,B=global.HapilInkBrush,x,w,a,b,w1,w2,w3,y=92;if(fade<=0)return; // 체력 막대 바로 아래: 불꽃이 핀 자리를 비켜 선다
     J.show=Math.min(1,(J.show||0)+(playing?.12:0));var land=1-Math.pow(1-J.show,3),n='×'+J.n,sum='+'+comma(J.n*J.worth),gift=J.bwant>0?(J.bs.length?localText(J.bfull?'필살기 +{n} (가득)':'필살기 +{n}',{n:J.bs.length}):localText('필살기 가득')):'',title=localText('하트 보상');
