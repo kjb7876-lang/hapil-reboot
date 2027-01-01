@@ -190,7 +190,7 @@
   }
   function ground(g,s,view){ // view:{background,tall,part,now,roll(img,tall)}
     if(!ready()||!view.background)return false;
-    st.floor=view.floor|0;st.off=view.off===undefined?view.now*14:view.off;
+    st.floor=view.floor|0;st.bank=view.bank;st.off=view.off===undefined?view.now*14:view.off;
     sync(s,view.background,view.tall,view.part,view.now);
     var w=st.wave;if(w&&(view.lite||view.now-w.from>=w.last))w=st.wave=null; // 절전 그래픽: 번지는 물결 없이 바로 갈아 끼운다(덧그리기 0번)
     if(!w){if(view.idle)prepare(view);view.roll(st.cur,view.tall);return true;}
@@ -210,7 +210,7 @@
   function flowersOn(g,now,y0,y1){ // 판 끝에 걸친 꽃송이가 잘리지 않게 같은 꽃을 이어 그린다
     if(!ready()||!st.cur||!st.tall)return;var open=st.bloom>0||st.floor===5,P=st.tall*2,off=st.off%P,l=st.flowers,i,q,f,y,fr,z;
     for(i=0;i<l.length;i++){f=l[i];if(f.o<=0)continue;for(q=0;q<2;q++){y=(f.y+off)%P-60-q*P;z=f.z*(.62+.38*f.o)*(open?1.08:1);if(y<y0-z*.64||y>y1+z*.64)continue;
-      fr=Math.min(FRAMES-1,Math.floor(f.o*(FRAMES-.01)));g.globalAlpha=Math.min(1,f.o*2.4)*.96*f.far;g.save();g.translate(f.x,y);g.rotate(f.rot+Math.sin(now*.9+f.ph)*.05);if(f.flip)g.scale(-1,1);g.drawImage(img.flowers,(f.pose*FRAMES+fr)*CELL,f.k*CELL,CELL,CELL,-z*.64,-z*.64,z*1.28,z*1.28);g.restore();}}
+      fr=Math.min(FRAMES-1,Math.floor(f.o*(FRAMES-.01)));g.globalAlpha=Math.min(1,f.o*2.4)*.96*f.far*(1-.94*(st.bank?st.bank[f.side]:0));g.save();g.translate(f.x,y);g.rotate(f.rot+Math.sin(now*.9+f.ph)*.05);if(f.flip)g.scale(-1,1);g.drawImage(img.flowers,(f.pose*FRAMES+fr)*CELL,f.k*CELL,CELL,CELL,-z*.64,-z*.64,z*1.28,z*1.28);g.restore();}}
     g.globalAlpha=1;
   }
 
@@ -246,7 +246,7 @@
       if(!want&&was>.62&&f.o<=.62&&y>-20)shed(f.x,y,f.k,lite?1:f.z>50?6:3);
       if(want&&was<.5&&f.o>=.5&&y>0&&!lite)shed(f.x,y,f.k,1);
       var fr=Math.min(FRAMES-1,Math.floor(f.o*(FRAMES-.01))),pop=want&&f.o<1?1+.12*Math.sin(Math.PI*f.o):1,z=f.z*(.62+.38*f.o)*pop*(open?1.08:1);
-      g.globalAlpha=Math.min(1,f.o*2.4)*.96*f.far;g.save();g.translate(f.x,y);g.rotate(f.rot+Math.sin(now*.9+f.ph)*.05);if(f.flip)g.scale(-1,1);g.drawImage(sheet,(f.pose*FRAMES+fr)*CELL,f.k*CELL,CELL,CELL,-z*.64,-z*.64,z*1.28,z*1.28);g.restore();
+      g.globalAlpha=Math.min(1,f.o*2.4)*.96*f.far*(1-.94*(st.bank?st.bank[f.side]:0));g.save();g.translate(f.x,y);g.rotate(f.rot+Math.sin(now*.9+f.ph)*.05);if(f.flip)g.scale(-1,1);g.drawImage(sheet,(f.pose*FRAMES+fr)*CELL,f.k*CELL,CELL,CELL,-z*.64,-z*.64,z*1.28,z*1.28);g.restore();
     }
     g.globalAlpha=1;
   }

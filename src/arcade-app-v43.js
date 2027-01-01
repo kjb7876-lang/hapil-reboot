@@ -449,19 +449,48 @@
      네 가지 틀: 양쪽 다 성긴 곳, 왼쪽이 무거운 곳, 오른쪽이 무거운 곳, 엇갈려 서는 곳. 빈 자리에서는 길이 옆으로 트인다 */
   var WALL_LAY=[[.34,.34],[.04,.56],[.56,.04],[.2,.2]];
   function wallRoll(a,b,c){var q=Math.sin(a*127.1+b*311.7+c*74.7)*43758.5453;return q-Math.floor(q);}
+  /* 트인 쪽(1-1: 한 스테이지를 이어서 보면 80초 내내 양옆이 똑같이 막힌 복도였다): 구간이 바뀔 때마다 한쪽 벽이 운무에 묻혀 트인다. 좌우가 번갈아 비고, 양쪽 다 선 구간과 섞인다.
+     산수화의 구름 띠처럼 한지빛이 벽을 덮고 안쪽 끝은 뭉게뭉게 풀린다. 그림만이며 탄이 지나는 가운데는 건드리지 않는다. */
+  var bank=[0,0],bankArt=null; // bankArt = {st, far, cv, steps}: 이 스테이지의 운무 한 폭. 한 프레임에 한 걸음씩 칠해 두고 다 되면 쓴다
+  function bankStep(s,dt){
+    var st=Arcade.STAGES[s.stageIndex],seg=Arcade.SEGMENTS[s.seg],home=!!st&&!!seg&&seg.stage===s.stageIndex&&!landBoss&&!(Phase2&&Phase2.active&&Phase2.active(s)),m=home?(s.stageIndex+s.seg-st.first)%3:0,i,w,far=landArt[s.stageIndex]&&landArt[s.stageIndex].far||null;
+    if(!Ink||!Ink.raw||lite)return;if(!bankArt||bankArt.st!==s.stageIndex||far&&!bankArt.far&&bank[0]+bank[1]<.02){if(bankArt)dropCanvas(bankArt.cv);bankArt=bankPaint(s.stageIndex,far);bank[0]=bank[1]=0;} // 먼 풍경이 늦게 오면 운무가 걷혀 있을 때 다시 칠한다
+    if(bankArt.steps.length){Ink.raw(1);bankArt.steps.shift()();Ink.raw(-1);return;}
+    if(!far&&landArt[s.stageIndex]===1&&(bankArt.wait+=dt)<8)return; // 먼 풍경이 오는 중이면 잠깐 기다린다
+    for(i=0;i<2;i++){w=m===i+1?1:0;bank[i]+=Math.max(-dt*.45,Math.min(dt*.45,w-bank[i]));}
+  }
+  function bankPaint(st,far){ // 168×560(위아래로 이어진다): 한지빛 운무와 그 속에 비치는 그곳의 먼 풍경
+    var tint=Hue&&Hue.mistColor?Hue.mistColor({stageIndex:st},Arcade.STAGES).split(','):[250,244,230],tone=[250,244,230].map(function(v,i){return Math.round(v*.7+tint[i]*.3);}).join(','),c=offscreen(336,1120),g=c.getContext('2d'),steps=[],seed=23+st*7,n;
+    function rnd(){seed=(seed*16807)%2147483647;return seed/2147483647;}
+    function puff(n,lo,hi){return function(){for(var i=0;i<n;i++){var rx=20+rnd()*36,x=16+92*Math.pow(rnd(),.8),y=lo+rnd()*(hi-lo),a=.16+rnd()*.3,k;if(x+rx>166)rx=166-x;
+      for(k=-1;k<=1;k++){var cy=y+k*560;if(cy+rx<0||cy-rx>560)continue;cy/=.62;var q=g.createRadialGradient(x-rx*.1,cy-rx*.18,rx*.1,x,cy,rx);q.addColorStop(0,'rgba('+tone+','+a+')');q.addColorStop(.62,'rgba('+tone+','+a*.8+')');q.addColorStop(1,'rgba('+tone+',0)');g.fillStyle=q;g.save();g.scale(1,.62);g.fillRect(x-rx,cy-rx,rx*2,rx*2);g.restore();}}};}
+    function vista(k){return function(){var f=offscreen(336,560),q=f.getContext('2d'),m;q.globalAlpha=.82;q.drawImage(far,k?far.width*.5:0,0,far.width*.5,far.height,0,0,336,560);q.globalAlpha=1;q.globalCompositeOperation='destination-in';
+      m=q.createLinearGradient(0,0,336,0);m.addColorStop(0,'rgba(0,0,0,1)');m.addColorStop(.46,'rgba(0,0,0,.9)');m.addColorStop(.92,'rgba(0,0,0,0)');q.fillStyle=m;q.fillRect(0,0,336,560);
+      m=q.createLinearGradient(0,0,0,560);m.addColorStop(0,'rgba(0,0,0,0)');m.addColorStop(.2,'rgba(0,0,0,1)');m.addColorStop(.62,'rgba(0,0,0,.9)');m.addColorStop(1,'rgba(0,0,0,0)');q.fillStyle=m;q.fillRect(0,0,336,560);g.drawImage(f,0,k*280,168,280);dropCanvas(f);};}
+    steps.push(function(){g.scale(2,2);var l=g.createLinearGradient(0,0,168,0);l.addColorStop(0,'rgba('+tone+',.9)');l.addColorStop(.3,'rgba('+tone+',.74)');l.addColorStop(.62,'rgba('+tone+',.2)');l.addColorStop(.86,'rgba('+tone+',0)');g.fillStyle=l;g.fillRect(0,0,168,560);});
+    for(n=0;n<11;n++)steps.push(puff(4,0,560));if(far){steps.push(vista(0),vista(1),puff(4,215,300),puff(3,215,300),puff(4,490,575),puff(3,490,575));}
+    return {st:st,far:far,cv:c,steps:steps,wait:0};
+  }
+  function bankLay(s,sd,y0,y1){
+    var a=bank[sd];if(a<.02||!bankArt||bankArt.steps.length)return;a=a*a*(3-2*a)*(1-.5*(NIGHT[s.stageIndex]||0));
+    var h=560,w=168,off=(wayWall*.62+sd*190+s.stageIndex*137)%h,y;ctx.globalAlpha=a;
+    for(y=off-h*Math.ceil((off-y0)/h);y<y1;y+=h){ctx.save();ctx.translate(sd?W+SHAKE_PAD:-SHAKE_PAD,y);if(sd)ctx.scale(-1,1);ctx.drawImage(bankArt.cv,0,0,336,1120,0,0,w,h+.5);ctx.restore();}
+    ctx.globalAlpha=1;
+  }
   function fgTiles(s,key,y0,y1){
     var w=84,h=336,st=s.stageIndex,lay=WALL_LAY[(st*7+(st>>2))%4],q=openK*openK*(3-2*openK);
     for(var sd=0;sd<2;sd++){
-      var gap=h*(.86+.3*wallRoll(st,sd,1)),shift=wayWall+gap*(sd?.47:0)+st*61,n,n0=Math.floor((y0-shift)/gap)-1,n1=Math.ceil((y1-shift)/gap)+1; // n = 자리 번호
+      var thin=1-.5*bank[sd],gap=h*(.86+.3*wallRoll(st,sd,1)),shift=wayWall+gap*(sd?.47:0)+st*61,n,n0=Math.floor((y0-shift)/gap)-1,n1=Math.ceil((y1-shift)/gap)+1; // n = 자리 번호
       for(n=n0;n<=n1;n++){
         var skip=wallRoll(st,n,sd+2)<lay[sd]&&wallRoll(st,n-1,sd+2)>=lay[sd],k=.84+.3*wallRoll(st,n,sd+5),y=shift+n*gap+(wallRoll(st,n,sd+8)-.5)*46;if(y+h*k<y0||y>y1)continue;
         if(skip){ // 벽이 빈 자리에는 그곳의 물건이 옅게 선다(tools/build-landmarks-v43.py 아래 칸). 스테이지마다 다른 표지
           var set=landArt[st],thing=set&&set.set&&set.set[(wallRoll(st,n,sd+17)*3)|0],tk=.86+.4*wallRoll(st,n,sd+20),tx=12+26*wallRoll(st,n,sd+23)-q*26;if(!thing)continue;
-          ctx.globalAlpha=(.72-.22*q)*fgPanel*fgNear[sd];ctx.save();ctx.translate(sd?W-tx:tx,y+h*k*.5);if(sd)ctx.scale(-1,1);ctx.drawImage(thing,-58*tk,-100*tk,160*tk,200*tk);ctx.restore();continue;}
+          ctx.globalAlpha=(.72-.22*q)*fgPanel*fgNear[sd]*thin;ctx.save();ctx.translate(sd?W-tx:tx,y+h*k*.5);if(sd)ctx.scale(-1,1);ctx.drawImage(thing,-58*tk,-100*tk,160*tk,200*tk);ctx.restore();continue;}
         var own=wallRoll(st,n,sd+11)<.68?sd:1-sd,id=key.substr(own*2,2),im=fgArt[id],turn=id.charAt(1)!==(sd?'r':'l');if(!im||!im.width)continue;
-        var out=14+q*20+6*wallRoll(st,n,sd+14),ww=w*k;ctx.globalAlpha=fgK*fgPanel*fgNear[sd];
+        var out=14+q*20+6*wallRoll(st,n,sd+14),ww=w*k;ctx.globalAlpha=fgK*fgPanel*fgNear[sd]*thin;
         if(turn){ctx.save();ctx.translate(sd?W+out:ww-out,0);ctx.scale(-1,1);ctx.drawImage(im,0,y,ww,h*k);ctx.restore();}else ctx.drawImage(im,sd?W-ww+out:-out,y,ww,h*k);
       }
+      bankLay(s,sd,y0,y1);
     }
     ctx.globalAlpha=1;}
   function loadDots(){if(!Ink||typeof Image==='undefined')return;if(Hue)Hue.start();if(Brush)Brush.load();if(GlyphInk)GlyphInk.load();Object.keys(DOTS_FILES).forEach(function(k){try{var im=new Image(),left=3,src=DOTS_DIR+DOTS_FILES[k]+'.webp'+(DOTS_AGE[k]?'?v='+DOTS_AGE[k]:'');im.onerror=function(){if(left-->0)setTimeout(function(){im.src=src;},2000);};im.onload=function(){dots[k]=im;if(k==='bullets'||k==='shots'){skinSprites={};dotOrbs={};}};im.src=src;}catch(e){}});}
@@ -970,7 +999,7 @@
   function wayStep(s){
     var dv=Math.max(0,Math.min(.05,visual-waySeen)),dt=Math.max(0,Math.min(6,s.tick-wayTick)),was=landBoss,rush,ease=Math.min(1,dv*2.2);waySeen=visual;wayTick=s.tick;landBoss=atPlace(s);
     if(landBoss&&!was)landRush=0;landRush+=dv;var t=Math.min(1,landRush/RUSH);rush=landBoss?Math.sin(Math.PI*Math.sqrt(t)):0;
-    wayPace+=((landBoss?.3:1)-wayPace)*Math.min(1,dv*1.6);way+=dv*14*(wayPace+rush*11);wayWall+=dt*.42*(Math.max(.34,wayPace)+rush*5);
+    wayPace+=((landBoss?.3:1)-wayPace)*Math.min(1,dv*1.6);way+=dv*14*(wayPace+rush*11);wayWall+=dt*.42*(Math.max(.34,wayPace)+rush*5);bankStep(s,Math.min(.1,dt/60));
     var on=landBoss&&landRush>RUSH*.3?1:0;landK+=(on-landK)*Math.min(1,dv*(on?1.5:3));openK+=((landBoss?1:0)-openK)*ease*.6;
     landNear+=((landBoss&&hueSeg.last?1:0)-landNear)*Math.min(1,dv*.9);if(!landBoss&&landK<.01){landK=0;landNear=0;}
   }
@@ -1005,7 +1034,7 @@
     }
     return hueSeg.floor;
   }
-  function hueView(){hueSeen.background=background;hueSeen.tall=backgroundTall;hueSeen.part=Hue.partOf(state,Arcade.STAGES);hueSeen.now=visual;hueSeen.off=way;hueSeen.roll=rollBackground;hueSeen.lite=lite;hueSeen.idle=mode==='playing';hueSeen.floor=hueFloor(state);hueSeen.last=hueSeg.last&&(!!state.cardDown||state.boss.present&&state.boss.hp<state.boss.maxHp*.3);hueSeen.nextLv=state.hue?state.hue.lv:0;hueSeen.nextPart=Arcade.STAGES[state.stageIndex+1]?Hue.partOf({stageIndex:state.stageIndex+1},Arcade.STAGES):-1;return hueSeen;}
+  function hueView(){hueSeen.background=background;hueSeen.tall=backgroundTall;hueSeen.part=Hue.partOf(state,Arcade.STAGES);hueSeen.now=visual;hueSeen.off=way;hueSeen.roll=rollBackground;hueSeen.bank=bank;hueSeen.lite=lite;hueSeen.idle=mode==='playing';hueSeen.floor=hueFloor(state);hueSeen.last=hueSeg.last&&(!!state.cardDown||state.boss.present&&state.boss.hp<state.boss.maxHp*.3);hueSeen.nextLv=state.hue?state.hue.lv:0;hueSeen.nextPart=Arcade.STAGES[state.stageIndex+1]?Hue.partOf({stageIndex:state.stageIndex+1},Arcade.STAGES):-1;return hueSeen;}
   // 화면 화소에 맞춰 내린다(두 배 화면은 반 칸씩): 그림이 다시 흐려지지 않고, 이음매가 벌어지지 않는다
   var SHAKE_PAD=12; // 판이 흔들려 밀릴 수 있는 거리(px). 배경은 이만큼 판 밖까지 그려 둔다: 밀린 쪽 끝에 빈 띠가 7px 드러났다(12-25)
   var rowFrom=-SHAKE_PAD,rowTo=H+SHAKE_PAD; // 지금 칠하는 줄의 범위(판 좌표). 판 위아래로 이어 그릴 때만 바뀐다(aroundScene)
