@@ -560,8 +560,7 @@
     const c=layer.getContext('2d');if(!c)return false;
     // 판만 한 층을 새로 칠하는 값이 한 프레임에서 가장 컸다(12-31 렉): 한 틱 전에 칠한 것이면 그대로 한 번 더 얹는다. 맞는 동안에는 늘 새로 칠한다: 그림 칸이 넘어가는 틱에 빈 자리에서 맞았다(1-1, 3스테이지)
     const top=areaTop(rec),y0=top>24&&!OPEN_TOP.has(e.art.style)?Math.floor(top)-2:0; // 이 위는 어차피 붓털로 지운다: 칠하지도 얹지도 않는다
-    // 판 밖으로 이어지는 화면에서는 맨 끝줄을 바로 안쪽 줄로 덮는다: 원화의 밝은 테가 끝줄에도 둘려 여백과의 이음매에 흰 줄이 섰다(1-1)
-    const lay=()=>{ink.raw(1);ctx.save();try{ctx.drawImage(layer,0,y0*k,w,h-y0*k,0,y0,W,H-y0);if(room[1])ctx.drawImage(layer,0,h-Math.round(3*k),w,1,0,H-2,W,2);}finally{ctx.restore();ink.raw(-1);}};
+    const lay=()=>{ink.raw(1);ctx.save();try{ctx.drawImage(layer,0,y0*k,w,h-y0*k,0,y0,W,H-y0);}finally{ctx.restore();ink.raw(-1);}};
     if(layerFor===e&&tick>=layerTick&&tick-layerTick<=1&&layerK===k&&(tick===layerTick||!mayHurt(e,tick))){lay();kept();return true;}
     layerFor=null;layerTick=tick;layerK=k;
     c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='source-over';c.globalAlpha=1;c.clearRect(0,0,w,h);c.save();c.beginPath();c.rect(0,y0*k,w,h);c.clip();c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
@@ -573,6 +572,8 @@
       if(mask.cut){c.save();c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='destination-in';c.imageSmoothingEnabled=false;c.drawImage(mask.image,0,0);c.restore();}
       // 마른 붓결: 칠해진 자리에만. 원화보다 촘촘한 결이라 크게 늘린 먹도 가까이서 또렷하다
       c.globalCompositeOperation='source-atop';c.globalAlpha=.34;c.fillStyle=brush.pattern(c,'ink','grain')||'#1d1a20';c.fillRect(0,0,W,H);
+      // 판 밖으로 이어지는 화면에서는 맨 끝줄을 바로 안쪽 줄로 바꾼다: 원화의 밝은 테가 끝줄에도 둘려 여백과의 이음매에 흰 줄이 섰다. 층 안에서 바꿔야 옅어진 먹이 끝줄에서 두 번 겹치지 않는다(1-1)
+      if(room[1]){const two=Math.round(2*k);c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='source-over';c.globalAlpha=1;c.clearRect(0,h-two,w,two);c.drawImage(layer,0,h-Math.round(3*k),w,1,0,h-two,w,two);}
     }finally{c.restore();c.restore();ink.raw(-1);}
     lay();if(whole.done())layerFor=e;
     return true;
