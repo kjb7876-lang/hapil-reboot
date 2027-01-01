@@ -43,13 +43,13 @@
     return [st.px+ax*c-ay*n,st.py+ax*n+ay*c,st.px+bx*c-by*n,st.py+bx*n+by*c];
   }
   /* 판 위아래 끝에 닿은 획은 휴대폰 여백까지 이어 그린다(1-1: 판 아래에서 자로 자른 듯 끝났다). 그림만 길어지고 판정은 st 그대로다.
-     LOW·HIGH 는 지금 그리는 화면의 아래끝과 위끝. 여백이 없으면 판의 끝이다 */
+     own 은 칸 크기가 뜻인 획(횡단보도·격자): 늘이지 않고 제 칸만 그린다. LOW·HIGH 는 지금 그리는 화면의 아래끝과 위끝. 여백이 없으면 판의 끝이다 */
   var LOW=H,HIGH=0,longs=typeof WeakMap==='function'?new WeakMap():null;
   function shown(st){
-    var bar=st.kind==='bar',d,o,L,ux,uy,t,end;if(LOW===H&&HIGH===0||st.kind!=='rect'&&(!bar||st.om))return st;
+    var bar=st.kind==='bar',d,o,L,ux,uy,t,end;if(LOW===H&&HIGH===0||st.own||st.kind!=='rect'&&(!bar||st.om))return st;
     if(longs&&(d=longs.get(st))&&d.low===LOW&&d.high===HIGH)return d.st;
     o=Object.create(st);
-    if(!bar){if(st.y1>=H-1)o.y1=Math.max(st.y1,LOW-Math.min(0,st.vy*st.active));if(st.y0<=1&&!st.vy)o.y0=Math.min(st.y0,HIGH);}
+    if(!bar){if(st.y1>=H-3)o.y1=Math.max(st.y1,LOW-Math.min(0,st.vy*st.active));if(st.y0<=1&&!st.vy)o.y0=Math.min(st.y0,HIGH);}
     else{
       L=Math.hypot(st.x1-st.x0,st.y1-st.y0)||1;
       for(end=0;end<2;end++){ux=(end?st.x1-st.x0:st.x0-st.x1)/L;uy=(end?st.y1-st.y0:st.y0-st.y1)/L;d=end?st.y1:st.y0;
@@ -58,6 +58,7 @@
     }
     if(longs)longs.set(st,{low:LOW,high:HIGH,st:o});return o;
   }
+  function away(y){return y>=H?LOW+10:y<=0?HIGH-10:y;} // 판을 벗어나는 길은 여백 끝까지
   // 획이 판 안팎의 y0~y1 띠에 한 번이라도 걸치는가(움직이는 길까지)
   function reaches(st,y0,y1){
     var n=st.active,a,b,d;
@@ -265,7 +266,7 @@
       r=rectAt(st,k);q=rectAt(st,n);vert=Math.abs(dy)>=Math.abs(dx);fwd=vert?dy>0:dx>0;
       if(vert)c.rect(0,fwd?r[3]:HIGH-20,W,fwd?LOW+20-r[3]:r[1]-HIGH+20);else c.rect(fwd?r[2]:0,HIGH-20,fwd?W:r[0],LOW-HIGH+40);
       c.clip();r=rectAt(st,0);
-      if(vert){y0=clamp(fwd?r[3]:r[1],HIGH-10,LOW+10);y1=clamp(fwd?q[3]:q[1],HIGH-10,LOW+10);x0=r[0];x1=r[2];}else{x0=clamp(fwd?r[2]:r[0],-10,W+10);x1=clamp(fwd?q[2]:q[0],-10,W+10);y0=r[1];y1=r[3];}
+      if(vert){y0=clamp(fwd?r[3]:r[1],HIGH-10,LOW+10);y1=away(fwd?q[3]:q[1]);x0=r[0];x1=r[2];}else{x0=clamp(fwd?r[2]:r[0],-10,W+10);x1=clamp(fwd?q[2]:q[0],-10,W+10);y0=r[1];y1=r[3];}
       B.omenArea(c,Math.min(x0,x1),Math.min(y0,y1),Math.max(x0,x1),Math.max(y0,y1),1,{along:vert?'y':'x',from:fwd?1:-1,seed:seed,wash:true});
     }else{
       x0=st.x+dx*k;y0=st.y+dy*k;dx/=D;dy/=D;x1=900;
@@ -279,7 +280,7 @@
     if(st.kind==='rect'){
       var r=rectAt(st,0),q=rectAt(st,n),vert=Math.abs(st.vy)>=Math.abs(st.vx),fwd=vert?st.vy>0:st.vx>0;
       if(vert){
-        var y0=clamp(fwd?r[3]:r[1],HIGH-10,LOW+10),y1=clamp(fwd?q[3]:q[1],HIGH-10,LOW+10),L=Math.abs(y1-y0),w=r[2]-r[0],m=clamp(Math.round(w/76),1,5);if(L<4)return;
+        var y0=clamp(fwd?r[3]:r[1],HIGH-10,LOW+10),y1=away(fwd?q[3]:q[1]),L=Math.abs(y1-y0),w=r[2]-r[0],m=clamp(Math.round(w/76),1,5);if(L<4)return;
         B.omenArea(c,r[0],Math.min(y0,y1),r[2],Math.max(y0,y1),.2+.8*f,{along:'y',from:fwd?1:-1,alpha:w>150?.66:.86,seed:seed,brush:62});
         for(i=0;i<m;i++)flow(c,r[0]+w*(i+.5)/m,y0,0,fwd?1:-1,L,T,f,B,seed+i);
       }else{

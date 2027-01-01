@@ -74,7 +74,7 @@ test('판 위아래 끝에 닿은 획은 여백까지 같은 모양으로 이어
     for(q.age=0;q.age<q.total;q.age+=6){
       const all=draw(q),foot=draw(q,{pad:[S.H-4,low+4]});
       for(const x of foot)assert(all.includes(x),`S${st+1}: 여백에만 다른 모양 ${x}`);
-      const down=q.strokes.filter(z=>z.kind==='rect'&&!z.fake&&!z.vy&&z.y1>=S.H-1&&[1,2].includes(S.stateOf(z,q.age))&&z.x1-z.x0>=14);
+      const down=q.strokes.filter(z=>z.kind==='rect'&&!z.fake&&!z.vy&&!z.own&&z.y1>=S.H-3&&[1,2].includes(S.stateOf(z,q.age))&&z.x1-z.x0>=14);
       if(down.length){floors++;assert(S.spills(q,room),`S${st+1}: 여백을 다시 그려야 한다`);assert(!S.spills(q,null));
         assert(foot.some(x=>/^(slab|omenArea)/.test(x)&&+x.split(',')[3]>=low),`S${st+1}: ${q.age}틱에 판 끝에서 멈춘다`);falls++;}
     }

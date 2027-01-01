@@ -296,7 +296,7 @@
   function rowY(n){return TOP+n*RH;}
   var HANJA='"Noto Serif CJK KR","Noto Serif KR","Nanum Myeongjo","Batang","Songti SC","SimSun","Noto Sans CJK KR",serif';
   function sealArt(c,st,i,K){
-    var r=i.rect,y=(r[1]+r[3])/2,x;c.globalAlpha=alpha(i);
+    var r=i.rect,y=(r[1]+Math.min(r[3],H))/2,x;c.globalAlpha=alpha(i);
     if(K.hz){ // 탐할 탐 자를 새긴 인장이 줄마다 찍힌다. 판정이 켜지는 순간 위에서 쾅 내려앉는다.
       var slam=i.live?1+.32*Math.max(0,1-i.k/6):.94,n=0;
       // 줄마다 큰 인장 하나, 자리는 줄마다 어긋난다. 같은 도장을 넷씩 늘어놓으면 벽지 무늬로 보였다(1-1 6차 심사)
@@ -346,7 +346,7 @@
       if(((gx+gy)&1)!==(b&1))continue;
       var x0=ox+gx*T,y0=oy+gy*T;if(x0>=W||x0+T<=0||y0+T<=TOP||y0>=H)continue;
       var first=gx===0&&gy===0||gx===1&&gy===0;
-      out.push(k.rect(b*gap,w,18,Math.max(0,x0+2),Math.max(TOP,y0+2),Math.min(W,x0+T-2),Math.min(H,y0+T-2),first?{}:{mute:true,quiet:true}));
+      out.push(k.rect(b*gap,w,18,Math.max(0,x0+2),Math.max(TOP,y0+2),Math.min(W,x0+T-2),y0+T-2,first?{own:true}:{own:true,mute:true,quiet:true}));
     }
     // 가까운 옆 칸(화면 안쪽)을 다음 자리로 짚어 준다.
     out.origin={x:ox,y:oy,T:T,gap:gap,w:w,beats:beats,dir:ox+T*2>W?-1:1};

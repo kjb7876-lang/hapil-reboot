@@ -171,7 +171,7 @@
     var out=[],w=k.w(84),a=18,band=44,gap=k.pick([54,50,46]),hold=k.pick([34,40,46]),y0=clamp(p.y,TOP+band,H-band)-band/2,beats=act>0?4:3,t=0;
     for(var b=0;b<beats;b++){
       for(var n=-9;n<=9;n++){if((n&1)!==(b&1))continue;var y=y0+n*band;if(y+band<=TOP||y>=H)continue;
-        out.push(k.rect(t,w,a,0,Math.max(TOP,y+1),W,Math.min(H,y+band-1),n===(b&1)?{}:{mute:true,quiet:true}));}
+        out.push(k.rect(t,w,a,0,Math.max(TOP,y+1),W,y+band-1,n===(b&1)?{own:true}:{own:true,mute:true,quiet:true}));}
       if(b===0){out.push(k.hold(w+a+4-k.w(60)+0,k.w(60),hold,{cueWarn:'laserWarn',cueLive:'gateClang'}));t+=hold+8;}
       t+=gap;
     }
