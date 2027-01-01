@@ -119,9 +119,10 @@
   function lampArt(c,st,i,K){
     var x=st.x+st.vx*i.k,y=st.y+st.vy*i.k;c.globalAlpha=alpha(i);
     c.beginPath();c.moveTo(x,y-st.r-34);c.lineTo(x,y-st.r-6);c.moveTo(x-12,y-st.r-34);c.lineTo(x+12,y-st.r-34);c.moveTo(x-9,y-st.r-34);c.lineTo(x-5,y-st.r-24);c.lineTo(x+5,y-st.r-24);c.lineTo(x+9,y-st.r-34);ed(c,K,K.ink,1.8);
+    if(K.brush)return; // 고리 안은 비워 둔다: 등은 고리 위에 걸려 있으니 빛살을 긋지 않아도 읽힌다
     c.beginPath();for(var n=-2;n<=2;n++){c.moveTo(x+n*5,y-st.r-20);c.lineTo(x+n*st.r*.42,y-st.r*.2);}c.setLineDash([3,6]);ed(c,K,K.gray,1);
   }
-  S.define(43,'p7_shadow',{cueWarn:'seal',cueLive:'inkSwell',pose:POSE,art:lampArt,every:[470,430,390],build:function(p,k,act,round){
+  S.define(43,'p7_shadow',{cueWarn:'seal',cueLive:'inkSwell',pose:POSE,crest:false,art:lampArt,every:[470,430,390],build:function(p,k,act,round){
     var out=[],r=k.pick([62,58,54]),v=k.pick([.9,1,1.1]),x=clamp(p.x+side(p)*40,r+10,W-r-10),y=clamp(p.y-10,320,540);
     var w=Math.max(k.w(104),88),dist=k.pick([150,165,180]),dir=x<W/2?1:-1,walk=Math.ceil(dist/v);
     out.push(k.safe(0,w,walk,x,y,r,{vx:dir*v,vy:(round%2?-1:1)*v*.35}));

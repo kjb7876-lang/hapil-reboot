@@ -342,12 +342,23 @@
     }
     c.restore();
     var art=st.art||def.art;
+    if(art&&st.kind==='safe'&&def.crest!==false)return crest(c,B,art,st,sx,sy,{live:live,f:f,k:k,T:T,rect:null,bar:null,span:null},K,veil);
     if(art){c.save();try{art(c,st,{live:live,f:f,k:k,T:T,rect:st.kind==='rect'?rectAt(st,k):null,bar:st.kind==='bar'?barAt(st,k):null,span:st.kind==='bar'?barAt(real,k):null},K);}finally{c.restore();}}
+  }
+  /* 보스의 표식은 고리 밖에 작은 쪽지로 건다(1-1 7차 심사: 고리 안 그림이 보스마다 달라 무엇이 안전한 자리인지 다시 읽어야 했다). 고리 안은 늘 빈 한지다. 거짓 자리만 안에 빗금이 그어진다 */
+  var CREST=13;
+  function crest(c,B,art,st,x,y,i,K,veil){
+    var up=y-st.r-CREST-4>CREST+6,cy=up?y-st.r-CREST-3:y+st.r+CREST+3,z=CREST*1.5/st.r;if(i.live&&i.k>24)veil*=Math.max(.35,1-(i.k-24)/20);
+    c.save();c.globalAlpha=veil;
+    if(st.fake&&i.f>.35)B.seg(c,x-st.r*.55,y-st.r*.55,x+st.r*.55,y+st.r*.55,8,{seed:5,one:true,alpha:Math.min(1,(i.f-.35)*6)});
+    B.disc(c,x,cy,CREST+3,{tone:'paper',alpha:.92,seed:4});
+    c.translate(x,cy);c.scale(z,z);c.translate(-x,-y);c.beginPath();c.rect(x-CREST/z,y-CREST/z,CREST*2/z,CREST*2/z);c.clip();
+    try{art(c,st,i,K);}finally{c.restore();}
   }
   /* 들어와야 하는 자리의 한 가지 모양(1-1 6차 심사 두 분야: 공격마다 고리가 달라 뜻을 다시 배워야 했다): 속은 밝은 한지, 붓 고리 하나, 네 쪽에서 안을 가리키는 붓 자국. live 면 남은 시간만큼 바깥 가는 고리가 줄어든다 */
   function haven(c,B,x,y,r,tone,f,live,left,seed){
     var a=c.globalAlpha,o={tone:tone,seed:2,alpha:live?1:.55+.45*f},d=r-8;
-    B.disc(c,x,y,r*1.02,{tone:'paper',alpha:live?.74:.42+.3*f,seed:seed||0});c.globalAlpha=a;
+    B.disc(c,x,y,r*1.02,{tone:'paper',alpha:live?.92:.6+.26*f,seed:seed||0});c.globalAlpha=a;
     if(live){B.ring(c,x,y,r+2,{tone:tone});B.ring(c,x,y,r+9,{tone:tone,thin:true,alpha:.7,reveal:left,under:0});}
     else{B.ring(c,x,y,r+2,{tone:tone,alpha:.28,under:.4});B.ring(c,x,y,r+2,{tone:tone,reveal:Math.max(.08,f)});}
     if(r<20)return;
