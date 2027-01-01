@@ -24,7 +24,7 @@ test('a phase with another phase after it keeps its own bullet speeds',()=>{
  assert.ok(s.cardEnding&&s.cardEnding.stays);for(let k=0;k<30&&s.cardEnding;k++)step(t++);
  for(let i=0;i<s.n;i++)assert.notEqual(s.bacc[i],75);
 });
-// 마지막 먹보라(1-1 12차 심사): 정말 쓰러지는 보스는 부채꼴 물결을 쏟고 쓰러진다. 물결 수는 난이도를 따르고 휴대폰은 두 알 적다.
+// 마지막 먹보라(1-1 12차 심사): 정말 쓰러지는 보스는 부채꼴 물결을 쏟고 쓰러진다. 물결 수는 난이도를 따르고 휴대폰은 두 알 적다. 15차 심사 뒤 다섯 겹(이지 셋)이 점점 바투 온다.
 function farewell(difficulty,compact){
  const last=cards(30).pop(),s=A.createRun({ability:7,entranceAll:true,difficulty,seed:30*977+5,segment:last,hero:'seoha',compact,growth:true,pacing:true,rhythm:true,distort:false,bossV44:true,hue:true,glyph:true});let t=0,waves=0,after=0;
  for(;t<9000&&s.seg===last;t++){s.power=5;s.player.hp=3;s.player.invulnerableUntil=s.tick+99;s.bombs=0;s.events.length=0;A.step(s,{dx:Math.max(-3.4,Math.min(3.4,s.boss.x-s.player.x)),dy:Math.max(-3,Math.min(3,540-s.player.y)),focus:false});
@@ -33,7 +33,7 @@ function farewell(difficulty,compact){
 }
 test('a falling boss lets go a few fan waves, fewer on a phone and on easier runs',()=>{
  const phone=farewell('normal',true),pc=farewell('normal',false),easy=farewell('gentle',true);
- assert.ok(phone.waves>=1&&phone.waves<=3,'waves '+phone.waves);assert.ok(easy.waves<=2,'easy '+easy.waves);assert.ok(pc.after/pc.waves>phone.after/phone.waves,`${pc.after}/${pc.waves} · ${phone.after}/${phone.waves}`);
+ assert.ok(phone.waves>=3&&phone.waves<=5,'waves '+phone.waves);assert.ok(easy.waves<phone.waves&&easy.waves<=3,'easy '+easy.waves);assert.ok(pc.after/pc.waves>phone.after/phone.waves,`${pc.after}/${pc.waves} · ${phone.after}/${phone.waves}`);
 });
 test('the floor lines of a wave change their shape but keep the old count and warning',()=>{
  const shapes=new Set();

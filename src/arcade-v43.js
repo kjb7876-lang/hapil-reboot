@@ -1503,7 +1503,7 @@
     if(s.entranceAll&&(s.sp&&s.sp.cur||bossV44Casting(s)||bossV44Owed(s)||s.bossV44&&phase2Native()?.owes?.(s)||s.figPend||s.weaponDue&&s.weaponDue.owed)&&!(s.cardDown&&s.tick-Math.max(s.cardDown,s.castFrom||0)>=CAST_DOWN_MAX))return false; // 시작한 특수 페이즈·고유 공격은 끝까지(12-25), 밀린 것은 한 번 보이고(12-31)
     if(fillsGround(s))return false;
     if(s.cardDown){
-      if(t<s.downEnd)return false;
+      if(t<s.downEnd||farewellWaits(s))return false;
       return !beamsOrFiguresLive(s)||(s.difficulty==='hell'&&s.tick-s.cardDown>=CARD_DOWN_MAX);
     }
     if(s.phraseCard&&s.phraseTick%s.phraseCard!==0)return false;
@@ -1556,15 +1556,19 @@
   function downClosing(s){return !!s.cardDown&&s.segTick-cardFireDelay(s)>=s.downEnd-DOWN_LAST;}
   /* 체력이 다한 보스가 문양 때문에 내려와 있으면(calm) 새 탄을 쏘지 않는데도 소절 끝까지 기다려, 빈 화면이 3~5초 이어졌다(12-31).
      쏠 것도 떠 있는 것도 없이 DOWN_IDLE 틱이 지나면 소절을 거기서 닫는다. 시작한 공격·밀린 고유 공격·특수 구간을 기다리는 규칙(cardMayFall)은 그대로다. */
-  var DOWN_IDLE=40;
+  var DOWN_IDLE=40,RISE_MAX=170;
+  /* 마지막 물결은 보스가 제자리에 오른 뒤에(1-1 15차 심사 뒤): 내려와 있던 보스는 물결 없이 그냥 쓰러졌다(52명 가운데 13명). 큰 무기가 아직 판 위쪽을 지나는 동안에도 기다렸다가, 물결이 무기의 뒤를 잇게 한다 */
+  function farewellLow(s){return !!s.calm||s.boss.y>BOSS_REST+BOSS_SWAY+CALM_BELOW;}
+  function farewellWaits(s){return !!(s.bossV44&&s.paced&&s.entranceAll&&!s.boss.mid&&(s.riseWait||0)<RISE_MAX&&!bossStays(s)&&(farewellLow(s)||s.weapons.some(function(w){return w.y<H*.58;})));}
   function downIdle(s){
     if(!s.bossV44)return;
     var t=s.segTick-cardFireDelay(s),open=!s.cardDown||t<s.downEnd;
     // 조각이 아직 한참 내려오는 동안에는 본 공격도 이어 쏜다: '마지막 공격'인데 조각 하나만 4초 내려오는 빈 판이 없게(심사 12-31 4차)
     if(fillsGround(s)){s.downFill=(s.downFill||0)+1;s.downEnd=Math.max(s.downEnd,t+2);}
     s.downQuiet=(s.calm?!pendingProjectiles(s):s.paced&&!hasVolley(s)&&fewBullets(s))&&!beamsOrFiguresLive(s)&&!groundLive(s)&&!bossV44Casting(s)?(s.downQuiet||0)+1:0;
+    if(s.cardDown&&!open&&farewellWaits(s)&&!beamsOrFiguresLive(s)&&!bossV44Casting(s)){s.riseWait=(s.riseWait||0)+1;if(farewellLow(s)){if(s.boss.downHold>1)s.boss.downHold=1;if(s.boss.targetY>BOSS_REST)s.boss.targetY=BOSS_REST;}}
     if(s.downQuiet>=DOWN_IDLE&&open)s.downEnd=Math.min(s.downEnd,Math.max(cardMin(s),t));
-    if(s.paced&&s.cardDown&&!s.boss.mid&&t>=s.downEnd&&s.downQuiet>=QUIET_WAVE&&finalPhase(s)&&!bossStays(s)&&!spQuiet(s)&&!s.spHold&&!s.figPend){s.downQuiet=0;s.quietWaves=(s.quietWaves||0)+1;lastWave(s,s.quietWaves,true);}
+    if(s.paced&&s.cardDown&&!s.boss.mid&&s.downQuiet>=(t>=s.downEnd?QUIET_WAVE:QUIET_EARLY)&&finalPhase(s)&&!bossStays(s)&&!spQuiet(s)&&!s.spHold&&!s.figPend){s.downQuiet=0;if(t<s.downEnd)s.downEnd=Math.max(cardMin(s),t); /* 소절이 더 쏠 것 없이 남았으면 거기서 닫고 물결로 잇는다 */s.quietWaves=(s.quietWaves||0)+1;lastWave(s,s.quietWaves,true);}
     if(s.paced&&s.cardDown&&!s.boss.mid&&t>=s.downEnd)tailHurry(s,bossStays(s));
   }
   /* 쏠 것을 다 쏜 보스의 마지막 몇 발: 영웅을 이미 지나간 탄은 빨라져 나가고, 몇 발만 남으면 위의 탄도 부드럽게 빨라진다(사용자 11-19 "탄환만 있을때는 탄환을 가속"). 방향과 판정은 그대로다. */
@@ -1579,7 +1583,7 @@
   /* 체력이 다한 뒤 평균 11~17초를 더 기다려 '마지막 공격'이 보스전의 40%였다(심사 12-31 "4~5초로 줄이고 끝 파도 뒤 1초 안에"). 소절이 끝날 때까지가 아니라 DOWN_PLAY 틱만 더 쏜다.
      이미 쏘기 시작한 묶음(hasVolley)·광선·고유 공격·밀린 특수 구간은 전처럼 끝까지 나온다. 줄인 만큼 체력(PHASE_KEEP)을 올려 싸우는 시간으로 돌렸다. */
   var DOWN_PLAY=150;
-  function markDown(s){s.downQuiet=0;var card=segment(s),L=phraseLen(s),t=Math.max(0,s.segTick-cardFireDelay(s));s.cardDown=s.tick||1;s.downEnd=spQuiet(s)?t:Math.max(cardMin(s),Math.min(Math.ceil((t+1)/L)*L,s.bossV44&&s.paced?t+DOWN_PLAY:Infinity));s.downFrom=t; // 특수 페이즈 중에 다 깎으면 본 공격을 다시 열지 않는다
+  function markDown(s){s.downQuiet=0;s.riseWait=0;var card=segment(s),L=phraseLen(s),t=Math.max(0,s.segTick-cardFireDelay(s));s.cardDown=s.tick||1;s.downEnd=spQuiet(s)?t:Math.max(cardMin(s),Math.min(Math.ceil((t+1)/L)*L,s.bossV44&&s.paced?t+DOWN_PLAY:Infinity));s.downFrom=t; // 특수 페이즈 중에 다 깎으면 본 공격을 다시 열지 않는다
     s.bonusLock=card&&card.spell?spellBonus(s):0;if(s.entranceAll)weaponOwed(s);}
   /* 같은 보스의 다음 패턴으로 넘어갈 때는 화면의 탄·광선·문양을 지우거나 가속하지 않는다(사용자 11-19 "피하는중인데 탄이 갑자기 사라져서 맥이 빠지거나… 흐름이 끊겨"): 남은 탄은 제 길로 맵 밖까지 날아간다.
      보스가 떠날 때(다른 보스·잡몹 구간으로 넘어감)만 예전처럼 탄을 가속해 내보낸다(사용자 11-19 "몹이나 보스가 없고 탄환만 있을때는 탄환을 가속") */
@@ -1593,13 +1597,14 @@
   }
   /* 쓰러지기 전 마지막 먹보라(1-1 12차 심사 셋 "마지막 공격이 싸움에서 가장 한산하다"): 정말 쓰러지는 보스는 남은 힘을 부채꼴 먹물결 두세 겹으로 쏟고 쓰러진다. 빈 판을 보며 기다리는 끝이 아니라 물결을 타고 넘는 끝이 된다.
      물결은 한 겹씩 반 칸 어긋나고 간격과 빠르기가 고르니 틈을 따라 흘러 나갈 수 있다. 밀린 특수 구간을 기다리며 판이 빈 동안에도 한 겹씩 온다(QUIET_WAVE). 수는 난이도를 따르고 휴대폰은 두 알 적다 */
-  var LAST_WAVES={gentle:[2,5],normal:[3,7],hell:[4,9]},LAST_STEP=16,LAST_FAN=.2,QUIET_WAVE=24;
+  /* 물결의 장단(1-1 15차 심사 연출 "격파 직전이 오히려 한산하다: 두어 발이 2초 내려오고 끝난다"): 겹은 갈수록 바투 이어지고(LAST_AT) 한 겹마다 조금씩 돌아, 기울어진 틈 하나를 따라 흘러가면 다 넘긴다. 반 칸씩 어긋나던 것보다 많아 보여도 옮길 거리는 짧다 */
+  var LAST_WAVES={gentle:[3,5],normal:[5,7],hell:[6,9]},LAST_AT=[0,14,26,36,44,51],LAST_TURN=.045,LAST_FAN=.2,QUIET_WAVE=24,QUIET_EARLY=34;
   function lastWave(s,k,keep){
-    var q=LAST_WAVES[s.difficulty]||LAST_WAVES.normal,n=q[1]-(s.compact?2:0)-(k%2),b=s.boss,a=ACTORS[b.actor]||{},i,v=(LAST_MAX[s.difficulty]||LAST_MAX.normal)*.86*mobileSpeed(s);
+    var q=LAST_WAVES[s.difficulty]||LAST_WAVES.normal,n=q[1]-(s.compact?2:0),turn=(s.seg%2?1:-1)*LAST_TURN*(keep?2*Math.sin(k*1.1):k-(q[0]-1)/2),b=s.boss,a=ACTORS[b.actor]||{},i,v=(LAST_MAX[s.difficulty]||LAST_MAX.normal)*.86*mobileSpeed(s);
     if(k>=q[0]&&!keep||s.calm||b.y>BOSS_REST+BOSS_SWAY+CALM_BELOW)return; // 탄은 보스가 위에 있을 때만 난다(사용자 11-19)
-    for(i=0;i<n;i++)spawn(s,b.x,b.y,Math.PI/2+(i-(n-1)/2)*LAST_FAN,v,{color:a.c2===undefined?a.c1||0:a.c2,size:0,sure:true});note(s,'lastWave');
+    for(i=0;i<n;i++)spawn(s,b.x,b.y,Math.PI/2+(i-(n-1)/2)*LAST_FAN+turn,v,{color:a.c2===undefined?a.c1||0:a.c2,size:0,sure:true});note(s,'lastWave');
   }
-  function cardEndingStep(s){var since=s.tick-s.cardEnding.tick;s.boss.hp=Math.max(0,s.boss.hp);if(s.bossV44&&s.paced&&s.entranceAll&&!s.boss.mid){if(s.cardEnding.defeated&&!s.cardEnding.stays&&since%LAST_STEP===0)lastWave(s,since/LAST_STEP);if(!s.cardEnding.stays&&s.tick-s.cardEnding.tick>=LAST_WAIT)lastRush(s);tailHurry(s,s.cardEnding.stays);}}
+  function cardEndingStep(s){var since=s.tick-s.cardEnding.tick;s.boss.hp=Math.max(0,s.boss.hp);if(s.bossV44&&s.paced&&s.entranceAll&&!s.boss.mid){if(s.cardEnding.defeated&&!s.cardEnding.stays&&LAST_AT.indexOf(since)>=0)lastWave(s,LAST_AT.indexOf(since));if(!s.cardEnding.stays&&s.tick-s.cardEnding.tick>=LAST_WAIT)lastRush(s);tailHurry(s,s.cardEnding.stays);}}
   /* 마지막 몰아치기: 정말 쓰러지는 보스가 더 쏠 것 없이 느린 탄이 나가기만 기다리면 '마지막 공격'이 6~12초 늘어졌다(1-1 7차 심사, 52명 가운데 16명). 체력이 다하고 LAST_WAIT 틱 뒤부터 남은 탄이 모두 제 방향 그대로 서서히 빨라져
      한꺼번에 쏟아지고, 다 지나가면 바로 쓰러진다(사용자 11-19 "몹이나 보스가 없고 탄환만 있을때는 탄환을 가속"). 탄을 지우지 않고, 빠르기는 흔한 탄의 빠르기(LAST_MAX)를 넘지 않는다. 휘어 날던 탄은 아래를 보는 순간 곧게 펴진다 */
   var LAST_WAIT=20,LAST_ACC=75,LAST_MAX={gentle:165,normal:190,hell:215};

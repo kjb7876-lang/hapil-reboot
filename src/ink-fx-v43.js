@@ -133,21 +133,23 @@
   }
   /* 기억사수 필살의 광선 한 줄기(1-1 8차 심사: 번진 붉은 기둥이라 적의 예고와 헷갈린다). 마른 붓 한 획을 밝은 주홍으로 물들이고 붓털의 결을 넣어 한 장으로 굽는다.
      (x,y)에서 ang 쪽으로 len 만큼 뻗는다. wide 는 가장 굵은 자리의 굵기, head 는 뻗은 만큼(0~1), dry 는 마른 만큼(0~1) */
-  var RAY=[900,60],RAY_BODY=40,rays=null;
-  function rayStroke(){
-    if(rays)return rays;var w=RAY[0],h=RAY[1],c=root.document&&root.document.createElement?root.document.createElement('canvas'):null,g,j,q,l,i,y,a;if(!c)return null;
+  var RAY=[900,60],RAY_BODY=40,rays=[null,null],RAY_INK=[['#b02a1c','#cf3a24','#e2553a','#7e1c14','#f6a27c','#f3b48e'],['#57504a','#6b635b','#857c72','#3f3a35','#b9b0a3','#c9c0b2']]; // 붉은 결과, 적의 예고에 길을 비켜 식은 먹 결
+  function rayStroke(cold){
+    if(rays[cold])return rays[cold];var C=RAY_INK[cold],w=RAY[0],h=RAY[1],c=root.document&&root.document.createElement?root.document.createElement('canvas'):null,g,j,q,l,i,y,a;if(!c)return null;
     c.width=w;c.height=h*2;g=c.getContext('2d');if(!g)return null;raw(1);
     try{for(j=0;j<2;j++){q=FINISH[j?'slash-dry':'slash'];g.save();g.beginPath();g.rect(0,j*h,w,h);g.clip();g.drawImage(fin,q[0],q[1],q[2],q[3],-6,j*h,w+6,h);
-        g.globalCompositeOperation='source-atop';l=g.createLinearGradient(0,0,w,0);l.addColorStop(0,'#b02a1c');l.addColorStop(.3,'#cf3a24');l.addColorStop(1,'#e2553a');g.fillStyle=l;g.fillRect(0,j*h,w,h);
-        for(i=0;i<16;i++){y=j*h+h*(.24+.5*((i*7)%16)/16);a=((i*37)%23)/23*w*.5;g.globalAlpha=.55+.4*((i*5)%7)/7;g.fillStyle=i%4===3?'#7e1c14':i%3?'#f6a27c':'#fff0d8';g.beginPath();g.moveTo(a,y);g.lineTo(a+w*(.1+.05*(i%4)),y-.5-.5*(i%3));g.lineTo(a+w*(.3+.07*(i%5)),y+.2);g.lineTo(a+w*.14,y+.7+.4*(i%2));g.fill();} // 붓털이 지나간 결: 밝은 줄과 짙은 줄이 엇갈린다. 속에 곧은 흰 심을 넣으면 유리관으로 보인다
+        g.globalCompositeOperation='source-atop';l=g.createLinearGradient(0,0,w,0);l.addColorStop(0,C[0]);l.addColorStop(.3,C[1]);l.addColorStop(1,C[2]);g.fillStyle=l;g.fillRect(0,j*h,w,h);
+        for(i=0;i<16;i++){y=j*h+h*(.24+.5*((i*7)%16)/16);a=((i*37)%23)/23*w*.5;g.globalAlpha=.55+.4*((i*5)%7)/7;g.fillStyle=i%4===3?C[3]:i%3?C[4]:'#fff0d8';g.beginPath();g.moveTo(a,y);g.lineTo(a+w*(.1+.05*(i%4)),y-.5-.5*(i%3));g.lineTo(a+w*(.3+.07*(i%5)),y+.2);g.lineTo(a+w*.14,y+.7+.4*(i%2));g.fill();}
+        /* 속은 달군 한지빛, 인주는 테두리에만(1-1 15차 심사 UX·조명 "붉은 예고와 영웅의 붉은 필살이 한 색으로 섞인다"): 예고는 고르게 붉은 면, 영웅의 광선은 밝은 속. 곧은 심이 아니라 길이와 자리가 다른 털 마흔 가닥이라 유리관으로 보이지 않는다 */
+        for(i=0;i<40;i++){var v=((i*23)%40)/40*2-1,e=1-Math.abs(v);a=((i*29)%37)/37*w*.62-w*.06;y=j*h+h*(.49+.17*v);q=w*(.2+.3*e+.05*(i%3));g.globalAlpha=(j?.5:.82)+.16*((i*3)%4)/3;g.fillStyle=i%5===4?C[5]:i%2?'#fff6e2':'#fbe6c8';g.beginPath();g.moveTo(a,y+.3);g.lineTo(a+q*.3,y-1.1-1.5*e);g.lineTo(a+q,y-.3);g.lineTo(a+q*.5,y+1+1.3*e);g.closePath();g.fill();} // 붓털이 지나간 결: 밝은 줄과 짙은 줄이 엇갈린다. 속에 곧은 흰 심을 넣으면 유리관으로 보인다
         g.restore();}}finally{raw(-1);}
-    return rays=c;
+    return rays[cold]=c;
   }
   function ray(c,x,y,ang,len,wide,o){
-    if(!finishReady())return false;var src=rayStroke();if(!src)return false;
+    if(!finishReady())return false;var cold=Math.max(0,Math.min(1,opt(o,'cold',0))),src=rayStroke(0),chill=cold>.02?rayStroke(1):null,m;if(!src)return false;
     var head=Math.max(.02,Math.min(1,opt(o,'head',1))),dry=Math.max(0,Math.min(1,opt(o,'dry',0))),a=opt(o,'alpha',1),w=RAY[0],h=RAY[1],k=wide/RAY_BODY*h,j;
     c.save();c.translate(x,y);c.rotate(ang);if(opt(o,'flip',false))c.scale(1,-1);raw(1);
-    try{for(j=0;j<2;j++){c.globalAlpha=Math.max(0,Math.min(1,a*(j?Math.min(1,dry*1.6):1-dry)));if(c.globalAlpha>.01)c.drawImage(src,0,j*h,w,h,0,-k*.485,len*head,k);}}finally{raw(-1);}
+    try{for(m=0;m<(chill?2:1);m++)for(j=0;j<2;j++){c.globalAlpha=Math.max(0,Math.min(1,a*(chill?m?cold:1-cold:1)*(j?Math.min(1,dry*1.6):1-dry)));if(c.globalAlpha>.01)c.drawImage(m?chill:src,0,j*h,w,h,0,-k*.485,len*head,k);}}finally{raw(-1);}
     c.restore();return true;
   }
   /* 먹 불꽃(12-25): 한 점에서 터진 마른 붓 획의 다발. (x,y)가 터진 자리, size 는 그림의 한 변. 둥근 고리가 아니라 길이가 제각각인 획이다 */
