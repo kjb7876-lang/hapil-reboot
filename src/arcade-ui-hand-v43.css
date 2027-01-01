@@ -504,6 +504,7 @@ html.ink #arcade-hud-low[data-at="side"] .hud-life b{width:27px;height:27px}
 #arcade-tip{position:fixed;z-index:5;margin:0;pointer-events:none;opacity:0;transform:translateY(4px);transition:opacity .22s,transform .22s;white-space:pre-line;text-align:center;word-break:keep-all;overflow-wrap:break-word;
   font:800 13.5px/1.36 "HapilSerif","Noto Serif KR","Nanum Myeongjo",serif;color:#231d1c;text-shadow:0 0 3px #f6eedc,0 0 3px #f6eedc,0 0 5px #f6eedc,0 0 8px #f6eedc}
 #arcade-tip.on{opacity:1;transform:none}
+#arcade-tip.on.duck{opacity:0}
 #arcade-tip[data-at="side"]{padding:11px 18px 12px;text-align:start;font-size:16px;text-shadow:none;isolation:isolate}
 #arcade-tip[data-at="side"]::before{content:"";position:absolute;inset:0;z-index:-1;background:rgba(246,238,220,.92);-webkit-mask:url("../media/arcade-v43-ink/hud/paper.webp") 50%/100% 100% no-repeat;mask:url("../media/arcade-v43-ink/hud/paper.webp") 50%/100% 100% no-repeat}
 @media(prefers-reduced-motion:reduce){#arcade-tip{transition:none;transform:none}}
