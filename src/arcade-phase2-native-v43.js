@@ -417,6 +417,13 @@
     for(let i=0;i<8;i++)strip(deep,solid+i*SOFT,Math.min(SOFT,H-solid-i*SOFT),full*(1-(i+.5)/8));
     for(let i=0,y=Math.floor(edge)-SOFT;i<HAIR&&y>=head;i++,y-=SOFT)strip(strokes,y,Math.min(SOFT,H-y),full*(1.1-.45*u)*Math.min(1,(i+.5)/6)*(1-i/HAIR));
   }
+  // 맞을 자리의 가장자리 한 줄(1-2 14차 심사: 번진 붉은 면이 어디까지인지 모른다). 물은 위에서 차 내려와도 선은 처음부터 다 두른다. 판의 위아래 끝에는 긋지 않는다
+  const RIM=1.3;
+  function brink(doc,mask,tone,out){
+    const W=mask.width,H=mask.height,c=out||doc.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');if(!g)return null;
+    const tall=taller(mask);g.drawImage(mask,0,0);g.globalCompositeOperation='destination-in';for(let i=0;i<8;i++)g.drawImage(tall,Math.cos(i*Math.PI/4)*RIM,Math.sin(i*Math.PI/4)*RIM-4);
+    g.globalCompositeOperation='source-out';g.drawImage(mask,0,0);g.globalCompositeOperation='source-in';g.fillStyle=tone;g.fillRect(0,0,W,H);return c;
+  }
   // 판정 한 칸 굵기로 찍힌 모양은 크게 늘리면 가장자리가 계단으로 보인다(1-1 12차 심사). 작게 줄였다 늘려 물이 번진 둥근 가장자리로 만든다
   function melt(doc,image,c){
     const t=doc.createElement('canvas');t.width=Math.round(image.width/3);t.height=Math.round(image.height/3);const g=t.getContext('2d');if(!g)return;
@@ -448,11 +455,12 @@
         if(d.beats===dangerBeats.length)d.wet=soak(doc,d.image,e.start%7,d.wet);
       }finally{ink.raw(-1);}
     }
+    else if(d.beats===dangerBeats.length&&d.lined!==e&&d.tick!==s.tick){d.lined=e;ink.raw(1);try{d.rim=brink(doc,d.image,brush.TONES[hot],d.rim);}finally{ink.raw(-1);}} // 물을 먹인 다음 프레임에
     if(d.blank)return false;
     ink.raw(1);ctx.save();
     try{
       const a=ctx.globalAlpha*Math.min(1,(age+1)/8);
-      if(d.wet&&d.beats===dangerBeats.length)pour(ctx,d.wet,age/Math.max(1,warn-1),a);
+      if(d.wet&&d.beats===dangerBeats.length){pour(ctx,d.wet,age/Math.max(1,warn-1),a);if(d.rim&&d.lined===e){ctx.globalAlpha=a*.9;ctx.drawImage(d.rim,0,0);}}
       else{ctx.globalAlpha=a*.27;ctx.drawImage(d.image,0,0);}
     }finally{ctx.restore();ink.raw(-1);}
     return true;
@@ -541,7 +549,9 @@
   function looseTop(c,rec){ // 윗변을 붓털처럼 푼다. c 는 판 좌표(360 폭)
     const top=areaTop(rec),doc=c.canvas?.ownerDocument;if(!(top>24)||!doc||OPEN_TOP.has(rec.event.art.style))return false;
     if(!fringe(doc))return false;const low=rec.event.plan.theme==='single-heavy-root'?26:0; // 이 뿌리의 윗변은 보스 어깨 위까지 올라온다: 몸 뒤로 더 숨긴다
-    c.save();c.globalCompositeOperation='destination-out';c.globalAlpha=1;c.drawImage(topMask,0,top-1+low);c.fillStyle='#000';c.fillRect(0,0,native().WIDTH,Math.max(0,top-1+low));c.restore();return true;
+    c.save();c.globalCompositeOperation='destination-out';c.globalAlpha=1;c.drawImage(topMask,0,top-1+low);c.fillStyle='#000';c.fillRect(0,0,native().WIDTH,Math.max(0,top-1+low));
+    if(low){const q=c.createLinearGradient(0,top+low,0,top+low+72);q.addColorStop(0,'rgba(0,0,0,.94)');q.addColorStop(.5,'rgba(0,0,0,.5)');q.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=q;c.fillRect(0,top+low,native().WIDTH,72);} // 어깨 옆에 네모난 밑동이 떠 보였다(1-2 14차 심사): 보스의 먹구름 속에서 서서히 짙어지며 뻗어 나온다
+    c.restore();return true;
   }
   /* 오려 낼 모양(판정 줄 + 붓털 같은 윗변)을 공격마다 한 번만 화면 크기로 구워 둔다. 작은 본을 매 프레임 늘여 오리는 값이 큰 공격 한 장의 절반이었다(12-31 렉) */
   const shape={image:null,event:null,k:0,rows:false,cut:false};

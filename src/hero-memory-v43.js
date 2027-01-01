@@ -427,8 +427,8 @@
   }
   function strikeFade(u){var hold=.34-.14*giveWay;return u<hold?1:Math.max(0,1-(u-hold)/(.3-.12*giveWay));} // 예고가 떠 있으면 마지막 획의 마른 여운이 더 빨리 걷힌다
   function strikeHead(u){return u>=0?1:Math.max(.05,1+u/REACH*.8);}
-  /* 겨눈 자리: 보스가 있으면 보스, 없으면 마지막으로 맞은 적. 떠난 뒤에는 바꾸지 않는다 */
-  function strikeAim(o,s,x,y){if(!o.aim){var b=s&&s.boss;o.aim=b&&b.present&&!(b.hp<=0)?[b.x,b.y]:[x,y];}return o.aim;}
+  /* 겨눈 자리: 보스가 있으면 보스, 없으면 마지막으로 맞은 적. 떠난 뒤에는 바꾸지 않는다. 얼굴이 아니라 가슴 아래를 지난다(1-2 14차 심사 구도) */
+  function strikeAim(o,s,x,y){if(!o.aim){var b=s&&s.boss;o.aim=b&&b.present&&!(b.hp<=0)?[b.x,b.y+(b.mid?8:20)]:[x,y];}return o.aim;}
   var strikeAtNow=null; // 마지막 한 획이 꽂힌 자리와 그 뒤 지난 시간 {x,y,u}. 앱의 절정 한 컷(drawClimax)이 읽는다
   var strikeShown=0; // 이번 프레임에 그린 마지막 한 획의 짙기(0~1). 앱이 보스 잔상을 그만큼 물린다
   var strikeLater=null; // 마지막 한 획은 레이저 묶음의 옅기 상한(STORM_CAP) 밖에서 온전한 먹으로 그린다
@@ -439,8 +439,8 @@
     inkLater(g,function(c){c.save();c.globalAlpha=strikeFade(u);K.finish(c,name,x0,y0,x1,y1,{head:strikeHead(u),dry:(u-.17)/.24,fat:fat*(u<0?.86:u<.06?1.14-u*2.3:1-Math.max(0,u-.2)*.4),flip:flash,gray:!inkRed,blood:inkRed});c.restore();});return true;
   }
   /* 맞은 자리(12-25 심사 "번개가 보스를 맞힌 느낌이 없다"): 번개는 과녁에서 먹 불꽃이 터지고 속에 인주가 한 번 비친다. 시침 베기는 획이 나간 쪽으로 먹이 뿜는다 */
-  function strikeHit(g,x,y,ang,u,size,cutting){
-    if(u>=0)strikeAtNow={x:x,y:y,u:u,cut:!!cutting};
+  function strikeHit(g,x,y,ang,u,size,cutting,after){ // after: 둘째 획. 절정의 한 컷(바탕이 비는 순간)은 첫 획만 갖는다
+    if(u>=0&&!after)strikeAtNow={x:x,y:y,u:u,cut:!!cutting};
     var K=finishKit();if(!K||u<.02)return;var k=u-.02,e=1-Math.pow(1-Math.min(1,k/.13),3),dry=Math.max(0,(k-.12)/.26);
     inkLater(g,function(c){c.save();c.globalAlpha=strikeFade(u);
       if(cutting){K.splash(c,x,y,size*(.46+.56*e+.2*k),{rot:ang+Math.PI/2,dry:dry,tone:inkRed?RED_INK:null});K.splash(c,x,y,size*(.32+.36*e+.2*k),{rot:ang-Math.PI/2+.35,flip:true,dry:dry,tone:inkRed?RED_INK:null});}
@@ -585,34 +585,37 @@
     g.restore();
   }
   /* 광선 한 줄기를 마른 붓 획으로: 단숨에 뻗고(첫 5분의 1), 마르며 가늘어진다. u 가 없으면 이어지는 줄기(살짝 떨린다). 예고에 길을 비켜 먹빛으로 식을 때는 마른 획으로: 젖은 획을 한 색으로 물들이면 납작한 회색 막대가 된다 */
+  var rayThin=1; // 지금 그리는 묶음을 얼마나 옅게(한 순간에 진한 획은 하나)
   function rayBeam(g,x,y,ang,len,w,a,u,t,i){
     var K=finishKit(),f=Math.floor(t*16)+i,one=u!==null;if(!K||!K.ray||!inkRed)return boltBeam(g,x,y,ang,len,w*1.4,a,u,t,0,1);
-    return K.ray(g,x,y,ang,len,w*2.1*(one?u<.2?1.15:1.15-.75*(u-.2):.92+.16*rnd(f*3.1)),{head:one?.35+.65*Math.min(1,u/.2):1,dry:Math.max(one?(u-.3)/.5:.12+.16*(f%2),giveWay>.02?Math.min(1,giveWay*1.3):0),alpha:one?u<.55?1:1-(u-.55)/.45*.85:Math.min(1,a*1.1),flip:!!(f&1)});
+    return K.ray(g,x,y,ang,len,w*2.1*(one?u<.2?1.15:1.15-.75*(u-.2):.92+.16*rnd(f*3.1)),{head:one?.35+.65*Math.min(1,u/.2):1,dry:Math.max(one?(u-.3)/.5:.12+.16*(f%2),giveWay>.02?Math.min(1,giveWay*1.3):0),alpha:rayThin*(one?u<.55?1:1-(u-.55)/.45*.85:Math.min(1,a*1.1)),flip:!!(f&1)});
   }
   function laserVolley(o,age,s,W,H){ // 지금 화면에 살아 있는 레이저 목록(시간으로 계산: 상태를 쌓지 않는다)
     var lv=o.lv,out=[],px=s&&s.player?s.player.x+(o.offset||0):o.x,py=s&&s.player?s.player.y:o.y,gap=.16-lv*.006,life=.2+lv*.01,per=o.duo?2:2+Math.floor(lv/3),i,k,tg=o.targets||[];
-    if(age<LASER_START||age>LASER_END+life||age>STRIKE_AT-.11&&age<STRIKE_AT+.24)return out; // 마지막 한 방 앞뒤는 숨을 멈춘다: 그 순간 한 획만 보인다
+    if(age<LASER_START||age>LASER_END+life||age>STRIKE_AT-.11&&(o.duo||age<STRIKE_AT+.24))return out; // 마지막 한 방 앞뒤는 숨을 멈춘다: 그 순간 한 획만 보인다. 둘이 함께 쓰는 필살은 그 뒤로 시침과 번개가 차례로 그어지므로 줄기는 다시 쏘지 않는다
     var first=Math.max(0,Math.floor((age-LASER_START-life)/gap)),last=Math.floor((Math.min(age,LASER_END)-LASER_START)/gap);
     for(k=first;k<=last;k++){var ba=age-(LASER_START+k*gap);if(ba<0||ba>life)continue;
       for(i=0;i<per;i++){var seed=k*13+i*5+lv,side=lv>=2?(i%2?1:-1):0,ox=px+side*13,oy=py-22,ang,tx;
         if(tg.length>=2&&(i+k)%3===0){tx=((k+i)*2)%(tg.length-(tg.length%2));ang=Math.atan2(tg[tx+1]-oy,tg[tx]-ox);}else ang=-Math.PI/2+(hash01(seed)-.5)*(.7+lv*.12);
         out.push({x:ox,y:oy,ang:ang,len:560+hash01(seed+.4)*200,w:6+lv*.5,a:(1-ba/life)*(lv>=7&&age>1&&age<2.3?.6:1)*(lv>=6?.85:1),born:ba,hitAt:tg.length>=2&&(i+k)%3===0?[tg[tx],tg[tx+1]]:null});}}
     if(lv>=5&&!o.duo&&age>.6&&age<LASER_END-.1)for(i=0;i<3;i++){var sweep=Math.sin((age-.6)*3.2)*.55;out.push({x:px,y:py-16,ang:-Math.PI/2+sweep+(i-1)*.24,len:760,w:4+lv*.5,a:.85,born:1});}
-    if(lv>=6&&age>.8&&age<LASER_END-.15)for(i=0;i<2;i++){var sx=i?W-8:8,sy=H*.58+Math.sin(age*5+i)*30,tilt=(i?-1:1)*(.45+.15*Math.sin(age*4.3+i*1.7));out.push({x:sx,y:sy,ang:-Math.PI/2+tilt,len:760,w:4+lv*.3,a:.8,born:1,side:true});}
+    if(lv>=6&&!o.duo&&age>.8&&age<LASER_END-.15)for(i=0;i<2;i++){var sx=i?W-8:8,sy=H*.58+Math.sin(age*5+i)*30,tilt=(i?-1:1)*(.45+.15*Math.sin(age*4.3+i*1.7));out.push({x:sx,y:sy,ang:-Math.PI/2+tilt,len:760,w:4+lv*.3,a:.8,born:1,side:true});}
     if(lv>=7&&age>1&&age<2.35){var col=Math.min(1,(age-1)/.15)*Math.min(1,(2.35-age)/.25);out.push({x:px,y:py-20,ang:-Math.PI/2,len:760,w:(22+Math.sin(age*40)*3)*col,a:.92*col,born:1,core:true});}
     return out;
   }
+  /* 한 순간에 진한 획은 하나(1-2 14차 심사: 여섯 위원이 46스테이지에서 광선·번개·시침이 같은 진하기로 겹쳐 보스가 안 보인다고 짚었다). 둘이 함께 쓰는 필살은 시침이 먼저 가르고 번개는 DUO_LATE 뒤에 꽂힌다. 혼자 쓸 때도 마지막 한 방 뒤에 남은 줄기는 옅은 여운이다 */
+  var DUO_LATE=.5;
   function drawLaserStorm(g,o,age,W,H,s,t){
-    var list=laserVolley(o,age,s,W,H),lv=o.lv,i,fin=age-STRIKE_AT;if(!list.length&&!o.hits.length)return;
-    raw(1);g.save();blend(g);
-    for(i=0;i<list.length;i++){var b=list[i],once=b.born<1&&!b.side&&!b.core;if(!rayBeam(g,b.x,b.y,b.ang,b.len,b.w*(1+.55*swellOf(age)),b.a,once?Math.min(.99,b.born/(.2+lv*.012)):null,t+i*.07,i))beamShape(g,b.x,b.y,b.ang,b.len,b.w,b.a);if(b.born<.05&&!b.side){var K=kit();if(K)K.put(g,'burst',b.x,b.y,b.w*6.5,{rot:b.ang*7+i,alpha:.95,tone:kitTone(false)});else{g.globalAlpha=.7;g.fillStyle=inkRed?RED_INK:inkOn()?'rgba(30,26,24,1)':'rgba(220,255,255,1)';g.beginPath();g.ellipse(b.x,b.y,b.w*1.6,b.w*1.1,0,0,TAU);g.fill();}}
+    var list=laserVolley(o,age,s,W,H),lv=o.lv,i,fin=age-STRIKE_AT-(o.duo?DUO_LATE:0),thin=age>STRIKE_AT?.42:o.duo?.62:1;if(!list.length&&!o.hits.length)return;
+    raw(1);g.save();blend(g);rayThin=thin;
+    for(i=0;i<list.length;i++){var b=list[i],once=b.born<1&&!b.side&&!b.core;if(!rayBeam(g,b.x,b.y,b.ang,b.len,b.w*(1+.55*swellOf(age)),b.a,once?Math.min(.99,b.born/(.2+lv*.012)):null,t+i*.07,i))beamShape(g,b.x,b.y,b.ang,b.len,b.w,b.a*thin);if(b.born<.05&&!b.side){var K=kit();if(K)K.put(g,'burst',b.x,b.y,b.w*6.5,{rot:b.ang*7+i,alpha:.95*thin,tone:kitTone(false)});else{g.globalAlpha=.7*thin;g.fillStyle=inkRed?RED_INK:inkOn()?'rgba(30,26,24,1)':'rgba(220,255,255,1)';g.beginPath();g.ellipse(b.x,b.y,b.w*1.6,b.w*1.1,0,0,TAU);g.fill();}}
       if(lv>=3&&b.hitAt&&b.born<.08)cell(g,'shatter',Math.floor(b.born*60),b.hitAt[0],b.hitAt[1],b.ang,58+lv*6,.9);}
-    if(!(finishKit()&&fin>=-REACH))for(i=0;i<o.hits.length;i++){var h=o.hits[i],ha=t-h.t;if(ha<0||ha>.32)continue;var hx=s&&s.player?s.player.x+(o.offset||0):o.x,hy=(s&&s.player?s.player.y:o.y)-16;
+    rayThin=1;if(!(finishKit()&&age-STRIKE_AT>=-REACH))for(i=0;i<o.hits.length;i++){var h=o.hits[i],ha=t-h.t;if(ha<0||ha>.32)continue;var hx=s&&s.player?s.player.x+(o.offset||0):o.x,hy=(s&&s.player?s.player.y:o.y)-16;
       for(var k=0;k+1<h.tg.length&&k<(lv>=4?16:4);k+=2){var ang=Math.atan2(h.tg[k+1]-hy,h.tg[k]-hx),len=Math.sqrt(Math.pow(h.tg[k]-hx,2)+Math.pow(h.tg[k+1]-hy,2));if(!rayBeam(g,hx,hy,ang,len*1.5,4+lv*.7,1,Math.min(.99,ha/.32),t,k))beamShape(g,hx,hy,ang,len,4+lv*.7,(1-ha/.32));cell(g,'shatter',Math.floor(ha*18),h.tg[k],h.tg[k+1],ang,70+lv*8,.85*(1-ha/.32));}} // 피해 박자: 과녁마다 굵은 일제 사격(4단계부터 전부). 마지막 박자는 큰 번개 하나에 맡긴다(붉은 튐이 먹 그림자가 된 보스를 덮지 않게)
     var fk=kit();if(fk&&fin>-GATHER&&fin<0&&s&&s.player)strikeGather(g,s.player.x+(o.offset||0),s.player.y-26,1+fin/GATHER,104+lv*6);
     if(fk&&fin>=-REACH&&fin<STRIKE_LIFE&&s&&s.player){
       var last=o.hits[o.hits.length-1],at=o.shot;if(!at){var fx=s.player.x+(o.offset||0),fy=s.player.y-26,aim=last&&last.tg.length>1;at=strikeAim(o,s,aim?last.tg[0]:fx,aim?last.tg[1]:130);at=o.shot=[fx,fy,at[0],Math.min(at[1],fy-90)];} // 과녁이 없으면 곧장 위로. 한번 그은 획은 영웅이 움직여도 제자리에 남는다
-      if(fin>=0)burstOut(g,fk,at[2],at[3],fin,170+lv*16,lv,kitTone(false),2.3,'bolt');strikeHit(g,at[2],at[3],Math.atan2(at[3]-at[1],at[2]-at[0]),fin,212+lv*15,false);strikeBolt(g,at[0],at[1],at[2],at[3],330+lv*26,fin,9);
+      if(fin>=0)burstOut(g,fk,at[2],at[3],fin,170+lv*16,lv,kitTone(false),2.3,'bolt');strikeHit(g,at[2],at[3],Math.atan2(at[3]-at[1],at[2]-at[0]),fin,212+lv*15,false,o.duo);strikeBolt(g,at[0],at[1],at[2],at[3],330+lv*26,fin,9);
       if(fin>=0&&fin<.4&&!finishKit())boltBeam(g,at[0],at[1],Math.atan2(at[3]-at[1],at[2]-at[0]),Math.hypot(at[2]-at[0],at[3]-at[1]),13+lv*1.5,1-fin/.4,null,t,1);}
     g.restore();raw(-1);
   }

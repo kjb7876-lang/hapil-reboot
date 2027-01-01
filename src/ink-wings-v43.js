@@ -66,10 +66,13 @@
     });
   }
   /* 판의 긴장이 양옆에도 번진다(1-1 10차 심사: 스테이지 내내 같은 그림): 보스가 서면 그 부의 가장 깊은 색이 위아래에서 내려앉고 산이 천천히 멀어진다. 투명도와 자리만 바꾼다 */
-  var mood=null,moodTone='',moodNow=-1;
+  var mood=null,shade=null,moodTone='',moodNow=-1;
   function feel(o){
     var v=Math.max(0,Math.min(1,o.mood||0)),t=o.night||'27,23,48',i;if(!mood){mood=document.createElement('div');mood.className='wing-mood';mood.style.cssText='position:absolute;left:0;top:0;width:100%;height:100%;opacity:0;transition:opacity 1.6s ease-in-out';}
     if(!mood.parentNode&&fars)box.insertBefore(mood,now?now.walls[0].el:edges[0]||null);
+    /* 바깥으로 갈수록 그늘진다(1-2 14차 심사 구도·공간·조명: 양옆 산수가 판보다 밝고 또렷해 눈이 밖으로 샌다). 판에 가린 가운데는 옅어도 된다 */
+    if(!shade){shade=document.createElement('div');shade.className='wing-shade';shade.style.cssText='position:absolute;left:0;top:0;width:100%;height:100%;background-image:linear-gradient(90deg,rgba(26,22,32,.58),rgba(26,22,32,.34) 16%,rgba(26,22,32,.2) 34%,rgba(26,22,32,.2) 66%,rgba(26,22,32,.34) 84%,rgba(26,22,32,.58))';}
+    if(!shade.parentNode&&mood.parentNode)box.insertBefore(shade,mood);
     if(moodTone!==t){moodTone=t;mood.style.backgroundImage='linear-gradient(180deg,rgba('+t+',.74),rgba('+t+',.34) 46%,rgba('+t+',.66))';}
     if(moodNow!==v){moodNow=v;mood.style.opacity=v;for(i=0;fars&&i<2;i++){fars[i].style.transition='background-color .9s linear,opacity .4s linear,translate 9s ease-in-out';fars[i].style.translate='0 '+(-5*v).toFixed(1)+'%';}}
   }
