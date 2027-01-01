@@ -378,7 +378,7 @@
   }
   let d=tides.get(e);if(!d)tides.set(e,d=dam(doc,list,e.plan.timing[0]));
   if(t>=d.end+DRY)return;
-  if(!d.wet)build(doc,e,d,t);
+  if(!d.wet&&d.built!==t){d.built=t;build(doc,e,d,t);}
   if(d.wet&&d.settled&&t>=d.at&&t-d.at<STILL){ctx.globalAlpha=1;ctx.drawImage(d.sheet,0,0);return;} // 물빛은 천천히 바뀐다: 두 틱에 한 번만 새로 칠한다
   const m=d.map.getContext('2d'),c=d.cup.getContext('2d'),g=d.sheet.getContext('2d'),w=d.map.width,h=d.map.height,mix=d.wet?fit01((t-d.since+1)/10):0;
   g.globalAlpha=1;g.clearRect(0,0,W,H);d.at=t;d.settled=mix===1;

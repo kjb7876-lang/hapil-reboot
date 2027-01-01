@@ -372,10 +372,15 @@
      공격마다 한 번, 처음 몇 프레임에 나눠 작은 그림으로 구워 두고 그 뒤로는 붙이기만 한다. 붓 도구가 없으면(검사·그림 못 받음) false → 예전 먹 그림자. */
   const dangerBeats=Object.freeze([.05,.95,.5,.27,.73,.38,.62,.84]),SOFT=9,TAIL=8;
   // 고른 색판이 아니라 번진 물: 속은 얼룩지고 가장자리에는 마르며 고인 자국이 남는다(띠 예고 HapilInkBrush.lane 과 같은 결). g·work 는 빌려 쓰는 작은 화판.
+  let tallPad=null;
+  function taller(mask){
+    const W=mask.width,H=mask.height,c=tallPad||(tallPad=mask.ownerDocument.createElement('canvas'));c.width=W;c.height=H+8;const g=c.getContext('2d');
+    g.drawImage(mask,0,4);g.drawImage(mask,0,0,W,1,0,0,W,4);g.drawImage(mask,0,H-1,W,1,0,H+4,W,4);return c;
+  }
   function puddle(g,work,mask,out,brush,tone){
     const W=mask.width,H=mask.height,c=out.getContext('2d');out.width=W;out.height=H;
     c.drawImage(mask,0,0);c.globalCompositeOperation='destination-in';
-    for(let i=0;i<8;i++)c.drawImage(mask,Math.cos(i*Math.PI/4)*2.4,Math.sin(i*Math.PI/4)*2.4);
+    const tall=taller(mask);for(let i=0;i<8;i++)c.drawImage(tall,Math.cos(i*Math.PI/4)*2.4,Math.sin(i*Math.PI/4)*2.4-4); // 판 위아래 끝은 물의 가장자리가 아니다: 끝줄을 밖으로 이어 두어 거기에 고인 자국이 지지 않게
     c.globalCompositeOperation='source-out';c.drawImage(mask,0,0);
     g.fillStyle=brush.pattern(g,tone,'wash')||brush.TONES[tone];g.fillRect(0,0,W,H);g.globalAlpha=.16;g.fillStyle=brush.TONES[tone];g.fillRect(0,0,W,H);
     g.globalAlpha=1;g.globalCompositeOperation='destination-in';g.drawImage(mask,0,0);g.globalCompositeOperation='source-over';
@@ -422,12 +427,12 @@
       d=rec.danger={event:e,image:spare,c:spare.getContext('2d'),beats:0,wet:d?.wet||null};
     }
     if(!d.c)return false;
-    if(d.beats<dangerBeats.length){
+    if(d.beats<dangerBeats.length&&d.tick!==s.tick){d.tick=s.tick; // 한 프레임에 여러 번 불려도 굽기는 한 걸음
       const future=Object.create(s),c=d.c;future.tick=e.start+warn+Math.round((activeTicks-1)*dangerBeats[d.beats]);
       let drawn=false;c.save();
       try{project(c,rec);drawn=eventPainter(e)(c,e,future)!==false;}finally{c.restore();}
-      if(!drawn&&!d.beats)return false;
-      d.beats++;ink.raw(1);
+      if(!drawn&&!d.beats){d.blank=true;return false;}
+      d.blank=false;d.beats++;ink.raw(1);
       try{
         c.globalAlpha=1;
         if(d.beats===dangerBeats.length)c.drawImage(d.image,0,0); // 성긴 붓결을 메워 고르게
@@ -437,6 +442,7 @@
         if(d.beats===dangerBeats.length)d.wet=soak(doc,d.image,e.start%7,d.wet);
       }finally{ink.raw(-1);}
     }
+    if(d.blank)return false;
     ink.raw(1);ctx.save();
     try{
       const a=ctx.globalAlpha*Math.min(1,(age+1)/8);
@@ -520,9 +526,11 @@
     return topMask;
   }
   // 판 전체에 깔리는 붉은 물이 판의 위아래 끝에서 자로 자른 듯 끝나지 않게 풀어 준다. 아래는 영웅 발밑까지 물이 남게 짧게
+  const room=[false,false],around=(up,low)=>{room[0]=!!up;room[1]=!!low;}; // 판 위아래에 여백이 있는 화면(휴대폰)에서는 앱이 끝줄을 여백으로 이어 준다: 풀지 않는다
   function looseEnds(g){
+    if(room[0]&&room[1])return;
     const doc=g.canvas?.ownerDocument,W=native().WIDTH,H=native().HEIGHT;if(!doc||!fringe(doc))return;
-    g.save();g.globalAlpha=1;g.globalCompositeOperation='destination-out';g.drawImage(topMask,0,-6,W,LOOSE);g.translate(0,H);g.scale(1,-1);g.drawImage(topMask,0,-8,W,30);g.restore();
+    g.save();g.globalAlpha=1;g.globalCompositeOperation='destination-out';if(!room[0])g.drawImage(topMask,0,-6,W,LOOSE);if(!room[1]){g.translate(0,H);g.scale(1,-1);g.drawImage(topMask,0,-8,W,30);}g.restore();
   }
   function looseTop(c,rec){ // 윗변을 붓털처럼 푼다. c 는 판 좌표(360 폭)
     const top=areaTop(rec),doc=c.canvas?.ownerDocument;if(!(top>24)||!doc||OPEN_TOP.has(rec.event.art.style))return false;
@@ -553,7 +561,7 @@
     // 판만 한 층을 새로 칠하는 값이 한 프레임에서 가장 컸다(12-31 렉): 한 틱 전에 칠한 것이면 그대로 한 번 더 얹는다. 맞는 동안에는 늘 새로 칠한다: 그림 칸이 넘어가는 틱에 빈 자리에서 맞았다(1-1, 3스테이지)
     const top=areaTop(rec),y0=top>24&&!OPEN_TOP.has(e.art.style)?Math.floor(top)-2:0; // 이 위는 어차피 붓털로 지운다: 칠하지도 얹지도 않는다
     const lay=()=>{ink.raw(1);ctx.save();try{ctx.drawImage(layer,0,y0*k,w,h-y0*k,0,y0,W,H-y0);}finally{ctx.restore();ink.raw(-1);}};
-    if(layerFor===e&&tick>=layerTick&&tick-layerTick<=1&&layerK===k&&!mayHurt(e,tick)){lay();kept();return true;}
+    if(layerFor===e&&tick>=layerTick&&tick-layerTick<=1&&layerK===k&&(tick===layerTick||!mayHurt(e,tick))){lay();kept();return true;}
     layerFor=null;layerTick=tick;layerK=k;
     c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='source-over';c.globalAlpha=1;c.clearRect(0,0,w,h);c.save();c.beginPath();c.rect(0,y0*k,w,h);c.clip();c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
     const mask=shapeMask(doc,rec,k,w,h,ink);
@@ -591,7 +599,7 @@
       coverage:p?.cuts?p.coverage:null,maxClip:p&&!p.cuts?p.coverage:null,cuts:P.cutStatus(p,ph),safeLane:p?.safeLane??null,origin:p?.origin??null,timing:p?.timing??null}:null;
   }
   function fixtureAtlas(s,get){overrides.set(s,get);} // test-only injection, not a browser hook.
-  const api={slots,slotFor,preload,step,holding,pending,owes,left,active,hit,paint,inspect,firstContactAt,touch,landed,cue};
+  const api={around,slots,slotFor,preload,step,holding,pending,owes,left,active,hit,paint,inspect,firstContactAt,touch,landed,cue};
   if(typeof module==='object'&&module.exports){api.fixtureAtlas=fixtureAtlas;}
   return Object.freeze(api);
 });
