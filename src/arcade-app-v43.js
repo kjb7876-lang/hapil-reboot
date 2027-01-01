@@ -115,6 +115,9 @@
     var base=Arcade.FORM_BASE&&Arcade.FORM_BASE[key];
     return FORM_TALL[key]||BOSS_HEIGHT[base||key]||TALL_ACTOR;
   }
+  /* 본보스 그림만 키운다(판정은 그대로). 마지막 보스는 더 크게, 몸이 가늘어 화면에서 차지하는 먹이 다른 보스의 절반인 사람 모습 보스는 조금 더(1-2 14차 심사 구도). 값은 첫 칸의 먹 넓이를 재어 정했다 */
+  var SLIM={asmodeus:1.16,p2_leviathan:1.16,rian:1.16,goblin_alt31:1.16,pride:1.16,p8_chip:1.14,p5_cult:1.14,p2_demons:1.12,goblin:1.12,controller:1.12,p2_core:1.1,p2_mammon:1.1,p2_greed:1.08,p1_staff:1.08,p2_wrath:1.08,arbelia:1.08};
+  function presence(s,key,mid){if(!Ink)return 1;if(mid)return MID_PRESENCE;return BOSS_PRESENCE*(s.stageIndex===Arcade.STAGES.length-1?LAST_PRESENCE:SLIM[key]||1);}
   function fieldHeight(key,nominal){
     var art=manifest&&manifest[key+'.webp'];
     return nominal*(art&&art.fieldScale||1);
@@ -1779,7 +1782,7 @@
         var dn=s.boss.down,aim=null;
         if(dn){
           var card=Arcade.SEGMENTS[dn.seg],art=card?segKey(card):dn.actor;
-          fall={src:dn.actor,actor:art,height:fieldHeight(art,tallOf(art,card?card.mid:s.boss.mid))*(Ink?(card?card.mid:s.boss.mid)?MID_PRESENCE:BOSS_PRESENCE:1),
+          fall={src:dn.actor,actor:art,height:fieldHeight(art,tallOf(art,card?card.mid:s.boss.mid))*presence(s,art,card?card.mid:s.boss.mid),
             x:dn.x,y:dn.y,tick:dn.tick,dir:dn.x>W/2?1:-1,burst:-1,keep:{}};
           ['','@death','@hit'].forEach(function(m){
             var im=images[art+m]||(bossArt.art===art&&bossArt.keep[art+m]);
@@ -2587,7 +2590,7 @@
     bossDraw.on=false;
     var b=s.boss;if(!b.present||b.y<-50)return;
     var ak=bossKey(s);useRaw(ak);if(bossArt.actor!==b.actor||bossArt.art!==ak){bossArt={actor:b.actor,art:ak,keep:{}};}['','@death','@hit'].forEach(function(m){var im=images[ak+m];if(im)bossArt.keep[ak+m]=im;});
-    var tall=fieldHeight(ak,tallOf(ak,b.mid))*(Ink?b.mid?MID_PRESENCE:BOSS_PRESENCE*(s.stageIndex===Arcade.STAGES.length-1?LAST_PRESENCE:1):1); // 12-06 심사(연출·구도: 보스가 폭의 1/4~1/3 이라 위압감이 없다) 본보스 그림만 키운다. 판정은 그대로
+    var tall=fieldHeight(ak,tallOf(ak,b.mid))*presence(s,ak,b.mid); // 12-06 심사(연출·구도: 보스가 폭의 1/4~1/3 이라 위압감이 없다) 본보스 그림만 키운다. 판정은 그대로
     if(b.leaving&&fall&&fall.src===b.actor)return; // 쓰러진 보스는 날아가지 않고 drawFall이 그 자리에서 무너뜨린다
     var bob=Math.sin(visual*2.2)*4,size=(b.mid?Ink?146:168:190)+Math.sin(visual*1.3)*10,bx=finite(b.x,W/2),by=finite(b.y,120)+bob,jv=b.leaving?null:joltNow();if(jv){bx+=jv.x;by+=jv.y;}
     // 역광(backlight): 보스 뒤에 테마색 빛을 깔아 자기 탄 고리 속에서도 몸 윤곽이 뜨게 한다(심사 9차)
