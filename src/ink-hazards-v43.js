@@ -15,11 +15,12 @@
   // 그리는 동안만 먹 변환을 끈다(색을 이미 먹·한지·인주로 골라 쓴다).
   function inked(c,fn){c.save();raw(1);try{c.setLineDash([]);c.globalCompositeOperation='source-over';c.globalAlpha=1;fn();}finally{raw(-1);c.restore();}}
 
+  // o.room=[위, 아래]: 휴대폰 여백까지 길을 이어 물들일 만큼(그림만. 1-1: 붉은 길이 판 끝에서 뚝 끊겼다).
   // 솟는 그림이 지나갈 길. 끝은 그림이 다다를 자리의 바깥 테두리(o.box, 크기 비율)까지다: 불꽃 끝·병목이 붉은 자리 밖으로 비어져 나왔다(12-25).
   function riserPath(r,o){
-    var dir=r.dir||'up',side=dir==='left'||dir==='right',w=o.wide,b=o.box||[-.9,-.9,.9,.9],g=12,
-      from=dir==='up'?H:dir==='right'?W:0,to=dir==='up'?r.apex+b[1]*r.size-g:dir==='down'?H:dir==='left'?r.ax+b[2]*r.size+g:r.ax+b[0]*r.size-g;
-    return {side:side,from:from,to:to,s:to<from?-1:1,seed:Math.round(side?r.y:r.x)&3,x0:side?Math.min(from,to):r.x-w,x1:side?Math.max(from,to):r.x+w,y0:side?r.y-w:Math.min(from,to),y1:side?r.y+w:Math.max(from,to)};
+    var dir=r.dir||'up',side=dir==='left'||dir==='right',w=o.wide,b=o.box||[-.9,-.9,.9,.9],g=12,up=o.room?o.room[0]:0,low=o.room?o.room[1]:0,
+      from=dir==='up'?H+low:dir==='right'?W:dir==='down'?-up:0,to=dir==='up'?r.apex+b[1]*r.size-g:dir==='down'?H+low:dir==='left'?r.ax+b[2]*r.size+g:r.ax+b[0]*r.size-g;
+    return {side:side,from:from,edge:dir==='up'?H:dir==='down'?0:from,to:to,s:to<from?-1:1,seed:Math.round(side?r.y:r.x)&3,x0:side?Math.min(from,to):r.x-w,x1:side?Math.max(from,to):r.x+w,y0:side?r.y-w:Math.min(from,to),y1:side?r.y+w:Math.max(from,to)};
   }
   /* 솟을 자리: 지나갈 길의 폭을 인주 붓이 오는 쪽부터 물들이고, 다다를 자리에 그 그림이 옅게 비친다.
      r=엔진의 솟는 그림, o={warn:예고 틱, wide:반폭, art:구운 그림, duck:보스 앞 옅기, over:탄 위에 얹는 차례}.
@@ -37,7 +38,7 @@
         return;
       }
       if(o.over)return;
-      var p0=riserPath(r,o),side=p0.side,from=p0.from,s=p0.s;
+      var p0=riserPath(r,o),side=p0.side,from=p0.edge,s=p0.s;
       c.globalAlpha=a;
       B.lane(c,p0.x0,p0.y0,p0.x1,p0.y1,{along:side?'x':'y',t:t,from:s,seed:p0.seed,brush:62});
       if(art){ // 무엇이 어디에 설지: 다다를 자리(내려오는 것은 들어오는 자리)에 그림이 비친다
