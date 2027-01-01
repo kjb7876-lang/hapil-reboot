@@ -516,7 +516,7 @@
     c.globalCompositeOperation='lighter';c.globalAlpha=1/9;for(let i=0;i<9;i++)c.drawImage(a,i?Math.cos(i*Math.PI/4)*1.5:0,i?Math.sin(i*Math.PI/4)*1.5:0);
     a.width=a.height=0;softRows.set(rows,m);return m;
   }
-  function areaTop(rec){const e=rec.event,a=e.plan.area||(e.sheetSource&&sheetBundle().area);if(!a||e.plan.draw)return -1;return rec.reach?a.y0*rec.reach.scale+rec.reach.dy:a.y0;}
+  function areaTop(rec){const e=rec.event,a=e.plan.area||(e.sheetSource&&sheetBundle().area);if(!a||e.plan.draw&&e.plan.draw[2]<native().WIDTH)return -1;return rec.reach?a.y0*rec.reach.scale+rec.reach.dy:a.y0;}
   const LOOSE=46,OPEN_TOP=new Set(['coneFan','impactTile']); // 윗변을 풀지 않는 그림
   function fringe(doc){
     if(topMask)return topMask;
