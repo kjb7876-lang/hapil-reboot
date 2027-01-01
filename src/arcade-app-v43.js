@@ -1290,7 +1290,7 @@
   function tipPlace(r,vw,bottom){
     var el=tipBox();if(!el||!el.style)return;var px=function(n){return Math.round(n)+'px';},f=$('arcade-focus'),b=$('arcade-bomb'),fr=f&&f.getBoundingClientRect&&f.getBoundingClientRect(),br=b&&b.getBoundingClientRect&&b.getBoundingClientRect(),l=fr&&fr.width?fr.right:r.left+112,q=br&&br.width?br.left:r.right-100;
     if(el.setAttribute)el.setAttribute('data-at',hudOut);
-    el.style.cssText=hudOut==='side'?'left:'+px(r.right+18)+';top:'+px(r.top+70)+';max-width:'+px(Math.min(250,vw-r.right-36)):hudOut==='mobile'?'left:'+px(l+2)+';width:'+px(Math.max(120,q-l-4))+';bottom:'+px(bottom+6):'left:'+px(r.left+20)+';width:'+px(r.width-40)+';top:'+px(r.bottom-44);
+    el.style.cssText=hudOut==='side'?'left:'+px(r.right+18)+';top:'+px(r.top+70)+';max-width:'+px(Math.min(292,vw-r.right-36)):hudOut==='mobile'?'left:'+px(l+2)+';width:'+px(Math.max(120,q-l-4))+';bottom:'+px(bottom+6):'left:'+px(r.left+20)+';width:'+px(r.width-40)+';top:'+px(r.bottom-44);
   }
   // 솟는 그림이 안내 글 자리(판 아래 가운데)를 지나는 동안에는 글이 물러났다가 돌아온다: 검은 장미 위에 먹 글씨가 겹쳐 둘 다 읽히지 않았다. 그동안 시간도 세지 않는다.
   function tipDuck(s){
@@ -1356,9 +1356,11 @@
     var lives=Math.max(0,s.player.hp|0),bombs=Math.max(0,s.bombs|0),lifeLabel=esc(T('lifeLabel')+' '+lives);
     var bombLabel=esc(T('bombLabel')+' '+bombs);
     var bomb=hudBombBadge?'':'<span class="hud-bomb" role="img" aria-label="'+bombLabel+'" title="'+bombLabel+' ['+esc(keyLabel(settings.keyBomb))+']"><span aria-hidden="true">✦ '+bombs+(keysHere()?' <kbd>'+esc(keyLabel(settings.keyBomb))+'</kbd>':'')+'</span></span>';
-    var power=keysHere()&&!hudBombBadge?'<span class="hud-focus'+(s.player.focus?' on':'')+'" aria-hidden="true">'+esc(T('focus'))+' <kbd>'+esc(keyLabel(settings.keyFocus))+'</kbd></span>':''; // 휴대폰에는 단추가 있는데 PC 에는 초능력을 알리는 것이 없었다(1-1 11차 심사 UX)
-    setHud(lo,'lo','<span class="hud-life" role="img" aria-label="'+lifeLabel+'" title="'+lifeLabel+'"><span aria-hidden="true"><b>♥</b> '+lives+'</span></span>'+bomb+power+hueGauge(s));
+    var power=keysHere()&&!hudBombBadge&&!(s.hue&&s.hue.ready)?'<span class="hud-focus'+(s.player.focus?' on':'')+'" aria-hidden="true">'+esc(T('focus'))+' <kbd>'+esc(keyLabel(settings.keyFocus))+'</kbd></span>':''; // 휴대폰에는 단추가 있는데 PC 에는 초능력을 알리는 것이 없었다(1-1 11차 심사 UX)
+    setHud(lo,'lo','<span class="hud-life" role="img" aria-label="'+lifeLabel+'" title="'+lifeLabel+'"><span aria-hidden="true"><b>♥</b> '+lives+'</span></span>'+bomb+power+hueGauge(s));hudFit(lo);
   }
+  /* PC 의 글이 판 밖 여백보다 길면 초능력 낱말부터 접는다(1-1 12차 준비: 만개 글쇠가 화면 끝에서 잘렸다). 글이 바뀐 때에만 잰다 */
+  var hudFitted='';function hudFit(lo){var k=hudOut+hudText.lo;if(k===hudFitted||hudOut!=='side'||!lo.classList)return;hudFitted=k;lo.classList.toggle('tight',false);if(lo.offsetLeft+lo.offsetWidth>(global.innerWidth||1e9)-6)lo.classList.toggle('tight',true);}
   var portraitKey='',portraitUrl='';
   function bossPortrait(actor,color){ // 오른쪽 패널의 보스 초상: 보스·그림 로드 상태가 바뀔 때만 한 번 굽는다(심사 6.60: 패널 가운데가 비었다)
     var key=actor+'|'+(images[actor]?1:0);if(key===portraitKey)return portraitUrl;portraitKey=key;portraitUrl='';
