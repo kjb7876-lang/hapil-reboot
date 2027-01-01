@@ -286,15 +286,20 @@
   /* S36 묘지기: 묘비 둘이 선으로 이어지고, 셋째 묘비가 서면 세모 안이 닫힌다 → 선을 비키되 세모 밖에 선다. */
   function tombArt(c,st,i,K){
     c.globalAlpha=alpha(i);
-    if(st.kind==='disc'){c.beginPath();c.moveTo(st.x-10,st.y+6);c.lineTo(st.x+10,st.y+6);c.moveTo(st.x,st.y-12);c.lineTo(st.x,st.y+6);ed(c,K,K.ink,1.5);return;}
+    if(st.kind==='disc'){if(K.brush&&S.riser(c,K,'skull',st.x,st.y,30+(i.live?4:0),{tone:i.live?K.paper:K.ink,alpha:i.live?.92:.3+.5*i.f}))return;c.beginPath();c.moveTo(st.x-10,st.y+6);c.lineTo(st.x+10,st.y+6);c.moveTo(st.x,st.y-12);c.lineTo(st.x,st.y+6);ed(c,K,K.ink,1.5);return;}
     var l=i.bar;
+    if(K.brush&&S.riser(c,K,'tomb',-400,-400,10,{alpha:0})){ // 묘비 둘을 쇠사슬이 잇는다: 예고 동안 한 고리씩 이어지고, 조여드는 순간 팽팽해진다
+      var tight=i.live?Math.min(1,i.k/4):0;
+      S.links(c,K,l[0],l[1],l[2],l[3],st.w,i.live?1:.2+.8*i.f,{sag:(1-tight)*9,jolt:i.live&&i.k<9?5*(1-i.k/9):0});c.globalAlpha=i.live?i.fade===undefined?1:i.fade:.6+.4*i.f;
+      for(var g=0;g<2;g++)S.riser(c,K,'tomb',l[g*2],l[g*2+1]-5,31,{plate:true,flip:g===1});return;
+    }
     for(var e=0;e<2;e++){var x=l[e*2],y=l[e*2+1];c.beginPath();c.moveTo(x-10,y+12);c.lineTo(x-10,y-6);c.arc(x,y-6,10,Math.PI,0);c.lineTo(x+10,y+12);c.closePath();c.fillStyle=K.paper;c.fill();ed(c,K,K.ink,1.8);}
     c.beginPath();c.moveTo(l[0],l[1]);c.lineTo(l[2],l[3]);c.setLineDash(i.live?[]:[2,6]);ed(c,K,K.paper,i.live?2:1.2,K.ink);
   }
-  S.define(35,'p5_keeper',{cueWarn:'brushStroke',cueLive:'gateClang',pose:POSE,art:tombArt,build:function(p,k,act,round){
+  S.define(35,'p5_keeper',{risers:['tomb','skull'],cueWarn:'brushStroke',cueLive:'gateClang',pose:POSE,art:tombArt,build:function(p,k,act,round){
     var out=[],w=k.w(84),gap=k.pick([40,36,32]),x=p.x,y=p.y,up=(round%2?1:-1)*(p.y<TOP+170?-1:1)*(p.y>H-170?1:1);if(y+up*150>H-30)up=-1;if(y+up*150<TOP+20)up=1;
-    var A=[x-112,y+24],B=[x+112,y-24],C=[clamp(x+(round%2?-20:20),30,W-30),clamp(y+up*150,TOP+20,H-30)],wd=22;
-    out.push(k.bar(0,w,18,A[0],A[1],B[0],B[1],wd));out.push(k.bar(gap,w,18,B[0],B[1],C[0],C[1],wd));out.push(k.bar(gap*2,w,18,C[0],C[1],A[0],A[1],wd));
+    var iron={body:0,trail:true},A=[x-112,y+24],B=[x+112,y-24],C=[clamp(x+(round%2?-20:20),30,W-30),clamp(y+up*150,TOP+20,H-30)],wd=22;
+    out.push(k.bar(0,w,18,A[0],A[1],B[0],B[1],wd,iron));out.push(k.bar(gap,w,18,B[0],B[1],C[0],C[1],wd,iron));out.push(k.bar(gap*2,w,18,C[0],C[1],A[0],A[1],wd,iron));
     var cx=(A[0]+B[0]+C[0])/3,cy=(A[1]+B[1]+C[1])/3;
     out.push(k.disc(gap*2+18+k.pick([20,16,12]),k.w(78),24,cx,cy,k.pick([54,58,62]),{cueLive:'inkSwell'}));
     return out;
@@ -319,19 +324,33 @@
   /* S38 아르벨리아: 시곗바늘이 한 눈금씩 '똑' 하고 넘어온다 → 눈금을 읽고 한 박자 늦게, 지나간 눈금으로 넘어선다. */
   function clockScene(c,q,T,K){
     var st=q.strokes[0];if(!st)return;var x=st.x0,y=st.y0;c.globalAlpha=.55;c.beginPath();
+    if(K.brush){for(var z=0;z<12;z++){var b=z*TAU/12,big=z%3===0;S.taper(c,K,[[x+Math.cos(b)*(big?126:132),y+Math.sin(b)*(big?126:132)],[x+Math.cos(b)*141,y+Math.sin(b)*141],[x+Math.cos(b)*(big?158:150),y+Math.sin(b)*(big?158:150)]],function(t){return Math.max(.5,(big?4.4:2.6)*(1-t*.8));},{rim:2,dry:0,flat:true});}return;} // 눈금: 눌렀다 빼는 짧은 붓점, 세 칸마다 굵게
     for(var n=0;n<12;n++){var a=n*TAU/12;c.moveTo(x+Math.cos(a)*132,y+Math.sin(a)*132);c.lineTo(x+Math.cos(a)*(n%3?140:148),y+Math.sin(a)*(n%3?140:148));}
     ed(c,K,K.ink,1.6);c.globalAlpha=.9;c.beginPath();c.arc(x,y,7,0,TAU);c.fillStyle=K.ink;c.fill();
   }
   function handArt(c,st,i,K){
-    var l=i.bar,dx=l[2]-l[0],dy=l[3]-l[1],len=Math.hypot(dx,dy),ux=dx/len,uy=dy/len,w=st.w,mx=l[0]+ux*len*.5,my=l[1]+uy*len*.5;c.globalAlpha=alpha(i)*(i.live?1:.6);
+    var l=i.bar,dx=l[2]-l[0],dy=l[3]-l[1],len=Math.hypot(dx,dy),ux=dx/len,uy=dy/len,w=st.w;c.globalAlpha=alpha(i)*(i.live?1:.6);
     // 옛 시계의 바늘: 가는 목에서 넓어지다 달 모양 고리를 지나 창끝으로 모인다. 가장 넓은 곳이 판정 폭이다.
-    S.taper(c,K,S.path(l[0]-ux*26,l[1]-uy*26,l[2],l[3],10),function(t){return w*(t<.08?.3-.12*Math.abs(t-.04)*20:t<.36?.2+.3*(t-.08)/.28:t<.8?.5:.5*(1-t)/.2+.01);},{rim:4,dry:.34,seed:st.t0});
-    if(!i.live)return;
-    c.beginPath();c.arc(mx,my,w*.33,0,TAU);c.fillStyle=K.paper;c.fill();c.beginPath();c.arc(mx+ux*w*.11,my+uy*w*.11,w*.24,0,TAU);c.fillStyle=K.ink;c.fill();
-    S.taper(c,K,S.path(l[0]+ux*len*.62,l[1]+uy*len*.62,l[0]+ux*len*.92,l[1]+uy*len*.92,12),function(t){return Math.max(.4,w*.07*Math.sin(Math.PI*t));},{rim:0,dry:0,col:K.paper});
-    c.beginPath();c.arc(l[0],l[1],w*.3,0,TAU);c.fillStyle=K.ink;c.fill();ed(c,K,K.paper,2.4,K.ink);c.beginPath();c.arc(l[0],l[1],w*.09,0,TAU);c.fillStyle=K.paper;c.fill();
+    c.save();c.translate(l[0],l[1]);c.rotate(Math.atan2(uy,ux));
+    // 속이 뚫린 대성당 시계의 바늘: 축에서 가늘게 나와 판정 폭까지 벌어지고, 아몬드꼴 구멍이 이어지다 창끝으로 모인다. 뒤로는 초승달 추가 달린다
+    var h=w*.5,N=Math.max(2,Math.floor((len-96)/50)),q,x0=46,bay=(len-60-x0)/N;
+    function body(){
+      c.beginPath();c.moveTo(-20,-h*.2);c.lineTo(16,-h*.22);c.quadraticCurveTo(x0-16,-h*.2,x0,-h*.86);
+      for(q=0;q<N;q++)c.quadraticCurveTo(x0+bay*(q+.5),-h*1.14,x0+bay*(q+1),-h*.84);
+      c.quadraticCurveTo(len-34,-h*.5,len,0);c.quadraticCurveTo(len-34,h*.5,x0+bay*N,h*.84);
+      for(q=N-1;q>=0;q--)c.quadraticCurveTo(x0+bay*(q+.5),h*1.14,x0+bay*q,h*.86);
+      c.quadraticCurveTo(x0-16,h*.2,16,h*.22);c.lineTo(-20,h*.2);c.closePath();
+      for(q=0;q<N;q++){var m=x0+bay*(q+.5),e=bay*.37,v=h*.56;c.moveTo(m-e,0);c.quadraticCurveTo(m,v*1.5,m+e,0);c.quadraticCurveTo(m,-v*1.5,m-e,0);c.closePath();}
+    }
+    c.lineJoin='round';body();c.strokeStyle=K.paper;c.lineWidth=4;c.stroke();c.fillStyle=K.brush&&K.brush.wet?K.brush.wet(c):K.ink;c.fill('evenodd');c.strokeStyle=K.ink;c.lineWidth=1.3;c.stroke();
+    // 구멍마다 가는 창살 하나, 이음매마다 쇠못
+    c.strokeStyle=K.ink;c.lineWidth=2;c.beginPath();for(q=0;q<N;q++){c.moveTo(x0+bay*(q+.13),0);c.lineTo(x0+bay*(q+.87),0);}c.stroke();
+    c.fillStyle=K.paper;for(q=0;q<=N;q++){c.beginPath();c.arc(x0+bay*q,0,2,0,TAU);c.fill();}
+    c.beginPath();c.arc(-30,0,13,.5,TAU-.5);c.arc(-25,0,9,TAU-.75,.75,true);c.closePath();c.strokeStyle=K.paper;c.lineWidth=3.4;c.stroke();c.fillStyle=K.ink;c.fill();
+    c.restore();
+    if(!(K.brush&&S.riser(c,K,'gear',l[0],l[1],19,{plate:true,rot:st.t0+(i.live?Math.min(1,i.k/3)*.26:0)}))){c.beginPath();c.arc(l[0],l[1],w*.3,0,TAU);c.fillStyle=K.ink;c.fill();ed(c,K,K.paper,2.4,K.ink);}
   }
-  S.define(37,'arbelia',{body:0,trail:true,cueWarn:'countdown',cueLive:'gateClang',pose:POSE,scene:clockScene,art:handArt,build:function(p,k,act,round){
+  S.define(37,'arbelia',{risers:['gear'],body:0,trail:true,cueWarn:'countdown',cueLive:'gateClang',pose:POSE,scene:clockScene,art:handArt,build:function(p,k,act,round){
     var out=[],cx=W/2,cy=clamp(p.y-70,330,430),L=330,dir=round%2?-1:1,stepA=TAU/12,w=k.w(74),gap=k.pick([34,30,27]),ticks=act>0?6:5;
     // 바늘은 영웅보다 두 눈금 뒤에서 시작해 영웅을 지나 넘어간다.
     var a0=Math.round(Math.atan2(p.y-cy,p.x-cx)/stepA)*stepA-dir*2*stepA;

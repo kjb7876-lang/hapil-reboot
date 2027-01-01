@@ -316,10 +316,10 @@
     if(state===3){
       var gone=(T-st.t0-st.warn-st.active)/14;if(gone>=1||st.kind==='safe')return;
       // trail: 그림이 몸인 대응은 자국도 그 그림이 마르며 남는다(먹 띠로 바뀌면 다른 공격처럼 보였다)
-      if(def.trail&&def.art){c.save();try{def.art(c,st,{live:true,fade:.5*(1-gone)*(1-gone),f:1,k:st.active,T:T,rect:st.kind==='rect'?rectAt(st,st.active):null,bar:st.kind==='bar'?barAt(st,st.active):null,span:st.kind==='bar'?barAt(real,st.active):null},K);}finally{c.restore();}return;}
+      if((st.trail||def.trail)&&def.art){c.save();try{def.art(c,st,{live:true,fade:.5*(1-gone)*(1-gone),f:1,k:st.active,T:T,rect:st.kind==='rect'?rectAt(st,st.active):null,bar:st.kind==='bar'?barAt(st,st.active):null,span:st.kind==='bar'?barAt(real,st.active):null},K);}finally{c.restore();}return;}
       if(!soak(c,st,st.active,B,seed,.55*(1-gone)*(1-gone),0))fill(c,st,st.active,B,seed,.5*(1-gone)*(1-gone),1,.3,K.hz);return;
     }
-    var l=T-st.t0,live=state===2,k=live?l-st.warn:0,f=live?1:l/Math.max(1,st.warn),veil=1,body=def.body==null||(st.art&&st.art!==def.art)?1:def.body; // body: 그림이 몸을 대신하는 대응은 먹 면을 그만큼만 깐다
+    var l=T-st.t0,live=state===2,k=live?l-st.warn:0,f=live?1:l/Math.max(1,st.warn),veil=1,body=st.body!=null?st.body:def.body==null||(st.art&&st.art!==def.art)?1:def.body; // body: 그림이 몸을 대신하는 대응은 먹 면을 그만큼만 깐다
     if(st.fake){if(live||f>.9)return;veil=f>.62?1-(f-.62)/.28:1;}
     c.save();c.globalAlpha=veil;
     if(st.kind==='safe'){
@@ -487,6 +487,17 @@
     c.fillStyle=K.ink;for(e=0;e<7;e++){b=at(body*chance(e*3+seed),(chance(e*7+seed)<.5?-1:1)*(H2+3+8*chance(e+seed)));c.beginPath();c.arc(b[0],b[1],.8+1.6*chance(e*11+seed),0,TAU);c.fill();}
     c.restore();
   }
+  /* 쇠사슬: 마주 보는 고리와 모로 선 고리를 번갈아 꿴다. w 는 판정 폭이고 마주 보는 고리가 그 폭을 채운다. grow 0~1 은 뻗은 만큼, sag 는 처진 만큼 */
+  function links(c,K,x0,y0,x1,y1,w,grow,o){
+    var L=Math.hypot(x1-x0,y1-y0)||1,a=Math.atan2(y1-y0,x1-x0),step=w*.92,n=Math.max(2,Math.round(L/step)),m=Math.ceil(n*Math.max(0,Math.min(1,grow))),q,t,pass,sag=o&&o.sag||0,jolt=o&&o.jolt||0;
+    c.save();c.translate(x0,y0);c.rotate(a);step=L/n;c.lineCap='round';
+    function at(q){t=(q+.5)/n;return [step*(q+.5),sag*Math.sin(Math.PI*t)+jolt*(chance(q*3.3+jolt)-.5)];}
+    for(pass=0;pass<2;pass++)for(q=pass;q<m;q+=2){var p=at(q),h=w*(pass?.16:.39),r=step*(pass?.8:.74);
+      c.beginPath();if(pass){c.moveTo(p[0]-r+h,p[1]);c.lineTo(p[0]+r-h,p[1]);}else c.ellipse(p[0],p[1],r,h,0,0,TAU);
+      c.strokeStyle=K.paper;c.lineWidth=(pass?h*2:w*.22)+3.2;c.stroke();c.strokeStyle=K.ink;c.lineWidth=pass?h*2:w*.22;c.stroke();
+      c.strokeStyle=K.paper;c.globalAlpha*=.5;c.lineWidth=1;c.beginPath();if(pass){c.moveTo(p[0]-r*.5,p[1]-h*.35);c.lineTo(p[0]+r*.4,p[1]-h*.35);}else c.ellipse(p[0],p[1],r,h,0,Math.PI*1.15,Math.PI*1.6);c.stroke();c.globalAlpha*=2;}
+    c.restore();
+  }
   /* 큰 깃털 하나: (x,y)가 깃촉, (ux,uy)로 len 만큼. 깃가지는 깃대에서 뒤로 비스듬하고 군데군데 벌어진다. */
   function feather(c,K,x,y,ux,uy,len,w,seed){
     var n=Math.max(10,Math.ceil(len/13)),pts=path(x,y,x+ux*len,y+uy*len,len/n,len*.035*(chance(seed)<.5?1:-1)),q,t,h,a=c.globalAlpha,g;
@@ -515,5 +526,5 @@
     return null;
   }
   return {W:W,H:H,EXCLUSIVE:EXCLUSIVE,GRACE:GRACE,DEFS:DEFS,define:define,defOf:defOf,kit:kit,build:build,stateOf:stateOf,
-    margin:margin,danger:danger,holding:holding,admit:admit,owes:owes,step:step,pose:pose,spills:spills,paint:paint,command:command,hint:hint,stamp:stamp,riser:riser,taper:taper,path:path,sweepStroke:sweepStroke,feather:feather,bolt:bolt,chance:chance,rectAt:rectAt,barAt:barAt,edge:edge,clamp:clamp};
+    margin:margin,danger:danger,holding:holding,admit:admit,owes:owes,step:step,pose:pose,spills:spills,paint:paint,command:command,hint:hint,stamp:stamp,riser:riser,taper:taper,path:path,sweepStroke:sweepStroke,links:links,feather:feather,bolt:bolt,chance:chance,rectAt:rectAt,barAt:barAt,edge:edge,clamp:clamp};
 });

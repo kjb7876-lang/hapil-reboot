@@ -115,11 +115,26 @@
   }});
   function S_add(a,b){if(b)for(var q in b)a[q]=b[q];return a;}
 
+  /* 고리 위에 걸린 옛 가로등의 등갓. (x,y)는 등불 바로 아래. 쇠 팔이 위로 휘어 올라가 어둠 속으로 사라지고, 등은 조금 흔들린다 */
+  function lantern(c,K,x,y,i){
+    var sway=Math.sin(i.T*.05)*.05,q;c.save();c.translate(x,y-62);c.rotate(sway);
+    var arm=[[0,8]];for(q=0;q<=26;q++){var u=q/26,g=-u*4.9,R=27*(1-.74*u*u);arm.push([-27+19*u*u*-.55+Math.cos(g)*R,-2-3*u+Math.sin(g)*R]);}
+    S.taper(c,K,arm,function(t){return 3-1.9*t;},{rim:2.6,dry:0,flat:true}); // 말린 쇠 팔
+    S.taper(c,K,[[0,2],[0,14]],function(){return 2.2;},{rim:2.4,dry:0,flat:true});
+    function shape(list){c.beginPath();for(q=0;q<list.length;q++)c[q?'lineTo':'moveTo'](list[q][0],list[q][1]);c.closePath();}
+    c.lineJoin='round';
+    shape([[-9,27],[9,27],[14,51],[-14,51]]);c.strokeStyle=K.ink;c.lineWidth=5;c.stroke();c.fillStyle=K.paper;c.fill(); // 유리
+    c.save();c.globalAlpha*=.62;c.fillStyle=K.mono?K.gray:K.red;c.beginPath();c.moveTo(0,31);c.bezierCurveTo(5,38,5.5,42,0,47.5);c.bezierCurveTo(-5.5,42,-5,38,0,31);c.fill();c.restore(); // 심지 불
+    c.strokeStyle=K.ink;c.lineWidth=1.5;c.beginPath();c.moveTo(-3.6,27);c.lineTo(-5.6,51);c.moveTo(3.6,27);c.lineTo(5.6,51);c.stroke();
+    shape([[0,8],[5,15],[17,23],[20,29],[12,27],[-12,27],[-20,29],[-17,23],[-5,15]]);c.strokeStyle=K.paper;c.lineWidth=3;c.stroke();c.fillStyle=K.ink;c.fill(); // 갓
+    shape([[-17,50],[17,50],[11,57],[3,58],[0,64],[-3,58],[-11,57]]);c.stroke();c.fill();
+    c.restore();
+  }
   /* S44 뒤늦은 그림자: 가로등 불빛이 천천히 옮겨 간다. 불빛 밖은 그림자가 문다 → 불빛을 따라 걷는다. */
   function lampArt(c,st,i,K){
     var x=st.x+st.vx*i.k,y=st.y+st.vy*i.k;c.globalAlpha=alpha(i);
+    if(K.brush)return lantern(c,K,x,y-st.r-4,i);
     c.beginPath();c.moveTo(x,y-st.r-34);c.lineTo(x,y-st.r-6);c.moveTo(x-12,y-st.r-34);c.lineTo(x+12,y-st.r-34);c.moveTo(x-9,y-st.r-34);c.lineTo(x-5,y-st.r-24);c.lineTo(x+5,y-st.r-24);c.lineTo(x+9,y-st.r-34);ed(c,K,K.ink,1.8);
-    if(K.brush)return; // 고리 안은 비워 둔다: 등은 고리 위에 걸려 있으니 빛살을 긋지 않아도 읽힌다
     c.beginPath();for(var n=-2;n<=2;n++){c.moveTo(x+n*5,y-st.r-20);c.lineTo(x+n*st.r*.42,y-st.r*.2);}c.setLineDash([3,6]);ed(c,K,K.gray,1);
   }
   S.define(43,'p7_shadow',{cueWarn:'seal',cueLive:'inkSwell',pose:POSE,crest:false,art:lampArt,every:[470,430,390],build:function(p,k,act,round){
@@ -182,6 +197,18 @@
 
   /* S47 전자칩: ㄱ자 회로가 영웅 자리에서 꺾이고, 회로 안쪽에 전류가 찬다 → 꺾인 접점을 돌아 바깥으로 나간다. */
   // 신경줄: 굽이치는 세 가닥과 매듭. 안쪽 칸에는 거미줄이 쳐진다.
+  /* 켜진 신경 다발: 여러 가닥을 꼰 굵은 줄 하나가 판정 폭을 채운다. 신호가 지나는 자리의 가닥이 하얗게 달아오르고, 군데군데 풀린 올이 삐져나온다 */
+  function axon(c,K,l,L,ux,uy,w,i){
+    var step=12,n=Math.max(3,Math.round(L/step)),h=w*.5,q,x,a,pulse=(i.k*.9)%14;step=L/n;
+    c.save();c.translate(l[0],l[1]);c.rotate(Math.atan2(uy,ux));c.lineJoin=c.lineCap='round';
+    for(q=1;q<n;q++)if(S.chance(q*7+l[0]+l[3])<.3){var s=S.chance(q*2+l[1])<.5?1:-1,z=7+9*S.chance(q*4);x=step*q;S.taper(c,K,S.path(x,s*h*.6,x+20+12*S.chance(q),s*(h+z),4,s*(5+4*S.chance(q*6))),function(t){return 1.9*(1-t)+.3;},{rim:1.8,dry:0,flat:true});} // 풀린 올
+    function lobe(grow){c.beginPath();c.moveTo(x-8-grow,-a*.72);c.bezierCurveTo(x-5,-a*1.16-grow,x+4,-a*1.1-grow,x+7,-a*.6);c.bezierCurveTo(x+11,-a*.1,x+13,a*.3,x+19+grow,a*.72);c.bezierCurveTo(x+16,a*1.16+grow,x+7,a*1.1+grow,x+4,a*.6);c.bezierCurveTo(x,a*.1,x-2,-a*.3,x-8-grow,-a*.72);c.closePath();}
+    c.fillStyle=K.paper;a=h;for(q=0;q<n;q++){x=step*q;lobe(2);c.fill();}
+    for(q=0;q<n;q++){x=step*q;a=h*(.94+.1*S.chance(q*3+l[0]));var hot=Math.abs((q%14)-pulse),lit=hot<1.2;
+      lobe(0);c.fillStyle=lit?K.paper:K.brush.wet?K.brush.wet(c):K.ink;c.fill();c.strokeStyle=K.ink;c.lineWidth=1.5;c.stroke();
+      c.strokeStyle=lit?K.ink:K.paper;c.globalAlpha*=.62;c.lineWidth=1;c.beginPath();c.moveTo(x-1,-a*.7);c.bezierCurveTo(x+4,-a*.2,x+6,a*.2,x+11,a*.66);c.stroke();c.globalAlpha/=.62;}
+    c.restore();
+  }
   function nerve(c,st,i,K){
     if(!S.riser(c,K,'web',-200,-200,10,{alpha:0}))return false;
     var tone=i.live?K.paper:K.ink,n;
@@ -192,6 +219,7 @@
       c.restore();return true;
     }
     var l=i.bar,dx=l[2]-l[0],dy=l[3]-l[1],L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L,m=Math.max(3,Math.ceil(L/14));
+    if(i.live){axon(c,K,l,L,ux,uy,st.w,i);S.riser(c,K,'web',l[2],l[3],37,{plate:true,rot:i.T*.02});return true;}
     for(n=-1;n<=1;n++){c.beginPath();
       for(var q=0;q<=m;q++){var u=L*q/m,o=n*5+3.4*Math.sin(u*.075+n*2+i.T*(i.live?.35:.12));c[q?'lineTo':'moveTo'](l[0]+ux*u-uy*o,l[1]+uy*u+ux*o);}
       c.globalAlpha=i.live?1:.4+.5*i.f;ed(c,K,tone,n?1.5:2.4,i.live?K.ink:K.paper);}
@@ -210,11 +238,11 @@
   }
   S.define(46,'p8_chip',{risers:['web'],cueWarn:'laserWarn',cueLive:'laserFire',pose:POSE,art:traceArt,build:function(p,k,act,round){
     var out=[],w=k.w(86),wd=30,x=clamp(p.x,70,W-70),y=clamp(p.y,TOP+70,H-90),left=p.x<W/2,ex=left?-20:W+20,gap=k.pick([36,32,28]);
-    out.push(k.bar(0,w,20,ex,y,x,y,wd));out.push(k.bar(0,w,20,x,y,x,H+20,wd,{mute:true,quiet:true}));
+    out.push(k.bar(0,w,20,ex,y,x,y,wd,{body:0,trail:true}));out.push(k.bar(0,w,20,x,H+20,x,y,wd,{mute:true,quiet:true,body:0,trail:true}));
     // 회로 안쪽(벽 쪽 아래 칸)에 전류가 찬다.
     out.push(k.rect(gap+20,w,26,left?0:x+wd/2,y+wd/2,left?x-wd/2:W,H,{cueLive:'inkSwell'}));
     var x2=clamp(x+(left?1:-1)*86,40,W-40),y2=clamp(y-86,TOP+30,H-60),ex2=left?W+20:-20;
-    out.push(k.bar(gap*2+30,w,20,ex2,y2,x2,y2,wd));out.push(k.bar(gap*2+30,w,20,x2,y2,x2,TOP-20,wd,{mute:true,quiet:true}));
+    out.push(k.bar(gap*2+30,w,20,ex2,y2,x2,y2,wd,{body:0,trail:true}));out.push(k.bar(gap*2+30,w,20,x2,TOP-20,x2,y2,wd,{mute:true,quiet:true,body:0,trail:true}));
     if(act>0)out.push(k.rect(gap*3+50,w,26,left?x2+wd/2:0,TOP,left?W:x2-wd/2,y2-wd/2,{cueLive:'inkSwell'}));
     return out;
   }});
@@ -287,21 +315,26 @@
   }
   function strokeArt(c,st,i,K){
     if(st.kind!=='bar')return;var l=i.bar,reach=i.live?1:i.f;c.globalAlpha=alpha(i);
+    if(K.brush){ // 결계의 한 변 = 붓 한 획. 모서리를 조금 지나쳐 엇갈리고, 문이 난 쪽 끝은 붓털이 갈라진다
+      var L=Math.hypot(l[2]-l[0],l[3]-l[1])||1,ux=(l[2]-l[0])/L,uy=(l[3]-l[1])/L,a=st.lap0==null?9:st.lap0,b=st.lap1==null?9:st.lap1;if(!i.live)return;
+var slam=i.k<6?1+.34*(1-i.k/6):1,wd=st.w*.55*slam;
+      S.taper(c,K,S.path(l[0]-ux*a,l[1]-uy*a,l[2]+ux*b,l[3]+uy*b,7,3*(S.chance(l[0]+l[1]*2)-.5)),function(t,q){var e=Math.min(t*L/wd,(1-t)*L/wd*.55,1);return wd*(Math.sqrt(Math.max(.03,e*(2-e)))*(.98-.2*t)+.1*(S.chance(q*3+l[0])-.5));},{rim:3,dry:.5,seed:Math.round(l[0]*3+l[1])});return;
+    }
     c.beginPath();c.moveTo(l[0],l[1]);c.lineTo(l[0]+(l[2]-l[0])*reach,l[1]+(l[3]-l[1])*reach);ed(c,K,K.paper,i.live?2:1.2,K.ink);
   }
-  S.define(50,'cultist',{cueWarn:'brushStroke',cueLive:'seal',pose:POSE,art:strokeArt,scene:starScene,build:function(p,k,act,round){
+  S.define(50,'cultist',{risers:['hexagram'],cueWarn:'brushStroke',cueLive:'seal',pose:POSE,art:strokeArt,scene:starScene,build:function(p,k,act,round){
     var out=[],R=k.pick([104,100,96]),x=clamp(p.x,R+6,W-R-6),y=clamp(p.y,TOP+R+6,H-R-6),w=k.w(84),gap=k.pick([20,18,16]),wd=14,life=k.pick([150,140,130]);
     var open=((round*2+(p.x<W/2?1:4))%6+6)%6,door=k.pick([26,24,22]);
     // 육각 테두리 여섯 변(육망성의 바깥 고리). open 번째 변에 문이 있다.
     for(var n=0;n<6;n++){
       var a=n*TAU/6-Math.PI/2,b=a+TAU/6,ax=x+Math.cos(a)*R,ay=y+Math.sin(a)*R,bx=x+Math.cos(b)*R,by=y+Math.sin(b)*R,t=n*gap,L=life-n*gap;
       if(n===open){var mx=(ax+bx)/2,my=(ay+by)/2,len=Math.hypot(bx-ax,by-ay),ux=(bx-ax)/len,uy=(by-ay)/len;
-        out.push(k.bar(t,w,L,ax,ay,mx-ux*door,my-uy*door,wd,{mute:true,quiet:true}));out.push(k.bar(t,w,L,mx+ux*door,my+uy*door,bx,by,wd,{mute:true,quiet:true}));
+        out.push(k.bar(t,w,L,ax,ay,mx-ux*door,my-uy*door,wd,{mute:true,quiet:true,body:0,trail:true,lap1:-2}));out.push(k.bar(t,w,L,bx,by,mx+ux*door,my+uy*door,wd,{mute:true,quiet:true,body:0,trail:true,lap1:-2}));
         out.origin={dx:mx,dy:my,end:w+life};
-      }else out.push(k.bar(t,w,L,ax,ay,bx,by,wd,n===(open+1)%6?{}:{mute:true,quiet:true}));
+      }else out.push(k.bar(t,w,L,ax,ay,bx,by,wd,n===(open+1)%6?{body:0,trail:true}:{mute:true,quiet:true,body:0,trail:true}));
     }
     out.push(k.disc(w+life-24-k.w(76),k.w(76),24,x,y,R*.78,{cueLive:'gateClang',art:function(c,st,i,K){
-      c.globalAlpha=alpha(i);for(var q=0;q<2;q++){c.beginPath();for(var m=0;m<3;m++){var g=q*Math.PI+m*TAU/3-Math.PI/2;c[m?'lineTo':'moveTo'](st.x+Math.cos(g)*st.r*.9,st.y+Math.sin(g)*st.r*.9);}c.closePath();ed(c,K,K.ink,i.live?2:1.3);}
+      c.globalAlpha=alpha(i);if(K.brush&&S.riser(c,K,'hexagram',st.x,st.y,st.r*(i.live?.96:.7+.2*i.f),{tone:i.live?K.paper:K.ink,alpha:i.live?.9:.2+.5*i.f}))return;for(var q=0;q<2;q++){c.beginPath();for(var m=0;m<3;m++){var g=q*Math.PI+m*TAU/3-Math.PI/2;c[m?'lineTo':'moveTo'](st.x+Math.cos(g)*st.r*.9,st.y+Math.sin(g)*st.r*.9);}c.closePath();ed(c,K,K.ink,i.live?2:1.3);}
     }}));
     return out;
   }});
