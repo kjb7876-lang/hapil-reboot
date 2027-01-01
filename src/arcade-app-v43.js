@@ -2397,17 +2397,17 @@
     g.globalCompositeOperation='destination-in';q=g.createRadialGradient(0,0,0,0,0,FAN_R);[[0,1],[.3,.92],[.62,.6],[1,0]].forEach(function(e){q.addColorStop(e[0],'rgba(0,0,0,'+e[1]+')');});g.fillStyle=q;g.fillRect(-FAN_R,-FAN_R,FAN_R*2,FAN_R*2);if(Ink.raw)Ink.raw(-1);
     return fans[n]=c;
   }
-  /* 쓰러지기 직전의 숨(1-2 13차 심사 연출·UX "결정타 앞에서 식는다"): 마지막 탄이 빠져나가는 동안 빛살이 계속 자라다가, 끝나기 반 초 전부터 보스 쪽으로 빨려 들어가 한 점에 뭉친다. 그 점이 격파에서 터진다.
-     남은 틱은 막대가 줄어드는 빠르기로 어림한다(엔진의 holdStep: 한 틱에 1/남은 틱만큼 준다) */
+  /* 쓰러지기 직전의 숨(1-2 13차 심사 연출·UX "결정타 앞에서 식는다"): 마지막 탄이 빠져나가는 동안에도 빛살이 계속 자라고, 끝나기 반 초 전부터 보스 한가운데가 하얗게 달아오르며 둘레가 더 깊어진다. 그대로 격파에서 터진다.
+     빛을 한 점으로 거두어들이면 멈춘 그림에서는 꺼진 것으로 읽힌다(1-2 14차 촬영). 남은 틱은 막대가 줄어드는 빠르기로 어림하는데(엔진의 holdStep: 한 틱에 1/남은 틱만큼 준다) 열 틱쯤 낡을 수 있어, 한 틱에 정해진 만큼만 오르내린다 */
   var standPull=0,standWas=null,STAND_PULL=30;
   function standPace(s,on){
-    var v=Arcade.holdLeft(s),w=standWas,r,left=999;if(!on||!s.cardEnding||s.cardEnding.stays){standWas=null;standPull=0;return;}
+    var v=Arcade.holdLeft(s),w=standWas,r,left=999,n;if(!on||!s.cardEnding||s.cardEnding.stays){standWas=null;standPull=0;return;}
     if(!w||w.seg!==s.seg||s.tick<w.tick){standWas={seg:s.seg,tick:s.tick,v:v,left:999};return;}
-    if(s.tick>w.tick){r=w.v>0?v/w.v:0;w.left=r<1?(s.tick-w.tick)/(1-r):999;w.tick=s.tick;w.v=v;}left=w.left;
-    standPull=Math.max(standPull,Math.max(0,Math.min(1,(STAND_PULL+8-left)/STAND_PULL)));
+    if(s.tick<=w.tick)return;n=s.tick-w.tick;r=w.v>0?v/w.v:0;left=w.left=r<1?n/(1-r):999;w.tick=s.tick;w.v=v;
+    r=Math.max(0,Math.min(1,(STAND_PULL+12-left)/STAND_PULL))-standPull;standPull+=Math.max(-n/STAND_PULL,Math.min(n/STAND_PULL,r));
   }
   function standRays(c,x,y,k,t,id){
-    for(var j=1,n=Math.max(0,standBeat),f,z;j>=0;j--){f=standFan(Math.max(0,n-j),id);if(!f)return;z=(j?.86:1)*(1+.05*Math.sin(t*(j?1.9:2.7))+.34*standPunch)*(.92+.3*standQ)*(1-.74*standPull*standPull);
+    for(var j=1,n=Math.max(0,standBeat),f,z;j>=0;j--){f=standFan(Math.max(0,n-j),id);if(!f)return;z=(j?.86:1)*(1+.05*Math.sin(t*(j?1.9:2.7))+.34*standPunch)*(.92+.3*standQ)*(1+.2*standPull);
       c.save();c.globalAlpha=Math.min(1,(j?.5+.3*standQ:.82+.18*standPunch)*k);c.translate(x,y);c.rotate(j?-t*.05:t*.07);c.scale(z,z);c.drawImage(f,-FAN_R,-FAN_R,FAN_R*2,FAN_R*2);c.restore();}
   }
   /* 보스의 기세(1-1 10차 심사 연출 "보스 등장이 중간보스보다 약하다"): 대사가 끝나고 첫 공격으로 넘어가는 박자에 보스가 먹을 터뜨린다. 대사 내내 고요하던 판이 한 번에 깨어난다.
@@ -2430,7 +2430,7 @@
     if(on){standQ=standRise(s);beat=Math.min(3,Math.floor(standQ*4));if(beat>standBeat){standBeat=beat;standPunch=1;joltBoss(0,-1,5+2*beat,(beat%2?1:-1)*.06,.75,.1+.02*beat);if(!calmMotion&&mode==='playing')shake=Math.max(shake,5+beat);}}
     if(!Ink||lite||!b||stand<.02)return;k=stand*(.55+.45*crackDim);x=finite(b.x,W/2);y=finite(b.y,150);tone=STAND_NIGHT[(Arcade.STAGES[s.stageIndex]||{}).part]||'27,23,48';
     ctx.save();if(Ink.raw)Ink.raw(1);
-    g=ctx.createRadialGradient(x,y,40,x,y,640);[[0,0],[.1,.04],[.24,.3],[.38,.28],[.58,.14],[.8,.19],[1,.38]].forEach(function(e){g.addColorStop(e[0],'rgba('+tone+','+(e[1]*(.85+.2*Math.max(0,standBeat))*k).toFixed(3)+')');});ctx.fillStyle=g;ctx.fillRect(-40,-40,W+80,H+80);cover(g); // 그 부의 가장 깊은 색으로 어두워진다: 어느 스테이지나 같은 회색 막이었다
+    g=ctx.createRadialGradient(x,y,40,x,y,640);[[0,0],[.1,.04],[.24,.3],[.38,.28],[.58,.14],[.8,.19],[1,.38]].forEach(function(e){g.addColorStop(e[0],'rgba('+tone+','+(e[1]*(.85+.2*Math.max(0,standBeat)+.5*standPull)*k).toFixed(3)+')');});ctx.fillStyle=g;ctx.fillRect(-40,-40,W+80,H+80);cover(g); // 그 부의 가장 깊은 색으로 어두워진다: 어느 스테이지나 같은 회색 막이었다
     standRays(ctx,x,y,k,t,s.stageIndex);if(aroundOn&&y-FAN_R*1.3<EDGE_TOP)aroundOver.push([null,1,function(c){standRays(c,x,y,k,t,s.stageIndex);}]); // 판 위로 뻗은 빛은 여백에도 이어진다
     if(standPull>.02){var core=34+70*standPull,hot=Math.min(1,standPull*1.2)*(.88+.12*Math.sin(t*46));ctx.globalAlpha=hot;ctx.drawImage(paperLight(),x-core*1.5,y-core*1.5,core*3,core*3);}
     if(Ink.raw)Ink.raw(-1);ctx.restore();ctx.globalAlpha=1;

@@ -149,8 +149,10 @@
   function dryRound(c,x,y,R,e,o){
     if(!ready())return false;var k=Math.floor((e*1.1+.02)*PARCH_STEPS),q,g,d,z=R/BLOT,u,h,i,a,f,p;if(k>=PARCH_STEPS)return true;k=Math.max(0,k);
     if(roundInk!==dryInk){rounds.forEach(function(r){if(r)r.width=r.height=0;});rounds=[];roundInk=dryInk;}
-    if(!rounds[k]){d=rounds[k]=canvas(ROUND,ROUND);g=d.getContext('2d');q=CELLS.blot[k%CELLS.blot.length];u=k/(PARCH_STEPS-1);f=ROUND*BLOT;raw(1);
-      try{g.drawImage(sheet('ink'),q[0],q[1],q[2],q[3],0,0,ROUND,ROUND);g.globalCompositeOperation='source-in';g.fillStyle='rgb('+dryInk+')';g.fillRect(0,0,ROUND,ROUND);g.globalCompositeOperation='destination-out';
+    if(!rounds[k]){d=rounds[k]=canvas(ROUND,ROUND);g=d.getContext('2d');u=k/(PARCH_STEPS-1);f=ROUND*BLOT;raw(1);
+      try{g.fillStyle='rgb('+dryInk+')'; // 둘레는 잔물결이 겹친 물 자국이다. 얼룩 그림의 윤곽을 그대로 쓰면 옅어졌을 때 팔각형으로 보였다
+        for(q=0;q<5;q++){g.globalAlpha=.34;g.beginPath();for(i=0;i<=120;i++){a=Math.PI*2*i/120;p=f*(.97-.02*q)*(1+.02*Math.sin(a*3+k*.2)+.014*Math.sin(a*5+1.3)+.011*Math.sin(a*11+q)+.009*Math.sin(a*19+q*2.1)+.006*Math.sin(a*31+q*3.3));g.lineTo(ROUND/2+Math.cos(a)*p,ROUND/2+Math.sin(a)*p);}g.fill();}
+        g.globalAlpha=1;g.globalCompositeOperation='destination-out';
         for(i=0;i<9;i++){a=i*2.4+k*.15;p=i?f*.34*(.5+.5*Math.sin(i*5.3)):0;h=f*(.42+.72*u)*(i?.62:1);p=g.createRadialGradient(ROUND/2+Math.cos(a)*p,ROUND/2+Math.sin(a)*p,0,ROUND/2+Math.cos(a)*p,ROUND/2+Math.sin(a)*p,h);p.addColorStop(0,'rgba(0,0,0,'+(.3+.4*u).toFixed(2)+')');p.addColorStop(.55,'rgba(0,0,0,'+(.24+.3*u).toFixed(2)+')');p.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=p;g.fillRect(0,0,ROUND,ROUND);}
       }finally{raw(-1);}}
     c.save();c.globalAlpha*=opt(o,'alpha',1);c.translate(x,y);c.rotate(opt(o,'seed',0)*1.7);c.drawImage(rounds[k],-z/2,-z/2,z,z);c.restore();return true;
