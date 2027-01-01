@@ -99,6 +99,7 @@
   function carArt(c,st,i,K){
     var r=i.rect,x=(r[0]+r[2])/2;c.globalAlpha=alpha(i);
     if(!i.live){c.beginPath();c.moveTo(x-18,st.y1+10);c.lineTo(x-30,H);c.moveTo(x+18,st.y1+10);c.lineTo(x+30,H);c.setLineDash([6,8]);ed(c,K,K.ink,1.5);c.setLineDash([]);}
+    if(!i.live)c.globalAlpha*=.45; // 기다리는 차는 보스 앞에 선다: 몸을 가리지 않게 옅게, 달려 나올 때 진하게
     if(S.stamp(c,K,'p7_sedan',x,r[3]-40,86,Math.PI/2)){for(var w=-1;w<=1;w+=2)K.brush.seg(c,x+w*22,r[3]-88,x+w*20,r[3]-88-(i.live?92:30+30*i.f),4,{broken:true,alpha:.8,tone:'paper',under:0,seed:w+2});return;}
     var y=r[3]-64;c.beginPath();c.moveTo(x-26,y-52);c.quadraticCurveTo(x-30,y,x-24,y+56);c.quadraticCurveTo(x,y+66,x+24,y+56);c.quadraticCurveTo(x+30,y,x+26,y-52);c.quadraticCurveTo(x,y-60,x-26,y-52);
     c.fillStyle=K.paper;c.fill();ed(c,K,K.ink,2);
