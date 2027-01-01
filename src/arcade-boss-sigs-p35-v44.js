@@ -221,11 +221,20 @@
   function ventSmoke(c,st,i,K){
     if(!K.fx)return false;
     var r=i.rect,x=(r[0]+r[2])/2,w=r[2]-r[0],grow=i.live?1:.2+.62*i.f,top=K.low-(K.low-r[1])*grow,m=i.live?9:7,b,u,y,z,s=st.x0|0;
-    c.save();c.beginPath();c.rect(r[0]-3,r[1]-20,w+6,K.low-r[1]+24);c.clip();
+    c.save();c.beginPath();c.rect(r[0]-(i.live?5:3),r[1]-(i.live?74:20),w+(i.live?10:6),K.low-r[1]+80);c.clip();
+    if(i.live){ // 기둥의 몸(1-1 9차 심사: 무늬를 채운 네모 판으로 보였다): 배출구 쪽은 그을음으로 짙고 위로 갈수록 풀려 선 없이 스러진다. 맞는 너비만 양옆의 붓선이 또렷하게 말한다
+      var in_=Math.min(1,(i.k+2)/5),l=c.createLinearGradient(0,r[1]-34,0,K.low);l.addColorStop(0,'rgba(36,33,38,0)');l.addColorStop(.16,'rgba(36,33,38,.5)');l.addColorStop(.6,'rgba(30,27,33,.72)');l.addColorStop(1,'rgba(22,19,25,.94)');
+      c.globalAlpha=in_*(i.fade!=null?i.fade:1);c.fillStyle=l;c.fillRect(r[0],r[1]-34,w,K.low-r[1]+40);top-=30;
+    }
     K.fx.put(c,'splat',x,K.low+2,56,{mid:true,wide:1.5,rot:s,alpha:i.live?.95:.5+.3*i.f}); // 끓는 배출구
     for(b=m-1;b>=0;b--){
-      u=((b+i.T*(i.live?.075:.035))%m)/m;y=K.low+6+(top-K.low-6)*u;z=(i.live?96:44+30*i.f)*(.72+.62*u);
-      K.fx.put(c,'smoke',x+Math.sin(u*6+s+i.T*.05)*(i.live?7:5)*(.4+u),y,z,{mid:true,rot:-.62+Math.sin(b*2.4+s)*.5,flip:(b+(s/90|0))%2===1,alpha:(i.live?1:.34+.36*i.f)*(1-Math.pow(u,4)*.75)*Math.min(1,u*8+.3)});
+      u=((b+i.T*(i.live?.075:.035))%m)/m;y=K.low+6+(top-K.low-6)*u;z=(i.live?104*(.62+.5*(((b*5+(s/90|0)*3)%4)/3)):44+30*i.f)*(.72+.62*u); // 덩이마다 크기가 달라야 무늬로 보이지 않는다
+      K.fx.put(c,'smoke',x+Math.sin(u*6+s+i.T*.05)*(i.live?13:5)*(.4+u),y,z,{mid:true,rot:-.62+Math.sin(b*2.4+s)*(i.live?1.1:.5),flip:(b+(s/90|0))%2===1,alpha:(i.live?.55+.45*((b*3+(s/90|0))%3)/2:.34+.36*i.f)*(1-Math.pow(u,i.live?3:4)*(i.live?.96:.75))*Math.min(1,u*8+.3)});
+    }
+    if(i.live){ // 맞는 너비: 연기와 함께 일렁이는 가는 먹선. 위에서는 연기처럼 풀린다
+      var edge=function(rgb,wide,a){var g=c.createLinearGradient(0,r[1]-6,0,r[1]+120);g.addColorStop(0,'rgba('+rgb+',0)');g.addColorStop(1,'rgba('+rgb+','+a+')');c.strokeStyle=g;c.lineWidth=wide;c.stroke();};
+      c.globalAlpha=i.fade!=null?i.fade:1;c.lineJoin='round';c.beginPath();for(b=0;b<2;b++)for(y=r[1]-6;y<K.low+12;y+=9){u=(b?r[2]:r[0])+1.5*Math.sin(y*.031+s+b*2-i.T*.09)+.9*Math.sin(y*.083+s*1.3+b);c[y===r[1]-6?'moveTo':'lineTo'](u,y);}
+      edge('251,246,232',5.2,.86);edge('24,20,27',2.5,.95);
     }
     c.restore();return true;
   }
@@ -248,7 +257,7 @@
     var o=q.strokes.origin;if(!o)return;
     for(var b=0;b<o.safe.length;b++){var t=T-b*o.gap;if(t>=0&&t<o.w+o.a)S.hint(c,K,o.safe[b]*90+45,o.y,30,Math.min(1,t/o.w));}
   }
-  S.define(33,'p5_furnace',{body:.5,cueWarn:'inkSwell',cueLive:'charge',pose:POSE,art:ventArt,scene:ventScene,build:function(p,k,act){
+  S.define(33,'p5_furnace',{body:function(K){return K.fx?0:.5;},trail:true,cueWarn:'inkSwell',cueLive:'charge',pose:POSE,art:ventArt,scene:ventScene,build:function(p,k,act){
     var out=[],w=k.w(96),a=k.pick([26,30,34]),gap=w+a+k.pick([30,24,18]),col=clamp(Math.floor(p.x/90),0,3),dir=col<2?1:-1,beats=act>0?3:2,safe=[];
     for(var b=0;b<beats;b++){var s=clamp(col+dir*(b+1),0,3);if(b===2)s=clamp(col+dir,0,3);safe.push(s);
       for(var n=0;n<4;n++)if(n!==s)out.push(k.rect(b*gap,w,a,n*90+6,TOP+70,n*90+84,H,n===(s+1)%4?{}:{mute:true,quiet:true}));}

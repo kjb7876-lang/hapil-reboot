@@ -33,7 +33,7 @@
     img=new root.Image();img.decoding='async';img.src=SRC;
     slabImg=new root.Image();slabImg.decoding='async';slabImg.src=SLAB;
   }
-  var SLAB='media/arcade-v43-ink/slab.webp?v=20270121-links',SLAB_SIZE=640,slabImg=null,slabCut=null,slabFill=null;
+  var SLAB='media/arcade-v43-ink/slab.webp?v=20270122-stand',SLAB_SIZE=640,slabImg=null,slabCut=null,slabFill=null;
   function ready(){return !!(img&&img.complete&&img.naturalHeight>=SIZE[1]);} // 예전 판(높이 896)이 캐시에 남아 있으면 번진 띠 칸이 없다
   function canvas(w,h){var c=root.document.createElement('canvas');c.width=w;c.height=h;return c;}
   // 색을 입힌 판. 색마다 한 번만 만든다.
@@ -132,11 +132,28 @@
     return c;
   }
   /* 넓은 먹 면에 붓이 지나간 결(1-1 6차 심사 세 분야: 고른 검은 판을 오려 붙인 것 같았다): 긴 쪽으로 평붓 몇 획의 갈필이 비치고, 획이 끝나는 쪽은 물이 많아 옅다. 판정 면은 그대로 다 덮인다 */
-  function bristle(c,x0,y0,x1,y1,w,h,a,seed){
-    var wide=w>h,L=wide?w:h,T=wide?h:w,n=Math.max(1,Math.round(T/46)),i,t,g,back=(seed>>1)&1;c.save();c.clip();
+  function bristle(c,x0,y0,x1,y1,w,h,a,seed,wet){ // wet: 먹이 짙은 끝(-1 위·1 아래). 붓을 댄 쪽이 짙고 갈수록 마른다
+    var wide=w>h,L=wide?w:h,T=wide?h:w,n=Math.max(1,Math.round(T/46)),i,t,g,back=wet?wet<0?0:1:(seed>>1)&1;c.save();c.clip();
     if(wide)c.transform(0,1,1,0,x0,y0);else c.translate(x0,y0); // 이제 x = 짧은 쪽, y = 긴 쪽
     g=c.createLinearGradient(0,back?L:0,0,back?0:L);g.addColorStop(0,'rgba(232,222,204,0)');g.addColorStop(.5,'rgba(232,222,204,.03)');g.addColorStop(1,'rgba(232,222,204,.27)');c.globalAlpha=a;c.fillStyle=g;c.fillRect(-4,-4,T+8,L+8);
     for(i=0;i<n;i++){t=T/n;c.globalAlpha=a*(.1+.09*((seed+i*3)%3)/2);put(c,'paper','flat',seed+i,i*t-t*.16,-L*(.04+.1*((seed*3+i*7)%5)/5),t*1.3,L*(1.02+.16*((seed+i*5)%4)/4));}
+    c.restore();
+  }
+  var TUFT_LOW=340; // 이보다 아래의 윗변은 영웅이 딛고 비켜서는 경계다: 또렷한 선을 그대로 둔다
+  var TUFT=64,TUFT_W=720,tuftArt=null;
+  function tuftSheet(){ // 평붓을 떼며 갈라진 가닥 한 줄(두 배 크기). 가닥은 몇 올씩 뭉쳐 있고, 뭉치마다 나온 길이가 다르며, 끝으로 갈수록 가늘고 옅다. 한 번만 굽는다
+    if(tuftArt)return tuftArt;var N=TUFT_W,HH=TUFT*2,c=canvas(N,HH+12),g=c.getContext('2d'),x=0,z,m,k,i,u,len,top,wide,l;function r(n){n=Math.sin(n*12.9898+4.1)*43758.5453;return n-Math.floor(n);}
+    raw(1);try{for(i=0;x<N;i++){m=16+38*r(i*3.1);len=HH*(.24+.72*Math.pow(r(i*7.7),1.2)); // 뭉치 하나: 물기가 남은 몸이 먼저 풀리고, 그 위로 마른 올이 곧게 뻗다 끊긴다
+      l=g.createLinearGradient(0,HH-len*.8,0,HH+12);l.addColorStop(0,'rgba(38,35,41,0)');l.addColorStop(.6,'rgba(38,35,41,.5)');l.addColorStop(1,'rgba(38,35,41,.9)');g.fillStyle=l;g.fillRect(x-4,HH-len*.8,m+8,len*.8+12);
+      for(k=0;k<m*.5;k++){u=(k+r(i*5+k))/(m*.5);z=len*(.45+.55*r(i*11+k*3));top=HH-z;wide=.9+2.6*Math.pow(r(i*13+k*7),2);
+        l=g.createLinearGradient(0,top,0,HH+12);l.addColorStop(0,'rgba(30,27,33,0)');l.addColorStop(.22,'rgba(30,27,33,'+(.25+.4*r(k*5+i)).toFixed(2)+')');l.addColorStop(1,'rgba(30,27,33,.92)');g.fillStyle=l;
+        if(r(k*9+i*2)<.3){var cutAt=top+z*(.2+.3*r(k+i*4)),gap=3+9*r(k*2+i);g.fillRect(x+u*m-wide/2,top,wide,cutAt-top);g.fillRect(x+u*m-wide/2,cutAt+gap,wide,HH+12-cutAt-gap);}else g.fillRect(x+u*m-wide/2,top,wide,z+12);}
+      x+=m*.86;}}finally{raw(-1);}
+    return tuftArt=c;
+  }
+  function tufts(c,x0,x1,y,dir,a,seed){ // 면의 끝줄 밖으로 삐져나온 가닥. 밑동은 면 밑에 깔린다(비치는 면이면 겹친 자리가 줄로 서므로 한 점만)
+    var S=tuftSheet(),under=a>.8?6:1,w=x1-x0,at=(seed*157)%TUFT_W,x=0,n;c.save();c.globalAlpha=a;if(dir>0){c.translate(0,y*2);c.scale(1,-1);}
+    while(x<w-.5){n=Math.min(w-x,(TUFT_W-at)/2);c.drawImage(S,at,0,n*2,TUFT*2+under*2,x0+x,y-TUFT,n,TUFT+under);x+=n;at=0;}
     c.restore();
   }
   function slab(c,x0,y0,x1,y1,o){
@@ -145,16 +162,26 @@
     var seed=opt(o,'seed',0)|0,a=c.globalAlpha*opt(o,'alpha',1),free=opt(o,'free',false),amp=opt(o,'wave',Math.min(3.2,Math.min(w,h)*.05)),n=0,i,j,m,e,t;
     // 네 변: 시작점, 가는 쪽, 바깥쪽
     var side=[[x0,y0,1,0,w,0,-1,!free&&y0<=1],[x1,y0,0,1,h,1,0,!free&&x1>=W-1],[x1,y1,-1,0,w,0,1,!free&&y1>=H-1],[x0,y1,0,-1,h,-1,0,!free&&x0<=1]];
-    c.save();c.beginPath();
-    for(i=0;i<4;i++){var q=side[i];m=q[7]?1:Math.max(2,Math.min(60,Math.round(q[4]/11)));
-      for(j=0;j<m;j++,n++){t=j/m*q[4];e=q[7]?1:amp*(Math.sin(t*.043+seed+i*2.1)*.55+Math.sin(t*.117+seed*1.7+i)*.3+Math.sin(t*.41+seed*.3+i*5)*.25)*(j?1:.3);c[n?'lineTo':'moveTo'](q[0]+q[2]*t+q[5]*e,q[1]+q[3]*t+q[6]*e);}}
-    c.closePath();c.lineJoin='round';
+    /* 기필과 수필(1-1 9차 심사 두 분야: 넓은 먹 면이 네모난 검은 판으로 보였다): 길과 나란한 두 변은 맞는 자리의 경계라 또렷하게 두고, 붓을 대고 뗀 쪽(위와 아래 끝)은 선을 두르지 않는다.
+       가닥마다 다른 높이에서 시작한 평붓 자국이 끝 밖으로 삐져나와 마른다. 판정 면은 다 덮인 채 그대로다 */
+    var loose=!free&&opt(o,'tuft',true)&&w>=40&&h>=40,up=loose&&y0>1&&y0<TUFT_LOW,down=loose&&y1<H-1&&h>w*1.2;
+    function walk(skip){ // skip: 붓 자국이 대신하는 변은 건너뛴다
+      c.beginPath();n=0;
+      for(i=0;i<4;i++){var q=side[i];if(skip&&(i===0&&up||i===2&&down)){n=0;continue;}m=q[7]?1:Math.max(2,Math.min(60,Math.round(q[4]/11)));
+        for(j=0;j<(skip?m+1:m);j++,n++){t=j/m*q[4];e=q[7]?1:amp*(Math.sin(t*.043+seed+i*2.1)*.55+Math.sin(t*.117+seed*1.7+i)*.3+Math.sin(t*.41+seed*.3+i*5)*.25)*(j?1:.3);c[n?'lineTo':'moveTo'](q[0]+q[2]*t+q[5]*e,q[1]+q[3]*t+q[6]*e);}}
+      if(!skip)c.closePath();
+    }
+    c.save();c.lineJoin='round';
+    if(up||down)walk(true);else walk();
     c.globalAlpha=a*opt(o,'halo',.85);c.strokeStyle=TONES.paper;c.lineWidth=5.5;c.stroke();
+    if(up)tufts(c,x0,x1,y0,-1,a,seed);if(down)tufts(c,x0,x1,y1,1,a,seed+5);
+    walk();
     c.save();c.clip();c.globalAlpha=a;c.translate(x0-(seed*97%320),y0-(seed*61%320));c.scale(.5,.5);c.fillStyle=slabFill;c.fillRect((x0-1-(x0-(seed*97%320)))*2-12,(seed*61%320)*2-12,w*2+24,h*2+24);c.restore();
-    if(opt(o,'grain',true)&&Math.min(w,h)>=40)bristle(c,x0,y0,x1,y1,w,h,a,seed);
+    if(opt(o,'grain',true)&&Math.min(w,h)>=40)bristle(c,x0,y0,x1,y1,w,h,a,seed,h>w?up?-1:down?1:0:0);
+    if(up||down){c.save();c.clip();c.globalAlpha=a;for(i=0;i<2;i++)if(i?down:up){e=Math.min(150,h*.5);t=c.createLinearGradient(0,i?y1:y0,0,i?y1-e:y0+e);t.addColorStop(0,'rgba(33,30,36,.9)');t.addColorStop(.35,'rgba(33,30,36,.5)');t.addColorStop(1,'rgba(33,30,36,0)');c.fillStyle=t;c.fillRect(x0-5,i?y1-e:y0-5,w+10,e+5);}c.restore();} // 붓을 댄 자리에는 먹이 가장 많다: 가닥과 면이 한 획으로 이어진다
     // 가장자리에 고인 먹: 안쪽으로 옅게 풀린다
-    c.strokeStyle='#120f14';c.globalAlpha=a*.26;c.lineWidth=24;c.save();c.clip();c.stroke();c.globalAlpha=a*.42;c.lineWidth=9;c.stroke();c.restore();
-    c.globalAlpha=a*.95;c.lineWidth=2.6;c.stroke();
+    c.strokeStyle='#120f14';c.save();c.clip();if(up||down)walk(true);c.globalAlpha=a*.26;c.lineWidth=24;c.stroke();c.globalAlpha=a*.42;c.lineWidth=9;c.stroke();c.restore();
+    if(up||down)walk(true);c.globalAlpha=a*.95;c.lineWidth=2.6;c.stroke();
     c.restore();return true;
   }
   // 아무 모양이나 채울 때 쓰는 같은 먹 결(fillStyle). 아직이면 단색 먹.

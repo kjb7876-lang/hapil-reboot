@@ -195,15 +195,15 @@
   return k.from==='end'?{from:1-g,to:1,dy:0}:{from:0,to:g,dy:0};
  }
  // 자라는 획의 앞머리. 원화를 곧게 자른 금이 보이지 않게, 마지막 토막을 가늘게 썰어 가운데 줄로 모은다: 붓끝이 앞장선다
- const NIB=40,CUTS=20;
+ const NIB=40,CUTS=20,THIN=60;
  const middle=(q,f)=>{const m=q.mid,at=cap(f,0,1)*(m.length-1),i=Math.floor(at);return lerp(m[i],m[Math.min(m.length-1,i+1)],at-i);};
  function stroke(ctx,e,name,layer,at,w,g,long=0){ // long: 채찍처럼 길게 가늘어지는 끝(논리 px)
   const q=e.art.pieces[name],L=size(e,name,layer).long,far=w.from>0||w.to<1,nib=long||NIB,tip=Math.min(nib/L,g*(long?.9:.7)),blunt=fit01((1-g)*L/nib),back=w.from>0;
   if(!q.mid||!far||!(tip>0)){cell(ctx,e,name,layer,at,w.from,w.to);return;}
   if(back)cell(ctx,e,name,layer,at,w.from+tip,w.to);else cell(ctx,e,name,layer,at,w.from,w.to-tip);
-  const base=ctx.globalAlpha,pale=base<.99,lap=pale?0:1.5/size(e,name,layer).px,forked=/^crack/.test(name); // 갈래가 멀리 벌어진 획은 가운데로 모으면 갈래가 층계로 끌려온다: 모으지 않고 번지듯 옅어진다 // 진한 먹은 토막끼리 한 픽셀 남짓 겹친다: 맞댄 금이 비치지 않게. 옅은 것은 겹치면 사다리 무늬가 선다
-  for(let i=0;i<CUTS;i++){
-   const a=i/CUTS,b=(i+1)/CUTS,u=(i+.5)/CUTS,z=1-blunt*(long?u*(pale?1:.76):1-Math.sqrt(1-u*u)),from=back?w.from+tip*(1-b):w.to-tip*(1-a),to=back?w.from+tip*(1-a):w.to-tip*(1-b);
+  const base=ctx.globalAlpha,pale=base<.99,lap=pale?0:1.5/size(e,name,layer).px,forked=/^crack/.test(name),cuts=!pale&&!forked&&ctx.canvas&&ctx.canvas.width>W*1.3?THIN:CUTS; // 선명한 화면에서는 세 배로 가늘게 썬다: 넓은 쇳물의 둥근 끝이 층계로 보였다(1-1 9차 심사). 판정을 재는 작은 판은 그대로다. 갈래가 멀리 벌어진 획은 가운데로 모으면 갈래가 층계로 끌려온다: 모으지 않고 번지듯 옅어진다 // 진한 먹은 토막끼리 한 픽셀 남짓 겹친다: 맞댄 금이 비치지 않게. 옅은 것은 겹치면 사다리 무늬가 선다
+  for(let i=0;i<cuts;i++){
+   const a=i/cuts,b=(i+1)/cuts,u=(i+.5)/cuts,z=1-blunt*(long?u*(pale?1:.76):1-Math.sqrt(1-u*u)),from=back?w.from+tip*(1-b):w.to-tip*(1-a),to=back?w.from+tip*(1-a):w.to-tip*(1-b);
    if(forked)ctx.globalAlpha=base*(1-blunt*u*u);
    cell(ctx,e,name,layer,at,back?from:Math.max(0,from-(forked?0:lap)),back&&!forked?Math.min(1,to+lap):to,forked?null:[middle(q,(from+to)/2),z]);
   }
@@ -362,13 +362,16 @@
   d.wet=soak(doc,d.edge,e.seg%7);d.since=t;
  }
  /* 넓게 고인 붉은 물의 속: 가장자리에서 열여섯 픽셀 넘게 들어간 자리만 남긴 부드러운 탈. 그만큼 덜어 내면 물감이 테에 고이고 속은 맑다(12-26 심사: 넓은 면이 고른 색판으로 보였다) */
- const CORE=.34;
+ const CORE=.34,CORE_VAST=.66;
  function hollow(d){
   const w=W/DIV,h=H/DIV,a=d.page(w,h),b=d.page(w,h),g=a.getContext('2d'),q=b.getContext('2d');
   g.fillStyle='#000';g.fillRect(-1,-1,w+2,h+2);g.globalCompositeOperation='destination-out';g.drawImage(d.edge,0,0,w,h);g.globalCompositeOperation='source-over'; // 붉지 않은 자리
   for(let i=0;i<4;i++){q.clearRect(0,0,w,h);for(const [x,y] of [[0,0],[1,0],[-1,0],[0,1],[0,-1]])q.drawImage(a,x,y);g.clearRect(0,0,w,h);g.drawImage(b,0,0);} // 네 겹 넓힌다
   q.clearRect(0,0,w,h);q.globalAlpha=1/9;for(let x=-3;x<4;x+=3)for(let y=-3;y<4;y+=3){q.globalCompositeOperation='lighter';q.drawImage(a,x,y);} // 흐린다
-  g.clearRect(0,0,w,h);g.fillRect(0,0,w,h);g.globalCompositeOperation='destination-out';g.drawImage(b,0,0);return a;
+  g.clearRect(0,0,w,h);g.fillRect(0,0,w,h);g.globalCompositeOperation='destination-out';g.drawImage(b,0,0);
+  /* 판을 넓게 덮을수록 속을 더 맑게 비운다(1-1 9차 심사: 붉은 물이 판의 절반을 고르게 덮으면 배경도 영웅도 붉은 판에 묻혔다). 맞을 자리는 물이 고인 테와 닥칠수록 짙어지는 겹이 말한다 */
+  let sum=0;try{const px=g.getImageData(0,0,w,h).data;for(let i=3;i<px.length;i+=4)sum+=px[i];sum/=255*w*h;}catch(x){}
+  d.clear=CORE+(CORE_VAST-CORE)*fit01((sum-.12)/.3);return a;
  }
  function tide(ctx,e,t){
   const list=e.plan.strikes.filter(k=>k.how==='free');if(!list.length)return;
@@ -396,7 +399,7 @@
    g.globalAlpha=share;g.drawImage(d.cup,0,0);
   };
   dye(null,1-mix,u=>.3+.3*u*u); // 물이 다 구워지기 전에도 첫 순간부터 또렷하게: 옅으면 두 겹이 자리를 바꾸는 동안 붉은빛이 꺼진다
-  if(mix){dye(d.wet.pool,mix,u=>.5+.26*u);dye(d.wet.deep,mix,u=>.06+.7*Math.pow(u,2.2));if(!d.core)d.core=hollow(d);g.globalCompositeOperation='destination-out';g.globalAlpha=CORE*mix;g.drawImage(d.core,0,0,W,H);g.globalCompositeOperation='source-over';dye(null,mix,u=>.5*Math.pow(u,3));} // 붓결(strokes)은 넓은 물에 겹치면 세로줄 커튼이 된다: 번진 물 두 겹과, 닥칠수록 짙어지는 한 겹
+  if(mix){dye(d.wet.pool,mix,u=>.5+.26*u);dye(d.wet.deep,mix,u=>.06+.7*Math.pow(u,2.2));if(!d.core)d.core=hollow(d);g.globalCompositeOperation='destination-out';g.globalAlpha=(d.clear||CORE)*mix;g.drawImage(d.core,0,0,W,H);g.globalCompositeOperation='source-over';dye(null,mix,u=>.5*Math.pow(u,3));} // 붓결(strokes)은 넓은 물에 겹치면 세로줄 커튼이 된다: 번진 물 두 겹과, 닥칠수록 짙어지는 한 겹
   if(looseEnds)looseEnds(g);
   ctx.globalAlpha=1;ctx.drawImage(d.sheet,0,0);
  }
