@@ -3361,7 +3361,7 @@
   var bandTile=null,bandFor='';
   function bandOf(s){
     var B=global.HapilInkBands,who=B&&s&&s.stage==='card'?sheetWho(s):'';if(!who||!B.THEMES[who])return null;if(bandFor===who)return bandTile;
-    dropCanvas(bandTile);bandFor=who;if(Ink.raw)Ink.raw(1);try{bandTile=B.bake(offscreen(1,1),who);if(bandTile)bandTile.drawn=true;}finally{if(Ink.raw)Ink.raw(-1);}return bandTile;
+    dropCanvas(bandTile);bandFor=who;if(Ink.raw)Ink.raw(1);try{bandTile=B.bake(offscreen(1,1),who);if(bandTile)bandTile.drawn=who;}finally{if(Ink.raw)Ink.raw(-1);}return bandTile;
   }
   if(V44R&&V44R.bandWith)V44R.bandWith(function(){return state&&!lite?bandOf(state):null;});
   function carveBeam(sheet){

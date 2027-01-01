@@ -364,6 +364,9 @@ async function sevenSinsClear(page){
     // This wraps the already-installed Ink renderer, as does the hero observer.
     const draw=CanvasRenderingContext2D.prototype.drawImage;
     CanvasRenderingContext2D.prototype.drawImage=function(...args){
+      // A wide beam wears the boss's own brush grain (HapilInkBands.bake(canvas, boss)); the baked strip is labelled with that boss.
+      const band=args[0]&&typeof args[0].drawn==='string'&&args[0].drawn;
+      if(band&&args.length===9&&this.canvas.id==='arcade-canvas')window.__sinLaserDraw={src:'/ink-band/'+band,alpha:this.globalAlpha,time:performance.now()};
       const src=args[0]&&(args[0].laserSheet||args[0].currentSrc||args[0].src)||'';
       // The ink beam engraves the boss sheet's beam strip into a small canvas once and lays that canvas on every live beam.
       // Follow the strip through that canvas, so a beam drawn without this boss's own sheet still fails here.
@@ -410,12 +413,12 @@ async function sevenSinsClear(page){
   // Pause on that engine frame so the exported canvas contains the live beam.
   await page.waitForFunction(()=>{
     const s=HapilArcadeApp.debugState().state,d=window.__sinLaserDraw;
-    if(s.stage==='card'&&s.boss.actor==='p2_chairman'&&s.lasers.some(l=>l.age>=l.warn&&l.age<l.warn+l.active)&&d&&d.src.includes('/p2_chairman.webp')&&d.alpha>0&&performance.now()-d.time<100){HapilArcadeApp.pause();return true;}
+    if(s.stage==='card'&&s.boss.actor==='p2_chairman'&&s.lasers.some(l=>l.age>=l.warn&&l.age<l.warn+l.active)&&d&&/\/p2_chairman(\.webp)?$/.test(d.src)&&d.alpha>0&&performance.now()-d.time<100){HapilArcadeApp.pause();return true;}
     return false;
   });
   const laser=await page.evaluate(()=>window.__sinLaserDraw),png=await page.locator('#arcade-canvas').evaluate(el=>el.toDataURL('image/png'));
   fs.writeFileSync(path.join(out,'desktop-seven-sins-rhythm-laser.png'),Buffer.from(png.split(',')[1],'base64'));
-  assert.match(laser.src,/arcade-v43-laser\/p2_chairman\.webp/);
+  assert.match(laser.src,/^\/ink-band\/p2_chairman$|arcade-v43-laser\/p2_chairman\.webp/);
   await page.locator('#arcade-resume').click();
   async function defeatAndPause(actor){
     await page.waitForFunction(actor=>{
