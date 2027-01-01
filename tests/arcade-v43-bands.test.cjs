@@ -49,7 +49,7 @@ test('an attack dries away in pools, not in parallel stripes, and is gone before
   const old=global.document;global.document={createElement:()=>{const p=pen();return {width:0,height:0,getContext:()=>p.c};}};
   try{const at=Object.keys(S.DEFS).map(Number).find(k=>{const q=S.build(S.DEFS[k],{x:180,y:520},1,false,0,0);return !S.DEFS[k].trail&&q.strokes.some(z=>z.kind==='rect'&&!z.trail&&!z.fake&&z.x1-z.x0>60&&z.y1-z.y0>60);});
     const q=S.build(S.DEFS[at],{x:180,y:520},1,false,0,0),z=q.strokes.find(z=>z.kind==='rect'&&!z.trail&&!z.fake&&z.x1-z.x0>60&&z.y1-z.y0>60),end=z.t0+z.warn+z.active;q.stage=at;q.phase='run';q.strokes=[z];q.total=end+40;
-    const calls=(n,name)=>board(q,end+n).filter(c=>c[0]===name),wet=n=>calls(n,'dry').map(c=>c[3]);assert.equal(wet(1).length,1);assert(wet(20)[0]>wet(1)[0]&&wet(20)[0]<1);assert.equal(wet(26).length,0);assert.equal(calls(1,'put').filter(c=>c[2]==='flat').length,0);
+    const calls=(n,name)=>board(q,end+n).filter(c=>c[0]===name),wet=n=>calls(n,'dry').map(c=>c[3]);assert.equal(wet(1).length,1);assert(wet(16)[0]>wet(1)[0]&&wet(16)[0]<1);assert.equal(wet(20).length,0);/* 15차 심사: 자국은 20틱 안에 걷힌다 */assert.equal(wet(26).length,0);assert.equal(calls(1,'put').filter(c=>c[2]==='flat').length,0);
   }finally{if(old===undefined)delete global.document;else global.document=old;}
 });
 test('every shelter attack has a brush path of its own boss',()=>{
