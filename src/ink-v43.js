@@ -227,11 +227,18 @@
       spread(C,C,2,cx,cy);spread(C,C,2,cx,cy);
       if(J){spread(A,J,6,cx,cy);spread(J,J,4,cx,cy);} // 조각들이 모인 자리(넓게 번진 짙기): 틈까지 한 획의 몸으로 본다
     }
-    // 글씨가 뭉개져 물결로 보이던 납작한 판(23스테이지 명찰): 판마다 제 왼쪽 위를 기준으로 글줄을 새로 새긴다. 판이 떨어져도 글줄이 함께 움직인다
+    // 글씨가 뭉개져 물결로 보이던 납작한 판(23스테이지 명찰): 판마다 제 왼쪽 위를 기준으로 테두리 한 줄, 줄 꿰는 구멍, 곧은 글줄을 새로 새긴다. 판이 떨어져도 함께 움직인다
+    // (1-1: 물결 글줄은 화면 가득 늘어나면 검은 판에 무늬를 찍은 것처럼 보였다)
     if(V)for(var seen=new Uint8Array(n),Q=new Int32Array(n),s0=0;s0<n;s0++)if(!seen[s0]&&C[s0]>.7){
-      var qa=0,qb=1,bx=s0%w,by=s0/w|0,q1,nb;Q[0]=s0;seen[s0]=1;
-      while(qa<qb){q1=Q[qa++];x=q1%w;y=q1/w|0;if(x<bx)bx=x;for(k=0;k<4;k++){nb=k===0?(x%cw?q1-1:-1):k===1?((x+1)%cw?q1+1:-1):k===2?(y%ch?q1-w:-1):((y+1)%ch?q1+w:-1);if(nb>=0&&nb<n&&!seen[nb]&&C[nb]>.7){seen[nb]=1;Q[qb++]=nb;}}}
-      for(k=1;k<qb-1;k++){q1=Q[k];x=q1%w-bx;y=(q1/w|0)-by;if(C[q1]>.9)V[q1]=(.5+.5*Math.sin((y-2+.7*Math.sin(x*.5)+.35*Math.sin(x*1.3))*1.05))*(Math.sin(x*.37+Math.floor(y/6)*2.4)+.5*Math.sin(x*.83+Math.floor(y/6))>-.7?1:.2);}}
+      var qa=0,qb=1,bx=s0%w,by=s0/w|0,ex=bx,ey=by,q1,nb,tw,th,row,col,cut;Q[0]=s0;seen[s0]=1;
+      while(qa<qb){q1=Q[qa++];x=q1%w;y=q1/w|0;if(x<bx)bx=x;if(x>ex)ex=x;if(y>ey)ey=y;for(k=0;k<4;k++){nb=k===0?(x%cw?q1-1:-1):k===1?((x+1)%cw?q1+1:-1):k===2?(y%ch?q1-w:-1):((y+1)%ch?q1+w:-1);if(nb>=0&&nb<n&&!seen[nb]&&C[nb]>.7){seen[nb]=1;Q[qb++]=nb;}}}
+      tw=ex-bx;th=ey-by;
+      for(k=1;k<qb-1;k++){q1=Q[k];x=q1%w-bx;y=(q1/w|0)-by;if(C[q1]<.86)continue;
+        cut=Math.min(x,tw-x,y,th-y);                                       // 테두리에서 떨어진 깊이
+        if(cut===3)V[q1]=1;                                                // 눌러 새긴 테두리
+        else if(cut>5&&y>=7){row=(y-7)%6;col=(y-7)/6|0;                    // 글줄: 두 점 굵기, 줄마다 길이와 끊긴 자리가 다르다
+          nb=x-7;if(row<2&&nb>=0&&x<tw-7-(col%3===1?tw*.28:col%3===2?tw*.12:0)&&(nb+col*5)%(col%2?9:14)>1)V[q1]=1;}
+      }}
     if(plain){ // 크게 늘리면 뭉개진 글자처럼 보이는 잔무늬(22스테이지 탑의 둥근 창)는 둘레 밝기로 눌러 붓 자국만 남긴다
       for(i=0;i<n;i++)J11[i]=L[i];for(cy=0;cy+ch<=h;cy+=ch)for(cx=0;cx+cw<=w;cx+=cw){spread(J11,J11,5,cx,cy);spread(J11,J11,3,cx,cy);}
       for(i=0;i<n;i++)L[i]=Math.min(L[i],J11[i]+3);}
