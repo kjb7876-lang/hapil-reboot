@@ -152,12 +152,13 @@
   }
   /* 중간보스 보상 쪽지: 결산 쪽지와 같은 자리(위쪽 한가운데)에 한 장으로, 탄보다 위에 그린다. 영웅 곁에 두니 남은 탄과 겹치고 시선이 갈라졌다(12-31 4차 심사 네 분야) */
   function drawMid(ctx,s,Ink,playing){
-    var J=jack,c=tone(Ink);if(!J||!J.mid||!c.paper||!(J.got>0))return;
+    var J=jack,c=tone(Ink),A=global.HapilArcade;if(!J||!J.mid||!c.paper||J.t<10)return; // 하트가 터지자마자 적는다: 다 모은 뒤에 적으니 곧바로 보스 등장이 덮었다(1-1 7차 심사)
+    if(A&&A.entrancePhase&&A.entrancePhase(s))J.out=(J.out||0)+(playing?.14:0);if(J.out>=1)return; // 보스가 들어서면 쪽지는 먼저 걷힌다
     var end=J.done>=0?J.t-J.done:-1,fade=end>=0?Math.max(0,Math.min(1,(JACK_TAIL-end)/20)):1,pop=end>=0&&end<10?1+.16*(1-end/10):1,B=global.HapilInkBrush,x,w,a,b,w1,w2,w3,y=Math.round(H*.225);if(fade<=0)return;
-    J.show=Math.min(1,(J.show||0)+(playing?.12:0));var land=1-Math.pow(1-J.show,3),n='×'+J.got,sum='+'+comma(J.got*J.worth),gift=J.bwant>0?(J.bs.length?localText(J.bfull?'필살기 +{n} (가득)':'필살기 +{n}',{n:J.bs.length}):localText('필살기 가득')):'',title=localText('하트 보상');
+    J.show=Math.min(1,(J.show||0)+(playing?.12:0));var land=1-Math.pow(1-J.show,3),n='×'+J.n,sum='+'+comma(J.n*J.worth),gift=J.bwant>0?(J.bs.length?localText(J.bfull?'필살기 +{n} (가득)':'필살기 +{n}',{n:J.bs.length}):localText('필살기 가득')):'',title=localText('하트 보상');
     raw(Ink,1);ctx.save();ctx.globalCompositeOperation='source-over';ctx.textBaseline='alphabetic';ctx.textAlign='left';
     ctx.font='700 15px '+SERIF;w1=ctx.measureText(title).width;w2=ctx.measureText(n).width;ctx.font='700 13px '+SERIF;w3=ctx.measureText(sum).width;a=w1+w2+w3+18;b=gift?ctx.measureText(gift).width+18:0;w=Math.min(W-40,Math.max(a,b)+40);x=W/2-w/2;var h=gift?54:36,k=Math.min(1,(w-28)/Math.max(a,b));
-    ctx.globalAlpha=fade*land;ctx.translate(W/2,y-12*(1-land));ctx.rotate(-.012);ctx.scale(pop,pop);plate(ctx,-w/2,-h/2,w,h,5,c);ctx.scale(k,k);
+    fade*=1-(J.out||0);ctx.globalAlpha=fade*land;ctx.translate(W/2,y-12*(1-land));ctx.rotate(-.012);ctx.scale(pop,pop);plate(ctx,-w/2,-h/2,w,h,5,c);ctx.scale(k,k);
     x=-a/2;var ty=gift?-5:5;ctx.font='700 15px '+SERIF;ctx.fillStyle=c.text;ctx.fillText(title,x,ty);ctx.fillStyle='#8a2f22';ctx.fillText(n,x+w1+9,ty);ctx.font='700 13px '+SERIF;ctx.fillStyle=c.gold;ctx.fillText(sum,x+w1+w2+18,ty);
     if(gift){ctx.fillStyle=c.jade;ctx.fillText(gift,-b/2+9,17);bloom(ctx,b/2-4,12.5,7,0,fade*land,c);}
     ctx.restore();raw(Ink,-1);

@@ -180,12 +180,21 @@
     var S=sheet(opt(o,'tone','ink')),L=x1-x0;if(!S||!(L>1)||!(w>.5))return;
     var q=CELLS[opt(o,'fleck',false)?'fleck':'beam'][0],h=w/BEAM,pl=Math.max(88,h*q[2]/q[3]*(w<16?1.6:1)),k=q[2]/pl,at=opt(o,'flow',0)%pl;
     if(at>0)at-=pl;
+    var snap=pixelRow(c,x0);
     c.save();c.globalAlpha*=opt(o,'alpha',1);
     for(;at<L;at+=pl){
       var a=Math.max(0,at),b=Math.min(L,at+pl);if(b-a<.5)continue;
-      c.drawImage(S,q[0]+(a-at)*k,q[1],(b-a)*k,q[3],x0+a,-h/2,b-a+.4,h);
+      var a1=at>0?snap(a):a,b1=at+pl<L?snap(b):b;if(b1<=a1)continue;
+      c.drawImage(S,q[0]+(a-at)*k,q[1],(b-a)*k,q[3],x0+a1,-h/2,b1-a1+snap.lap,h);
     }
     c.restore();
+  }
+  /* 가로나 세로로 곧은 띠는 이어 붙이는 자리를 화면 픽셀에 맞춰 맞댄다: 반 픽셀씩 겹치면 이음매마다 짙은 실금이 섰다(1-1 7차 심사). 비스듬한 띠는 전처럼 조금 겹친다 */
+  function pixelRow(c,x0){
+    var t=c.getTransform?c.getTransform():null,s,o,same=function(x){return x;};same.lap=.4;
+    if(!t||!(Math.abs(t.a)<1e-3||Math.abs(t.b)<1e-3))return same;
+    if(Math.abs(t.b)<1e-3){s=t.a;o=t.e;}else{s=t.b;o=t.f;}if(!(Math.abs(s)>1e-3))return same;
+    var go=function(x){return (Math.round((x0+x)*s+o)-o)/s-x0;};go.lap=0;return go;
   }
   /* 번진 띠: 물을 많이 머금은 붓이 폭 w 로 지나간 자리(+y 쪽으로 L 만큼). 몸은 얼룩지고 양 가장자리에 색이 고인다. 폭이 다른 네 벌 가운데 가장 가까운 것을 골라
      옆으로만 조금 맞추고, 길이는 늘이지 않고 이어 붙인다 → 가장자리 물 자국의 굵기가 늘 비슷하다. 끝(L)은 붓을 뗀 자리로 맺힌다. head 면 시작 자리도 맺힌다.
