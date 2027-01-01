@@ -74,7 +74,7 @@
   function body(){return show?1-ease((show.t-show.k.end-.03)/(show.k.gone-show.k.end-.03)):0;} // 몸 그림자의 진하기: 큰 불꽃이 덮는 사이에 사라진다
   /* 큰 불꽃 직전: 뜯기고 남은 몸이 한 점으로 끌려 들어간다(빈자리에서 터지면 무엇이 터졌는지 알 수 없다). 앱이 몸 그림을 이 배율로 그린다. 1 → GATHER */
   function gather(){if(!show)return 1;var v=clamp((show.t-show.k.end+GATHER_FOR)/GATHER_FOR);return 1-(1-GATHER)*v*v;}
-  function stain(){if(!show)return 0;var t=show.t,k=show.k;return ease((t-k.still)/(k.end-k.still))*(1-ease((t-k.end-.35)/(k.rest-k.end-.35)));} // 바닥 먹 얼룩의 진하기
+  function stain(){if(!show)return 0;var t=show.t,k=show.k;return ease((t-k.end+.06)/.22)*(1-ease((t-k.end-.35)/(k.rest-k.end-.35)));} // 바닥 먹 얼룩의 진하기
   /* 갈라진 두 쪽이 저마다 옮겨 앉은 자리. a 는 법선 (uy,-ux) 쪽, b 는 (-uy,ux) 쪽이고 x,y 는 옮긴 거리, turn 은 (cx,cy)에서 돌아간 각.
      벤 몸은 위쪽 반이 획의 비탈을 타고 미끄러져 내리고, 꿰뚫린 몸은 대나무처럼 양옆으로 벌어진다. 앱이 몸 그림을 이 선의 양쪽으로 나눠 그린다 */
   function cut(){

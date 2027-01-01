@@ -334,24 +334,20 @@
   var DRY=20,SINK=10;
   // 마른 결은 처음부터 옅은 얼룩으로만 남는다(1-1 15차 심사 VFX·UX: 걷히는 줄무늬가 진해 다음 예고와 섞였다)
   function traceOf(past,life){return .13*Math.min(1,past/4)*(past<9?1:1-(past-9)/Math.max(1,life-9));}
-  /* 먹이 물러나는 모습(1-2 16차 심사 VFX·UX "끝난 먹이 네모 판째로 옅어져 아직 아픈 자리로 보인다"): 면이 통째로 옅어지지 않고 두 긴 변에서 가운데 한 가닥으로 빠르게 좁아지며 마른다.
-     비켜난 자리가 먼저 깨끗해져, 다음 안전한 길이 그 틈에 바로 드러난다 */
-  function recede(past){return Math.max(0,1-Math.pow(past/SINK,.62));}
-  function shrink(c,st,past,K,seed,a){
-    var q=recede(past),o={alpha:a*.86,seed:seed%977,halo:0,wave:2+5*(1-q),grain:false,tuft:false},r,l,T,m;if(!(q>.02)||!K.slab)return;
-    if(st.kind==='rect'){r=rectAt(st,st.active);if(r[2]-r[0]>r[3]-r[1]){T=(r[3]-r[1])*q;m=(r[1]+r[3])/2;if(T>4)K.slab(c,r[0],m-T/2,r[2],m+T/2,o);}else{T=(r[2]-r[0])*q;m=(r[0]+r[2])/2;if(T>4)K.slab(c,m-T/2,r[1],m+T/2,r[3],o);}}
-    else{l=barAt(st,st.active);T=st.w*q;if(T>4)K.slabBar(c,l[0],l[1],l[2],l[3],T,o);}
-  }
+  /* 먹이 마르는 모습: 면이 제자리에서 붓결을 따라 갈라지며 열 틱 안에 빠진다. 테두리는 판정이 끝나는 틱에 먼저 사라진다.
+     (1-2 16차 심사: 네모 판째로 옅어져 아직 아픈 자리로 보였다 → 두 변에서 좁아지게 했더니 17차 심사 세 분야가 각진 끈이 꿈틀거리는 것 같다고 했다) */
+  function fade(past){return past<SINK?.78*Math.pow(1-past/SINK,1.35):0;}
+  function crackOf(past){return past<SINK?.06+.84*Math.pow(past/SINK,.8):Math.min(.97,.1+past/15);}
   function dryAway(c,st,past,life,seed,K,way){
     var box,L,T,e,a=c.globalAlpha,l,dx,dy;if(!K||!K.dry||!K.ready()||!(life>4))return false;
-    c.save();if(past<SINK&&(st.kind==='rect'||st.w>=14))shrink(c,st,past,K,seed,a);
+    c.save();
     if(st.kind==='rect'){box=rectAt(st,st.active);var w=box[2]-box[0],h=box[3]-box[1],wide=w>h;if(Math.min(w,h)<14){c.restore();return false;}L=wide?w:h;T=wide?h:w;
       if(wide){if(st.vx<0){c.translate(box[2],box[1]);c.transform(0,1,-1,0,0,0);}else{c.translate(box[0],box[1]);c.transform(0,1,1,0,0,0);}}
       else if(st.vy<0){c.translate(box[0],box[3]);c.scale(1,-1);}else c.translate(box[0],box[1]);}
     else if(st.kind==='bar'&&st.w>=14){l=barAt(st,st.active);dx=l[2]-l[0];dy=l[3]-l[1];L=Math.hypot(dx,dy)||1;dx/=L;dy/=L;T=st.w;c.transform(-dy,dx,dx,dy,l[0]+dy*T/2-dx*T/2,l[1]-dx*T/2-dy*T/2);L+=T;}
     else{c.restore();return false;}
     /* 판정이 끝난 자리는 바로 옅어진다: 아홉 틱 안에 짙기 15% 밑으로(1-2 13차 심사 UX: 끝난 길의 자국이 아직 아픈 먹으로 보였다). 결은 보스마다 다르다 */
-    e=past/life;if(e<1){c.globalAlpha=a*traceOf(past,life);K.dry(c,T,L,Math.min(.97,.1+past/15),{way:way,seed:seed%97});}
+    e=past/life;if(e<1){c.globalAlpha=a*Math.max(fade(past),traceOf(past,life));K.dry(c,T,L,crackOf(past),{way:way,seed:seed%97});}
     c.restore();return true;
   }
   function paintBrush(c,real,T,K,def,B){
@@ -408,8 +404,8 @@
   // 원이 걷힌다: 가운데부터 말라 둥근 물 자국만 남았다가 스러진다
   function dryDisc(c,st,past,life,seed,B){
     var k=st.active,e=past/life,x=st.x+(st.vx||0)*k,y=st.y+(st.vy||0)*k,R=st.r+(st.dr||0)*k,a=c.globalAlpha;if(e>=1)return;
-    if(past<SINK&&B.disc&&R*recede(past)>3)B.disc(c,x,y,R*recede(past),{alpha:a*.86,seed:seed,spin:seed});a*=traceOf(past,life);if(!(a>0))return;
-    c.save();c.globalAlpha=a*1.25;if(!B.dryRound||!B.dryRound(c,x,y,R*(1+.05*e),Math.min(.97,.1+past/15),{seed:seed%97})){c.globalAlpha=1;B.disc(c,x,y,R,{alpha:a,seed:seed,spin:seed});}c.restore();
+    if(past<4&&B.disc)B.disc(c,x,y,R,{alpha:a*.6*(1-past/4),seed:seed,spin:seed});a*=Math.max(fade(past),traceOf(past,life));if(!(a>0))return;
+    c.save();c.globalAlpha=Math.min(1,a*1.25);if(!B.dryRound||!B.dryRound(c,x,y,R*(1+.05*e),crackOf(past),{seed:seed%97})){c.globalAlpha=1;B.disc(c,x,y,R,{alpha:a,seed:seed,spin:seed});}c.restore();
   }
   /* 보스의 표식은 고리 밖에 작은 쪽지로 건다(1-1 7차 심사: 고리 안 그림이 보스마다 달라 무엇이 안전한 자리인지 다시 읽어야 했다). 고리 안은 늘 빈 한지다. 거짓 자리만 안에 빗금이 그어진다 */
   var CREST=13;
@@ -534,14 +530,15 @@
   /* 판의 절반 넘게 덮는 공격의 빈 길(1-1 11차 심사 "어디가 안전한지 붉은 자리를 다 읽은 뒤에야 안다"): 대피 자리와 같은 비취색 붓 선이 빈 길의 안쪽을 따라 선다.
      움직이지 않는 네모끼리만 셈한다. 도는 획이나 원이 섞이거나 대응이 제 표시를 가졌으면 그리지 않는다 */
   function openings(c,q,K){
-    var B=K.brush,T=q.age,hit=1e9,v=[],i,st,at,f,cov=0,edge=0,gap=[],flat=null,top=0,low=LOW,a=[],far;if(!B||K.mono||K.hot>0)return;
-    for(i=0;i<q.strokes.length;i++){st=q.strokes[i];if(st.kind==='safe'||st.kind==='hold')return;if(!st.fake&&stateOf(st,T)===1)hit=Math.min(hit,st.t0+st.warn);}
+    var B=K.brush,T=q.age,hit=1e9,v=[],i,st,at,f,cov=0,edge=0,gap=[],flat=null,top=0,low=LOW,a=[],far,wet=99;if(!B||K.mono||K.hot>0)return;
+    for(i=0;i<q.strokes.length;i++){st=q.strokes[i];if(st.kind==='safe'||st.kind==='hold')return;if(!st.fake&&stateOf(st,T)===1)hit=Math.min(hit,st.t0+st.warn);else if(!st.fake&&stateOf(st,T)===3)wet=Math.min(wet,T-st.t0-st.warn-st.active);}
+    wet=Math.max(0,Math.min(1,(wet-3)/6));if(!wet)return; // 방금 맞은 먹이 마르기 전에는 열린 길이라고 하지 않는다(1-2 17차 심사 UX: 덜 걷힌 먹에 초록 테두리가 둘렸다)
     for(i=0;i<q.strokes.length;i++){st=q.strokes[i];at=st.t0+st.warn;if(st.fake||stateOf(st,T)!==1||at>hit+5)continue;if(st.kind!=='rect'||st.vx||st.vy||st.om)return;
       var tall=st.y1>=H-44&&st.y0<=H*.6,broad=st.x0<=3&&st.x1>=W-3;if(tall===broad||flat!=null&&flat!==broad)return;flat=broad;f=(T-st.t0)/Math.max(1,st.warn);if(tall)top=Math.max(top,st.y0);a.push(broad?[st.y0,st.y1]:[st.x0,st.x1]);}
     if(!a.length)return;far=flat?H:W;edge=flat?Math.min.apply(null,a.map(function(z){return z[0];})):0;a.sort(function(m,n){return m[0]-n[0];});
     for(i=0;i<a.length;i++){if(a[i][0]-edge>=30)gap.push([edge,a[i][0]]);cov+=Math.max(0,Math.min(far,a[i][1])-Math.max(edge,a[i][0]));edge=Math.max(edge,a[i][1]);}
     if(far-edge>=30)gap.push([edge,far]);if(cov<far*.42||!gap.length||gap.length>3)return;
-    c.save();c.globalAlpha=Math.min(1,.25+f*1.1);
+    c.save();c.globalAlpha=Math.min(1,.25+f*1.1)*wet;
     // 지나갈 길은 한지가 환하게 드러난 자리다(1-1 12차 심사: 비취 줄 두 가닥만으로는 빈 길인지 몰랐다)
     gap.forEach(function(z,n){c.save();c.globalAlpha*=.62;if(flat)B.area(c,0,z[0]+5,W,z[1]-5,{tone:'paper',base:.9,reveal:0});else{B.area(c,z[0]+5,top+8,z[1]-5,low,{tone:'paper',base:.9,reveal:0});if(B.crown&&top>1)B.crown(c,z[0]+5,z[1]-5,top+8,-1,c.globalAlpha*.5,n*5+3,'paper',46);}c.restore();});
     gap.forEach(function(z,n){for(var e=0;e<2;e++){var p=e?z[1]-6:z[0]+6;if(p<9||p>far-9)continue;
@@ -552,7 +549,7 @@
   function paint(c,q,K){
     if(!q||q.phase==='drain')return;
     var def=DEFS[q.stage],pad=K.pad;if(!def||pad&&(!K.brush||q.phase!=='run'))return;
-    HIGH=K.room?-K.room[0]:0;LOW=K.room?H+K.room[1]:H;K.low=LOW;K.high=HIGH;K.stage=q.stage;K.end=q.total;K.hinted=false;
+    HIGH=K.room?-K.room[0]:0;LOW=K.room?H+K.room[1]:H;K.low=LOW;K.high=HIGH;K.stage=q.stage;K.end=q.total;K.hinted=false;K.calls=[];
     c.save();
     try{
       c.lineJoin='round';c.lineCap='round';c.setLineDash([]);c.globalCompositeOperation='source-over';
@@ -564,11 +561,14 @@
         if(pad){if(st.kind==='safe'){gloomAt(c,st,q.age,K,1);c.globalAlpha=1;if(stateOf(st,q.age)===2&&!st.fake){var in_=q.age-st.t0-st.warn;storm(c,st,st.x+st.vx*in_,st.y+st.vy*in_,in_,K);}continue;}if(!reaches(shown(st),pad[0],pad[1]))continue;}
         paintStroke(c,st,q.age,K,def);}
       if(!K.hinted)openings(c,q,K); // 휴대폰 아래 여백에서도 빈 길은 이어진다
-    }finally{c.restore();LOW=H;HIGH=0;}
+      // 나갈 문 고리는 모든 먹 위에 놓는다(1-2 17차 심사 UX: 상자 틀과 육각 벽이 고리를 절반 넘게 덮었다)
+      K.calls.forEach(function(z){c.globalAlpha=1;haven(c,K.brush,z[0],z[1],z[2],K.mono?'paper':'jade',z[3],false,0,3);});
+    }finally{K.calls=null;c.restore();LOW=H;HIGH=0;}
   }
   // 열린 문 자리: 붓판에서는 대피 원과 같은 한 붓 고리(예고 시간만큼 이어진다), 선 그림판에서는 네 귀퉁이 꺾쇠.
   function hint(c,K,x,y,half,f){
     K.hinted=true;
+    if(K.brush&&K.calls){K.calls.push([x,y,half+3,f]);return;}
     if(K.brush){haven(c,K.brush,x,y,half+3,K.mono?'paper':'jade',f,false,0,3);return;}
     var h=half,d=Math.min(12,h*.5),col=K.mono?K.paper:K.red;c.globalAlpha=.55+.4*f;c.beginPath();
     for(var sx=-1;sx<=1;sx+=2)for(var sy=-1;sy<=1;sy+=2){c.moveTo(x+sx*h,y+sy*(h-d));c.lineTo(x+sx*h,y+sy*h);c.lineTo(x+sx*(h-d),y+sy*h);}

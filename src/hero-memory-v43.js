@@ -32,7 +32,9 @@
   /* 담묵(12-31 심사 일곱 명 중 여섯 "필살의 붉은 뭉침이 위험 예고와 섞인다"): 필살의 무대(시계판·톱니·연기)는 옅은 먹, 붉은 인주는 때리는 바늘과 광선에만 */
   var WASH='#7f776b';
   function washTone(){return inkRed?WASH:null;}
-  function kitTone(brass,neutral){return inkRed&&!neutral?(brass?RED_LIGHT:RED_INK):null;}
+  /* 적의 붉은 예고가 떠 있는 동안 늘 쏘는 탄도 옅은 먹으로 식는다(1-2 17차 심사 네 분야: 붉은 탄이 붉은 예고 위를 지나면 어디가 맞을 자리인지 안 읽힌다). 필살의 결이 식는 것과 같은 말이다. 예고가 잇따를 때 깜빡이지 않게 마지막 예고 뒤 0.35초를 더 식어 있는다 */
+  var shotCool=false,shooting=false,redNow=false,redTill=0,SHOT_STORM=.58; // SHOT_STORM: 내 필살이 깔린 동안 늘 쏘는 탄이 옅어지는 몫
+  function kitTone(brass,neutral){return inkRed&&!neutral?(shooting&&shotCool?WASH:brass?RED_LIGHT:RED_INK):null;}
   // 윤서하의 시간 기구는 시각 연출이다. 피해·성장·둔화 수치는 공유 엔진을 그대로 따른다.
   function clockwork(g,x,y,r,angle,alpha,teeth,attack){
     var K=kit();if(K){K.put(g,'gear',x,y,r*2.15,{rot:angle,alpha:alpha,tone:kitTone(false,!attack)});return;}
@@ -119,7 +121,7 @@
   function findRows(s){rowSum.fill(0);rowN.fill(0);for(var i=0;i<s.sn;i++)if(inRow(s,i)){var r=rowOf(s,i);if(r>=0&&rowN[r]<250){rowSum[r]+=s.sx[i];rowN[r]++;}}}
   function veeLag(s,i){if(!inRow(s,i))return 0;var r=rowOf(s,i);return r<0||rowN[r]<3?0:Math.min(VEE_MAX,Math.abs(s.sx[i]-rowSum[r]/rowN[r])*VEE);}
   function shots(g,s,t){
-    var full=fxDim;findLanes(s);findRows(s);try{paintShots(g,s,t,full);}finally{fxDim=full;}
+    var full=fxDim,storm=stormLevel(t);findLanes(s);findRows(s);if(redNow||redTill>t+1)redTill=redNow?t+.35:0;shotCool=t<redTill;shooting=true;try{paintShots(g,s,t,full*(1-SHOT_STORM*storm));}finally{shooting=false;fxDim=full;}
   }
   function paintShots(g,s,t,full){
     var lv=s.power||1,i,ink=inkOn(),big=SHARD_SIZE[lv],shardOk=lv>=3&&ready('shard'),f=Math.floor(t*SHEETS.shard.fps),seoha=isSeoha(heroId(s));
@@ -852,7 +854,7 @@
   function stormLevel(t,auto){var k=0;for(var n=0;n<bombs.length;n++){var o=bombs[n],a=typeof o.age==='number'?o.age:t-o.t0,life=isSeoha(o.hero)?STORM_LIFE:2.9;if(a<0||a>life)continue;k=Math.max(k,(a<.3?a/.3:a>life-.4?(life-a)/.4:1)*(auto&&o.auto?auto:1));}return k;} // 필살기가 화면에 얼마나 깔렸나(0~1): 앱이 적 탄 한지 테두리 세기로 쓴다
   /* 필살의 진하기(12-31 심사 일곱 명 중 여섯 "붉은 안개에 보스와 탄이 묻힌다"): 터지는 0.3초는 진하게, 그 뒤로는 옅은 결만 남긴다. 마지막 한 획은 이 층 밖에서 온전한 먹으로 그려 절정이 산다 */
   var giveWay=0; // 적의 예고가 떠 있는 정도(0~1). 앱이 yieldTo 로 알린다. 예고 동안 붉은 결은 절반으로 옅어지고 바늘이 끌고 간 자국은 걷힌다(12-31 4차 심사)
-  function yieldTo(v){giveWay=Math.max(0,Math.min(1,+v||0));}
+  function yieldTo(v,red){giveWay=Math.max(0,Math.min(1,+v||0));redNow=!!red;}
   function stormCap(t){for(var n=0,own=!bombs.length;n<bombs.length;n++)if(!bombs[n].auto)own=true;return stormFull(t)*(1-.45*giveWay)*(own?1:.94-(.94-AUTO_THIN)*giveWay);}
   var AUTO_THIN=.74; // 맞기 직전 저절로 나간 필살: 부르지 않았으니 보스의 큰 공격과 예고가 앞선다(1-2 13차 심사)
   function stormFull(t){var v=pulseBursts.length?.5:STORM_LOW;for(var n=0;n<bombs.length;n++){var a=typeof bombs[n].age==='number'?bombs[n].age:t-bombs[n].t0;v=Math.max(v,STORM_CAP-(STORM_CAP-STORM_LOW)*Math.max(0,Math.min(1,(a-.3)/.35))+STORM_RISE*swellOf(a));}return v;}

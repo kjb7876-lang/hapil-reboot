@@ -155,13 +155,13 @@
       for(x=0;x<w;x++){i=y*w+x;var nx=x/w*(NG-1),m0=nx|0,mf=nx-m0,m1=Math.min(NG-1,m0+1);mf=mf*mf*(3-2*mf);var na=(n0%NV)*NG,nb=((n0+1)%NV)*NG,wv=(nz[na+m0]*(1-mf)+nz[na+m1]*mf)*(1-nf)+(nz[nb+m0]*(1-mf)+nz[nb+m1]*mf)*nf;
         var v=1-(rank[Math.min(255,D[i]|0)]*.62+rank[Math.min(255,W6[i]|0)]*.38)+wv*.16;
         Q[i]=.24*wash1(v,.34,.2)+.26*wash1(v,.55,.12)+.27*wash1(v,.74,.09)+.23*wash1(v,.9,.07);}}
-    blur(Q,QB,Math.round(3*u));
+    blur(Q,QB,Math.round(3*u));var QS=new Float32Array(n);blur(QB,QS,Math.round(8*u)); // 가운데 길에서는 겹의 계단을 풀어 쓴다: 물 고인 테가 등고선 지도처럼 보였다(1-2 17차 심사 공간)
     for(y=0;y<h;y++){var gy0=y/h*ch-.5,cy=Math.floor(gy0),fy=gy0-cy,r0=((cy+ch)%ch)*cw,r1=((cy+1+ch)%ch)*cw;
       for(x=0;x<w;x++){i=y*w+x;
         var side=Math.abs(x/w-.5)*2,wob=x<w/2?EL[y]:ER[y],lane=Math.max(0,Math.min(1,(side-.40-wob*.5)/.46));lane=lane*lane*(3-2*lane); // 0 가운데 통로 → 1 양옆
         var deep=Math.max(0,Math.min(1,(side-.62-wob)/.38));deep*=deep; // 맨 가장자리로 갈수록 농묵
-        var ink=Q[i],pool=Math.max(0,ink-QB[i]),dry=Math.max(0,(D[i]-L[i])/(D[i]+22)); // pool: 겹 안쪽에 고인 물 · dry: 원화의 잔결은 짙은 곳에서만 옅게
-        var tone=1-ink*(.34+.39*lane)-pool*(.62+.22*lane)-dry*(.05+.42*lane)*(.35+.65*ink)-.15*deep*(.25+.75*ink);
+        var ink=QS[i]+(Q[i]-QS[i])*(.12+.88*lane),pool=Math.max(0,Q[i]-QB[i]),dry=Math.max(0,(D[i]-L[i])/(D[i]+22)); // pool: 겹 안쪽에 고인 물 · dry: 원화의 잔결은 짙은 곳에서만 옅게
+        var tone=1-ink*(.34+.39*lane)-pool*(.06+.78*lane)-dry*(.47*(.35+.65*ink)+.62*(1-lane))-.15*deep*(.25+.75*ink);
         tone+=(rnd()-.5)*.018;                        // 먹 입자
         tone=Math.max(.1,Math.min(1,tone));
         var gx0=x/w*cw-.5,cx=Math.floor(gx0),fx=gx0-cx,c0=Math.max(0,cx),c1=Math.min(cw-1,cx+1),w00=(1-fx)*(1-fy),w10=fx*(1-fy),w01=(1-fx)*fy,w11=fx*fy;
@@ -521,10 +521,10 @@
   /* 보스 구름의 빛깔(1-1 12차 심사 조명: 어느 무대에서나 같은 회색 구름이라 보스만 다른 그림에서 오려 온 듯했다): 짙은 속은 그 부의 그늘색, 밝은 결은 그 부의 안개색. 부가 바뀔 때 한 번만 굽는다.
      dark·light = 'r,g,b', 없으면 먹빛 그대로 */
   var mistGrey=null,mistKey='';
-  function mistTone(dark,light){
-    var key=dark?dark+'/'+light:'';if(key===mistKey||!mistInk)return;mistGrey=mistGrey||mistInk;mistKey=key;if(!key){mistInk=mistGrey;return;}
+  function mistTone(dark,light,much){ // much: 물드는 몫(0~1). 아직 색이 번지지 않은 판에서도 조금은 그 부의 빛을 띤다: 차가운 무대에서 갈색 구름으로 떠 보였다(1-2 17차 심사 조명)
+    much=much===undefined?1:much;var key=dark?dark+'/'+light+'/'+much:'';if(key===mistKey||!mistInk)return;mistGrey=mistGrey||mistInk;mistKey=key;if(!key){mistInk=mistGrey;return;}
     var a=dark.split(','),b=light.split(','),c=canvasOf(mistGrey.width,mistGrey.height),g=c.getContext('2d',{willReadFrequently:true}),d,p,i,v,k;rawDraw.call(g,mistGrey,0,0);d=g.getImageData(0,0,c.width,c.height);p=d.data;
-    a=a.map(function(n,k){return INK[k]*.45+n*.55;});b=b.map(function(n,k){return PAPER[k]*.3+n*.7;});
+    a=a.map(function(n,k){return INK[k]*(1-.55*much)+n*.55*much;});b=b.map(function(n,k){return PAPER[k]*(1-.7*much)+n*.7*much;});
     for(i=0;i<p.length;i+=4){if(!p[i+3])continue;v=(p[i]-INK[0])/(PAPER[0]-INK[0]);v=v<0?0:v>1?1:v;for(k=0;k<3;k++)p[i+k]=a[k]+(b[k]-a[k])*v;}
     g.putImageData(d,0,0);mistInk=c;
   }

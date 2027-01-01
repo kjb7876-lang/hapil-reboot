@@ -1618,9 +1618,11 @@
   // 중간보스가 쓰러지는 때도 같다: 마지막 탄이 영웅을 지나가면 바로 쓰러지고 그 탄은 제 길로 나간다(본 보스는 격파 연출이 판을 비우므로 탄이 다 나간 뒤에 쓰러진다). 다 피한 뒤에도 빈 막대로 몇 초 서 있던 것(심사 12-31 3차)
   /* 정말 쓰러지는 보스: 남은 탄이 모두 영웅을 지나가면 바로 쓰러지고, 지나간 탄은 빨라져 제 길로 맵 밖까지 나간다(1-2 16차 심사: 다 피한 뒤에도 1~2초를 더 서 있었다). 쏘는 중인 묶음·솟는 그림·마지막 물결이 남았으면 기다린다 */
   function lastTail(s){var e=s.cardEnding;return !!(e&&e.defeated&&!e.stays&&!cardKeepsBullets(s)&&s.bossV44&&s.paced&&s.entranceAll&&!s.boss.mid);}
-  function tailPassing(s){var last=lastTail(s),line=last?Math.min(H-70,s.player.y+46):H*.7;if(!s.bossV44||!s.paced||!s.cardEnding.stays&&!cardKeepsBullets(s)&&!last||s.tick-s.cardEnding.tick<(last?LAST_AT[LAST_AT.length-1]+CARD_BREAK_PAUSE:CARD_BREAK_PAUSE)||s.weapons.length||s.cannons.length)return false;
+  /* 마지막 물결이 영웅 높이에 막 닿은 때 쓰러진다(1-2 17차 심사 연출 "그림은 절정인데 탄이 한두 발뿐인 채로 격파로 넘어간다"): 뒤처진 몇 발은 기다리지 않는다. 남은 탄은 지우지 않고 격파 연출 동안 제 길로 나간다 */
+  var TAIL_PAST=12,TAIL_FEW=.2;
+  function tailPassing(s){var last=lastTail(s),mid=!last&&!s.cardEnding.stays&&cardKeepsBullets(s),line=last?Math.min(H-70,s.player.y+TAIL_PAST):mid?H*.5:H*.7,late=0;if(!s.bossV44||!s.paced||!s.cardEnding.stays&&!cardKeepsBullets(s)&&!last||s.tick-s.cardEnding.tick<(last?LAST_AT[LAST_AT.length-1]+CARD_BREAK_PAUSE:CARD_BREAK_PAUSE)||s.weapons.length||s.cannons.length)return false;
     if(last&&(hasVolley(s)||s.risers&&s.risers.some(flyingInk)))return false;
-    for(var i=0;i<s.n;i++)if(s.by[i]<line&&!(Math.sin(s.ba[i])<-.05&&!s.bbounce[i]&&!s.bturn[i]))return false;return true;} // 튕김이 끝나 위로 빠지는 탄은 기다리지 않는다: 느린 탄 한 발이 7초를 붙들던 것(1-1)
+    for(var i=0;i<s.n;i++)if(s.by[i]<line&&!(Math.sin(s.ba[i])<-.05&&!s.bbounce[i]&&!s.bturn[i]))late++;return late<=(last||mid?Math.floor(s.n*TAIL_FEW):0);} // 튕김이 끝나 위로 빠지는 탄은 기다리지 않는다: 느린 탄 한 발이 7초를 붙들던 것(1-1)
   function cardEndingDone(s){var e=s.cardEnding;
     if(s.entranceAll&&(pendingProjectiles(s)&&!tailPassing(s)||s.bombPulse&&!e.stays))return false; // 마지막 순간에 쓴 필살기의 연출이 격파·등장 연출에 지워지지 않게 다 보인 뒤 넘어간다(12-31)
     if(s.entranceAll&&!e.stays&&groundLive(s)&&s.tick-e.tick<GROUND_MAX)return false; // 떨어지던 조각·솟던 그림도 제 길을 다 간다(12-25)
@@ -1638,7 +1640,7 @@
       spawn(s,b.x+side*18,b.y+12,ang,[70,80,86][lvl],{color:c,size:0,bounce:bounce,mirror:1});}
   }
   function endCard(s,defeated){
-    var tail=defeated&&lastTail(s)&&s.n>0;if(tail)flushBullets(s);
+    var tail=defeated&&s.n>0&&(lastTail(s)||!!s.boss.mid&&cardKeepsBullets(s));if(tail)flushBullets(s); // 중간보스의 탄도 격파 연출 2초 동안 제 길로 빨라져 나간다. 그대로 멈춰 있다가 연출이 끝나자마자 영웅에 닿아, 방금 받은 필살기가 빈 화면에 터졌다(1-2 17차 심사 연출)
     bossV44Clear(s);s.cardEnding=null;
     var card=segment(s),left=timeLeft(s),b=s.boss,nextAt=nextSegmentIndex(s),next=SEGMENTS[nextAt],cinematic=s.cinematicEncounter;
     var hold=defeated&&cinematic&&cinematic.actor===card.actor&&cinematic.stageIndex===card.stage&&(!next||next.kind!=='card'||next.actor!==card.actor||next.stage!==card.stage);

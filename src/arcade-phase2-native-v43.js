@@ -418,7 +418,7 @@
     for(let i=0,y=Math.floor(edge)-SOFT;i<HAIR&&y>=head;i++,y-=SOFT)strip(strokes,y,Math.min(SOFT,H-y),full*(1.1-.45*u)*Math.min(1,(i+.5)/6)*(1-i/HAIR));
   }
   // 맞을 자리의 가장자리 한 줄(1-2 14차 심사: 번진 붉은 면이 어디까지인지 모른다). 물은 위에서 차 내려와도 선은 처음부터 다 두른다. 판의 위아래 끝에는 긋지 않는다
-  const RIM=1.3;
+  const RIM=1.7;
   function brink(doc,mask,tone,out){
     const W=mask.width,H=mask.height,c=out||doc.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');if(!g)return null;
     const tall=taller(mask);g.drawImage(mask,0,0);g.globalCompositeOperation='destination-in';for(let i=0;i<8;i++)g.drawImage(tall,Math.cos(i*Math.PI/4)*RIM,Math.sin(i*Math.PI/4)*RIM-4);
@@ -428,8 +428,10 @@
   function melt(doc,image,c){
     const t=doc.createElement('canvas');t.width=Math.round(image.width/3);t.height=Math.round(image.height/3);const g=t.getContext('2d');if(!g)return;
     g.imageSmoothingEnabled=c.imageSmoothingEnabled=true;g.imageSmoothingQuality=c.imageSmoothingQuality='high';g.drawImage(image,0,0,t.width,t.height);
-    c.save();c.globalAlpha=1;c.globalCompositeOperation='copy';c.drawImage(t,0,0,t.width,t.height,0,0,image.width,image.height);c.restore();
+    c.save();c.globalAlpha=1;c.globalCompositeOperation='copy';c.drawImage(t,0,0,t.width,t.height,0,0,image.width,image.height);c.restore();crisp(c,image);
   }
+  // 번져서 둥글어진 끝을 다시 세운다: 겹쳐 지우고(A²) 겹쳐 칠하기(1-(1-A)²)를 번갈면 가운데를 지키면서 끝만 가팔라진다(1-2 17차 심사 다섯 분야: 흐린 분홍 면이라 어디까지 맞는지 모른다)
+  function crisp(c,image){c.save();c.globalAlpha=1;for(const how of ['destination-in','source-over','source-over','destination-in']){c.globalCompositeOperation=how;c.drawImage(image,0,0);}c.restore();}
   function dangerWash(ctx,rec,s){
     const e=rec.event,[warn,activeTicks]=e.plan.timing,age=s.tick-e.start,doc=ctx.canvas?.ownerDocument,ink=globalThis.HapilInk,brush=globalThis.HapilInkBrush;
     if(age<0||age>=warn||!doc||!ink?.on||!ink.raw||!brush?.ready?.())return false;

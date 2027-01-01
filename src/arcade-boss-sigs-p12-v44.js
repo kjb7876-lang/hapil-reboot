@@ -302,7 +302,7 @@
   function rowY(n){return TOP+n*RH;}
   var HANJA='"Noto Serif CJK KR","Noto Serif KR","Nanum Myeongjo","Batang","Songti SC","SimSun","Noto Sans CJK KR",serif';
   function sealArt(c,st,i,K){
-    var r=i.rect,y=(r[1]+Math.min(r[3],H))/2,x;c.globalAlpha=alpha(i);
+    var r=i.rect,y=(r[1]+Math.min(r[3],H))/2,x;if(st.hush&&!i.live&&K.hot>0)return;c.globalAlpha=alpha(i); // 지금 서 있으라는 줄에 다음 인장을 미리 놓지 않는다(1-2 17차 심사 UX)
     if(K.hz){ // 탐할 탐 자를 새긴 인장이 줄마다 찍힌다. 판정이 켜지는 순간 위에서 쾅 내려앉는다.
       var slam=i.live?1+.32*Math.max(0,1-i.k/6):.94,n=0;
       // 줄마다 큰 인장 하나, 자리는 줄마다 어긋난다. 같은 도장을 넷씩 늘어놓으면 벽지 무늬로 보였다(1-1 6차 심사)
@@ -320,14 +320,14 @@
   function sealScene(c,q,T,K){
     var o=q.strokes.origin;if(!o)return;
     if(T<o.end-20)S.hint(c,K,o.x,rowY(o.keep)+RH/2,34,Math.min(1,T/60));
-    else if(T<o.end+o.last+26)S.hint(c,K,o.x,rowY(o.exit)+RH/2,34,1);
+    else if(T>=o.end&&T<o.end+o.last+26)S.hint(c,K,o.x,rowY(o.exit)+RH/2,34,1);
   }
   S.define(15,'p2_greed',{scene:sealScene,cueWarn:'countdown',cueLive:'seal',pose:[W/2,118],art:sealArt,build:function(p,k,act){
     var out=[],keep=clamp(Math.floor((p.y-TOP)/RH),1,2),order=keep===1?[3,0,2]:[0,3,1],w=k.w(88),gap=k.pick([30,26,22]),hold=k.pick([56,50,44]);
     var end=w+gap*2+hold,last=k.pick([30,26,22]);
     function row(n,t,wn,a){return k.rect(t,wn,a,0,rowY(n)+2,W,rowY(n)+RH-2);}
     order.forEach(function(n,q){out.push(row(n,q*gap,w,end-q*gap-w));});
-    out.push(row(keep,end+last-k.w(70),k.w(70),26));
+    var close=row(keep,end+last-k.w(70),k.w(70),26);close.hush=true;out.push(close);
     if(act>0)out.push(row(order[2],end+last+26+last-k.w(70),k.w(70),26));
     out.origin={keep:keep,exit:order[0],end:end,last:last,x:clamp(p.x,60,W-60)};
     return out;
