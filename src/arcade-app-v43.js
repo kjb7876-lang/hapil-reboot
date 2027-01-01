@@ -1267,7 +1267,7 @@
     if(card){
       /* 체력이 다해도 맡은 공격이 끝날 때까지 보스는 버틴다. 막대의 마지막 HOLD_BAR 칸이 그 버티기라, 0에서 멈춰 있다가 다음 단계에서 갑자기 다시 차는 일이 없다(심사 12-31). 28은 잰 값이다: 노멀에서 버티기가 페이즈의 3할쯤이라 막대가 처음부터 끝까지 비슷한 빠르기로 준다.
          '마지막 공격' 글은 진짜 마지막 단계에만 쓰고, 남은 단계는 막대 옆 먹점으로 보인다. */
-      var HOLD_BAR=28,hp=Math.round(down?HOLD_BAR*Arcade.holdLeft(s):HOLD_BAR+(100-HOLD_BAR)*Math.max(0,Math.min(1,finite(b.hp/b.maxHp,0))));
+      var HOLD_BAR=28,HOLD_STUB=7,hp=Math.round(down?Math.max(HOLD_STUB,HOLD_BAR*Arcade.holdLeft(s)):HOLD_BAR+(100-HOLD_BAR)*Math.max(0,Math.min(1,finite(b.hp/b.maxHp,0))));
       var turn=Arcade.livePhaseOf(s,s.seg),dots='',di;if(turn&&turn.count>1&&!b.mid)for(di=1;di<=turn.count;di++)dots+='<i class="'+(di<turn.no?'gone':di===turn.no?'now':'')+'"></i>';
       var title=esc(localText('보스 체력')),warning=dots?'<span class="hud-phases" role="img" aria-label="'+turn.no+' / '+turn.count+'">'+dots+'</span>':'';if(down&&Arcade.finalPhase(s))warning+='<span class="hud-last">'+esc(localText('마지막 공격'))+'</span>';
       setHud(hi,'hi','<div class="hud-boss-meter" role="progressbar"'+(down?' data-held="1"':'')+' aria-label="'+title+'" title="'+title+'" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+hp+'">'+barCut(s,hp,turn&&turn.no)+'</div>'+warning);
@@ -2789,6 +2789,14 @@
     if(heroLightK<.02)return;
     if(Ink&&Ink.raw)Ink.raw(1);if(!heroLightArt){heroLightArt=offscreen(96,96);var q=heroLightArt.getContext('2d'),g=q.createRadialGradient(48,48,4*48/HERO_LIGHT_R,48,48,48);g.addColorStop(0,'rgba(255,252,242,.95)');g.addColorStop(.55,'rgba(255,250,236,.7)');g.addColorStop(1,'rgba(255,250,236,0)');q.fillStyle=g;q.fillRect(0,0,96,96);} // 색 바꿈을 끈 뒤에 만들어야 한지빛이 먹빛으로 뒤집히지 않는다(12-24: 밝은 여백이 검은 얼룩으로 나오던 버그)
     ctx.save();ctx.globalAlpha=heroLightK*heroOpacity;ctx.drawImage(heroLightArt,p.x-HERO_LIGHT_R,p.y-HERO_LIGHT_R,HERO_LIGHT_R*2,HERO_LIGHT_R*2);ctx.restore();if(Ink&&Ink.raw)Ink.raw(-1);} // 밝은 속만. 두르던 점선 고리는 뺐다(사용자 11-15 "감싸는 원 모두 없애줘", 12-24)
+  /* 커다란 잔해나 솟은 그림이 영웅과 겹치면 그 위에 한지빛을 깔아 영웅의 먹 실루엣이 묻히지 않게 한다(1-1 6차 심사 "큰 잔해가 영웅을 덮는다"). 탄보다는 아래다. */
+  var heroClearK=0;
+  function drawHeroClear(s){
+    var R=s.risers||[],p=s.player,k,r,d,most=0;for(k=0;k<R.length;k++){r=R[k];if(r.age<Arcade.RISER_WARN)continue;d=Math.hypot(r.x-p.x,r.y-p.y)-r.size*.9;most=Math.max(most,Math.min(1,(34-d)/30));}
+    for(k=0;k<s.n;k++)if(s.bsize[k]===SHAPE_PROP&&s.bage[k]>=Arcade.BLOOM_TICKS){d=Math.hypot(s.bx[k]-p.x,s.by[k]-p.y)-propLong(Arcade.PROPS[s.bcolor[k]])*s.sizeScale*.42;most=Math.max(most,Math.min(1,(34-d)/30));}
+    heroClearK+=(most-heroClearK)*.25;if(heroClearK<.03||!heroLightArt)return;
+    if(Ink&&Ink.raw)Ink.raw(1);ctx.globalAlpha=.8*heroClearK*heroOpacity;ctx.drawImage(heroLightArt,p.x-38,p.y-46,76,92);ctx.globalAlpha=1;if(Ink&&Ink.raw)Ink.raw(-1);
+  }
   function drawHeroGuard(s){var F=s.floor,p=s.player,near=false,k;if(!F)return;
     for(k=0;k<s.lasers.length&&!near;k++)if(s.lasers[k].floor&&Math.abs(s.lasers[k].y-p.y)<26)near=true;
     for(k=0;k<F.pieces.length&&!near;k++)if(Math.abs(F.pieces[k].y-Arcade.FLOOR_CELL-p.y)<60)near=true;
@@ -3046,9 +3054,16 @@
     if(!pad&&Ink.raw)Ink.raw(1);if(side===1&&s.floor)s.floor.pieces.forEach(function(q){if(q.y-Arcade.FLOOR_CELL*4<EDGE_TOP){if(pad)drawPieceSprite(q,Arcade.FLOOR_CELL,'#1e1a18',1);else drawPieceTop(q,Arcade.FLOOR_CELL,'#1e1a18');}});ctx.globalAlpha=1;
     drawRisers(s,false,side);if(!pad&&Ink.raw)Ink.raw(-1);
   }
+  /* 갓 뱉은 부채나 줄 탄은 이웃과 몸이 포개져 비늘 덩어리로 보였다(1-1 6차 심사). 함께 태어난 이웃(앞뒤 번호)과 가까울수록 작게 그리고, 벌어지면서 제 크기로 자란다. 판정은 그대로고, 그림은 판정보다 작아지지 않는다. */
+  var CROWD_LOW=.66;
+  function crowded(s,i,r){
+    var d=1e9,j,dx,dy,low;for(j=i-1;j<=i+1;j+=2){if(j<0||j>=s.n||s.bexit&&s.bexit[j]||s.bsize[j]===SHAPE_PROP)continue;dx=s.bx[j]-s.bx[i];dy=s.by[j]-s.by[i];d=Math.min(d,dx*dx+dy*dy);}
+    d=Math.sqrt(d)/(r*1.7);if(d>=1)return 1;low=Math.max(CROWD_LOW,Math.min(1,Arcade.SIZE_RADIUS[s.bsize[i]]*s.sizeScale*1.1/r));return low+(1-low)*d;
+  }
   function drawBullets(s){
     var bloom=Arcade.BLOOM_TICKS,i,o,half,size,x,y,variant=skinVariant(s),sf=s.player.focus&&Arcade.slowField?Arcade.slowField(s):null,slowR=sf?sf[0]:0,slowK=sf?sf[1]:0;
     for(i=0;i<s.n;i++)if(s.bsize[i]===SHAPE_PROP&&s.bage[i]>=bloom&&s.bx[i]===s.bx[i]&&s.by[i]===s.by[i]){drawProp(s,i,1,1-.5*nearBoss(s,s.bx[i],s.by[i]));if(Arcade.PROPS[s.bcolor[i]].key!=='p2_flame')drawBreakableMark(s,i);} // 큰 기물 먼저: 작은 탄이 그 밑에 묻히면 가장자리에서 갑자기 나온다(12-25 3차 심사)
+    drawHeroClear(s);
     for(i=0;i<s.n;i++){
       x=s.bx[i];y=s.by[i];if(s.bage[i]<bloom||x!==x||y!==y)continue;
       size=s.bsize[i];if(size===SHAPE_PROP)continue;
@@ -3058,6 +3073,7 @@
         for(var gk=2;gk>=1;gk--){s.bx[i]=x-ca*st*gk*2;s.by[i]=y-sa*st*gk*2;ctx.globalAlpha=ga*(gk===1?.34:.17)*sk;
           if(skin||size===SHAPE_RICE||sp.turn)drawOrientedBullet(s,i,sp,skin,1);else ctx.drawImage(sp.image,s.bx[i]-sp.half,s.by[i]-sp.half,sp.half*2,sp.half*2);}
         s.bx[i]=x;s.by[i]=y;ctx.globalAlpha=ga;}}
+      if(!gone&&!lite)swell*=crowded(s,i,sp.body||sp.half*.8);
       if(close>0&&Ink&&!skin&&size!==SHAPE_RICE){ctx.globalAlpha=.9;inkBud(x,y,(sp.body||sp.half)*swell,close);ctx.globalAlpha=Math.max(.01,1-1.4*close);} // 덜 자란 구슬은 먹 방울이고, 자라면서 그 둘레에 테와 윤이 돌아온다
       if(skin||size===SHAPE_RICE||sp.turn)drawOrientedBullet(s,i,sp,skin,swell);
       else if(size===SHAPE_BUBBLE&&Bullets)drawOrientedBullet(s,i,sp,'swirl',swell); // 소용돌이가 천천히 돈다
@@ -3571,9 +3587,9 @@
     for(i=0;i<s.n;i++){
       var dx=s.bx[i]-p.x,dy=s.by[i]-p.y,size=s.bsize[i],reach=size===SHAPE_PROP?OVER_HERO+50:OVER_HERO;
       if(!(dx*dx+dy*dy<reach*reach)||s.bage[i]<Arcade.BLOOM_TICKS||s.bexit&&s.bexit[i]||s.bfragment&&s.bfragment[i]&&s.bage[i]<s.bgrace[i]||nearBoss(s,s.bx[i],s.by[i]))continue;
-      if(size===SHAPE_PROP){drawProp(s,i,1,1);continue;}
-      var skin=bulletSkin(s,i,variant),sp=shotSpriteOf(skin,size,s.bcolor[i],s.bform[i])||orbs[size]&&orbs[size][s.bcolor[i]];if(!sp)continue;
-      if(skin||size===SHAPE_RICE||sp.turn)drawOrientedBullet(s,i,sp,skin,1);else ctx.drawImage(sp.image,s.bx[i]-sp.half,s.by[i]-sp.half,sp.half*2,sp.half*2);
+      if(size===SHAPE_PROP){if(propLong(Arcade.PROPS[s.bcolor[i]])*s.sizeScale<64)drawProp(s,i,1,1);continue;} // 영웅보다 큰 기물은 영웅에 가려질 일이 없다: 위에 또 그리면 거꾸로 영웅을 덮는다(1-1)
+      var skin=bulletSkin(s,i,variant),sp=shotSpriteOf(skin,size,s.bcolor[i],s.bform[i])||orbs[size]&&orbs[size][s.bcolor[i]];if(!sp)continue;var fit=lite?1:crowded(s,i,sp.body||sp.half*.8),hw=sp.half*fit;
+      if(skin||size===SHAPE_RICE||sp.turn)drawOrientedBullet(s,i,sp,skin,fit);else ctx.drawImage(sp.image,s.bx[i]-hw,s.by[i]-hw,hw*2,hw*2);
       drawBreakableMark(s,i);
     }
   }
@@ -3743,7 +3759,7 @@
   }
   // 이름 띠(스펠 선언·스테이지·보스 이름)는 광선·판 공격·탄보다 먼저 그린다: 띠가 맞는 것을 가리지 않는다(12-24 1차 심사)
   function drawNameBand(s,late){
-    if(mode!=='playing'||!(banner>0))return;
+    if(mode!=='playing'||!(banner>0)||state&&state.tick<bannerTick)return;
     if(!bannerSpell&&global.HapilBossCut&&Arcade.entrancePhase&&Arcade.entrancePhase(s))return; // 등장 컷인이 방금 이름을 크게 보여 주었다. 대사 때 보스 머리 위에 같은 이름을 또 걸지 않는다
     var color=themeColor(s);
     if(!(bannerSpell&&banner>0)&&!late)bandSlim=0;
@@ -3768,13 +3784,14 @@
   }
   /* 다음 무대로 넘어가기(12-31 4차 심사 연출: 앞 무대에서 새 이름이 뜨고 몹이 나온 뒤에야 바닥이 바뀌었다): 보스를 깬 여운의 끝자락, 판이 비어 있는 SCENE_LEAD 틱에
      새 이름과 새 바닥이 함께 들어오고, 몹은 그다음에 온다. 그림만 앞당긴다. 판정·저장은 엔진의 때 그대로다. 부가 바뀌는 자리는 장 표지가 맡는다. */
-  var SCENE_LEAD=66,aheadWant=-1,bannerAhead=-1;
+  /* 차례: 결산 쪽지가 물러나고, 바닥이 바뀌기 시작한 뒤에 새 이름이 뜬다(1-1 6차 심사: 새 이름이 앞 스테이지 배경 위에 쪽지와 겹쳐 떴다). */
+  var NAME_AFTER=26,SCENE_LEAD=66,aheadWant=-1,bannerAhead=-1;
   function lookAhead(s){
     var c=s.bossClear,q,n,g;if(!Ink||lite||!s.hue||s.stage!=='bossClear'||!c||s.expeditionId||s.party)return -1;
     q=Arcade.SEGMENTS[c.nextSegment];n=q?q.stage:-1;if(n<0||n===s.stageIndex||Arcade.STAGES[n].part!==Arcade.STAGES[s.stageIndex].part)return -1;
     if(aheadWant!==n){aheadWant=n;stageKeys(n).forEach(function(key){want[key]=true;loadImage(key);});}
     if(c.readyTick-s.tick>SCENE_LEAD)return -1;
-    if(loadedStage!==n){if(mode!=='playing')return -1;loadStage(n);g=Arcade.STAGES[n];showBanner(g.name,localText('제{n}부 · STAGE {stage}',{n:g.part,stage:n+1}));bannerAhead=n;play('seal');}
+    if(loadedStage!==n){if(mode!=='playing')return -1;loadStage(n);g=Arcade.STAGES[n];showBanner(g.name,localText('제{n}부 · STAGE {stage}',{n:g.part,stage:n+1}));bannerTick=s.tick+NAME_AFTER;bannerAhead=n;play('seal');}
     return n;
   }
   function draw(elapsed){
@@ -3811,7 +3828,7 @@
     if(washed){var rim=1-Math.min(1,paper*1.25);if(rim<1&&Ink&&Ink.rim)Ink.rim(rim);if(rim>0)drawSeams(false,6,rim);if(rim<1)drawSeams(false,7,1-rim);}
     finishAround(s);
     if(banner>0&&fallHold())bannerTick=s.tick;
-    if(banner>0)banner=Math.max(0,1-(s.tick-bannerTick)/BANNER_TICKS); // 게임 틱 기준: 화면이 느리거나 빨라도 1.3초 뒤에 걷힌다
+    if(banner>0)banner=Math.max(0,Math.min(1,1-(s.tick-bannerTick)/BANNER_TICKS)); // 게임 틱 기준: 화면이 느리거나 빨라도 1.3초 뒤에 걷힌다
     if(bannerSpell&&banner>0)banner=Math.max(0,1-(s.tick-bannerTick)/(Ink&&dots.beam?SPELL_DECLARE_TICKS:SPELL_BANNER_TICKS)); // 스펠 이름 띠는 0.7초: 보스·문양이 뜨는 순간을 오래 가리지 않는다(이름은 오른쪽 위 받침에 남는다) // 게임 틱 기준: 화면이 느리거나 빨라도 1.3초 뒤에 걷힌다
     if(toast&&mode==='playing'&&!fallHold()){/* 다음 스테이지 이름 띠가 뜨면 결산 쪽지는 빨리 물러난다(같은 자리라 글이 겹쳤다) */toast.t-=Math.min(.05,elapsed)*(banner>0&&!bannerSpell?4:1);var hl=Spirit&&Spirit.haul&&Spirit.haul();if(hl&&hl.busy&&!(banner>0&&!bannerSpell))toast.t=Math.max(toast.t,TOAST_READ+TOAST_OUT); /* 하트가 다 들어올 때까지 쪽지를 들고 있는다 */if(toast.t<=0)toast=null;}
   }
