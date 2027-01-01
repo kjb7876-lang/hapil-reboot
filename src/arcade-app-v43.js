@@ -452,8 +452,10 @@
   /* 트인 쪽(1-1: 한 스테이지를 이어서 보면 80초 내내 양옆이 똑같이 막힌 복도였다): 구간이 바뀔 때마다 한쪽 벽이 운무에 묻혀 트인다. 좌우가 번갈아 비고, 양쪽 다 선 구간과 섞인다.
      산수화의 구름 띠처럼 한지빛이 벽을 덮고 안쪽 끝은 뭉게뭉게 풀린다. 그림만이며 탄이 지나는 가운데는 건드리지 않는다. */
   var bank=[0,0],bankArt=null; // bankArt = {st, far, cv, steps}: 이 스테이지의 운무 한 폭. 한 프레임에 한 걸음씩 칠해 두고 다 되면 쓴다
+  // 첫 구간은 스테이지 셋 중 하나가 양쪽 벽, 나머지는 한쪽이 트인 채로 연다. 그 뒤 잡몹 구간은 트인 쪽이 번갈아 바뀌고, 중간보스 때는 양쪽 벽이 돌아와 무대를 조인다
+  function openSide(st,k,kind){var q=st%3;if(kind!=='wave'||!k&&!q)return 0;return (k+(q?q-1:st&1))%2+1;}
   function bankStep(s,dt){
-    var st=Arcade.STAGES[s.stageIndex],seg=Arcade.SEGMENTS[s.seg],home=!!st&&!!seg&&seg.stage===s.stageIndex&&!landBoss&&!(Phase2&&Phase2.active&&Phase2.active(s)),m=home?(s.stageIndex+s.seg-st.first)%3:0,i,w,far=landArt[s.stageIndex]&&landArt[s.stageIndex].far||null;
+    var st=Arcade.STAGES[s.stageIndex],seg=Arcade.SEGMENTS[s.seg],home=!!st&&!!seg&&seg.stage===s.stageIndex&&!landBoss&&!(Phase2&&Phase2.active&&Phase2.active(s)),m=home?openSide(s.stageIndex,s.seg-st.first,seg.kind):0,i,w,far=landArt[s.stageIndex]&&landArt[s.stageIndex].far||null;
     if(!Ink||!Ink.raw||lite)return;if(!bankArt||bankArt.st!==s.stageIndex||far&&!bankArt.far&&bank[0]+bank[1]<.02){if(bankArt)dropCanvas(bankArt.cv);bankArt=bankPaint(s.stageIndex,far);bank[0]=bank[1]=0;} // 먼 풍경이 늦게 오면 운무가 걷혀 있을 때 다시 칠한다
     if(bankArt.steps.length){Ink.raw(1);bankArt.steps.shift()();Ink.raw(-1);return;}
     if(!far&&landArt[s.stageIndex]===1&&(bankArt.wait+=dt)<8)return; // 먼 풍경이 오는 중이면 잠깐 기다린다
