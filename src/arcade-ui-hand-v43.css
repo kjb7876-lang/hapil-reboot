@@ -466,6 +466,7 @@ html.ink .minimal-hud .hud-boss-meter{height:15px;border-radius:0;background:rgb
   -webkit-mask:url("../media/arcade-v43-ink/hud/bar.webp") 0 0/100% 100% no-repeat;mask:url("../media/arcade-v43-ink/hud/bar.webp") 0 0/100% 100% no-repeat}
 html.ink .minimal-hud .hud-boss-meter i{background:#1d1a20}
 .minimal-hud .hud-boss-meter b{position:absolute;top:0;bottom:0;background:#b8362a}
+html.ink #arcade-hud-high[data-at="mobile"]{filter:drop-shadow(1px 1px 0 rgba(246,238,220,.9)) drop-shadow(-1px -1px 0 rgba(246,238,220,.9))} /* 막대가 검은 공격 위를 지날 때도 또렷한 한지 테로 떨어져 보인다 */
 html.ink #arcade-hud-high{transition:opacity .16s}html.ink #arcade-hud-high[data-under="1"]{opacity:.62}
 html.ink .minimal-hud .hud-phases{display:inline-flex;flex:none;align-items:center;gap:5px;margin-left:8px}
 html.ink .minimal-hud .hud-phases i{width:9px;height:9px;border-radius:52% 48% 55% 45%;background:#1d1a20}
@@ -488,7 +489,7 @@ html.ink #arcade-hud-low:is([data-at="side"],[data-at="inline"])::before{content
 html.ink #arcade-hud-low[data-at="side"]{height:36px;font-size:23px}
 /* 맞은 순간(12-25 심사): 화면 둘레가 인주색으로 물들어 같은 색 하트가 묻힌다. 휴대폰에서도 찢은 종이를 1초쯤 깔고, 표시가 한 번 크게 뛰며 줄어든 수를 알린다 */
 html.ink #arcade-hud-low[data-at="mobile"]{isolation:isolate}
-html.ink #arcade-hud-low[data-at="mobile"][data-beat]::before{content:"";position:absolute;inset:-5px -10px;z-index:-1;opacity:0;background:rgba(246,238,220,.96);
+html.ink #arcade-hud-low[data-at="mobile"]::before{content:"";position:absolute;inset:-1px -7px -1px -8px;z-index:-1;opacity:.9;background:rgba(246,238,220,.96); /* 늘 깔린 작은 종이 쪽지(필살 개수와 같은 말씨): 검은 공격이 지나가도 남은 목숨이 읽힌다(1-1 7차 심사) */
   -webkit-mask:url("../media/arcade-v43-ink/hud/paper.webp") 50%/100% 100% no-repeat;mask:url("../media/arcade-v43-ink/hud/paper.webp") 50%/100% 100% no-repeat}
 html.ink #arcade-hud-low[data-beat]{transform-origin:100% 50%}
 html.ink #arcade-hud-low[data-at="side"][data-beat]{transform-origin:0 50%} /* PC 에서는 판 바깥쪽으로 뛴다: 오른쪽을 축으로 커지면 표시가 판 안으로 넘어와 몹과 탄을 덮었다(1-1 5차 심사) */
@@ -498,8 +499,8 @@ html.ink #arcade-hud-low[data-at="mobile"][data-beat="a"]::before{animation:life
 html.ink #arcade-hud-low[data-at="mobile"][data-beat="b"]::before{animation:lifePaperB 1.2s linear}
 @keyframes lifeA{0%{transform:scale(1)}18%{transform:scale(1.36)}100%{transform:scale(1)}}
 @keyframes lifeB{0%{transform:scale(1)}18%{transform:scale(1.36)}100%{transform:scale(1)}}
-@keyframes lifePaperA{0%,70%{opacity:1}100%{opacity:0}}
-@keyframes lifePaperB{0%,70%{opacity:1}100%{opacity:0}}
+@keyframes lifePaperA{0%,70%{opacity:1}100%{opacity:.9}}
+@keyframes lifePaperB{0%,70%{opacity:1}100%{opacity:.9}}
 @media(prefers-reduced-motion:reduce){html.ink #arcade-hud-low[data-beat]{animation:none}}
 html.ink #arcade-hud-low[data-at="side"] .hud-life b{width:27px;height:27px}
 /* 처음 겪는 순간의 안내 한두 줄. 판 밖(휴대폰은 두 단추 사이, PC 는 목숨 표시 아래)에만 쓴다 */
@@ -509,6 +510,8 @@ html.ink #arcade-hud-low[data-at="side"] .hud-life b{width:27px;height:27px}
 #arcade-tip.on.duck{opacity:0}
 #arcade-tip[data-at="side"]{padding:11px 18px 12px;text-align:start;font-size:16px;text-shadow:none;isolation:isolate}
 #arcade-tip[data-at="side"]::before{content:"";position:absolute;inset:0;z-index:-1;background:rgba(246,238,220,.92);-webkit-mask:url("../media/arcade-v43-ink/hud/paper.webp") 50%/100% 100% no-repeat;mask:url("../media/arcade-v43-ink/hud/paper.webp") 50%/100% 100% no-repeat}
+#arcade-tip[data-at="mobile"]{padding:7px 8px 8px;text-shadow:none;isolation:isolate}
+#arcade-tip[data-at="mobile"]::before{content:"";position:absolute;inset:0 -4px;z-index:-1;background:rgba(246,238,220,.9);-webkit-mask:url("../media/arcade-v43-ink/hud/paper.webp") 50%/100% 100% no-repeat;mask:url("../media/arcade-v43-ink/hud/paper.webp") 50%/100% 100% no-repeat} /* 휴대폰 안내 글도 쪽지에 적는다: 먹이 흘러내린 자리 위에서 글이 지워졌다 */
 @media(prefers-reduced-motion:reduce){#arcade-tip{transition:none;transform:none}}
 /* 멈춤: 돌에 새긴 네모 도장. 뒤에 찢은 종이 한 조각을 깔아 어두운 맵에서도 읽힌다 */
 html.ink #arcade-stage[data-mode="playing"] #arcade-pause-button{background:none;border:0;box-shadow:none;color:transparent;isolation:isolate}
