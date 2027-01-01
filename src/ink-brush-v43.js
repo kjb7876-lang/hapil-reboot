@@ -33,7 +33,7 @@
     img=new root.Image();img.decoding='async';img.src=SRC;
     slabImg=new root.Image();slabImg.decoding='async';slabImg.src=SLAB;
   }
-  var SLAB='media/arcade-v43-ink/slab.webp?v=20270123-storm',SLAB_SIZE=640,slabImg=null,slabCut=null,slabFill=null;
+  var SLAB='media/arcade-v43-ink/slab.webp?v=20270124-deep',SLAB_SIZE=640,slabImg=null,slabCut=null,slabFill=null;
   function ready(){return !!(img&&img.complete&&img.naturalHeight>=SIZE[1]);} // 예전 판(높이 896)이 캐시에 남아 있으면 번진 띠 칸이 없다
   function canvas(w,h){var c=root.document.createElement('canvas');c.width=w;c.height=h;return c;}
   // 색을 입힌 판. 색마다 한 번만 만든다.
@@ -140,20 +140,29 @@
     c.restore();
   }
   var TUFT_LOW=340; // 이보다 아래의 윗변은 영웅이 딛고 비켜서는 경계다: 또렷한 선을 그대로 둔다
-  var TUFT=64,TUFT_W=720,tuftArt=null;
-  function tuftSheet(){ // 평붓을 떼며 갈라진 가닥 한 줄(두 배 크기). 가닥은 몇 올씩 뭉쳐 있고, 뭉치마다 나온 길이가 다르며, 끝으로 갈수록 가늘고 옅다. 한 번만 굽는다
-    if(tuftArt)return tuftArt;var N=TUFT_W,HH=TUFT*2,c=canvas(N,HH+12),g=c.getContext('2d'),x=0,z,m,k,i,u,len,top,wide,l;function r(n){n=Math.sin(n*12.9898+4.1)*43758.5453;return n-Math.floor(n);}
-    raw(1);try{for(i=0;x<N;i++){m=16+38*r(i*3.1);len=HH*(.24+.72*Math.pow(r(i*7.7),1.2)); // 뭉치 하나: 물기가 남은 몸이 먼저 풀리고, 그 위로 마른 올이 곧게 뻗다 끊긴다
-      l=g.createLinearGradient(0,HH-len*.8,0,HH+12);l.addColorStop(0,'rgba(38,35,41,0)');l.addColorStop(.6,'rgba(38,35,41,.5)');l.addColorStop(1,'rgba(38,35,41,.9)');g.fillStyle=l;g.fillRect(x-4,HH-len*.8,m+8,len*.8+12);
-      for(k=0;k<m*.5;k++){u=(k+r(i*5+k))/(m*.5);z=len*(.45+.55*r(i*11+k*3));top=HH-z;wide=.9+2.6*Math.pow(r(i*13+k*7),2);
-        l=g.createLinearGradient(0,top,0,HH+12);l.addColorStop(0,'rgba(30,27,33,0)');l.addColorStop(.22,'rgba(30,27,33,'+(.25+.4*r(k*5+i)).toFixed(2)+')');l.addColorStop(1,'rgba(30,27,33,.92)');g.fillStyle=l;
-        if(r(k*9+i*2)<.3){var cutAt=top+z*(.2+.3*r(k+i*4)),gap=3+9*r(k*2+i);g.fillRect(x+u*m-wide/2,top,wide,cutAt-top);g.fillRect(x+u*m-wide/2,cutAt+gap,wide,HH+12-cutAt-gap);}else g.fillRect(x+u*m-wide/2,top,wide,z+12);}
-      x+=m*.86;}}finally{raw(-1);}
+  var TUFT=64,TUFT_W=1440,tuftArt=null;
+  /* 평붓을 댄 자리의 번짐 한 줄(두 배 크기, 좌우로 이어진다). 곧은 올은 바코드로(1-1 11차 심사), 기운 올은 풀밭으로 읽혔다 → 물 먹은 먹이 높낮이를 달리하며 번지고,
+     맨 윗겹만 한지의 까슬한 결에 걸려 부서진다. 올은 없다. 한 번만 굽는다 */
+  function tuftSheet(){
+    if(tuftArt)return tuftArt;var N=TUFT_W,HH=TUFT*2,c=canvas(N,HH+12),g=c.getContext('2d'),i,x,y,z,len,l,pass;function r(n){n=Math.sin(n*12.9898+4.1)*43758.5453;return n-Math.floor(n);}
+    function rise(x,q){var t=x/N*Math.PI*2;return .5+.2*Math.sin(t*3+q)+.15*Math.sin(t*8+1.7+q*2)+.1*Math.sin(t*17+.6)+.06*Math.sin(t*41+q*3)+.035*Math.sin(t*97+q)+.025*Math.sin(t*211);}
+    raw(1);try{
+      for(pass=0;pass<5;pass++){ // 번진 먹 다섯 겹: 바깥 겹일수록 높고 옅고, 겹마다 끝에 먹이 고인다
+        len=[.92,.74,.58,.42,.26][pass];g.beginPath();for(x=0;x<=N;x+=4)g[x?'lineTo':'moveTo'](x,HH-HH*len*rise(x,pass*.5));g.strokeStyle='rgba(33,30,36,'+[.06,.09,.1,.12,.1][pass]+')';g.lineWidth=2.4;g.stroke();g.lineTo(N,HH+12);g.lineTo(0,HH+12);g.closePath();
+        l=g.createLinearGradient(0,HH-HH*len,0,HH+12);l.addColorStop(0,'rgba(38,35,41,'+[.12,.18,.26,.34,.5][pass]+')');l.addColorStop(1,'rgba(33,30,36,'+[.2,.34,.5,.66,.9][pass]+')');g.fillStyle=l;g.fill();}
+      g.globalCompositeOperation='destination-out';g.fillStyle='#000'; // 한지 결에 걸려 빠진 자리: 위로 갈수록 많다
+      for(i=0;i<1500;i++){x=r(i*3.7)*N;z=Math.pow(r(i*5.3),.45);y=HH*(1-z*.9);l=.6+1.7*r(i*7.1);g.globalAlpha=.1+.5*z*z*r(i*11.9);g.beginPath();g.ellipse(x,y,l*1.5,l*.8,(r(i*2.9)-.5)*1.2,0,Math.PI*2);g.fill();}
+      g.globalCompositeOperation='source-over';g.fillStyle='rgba(30,27,33,1)';
+      for(i=0;i<70;i++){x=r(i*9.1)*N;y=HH*(1-.92*rise(x,0))-3-16*r(i*13.3);l=.7+2.2*Math.pow(r(i*17.7),3);if(y<l)continue;g.globalAlpha=.55;g.beginPath();g.ellipse(x,y,l,l*(1+.5*r(i)),0,0,Math.PI*2);g.fill();}
+      g.globalAlpha=1;
+    }finally{raw(-1);}
     return tuftArt=c;
   }
+  var TUFT_END=[.3,.55,.74,.88,.96],TUFT_CUT=5; // 면의 옆 끝으로 갈수록 가닥이 짧아진다: 같은 높이로 끝나면 번짐이 네모로 잘려 보인다
   function tufts(c,x0,x1,y,dir,a,seed){ // 면의 끝줄 밖으로 삐져나온 가닥. 밑동은 면 밑에 깔린다(비치는 면이면 겹친 자리가 줄로 서므로 한 점만)
-    var S=tuftSheet(),under=a>.8?6:1,w=x1-x0,at=(seed*157)%TUFT_W,x=0,n;c.save();c.globalAlpha=a;if(dir>0){c.translate(0,y*2);c.scale(1,-1);}
-    while(x<w-.5){n=Math.min(w-x,(TUFT_W-at)/2);c.drawImage(S,at,0,n*2,TUFT*2+under*2,x0+x,y-TUFT,n,TUFT+under);x+=n;at=0;}
+    var S=tuftSheet(),under=a>.8?6:1,w=x1-x0,at=(seed*157)%TUFT_W,l=x0>1?TUFT_END.length:0,e=x1<W-1?TUFT_END.length:0,x=0,n,k;if((l+e)*TUFT_CUT>w*.7)l=e=0;c.save();c.globalAlpha=a;if(dir>0){c.translate(0,y*2);c.scale(1,-1);}
+    while(x<w-.5){k=x<l*TUFT_CUT-.1?TUFT_END[Math.round(x/TUFT_CUT)]:x>=w-e*TUFT_CUT-.1?TUFT_END[Math.max(0,Math.min(e-1,Math.ceil((w-x)/TUFT_CUT-.01)-1))]:1;
+      n=Math.min(k<1?TUFT_CUT:w-(e&&x<w-e*TUFT_CUT-.1?e*TUFT_CUT:0)-x,w-x,(TUFT_W-at)/2);if(!(n>0))break;c.drawImage(S,at,0,n*2,TUFT*2+under*2,x0+x,y-TUFT*k,n,TUFT*k+under);x+=n;at=(at+n*2)%TUFT_W;}
     c.restore();
   }
   function slab(c,x0,y0,x1,y1,o){
@@ -168,7 +177,7 @@
     function walk(skip){ // skip: 붓 자국이 대신하는 변은 건너뛴다
       c.beginPath();n=0;
       for(i=0;i<4;i++){var q=side[i];if(skip&&(i===0&&up||i===2&&down)){n=0;continue;}m=q[7]?1:Math.max(2,Math.min(60,Math.round(q[4]/11)));
-        for(j=0;j<(skip?m+1:m);j++,n++){t=j/m*q[4];e=q[7]?1:amp*(Math.sin(t*.043+seed+i*2.1)*.55+Math.sin(t*.117+seed*1.7+i)*.3+Math.sin(t*.41+seed*.3+i*5)*.25)*(j?1:.3);c[n?'lineTo':'moveTo'](q[0]+q[2]*t+q[5]*e,q[1]+q[3]*t+q[6]*e);}}
+        for(j=0;j<(skip?m+1:m);j++,n++){t=j/m*q[4];e=q[7]?1:i===0&&up||i===2&&down?0:amp*(Math.sin(t*.043+seed+i*2.1)*.55+Math.sin(t*.117+seed*1.7+i)*.3+Math.sin(t*.41+seed*.3+i*5)*.25)*(j?1:.3);c[n?'lineTo':'moveTo'](q[0]+q[2]*t+q[5]*e,q[1]+q[3]*t+q[6]*e);}}
       if(!skip)c.closePath();
     }
     c.save();c.lineJoin='round';
@@ -301,7 +310,7 @@
     if(!opt(o,'brushOnly',false)){
       /* 12-31 심사("붉은 판이 화면을 덮는다, 정작 맞을 때 옅어진다"): 속은 배경이 비치게 옅은 물, 맞을 자리의 끝은 양쪽에 진한 붓 획. 다 차오를수록 획이 굵고 진해진다 */
       var broad=short>48?Math.max(.4,48/short):1,rimW=Math.min(3.1,1.2+short*.022)*(.85+.4*t);
-      c.globalAlpha=a*.5*(broad+(1-broad)*.35);stain(c,'frost',short,long,seed+1,head);
+      c.globalAlpha=a*.64*(broad+(1-broad)*.6);stain(c,'frost',short,long,seed+1,head);
       c.globalAlpha=a*(.4+.2*t)*(broad+(1-broad)*.3*late);stain(c,hot,short,long,seed,head);
       c.globalAlpha=a*(.66+.3*t);seg(c,1.2,head?3:-6,1.2,long-3,rimW,{tone:hot,under:0,seed:seed+2,one:long<420});seg(c,short-1.2,long-3,short-1.2,head?3:-6,rimW,{tone:hot,under:0,seed:seed+5,one:long<420});
     }

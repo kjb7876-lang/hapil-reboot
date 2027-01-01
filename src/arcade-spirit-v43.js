@@ -193,6 +193,7 @@
       ctx.beginPath();ctx.moveTo(10,y0);ctx.lineTo(W-10,y0);ctx.stroke();ctx.setLineDash([]);ctx.lineDashOffset=0;
       }
       if(la>0){ctx.font='700 11px '+(Ink?SERIF:SANS);ctx.textAlign='left';ctx.textBaseline='alphabetic';var label=localText(above?'모두 거두는 중 · 최대값':'선 위에 위치하는 자, 소소한 행복이 있으리.');
+        if(B&&B.note&&B.ready&&B.ready()){ctx.globalAlpha=Math.min(1,a*1.2)*la;B.note(ctx,6,y0-21,Math.min(W-12,ctx.measureText(label).width+14),20,{seed:3,alpha:.95});} // 몹과 꽃 위에서도 읽히게 찢은 종이를 깐다(1-1 11차 심사: 첫 안내 글이 몹에 묻혔다)
         ctx.globalAlpha=Math.min(1,a*1.3)*la;ctx.lineWidth=3;ctx.strokeStyle=c.halo;ctx.strokeText(label,12,y0-6);ctx.fillStyle=above?c.gold:c.text;ctx.fillText(label,12,y0-6);
         if(!B){ctx.textAlign='right';ctx.strokeText('▲',W-12,y0-6);ctx.fillText('▲',W-12,y0-6);}}
     }

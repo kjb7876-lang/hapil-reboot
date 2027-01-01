@@ -347,6 +347,8 @@
     for(var i=0,z,a;i<q.strokes.length;i++){z=q.strokes[i];if(z.kind!=='safe'||z.fake)continue;a=Sigs.stateOf(z,q.age);if(a!==1&&a!==2)continue;if(Math.hypot(p.x-z.x,p.y-z.y)<=z.r)return false;out=true;}
     return out;
   }
+  // 멈춰 서라: 나란히 선 두 발자국. 세로 두 줄은 왼쪽 위 일시정지 단추와 같은 그림이었다(1-1 11차 심사)
+  function feet(c,x){for(var k=-1;k<=1;k+=2){c.beginPath();c.ellipse(x+k*3.9,-2.4,2.7,4.3,k*.16,0,Math.PI*2);c.fill();c.beginPath();c.ellipse(x+k*3.3,4.7,2.1,2.3,0,0,Math.PI*2);c.fill();}}
   function overlay(c,s){
     var g=state(s),sg=g&&g.signal,cmd=!sg&&Sigs&&g&&g.sig&&Sigs.command(g.sig);
     if(cmd)sg={kind:'stop',age:cmd.live?1:0,warn:1,active:0,penalty:null,cmd:cmd};
@@ -380,7 +382,7 @@
       c.fillStyle=colour;
       var z=-half+15;
       if(penalty){cross(c,z,0,7,2);edge(c,colour,1.7);}
-      else if(stop){c.fillRect(z-5,-6,3.8,12);c.fillRect(z+1.2,-6,3.8,12);}
+      else if(stop)feet(c,z);
       else{c.beginPath();vee(c,z,0,1,0,6);vee(c,z+6,0,1,0,6);edge(c,colour,2);}
       c.fillStyle=PAPER;c.fillText(words[idx],9,0,2*half-36);
     }finally{finish(c);}

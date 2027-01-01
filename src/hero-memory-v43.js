@@ -13,7 +13,7 @@
   var TAU=Math.PI*2,DIR='media/arcade-v43-hero/';
   var SHEETS={shard:{frames:8,cell:96,fps:14},shatter:{frames:6,cell:128,fps:16},bolt:{frames:8,cell:192,fps:26,ox:24},burst:{frames:12,cell:192,fps:16}};
   var img={},redAtlases={},inkRed=true,RED_INK='#a8382a',RED_DARK='#842c22',RED_LIGHT='#ce7360',inkOn=function(){return !!(global.HapilInk&&global.HapilInk.on);};
-  function load(){Object.keys(SHEETS).concat(['cutin']).forEach(function(k){var i=new Image();i.src=DIR+k+(inkOn()?'-ink':'')+'.webp';img[k]=i;});
+  function load(){Object.keys(SHEETS).concat(['cutin']).forEach(function(k){var i=new Image();i.src=k==='cutin'&&inkOn()&&global.HapilArcadeHeroes?global.HapilArcadeHeroes.get('memory').cutin:DIR+k+(inkOn()?'-ink':'')+'.webp';img[k]=i;}); // 기억사수의 컷인도 영웅 고르기의 상반신 초상을 쓴다: 옛 컷인은 네 가지 회색으로 뭉갠 그림이라 얼굴이 깨져 보였다(1-1 11차 심사)
     ['seoha','seoha-b'].forEach(function(id){var portrait=new Image(),H=global.HapilArcadeHeroes;portrait.src=H?H.get(id).cutin:'media/arcade-v43-heroes/seoha-portrait'+(id==='seoha-b'?'-v2':'')+'.webp';img[cutinKey(id)]=portrait;});
   }
   function isSeoha(id){return id==='seoha'||id==='seoha-b';}
@@ -673,7 +673,7 @@
   var cutImages={};
   function cutPortrait(hero){ // 초상 가장자리를 먹 번짐처럼 녹인다: 왼쪽·아래로 갈수록 투명(네모 경계가 띠에 비치지 않게, 심사 1차)
     var seoha=isSeoha(hero),key=cutinKey(hero);if(cutImages[key])return cutImages[key];var im=img[key],w=im.naturalWidth||im.width,h=im.naturalHeight||im.height,c=document.createElement('canvas');if(seoha&&h>w*1.3)h=Math.round(w*1.05);c.width=w;c.height=h;var x=c.getContext('2d');
-    if(seoha&&inkOn())x.filter='grayscale(1)';x.drawImage(im,0,0);x.filter='none';x.globalCompositeOperation='destination-in';var gr=x.createLinearGradient(0,0,w,0);gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(.3,'rgba(0,0,0,.55)');gr.addColorStop(.48,'rgba(0,0,0,1)');gr.addColorStop(1,'rgba(0,0,0,1)');x.fillStyle=gr;x.fillRect(0,0,w,h);
+    if(inkOn())x.filter=seoha?'grayscale(1)':'grayscale(1) contrast(1.12)';x.drawImage(im,0,0);x.filter='none';x.globalCompositeOperation='destination-in';var gr=x.createLinearGradient(0,0,w,0);gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(.3,'rgba(0,0,0,.55)');gr.addColorStop(.48,'rgba(0,0,0,1)');gr.addColorStop(1,'rgba(0,0,0,1)');x.fillStyle=gr;x.fillRect(0,0,w,h);
     var gv=x.createLinearGradient(0,0,0,h);gv.addColorStop(0,'rgba(0,0,0,1)');gv.addColorStop(.8,'rgba(0,0,0,1)');gv.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=gv;x.fillRect(0,0,w,h);
     var sd=1116;function rr(){sd=(sd*16807)%2147483647;return sd/2147483647;}x.fillStyle='rgba(0,0,0,1)';x.globalCompositeOperation='destination-out'; // 왼쪽 가장자리에 마른 붓털 결
     for(var i=0;i<26;i++){var yy=rr()*h,ww=w*(.12+rr()*.22);x.globalAlpha=.25+rr()*.5;x.fillRect(0,yy,ww,1.5+rr()*4);}
@@ -695,7 +695,7 @@
     g.fillStyle=ink?'rgb(244,236,218)':seoha?'rgba(9,25,28,.94)':'rgba(10,22,40,.92)';g.fillRect(-L/2,-bandH/2,L,bandH); // 한지 띠
     g.fillStyle=ink?'rgb(30,26,24)':seoha?timeColor(false):'rgba(140,235,255,1)'; // 먹 속도선(갈필 획). 부제 줄은 비운다
     for(i=0;i<4+lv*3;i++){var sy=-bandH/2+((i*37.7)%bandH);if(Math.abs(sy-subY)<9)continue;var sl=60+((i*53)%120),sx=L/2-((age*900*(1+(i%3)*.4)+i*71)%(L+sl));g.globalAlpha=(1-close)*.45;speedStroke(g,sx,sx+sl,sy,.8+((i*13)%5)*.45);}
-    g.globalAlpha=1-close;var ph=bandH*1.65,pw=ph*(seoha?portrait.width/portrait.height:384/512),px=W*.3+lv*2-age*22+(1-ease)*80,top=-bandH*.56; // 초상: 띠 오른쪽, 두건·얼굴·총이 띠 안에 든다(제목과 겹치지 않게)
+    g.globalAlpha=1-close;var ph=bandH*1.65,pw=ph*portrait.width/portrait.height,px=W*.3+lv*2-age*22+(1-ease)*80,top=-bandH*.56; // 초상: 띠 오른쪽, 두건·얼굴·총이 띠 안에 든다(제목과 겹치지 않게)
     if(ink)g.globalCompositeOperation='multiply';
     if(cut.union){
       var partner=cutPortrait('memory'),compH=bandH*1.3,compW=compH*partner.width/partner.height,entry=(1-ease)*70-age*9;
@@ -703,7 +703,7 @@
       px=W*.37+entry;pw*=.77;ph*=.77;
     }
     g.drawImage(portrait,px-pw/2,top,pw,ph);if(ink){g.globalAlpha=(.4+lv*.06)*(1-close);g.drawImage(portrait,px-pw/2,top,pw,ph);g.globalAlpha=1-close;}g.globalCompositeOperation='source-over'; // 먹(곱하기)으로 얹어 흰 데는 한지에 스며들고 먹만 남는다
-    var ex=px-pw/2+pw*(205/384),ey=top+ph*(108/512),gl=Math.max(0,1-Math.abs(age-.32)/.14); // 눈매 섬광
+    var ex=px-pw/2+pw*(ink?318/512:205/384),ey=top+ph*(ink?178/512:108/512),gl=Math.max(0,1-Math.abs(age-.32)/.14); // 눈매 섬광
     if(seoha){clockwork(g,-W*.25,-bandH*.22,19+lv,-age*2,.48*(1-close),7);clockwork(g,W*.07,bandH*.26,11+lv,age*3,.38*(1-close),8);}
     if(gl>0&&!seoha){g.globalAlpha=gl*(1-close);g.fillStyle=ink?'rgb(255,253,246)':'rgb(200,250,255)';g.beginPath();g.ellipse(ex,ey,26*gl+4,1.6,-.12,0,TAU);g.fill();}
     g.restore();
