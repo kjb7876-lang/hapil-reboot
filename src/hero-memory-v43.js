@@ -13,7 +13,7 @@
   var TAU=Math.PI*2,DIR='media/arcade-v43-hero/';
   var SHEETS={shard:{frames:8,cell:96,fps:14},shatter:{frames:6,cell:128,fps:16},bolt:{frames:8,cell:192,fps:26,ox:24},burst:{frames:12,cell:192,fps:16}};
   var img={},redAtlases={},inkRed=true,RED_INK='#a8382a',RED_DARK='#842c22',RED_LIGHT='#ce7360',inkOn=function(){return !!(global.HapilInk&&global.HapilInk.on);};
-  function load(){Object.keys(SHEETS).concat(['cutin']).forEach(function(k){var i=new Image();i.src=k==='cutin'&&inkOn()&&global.HapilArcadeHeroes?global.HapilArcadeHeroes.get('memory').cutin:DIR+k+(inkOn()?'-ink':'')+'.webp';img[k]=i;}); // 기억사수의 컷인도 영웅 고르기의 상반신 초상을 쓴다: 옛 컷인은 네 가지 회색으로 뭉갠 그림이라 얼굴이 깨져 보였다(1-1 11차 심사)
+  function load(){Object.keys(SHEETS).concat(['cutin']).forEach(function(k){var i=new Image();i.src=k==='cutin'&&inkOn()?'media/arcade-v43-ink/portraits/memory-portrait.webp':DIR+k+(inkOn()?'-ink':'')+'.webp';img[k]=i;}); // 기억사수의 컷인도 영웅 고르기의 상반신 초상을 쓴다: 옛 컷인은 네 가지 회색으로 뭉갠 그림이라 얼굴이 깨져 보였다(1-1 11차 심사)
     ['seoha','seoha-b'].forEach(function(id){var portrait=new Image(),H=global.HapilArcadeHeroes;portrait.src=H?H.get(id).cutin:'media/arcade-v43-heroes/seoha-portrait'+(id==='seoha-b'?'-v2':'')+'.webp';img[cutinKey(id)]=portrait;});
   }
   function isSeoha(id){return id==='seoha'||id==='seoha-b';}

@@ -14,7 +14,7 @@
       summary:'직선 사격 · 기억 결정 · 기억 번개',
       abilities:['직선 주포와 유도탄 · 공격·필살 각 7단계 성장','성장에 따른 주변 적탄 둔화, 초능력 중 공격 ×1.3·필살 게이지 ×1.5','상대하는 보스가 레이저를 더 자주 쏨'],
       portrait:'media/arcade-v43-hero/cutin.webp',sprite:'media/gunner.webp',
-      cutin:'media/arcade-v43-ink/portraits/memory-portrait.webp',
+      cutin:'media/arcade-v43-hero/cutin-ink.webp',
       shotLabel:'기억 결정',attackName:'기억 공격',bombLabel:'기억 해방',
       bombNames:[null,'기억 섬광','기억 파편','잔상 폭우','회상 뇌격','망각의 붕괴','기억 범람','기억 해방'],
       shot:{style:'memory',color:'#ffd9a0',focusColor:'#dff8ff'},

@@ -55,7 +55,7 @@ test('each Seoha appearance uses her own cached portrait and label for all seven
  assert(h.calls.some(c=>c.kind==='image'&&c.src===H.get('seoha').cutin));
  assert(h.calls.filter(c=>c.kind==='image').every(c=>c.src===H.get('seoha').cutin));assert.equal(h.canvases.length,2);
  h.fx.reset();h.calls.length=0;h.fx.onEvent('bomb',state('memory'),0);h.fx.drawTexts(h.g,.3);
- assert.equal(h.fx.debug().cutHero,'memory');assert(h.calls.some(c=>c.kind==='image'&&c.src===H.get('memory').cutin));
+ assert.equal(h.fx.debug().cutHero,'memory');assert(h.calls.some(c=>c.kind==='image'&&/portraits\/memory-portrait/.test(c.src)));
  assert(h.calls.some(c=>c.kind==='text'&&c.text==='기억사수 · 필살 Lv.7'));
 });
 test('both Seoha appearances use the same clockwork effects without memory glyphs or combat changes',()=>{
