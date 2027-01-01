@@ -69,20 +69,24 @@
   function wet(){if(WET)return WET;var c=make(768,512),g=c.getContext('2d',{willReadFrequently:true}),d,o=[],i,k,x,y;raw(1);g.drawImage(img.wash,0,0);d=g.getImageData(0,0,768,512).data;raw(-1);for(k=0;k<3;k++){var f=new Float32Array(131072);for(y=0;y<512;y++)for(x=0;x<256;x++)f[y*256+x]=d[(y*768+k*256+x)*4]/255;o.push(f);}return WET=o;}
   /* 물든 자리만 불투명한 그림. 높낮이를 물 높이에서 잘라 물감 자리를 정하므로, 벽에서 멀어져도 흐려지지 않고 자리 자체가 좁아진다(붓으로 칠한 담채). 가장자리에는 안료가 고인 테가 남는다 */
   /* 한 번에 다 셈하면 휴대폰이 0.1초쯤 멈춘다(12-31 렉: 탄을 스쳐 단계가 오르는 바로 그 순간이었다) → 몇 줄씩 나눠 미리 해 둔다. 돌려준 함수(줄 수)는 다 되면 그림을, 아니면 null 을 준다 */
+  var WARP=64;
   function hueJob(index,part,lv){
     var w=256,h=512,at=0,c=make(w,h),g=c.getContext('2d'),r=seeded(index*31+7),P=PARTS[part],S=SPREAD[lv],F=wet(),d0=(r()*h)|0,d1=(r()*h)|0,d2=(r()*h)|0,f=r()<.5,x,y,k,v,a,sd;
     var A=F[0],B=F[1],G=F[2],c0=rgb(P.c[0]),c1=rgb(P.c[1]),l=rgb(P.l),im=g.createImageData(w,h),D=im.data,cut0=new Float32Array(w),cut1=new Float32Array(w),far=new Float32Array(w),soft=new Float32Array(2048),m;
     for(y=0;y<64;y++)for(x=0;x<32;x++){v=A[((y*8+d2+256)&511)*256+((x*8+96)&255)];soft[y*32+x]=v<.38?0:v>.62?1:(v-.38)/.24;}
+    /* 번짐 높낮이는 네모 격자에서 만든 것이라 그대로 자르면 물든 자리가 가로세로로 반듯하게 끊겼다(1-1). 자리를 느린 물결로 휘어 읽고(흐르는 물), 사이 값은 이어서 읽는다 */
+    function flow(T,px,py){var ix=Math.floor(px),iy=Math.floor(py),u=px-ix,t=py-iy,x0=ix&255,x1=(ix+1)&255,y0=(iy&511)*256,y1=((iy+1)&511)*256;return (T[y0+x0]*(1-u)+T[y0+x1]*u)*(1-t)+(T[y1+x0]*(1-u)+T[y1+x1]*u)*t;}
+    function damp(px,py){var ix=px>>3,iy=py>>3,u=(px&7)/8,t=(py&7)/8,x1=(ix+1)&31,y0=iy*32,y1=((iy+1)&63)*32;return (soft[y0+ix]*(1-u)+soft[y0+x1]*u)*(1-t)+(soft[y1+ix]*(1-u)+soft[y1+x1]*u)*t;}
     for(x=0;x<w;x++){var e=Math.min(x,w-1-x)/w/Math.max(.01,S[1]);cut0[x]=S[0]?.31+.6*Math.pow(e,1.45):2;cut1[x]=S[0]?.47+.5*Math.pow(e,1.45):2;far[x]=Math.min(1,Math.max(0,(Math.min(x,w-1-x)/w-.1)/.3));}
     return function(rows){var end=Math.min(h,at+(rows||h));
     for(y=at;y<end;y++)for(x=0;x<w;x++){
-      var fx=f?w-1-x:x,n=(G[((y+d2)&511)*256+x]-.5),R=0,Gn=0,Bl=0,al=0;
-      if(S[2]>0){v=B[((y+d2)&511)*256+(w-1-fx)];sd=v-.26;a=S[2]*(.34+(sd>0?.36*Math.min(1,sd/.05)+.10*Math.exp(-sd/.02):0)+n*.10);al=a;R=l[0];Gn=l[1];Bl=l[2];}
+      var fx=f?w-1-x:x,n=(G[((y+d2)&511)*256+x]-.5),R=0,Gn=0,Bl=0,al=0,first=0,wy=y+(x-128)*.22,sx=Math.sin((wy+d1)*.0368)*9+(A[((y+d1+200)&511)*256+((x+70)&255)]-.5)*WARP,sy=Math.sin((fx+d2)*.0491)*11+(B[((y+d0+90)&511)*256+((x+150)&255)]-.5)*WARP;
+      if(S[2]>0){v=flow(B,w-1-fx+sx,y+d2+sy);sd=v-.26;a=S[2]*(.34+(sd>0?.36*Math.min(1,sd/.05)+.10*Math.exp(-sd/.02):0)+n*.10);al=a;R=l[0];Gn=l[1];Bl=l[2];}
       for(k=0;k<2;k++){
-        sd=(k?B[((y+d1)&511)*256+fx]-cut1[x]:A[((y+d0)&511)*256+fx]-cut0[x]);if(sd<=-.03)continue;
+        sd=(k?flow(B,fx-sy,y+d1+sx)-cut1[x]-.16*first:flow(A,fx+sx,y+d0+sy)-cut0[x]);if(sd<=-.03)continue;
         /* 가장자리는 자리마다 다르다: 마른 데는 결에 걸려 까슬하고, 젖은 데는 길 쪽으로 스르르 풀린다(12-31: 어디나 같은 굵기의 테라 셀로판을 오려 붙인 듯했다). 물기는 느린 결(B 를 반 토막 자리에서)로 정한다 */
-        m=soft[(y>>3)*32+(x>>3)];a=sd+n*(.05-.03*m);if(a<=0)continue;a=Math.min(1,a/(.022+.2*m));a=a*a*(3-2*a);
-        a*=S[0]*(.44+.3*Math.min(1,sd/.3)+.26*(1-m)*Math.exp(-sd/.022)+n*.5)*(1-.4*far[x]);if(k)a*=1-.42*al;a=a<0?0:a>1?1:a;var q=k?c1:c0,o=a+al*(1-a);
+        m=damp(x,y);a=sd+n*(.05-.03*m);if(a<=0)continue;a=Math.min(1,a/(.034+.2*m));a=a*a*(3-2*a);
+        a*=S[0]*(.44+.3*Math.min(1,sd/.3)+.26*(1-m)*Math.exp(-sd/.022)+n*.5)*(1-.4*far[x]);a*=.78+.5*A[((y+d2+40)&511)*256+((x+200)&255)];if(k)a*=(1-.42*al)*(1-.84*first);a=a<0?0:a>1?1:a;if(!k)first=a; /* 두 물감이 겹친 데는 잿빛으로 탁해졌다: 먼저 앉은 색이 이긴다 */var q=k?c1:c0,o=a+al*(1-a);
         R=(q[0]*a+R*al*(1-a))/o;Gn=(q[1]*a+Gn*al*(1-a))/o;Bl=(q[2]*a+Bl*al*(1-a))/o;al=o;
       }
       k=(y*w+x)*4;D[k]=R;D[k+1]=Gn;D[k+2]=Bl;D[k+3]=al*255;
