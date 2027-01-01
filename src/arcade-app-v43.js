@@ -2349,18 +2349,21 @@
      보스가 쏟아 낸 먹이 둘레를 누르고, 깨진 금 사이로 빛줄기가 새어 나온다. 버티는 힘이 줄수록 빛이 길고 굵어져 곧 터질 듯하다가 격파로 이어진다.
      보스와 탄 아래에만 깔리고, 영웅이 서는 아래쪽은 옅게 두어 탄이 그대로 읽힌다. 판정·수치는 모른다 */
   var stand=0,standPunch=0,standQ=0,standKey='';
+  function standRays(c,x,y,k,t){
+    for(var n=0,i,r,g,a,w;n<2;n++){ // 길고 가는 빛과 짧고 굵은 빛 두 벌. 끝은 그라데이션이 풀어 네모지게 잘리지 않는다
+      r=(n?170:235)+(n?110:190)*standQ+130*standPunch;g=c.createRadialGradient(x,y,20,x,y,r);g.addColorStop(0,'rgba(255,252,242,'+(.95*k).toFixed(3)+')');g.addColorStop(.4,'rgba(255,250,236,'+((.6+.3*standQ)*k).toFixed(3)+')');g.addColorStop(1,'rgba(255,250,236,0)');c.fillStyle=g;c.beginPath();
+      for(i=0;i<7;i++){w=Math.sin((i+n*7)*12.9898+3)*43758.5453;w-=Math.floor(w);a=TAU*(i+n*.5+w*.6)/7+t*(n?-.04:.06);w=(n?.05+.06*w:.022+.03*w)*(.75+.8*standQ+.5*standPunch)*(.72+.28*Math.sin(t*(2.2+2*w)+i*2+n));c.moveTo(x,y);c.lineTo(x+Math.cos(a-w)*r,y+Math.sin(a-w)*r);c.lineTo(x+Math.cos(a+w)*r,y+Math.sin(a+w)*r);c.closePath();}
+      c.fill();
+    }
+  }
   function drawLastStand(s,elapsed){
-    var b=s.boss,on=!!s.cardDown&&crackLevel(s)>0,dt=mode==='playing'?Math.min(.05,elapsed):0,g,i,n,a,w,r,t=visual,k,x,y,key=on?String(s.seg):'';
+    var b=s.boss,on=!!s.cardDown&&crackLevel(s)>0,dt=mode==='playing'?Math.min(.05,elapsed):0,g,t=visual,k,x,y,key=on?String(s.seg):'';
     if(on&&standKey!==key){standKey=key;standPunch=1;if(!calmMotion&&mode==='playing')shake=Math.max(shake,6);}else if(!on)standKey='';
     stand+=((on?1:0)-stand)*Math.min(1,dt*(on?4:6));standPunch=Math.max(0,standPunch-dt*1.5);if(on)standQ=1-Arcade.holdLeft(s);
     if(!Ink||lite||!b||stand<.02)return;k=stand*crackDim;x=finite(b.x,W/2);y=finite(b.y,150);
     ctx.save();if(Ink.raw)Ink.raw(1);
     g=ctx.createRadialGradient(x,y,40,x,y,640);[[0,0],[.1,.04],[.24,.34],[.38,.3],[.58,.13],[.8,.15],[1,.3]].forEach(function(e){g.addColorStop(e[0],'rgba(27,23,48,'+(e[1]*(1+.35*standQ)*k).toFixed(3)+')');});ctx.fillStyle=g;ctx.fillRect(-40,-40,W+80,H+80);cover(g);
-    for(n=0;n<2;n++){ // 길고 가는 빛과 짧고 굵은 빛 두 벌. 끝은 그라데이션이 풀어 네모지게 잘리지 않는다
-      r=(n?170:235)+(n?110:190)*standQ+130*standPunch;g=ctx.createRadialGradient(x,y,20,x,y,r);g.addColorStop(0,'rgba(255,252,242,'+(.95*k).toFixed(3)+')');g.addColorStop(.4,'rgba(255,250,236,'+((.6+.3*standQ)*k).toFixed(3)+')');g.addColorStop(1,'rgba(255,250,236,0)');ctx.fillStyle=g;ctx.beginPath();
-      for(i=0;i<7;i++){w=Math.sin((i+n*7)*12.9898+3)*43758.5453;w-=Math.floor(w);a=TAU*(i+n*.5+w*.6)/7+t*(n?-.04:.06);w=(n?.05+.06*w:.022+.03*w)*(.75+.8*standQ+.5*standPunch)*(.72+.28*Math.sin(t*(2.2+2*w)+i*2+n));ctx.moveTo(x,y);ctx.lineTo(x+Math.cos(a-w)*r,y+Math.sin(a-w)*r);ctx.lineTo(x+Math.cos(a+w)*r,y+Math.sin(a+w)*r);ctx.closePath();}
-      ctx.fill();
-    }
+    standRays(ctx,x,y,k,t);if(aroundOn&&y-(235+190*standQ+130*standPunch)<EDGE_TOP)aroundOver.push([null,1,function(c){if(Ink.raw)Ink.raw(1);standRays(c,x,y,k,t);if(Ink.raw)Ink.raw(-1);}]); // 판 위로 뻗은 빛은 여백에도 이어진다
     if(Ink.raw)Ink.raw(-1);ctx.restore();
   }
   var ringPass=false;
