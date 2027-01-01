@@ -2318,6 +2318,8 @@
   var liveHit=-1;
   function meltEnd(main,x,y,tall,alpha){
     var l=ctx;ctx=main;Ink.melt(l,x,y,tall,visual);
+    /* 위에서 내려오는 동안 머리가 판 윗변에서 칼로 자른 듯 끊겼다(1-1 6차 심사). 윗변에 걸친 몸은 안개에서 풀려 나오듯 스며 있다가 다 내려오면 또렷해진다 */
+    var peep=meltBox.y<=0&&Ink&&!lite?Math.min(1,(tall*.5-y)/24):0;if(peep>0){var pz=main.getTransform().d,pg=l.createLinearGradient(0,0,0,58*pz);pg.addColorStop(0,'rgba(0,0,0,'+peep+')');pg.addColorStop(.35,'rgba(0,0,0,'+(.72*peep)+')');pg.addColorStop(1,'rgba(0,0,0,0)');l.save();l.setTransform(1,0,0,1,0,0);l.globalAlpha=1;l.globalCompositeOperation='destination-out';l.fillStyle=pg;l.fillRect(0,0,meltBox.w,58*pz);l.restore();}
     var live=bossDraw.live=liveBody(x,y,tall);
     ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=alpha;ctx.globalCompositeOperation='source-over';ctx.drawImage(live||meltLayer,0,0,meltBox.w,meltBox.h,meltBox.x,meltBox.y,meltBox.w,meltBox.h);ctx.restore();
   }
@@ -2500,6 +2502,11 @@
     drawCell(key,shade,q.phase,false,(fit?q.tall*fit[1]:0)-w/2,(fit?q.tall*fit[2]:0)-h/2,w,h,sheet);
   }
   var mobTurn=0,MOB_VARY=[[1,0],[.94,.05],[1.05,-.03],[.97,-.06],[1.07,.02],[.95,.03],[1.02,-.05],[.92,.06]];
+  // 이웃과 몸이 포개지는 몹은 벌어질 때까지 조금 작게 그린다(1-1 6차 심사: 줄지어 내려오는 거북이 한 기둥으로 뭉쳤다). 맞는 크기보다는 작아지지 않는다
+  function mobFit(s,m,tl){
+    var k,o,d=1e9,dx,dy;for(k=0;k<s.mobs.length;k++){o=s.mobs[k];if(o===m)continue;dx=o.x-m.x;dy=(o.y-m.y)*1.15;d=Math.min(d,dx*dx+dy*dy);}
+    return Math.min(1,Math.max(.72,m.r*2.1/tl,Math.sqrt(d)/(tl*.82)));
+  }
   function drawMobs(s,top){ // top 이 있으면 그보다 위에 걸친 몸만 한 번 더(판 위 끝의 띠와 여백, 1-1)
     if(top===undefined)mobSeen.length=0;
     var tint=Arcade.PALETTE[s.stageIndex%Arcade.PALETTE.length],color=themeColor(s);
@@ -2525,6 +2532,7 @@
       var y=m.y+Math.sin(visual*4+i)*2,mir=false;
       /* 같은 몹이 줄지어 날 때 도장을 찍은 듯 똑같아 보였다: 태어난 차례로 크기·기울기·좌우를 조금씩 달리한다(판정은 그대로) */
       if(po&&m.sq!==undefined){if(po.v===undefined)po.v=mobTurn++%8;tl*=MOB_VARY[po.v][0];tq+=MOB_VARY[po.v][1];mir=!!(po.v&1)&&!facesRight(art)&&!mo;}
+      if(po){if(top===undefined){var fit=mobFit(s,m,tl);po.fit=po.fit===undefined?fit:po.fit+(fit-po.fit)*.1;}tl*=po.fit||1;}
       if(tq||mir){ctx.save();ctx.translate(m.x,m.y);ctx.rotate(tq);if(mir)ctx.scale(-1,1);ctx.translate(-m.x,-m.y);}
       var turned=(po&&po.dir)||(m.x>W/2?-1:1),beat=Math.floor(finite(m.baseX,0)/9)+(m.elite?3:0);
       var lit=s.tick-m.hitTick<3;if(po&&Ink&&Ink.mono){if(lit&&!(s.tick-po.lit<9))po.lit=s.tick;lit=s.tick-po.lit<2;y-=2.4*Math.max(0,1-(s.tick-po.lit)/7||0);} // 연사를 맞는 내내 하얗게 바래 있던 몹(12-31 심사): 번쩍임은 두 틱, 아홉 틱에 한 번. 대신 맞을 때마다 살짝 뒤로 밀린다
