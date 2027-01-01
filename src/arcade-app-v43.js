@@ -3103,11 +3103,18 @@
       Ink.raw(-1);offsetX+=p.e/scale;offsetY+=p.f/scale;try{drawBullets(s);}finally{offsetX=ox;offsetY=oy;Ink.raw(1);}
     }finally{crossing=0;}
   }
-  /* 갓 뱉은 부채나 줄 탄은 이웃과 몸이 포개져 비늘 덩어리로 보였다(1-1 6차 심사). 함께 태어난 이웃(앞뒤 번호)과 가까울수록 작게 그리고, 벌어지면서 제 크기로 자란다. 판정은 그대로고, 그림은 판정보다 작아지지 않는다. */
-  var CROWD_LOW=.66;
+  /* 갓 뱉은 부채나 줄 탄은 이웃과 몸이 포개져 비늘 덩어리로 보였다(1-1 6차 심사). 이웃과 가까울수록 작게 그리고, 벌어지면서 제 크기로 자란다. 판정은 그대로고, 그림은 판정보다 작아지지 않는다. */
+  var CROWD_LOW=.5;
   function crowded(s,i,r){
-    var d=1e9,j,dx,dy,low;for(j=i-1;j<=i+1;j+=2){if(j<0||j>=s.n||s.bexit&&s.bexit[j]||s.bsize[j]===SHAPE_PROP)continue;dx=s.bx[j]-s.bx[i];dy=s.by[j]-s.by[i];d=Math.min(d,dx*dx+dy*dy);}
-    d=Math.sqrt(d)/(r*1.7);if(d>=1)return 1;low=Math.max(CROWD_LOW,Math.min(1,Arcade.SIZE_RADIUS[s.bsize[i]]*s.sizeScale*1.1/r));return low+(1-low)*d;
+    var d,low;weave(s);d=wNear[i];
+    d=Math.sqrt(d)/(r*1.7);if(d>=1)return 1;low=Math.max(CROWD_LOW,Math.min(1,Arcade.SIZE_RADIUS[s.bsize[i]]*s.sizeScale*1.1/r));return Math.max(low,d);
+  }
+  var WC=12,WR=20,WS=36,wHead=new Int16Array(WC*WR),wNext=new Int16Array(0),wNear=new Float32Array(0),wCell=new Int16Array(0),wTick=-1,wCount=-1,wState=null;
+  function weave(s){ // 한 틱에 한 번: 판을 칸으로 나눠 담아 탄마다 가장 가까운 이웃까지의 거리를 찾는다. 날개를 좌우로 번갈아 뿌리면 번호가 이웃해도 자리는 이웃이 아니다(34스테이지). 스쳐 가는 탄에 맞춰 커졌다 작아지지 않게 나란히 나는 탄만 센다
+    if(wTick===s.tick&&wCount===s.n&&wState===s)return;wTick=s.tick;wCount=s.n;wState=s;var i,j,n=s.n,c,gx,gy,cx,cy,d,dx,dy;if(wNext.length<n){wNext=new Int16Array(n+256);wNear=new Float32Array(n+256);wCell=new Int16Array(n+256);}wHead.fill(-1);
+    for(i=0;i<n;i++){wNear[i]=1e9;wCell[i]=-1;if(s.bsize[i]===SHAPE_PROP||s.bexit&&s.bexit[i]||s.bx[i]!==s.bx[i])continue;gx=Math.floor(s.bx[i]/WS)+1;gy=Math.floor(s.by[i]/WS)+1;if(gx<0||gy<0||gx>=WC||gy>=WR)continue;c=wCell[i]=gy*WC+gx;wNext[i]=wHead[c];wHead[c]=i;}
+    for(i=0;i<n;i++){if(wCell[i]<0)continue;gx=wCell[i]%WC;gy=wCell[i]/WC|0;
+      for(cy=Math.max(0,gy-1);cy<=gy+1&&cy<WR;cy++)for(cx=Math.max(0,gx-1);cx<=gx+1&&cx<WC;cx++)for(j=wHead[cy*WC+cx];j>=0;j=wNext[j]){if(j===i)continue;dx=s.bx[j]-s.bx[i];dy=s.by[j]-s.by[i];d=dx*dx+dy*dy;if(d<wNear[i]&&Math.cos(s.ba[j]-s.ba[i])>.7)wNear[i]=d;}}
   }
   function drawBullets(s){
     var bloom=Arcade.BLOOM_TICKS,i,o,half,size,x,y,variant=skinVariant(s),sf=s.player.focus&&Arcade.slowField?Arcade.slowField(s):null,slowR=sf?sf[0]:0,slowK=sf?sf[1]:0;
