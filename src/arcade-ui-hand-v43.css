@@ -580,6 +580,7 @@ html.ink #arcade-stage.compact-combat #arcade-bomb.empty .bcnt{color:#6d655c;bac
 #result-cells b{font:700 22px/1.15 "Noto Serif KR","Nanum Myeongjo",serif;color:#1e1a18}
 #result-cells .stars{flex:0 0 100%;display:flex;justify-content:center;gap:6px;margin:0;font-size:30px;line-height:1}
 #result-cells .stars i{font-style:normal;color:rgba(58,49,42,.2)}#result-cells .stars i.on{color:#b07a12}
+#result-cells .stars{flex-wrap:wrap;align-items:center}#result-cells .stars small{font-size:13px;line-height:1.2;color:#5a5048;margin-right:6px}#arcade-result.fallen #result-cells .stars small{color:rgba(239,229,207,.8)}
 #arcade-result.fallen #result-cells>span{color:rgba(239,229,207,.8);border-color:rgba(239,229,207,.28)}#arcade-result.fallen #result-cells b{color:#efe5cf}
 #arcade-result:not(.fallen):has(#result-art:not([hidden])){justify-content:flex-start;gap:12px;padding-top:0}
 #arcade-result:not(.fallen):has(#result-art:not([hidden]))>.kicker{display:none}

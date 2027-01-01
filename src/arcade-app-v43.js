@@ -522,9 +522,9 @@
     return sp;
   }
   function inkDrop(size,color,form){ // 구슬·쌀알·큰 방울. form = 먹점 네 가지(쌀알과 큰 방울은 한 가지)
-    if(size===SHAPE_RICE||size===SHAPE_BUBBLE)form=0;var shade=SHOT_SHADE[color]|0,key=size+':'+shade+':'+(form|0),sp=inkDrops[key];if(sp!==undefined)return sp;
+    if(size===SHAPE_RICE||size===SHAPE_BUBBLE)form=0;var shade=SHOT_SHADE[color]|0,kin=Hue&&state&&Hue.partOf?Hue.partOf(state,Arcade.STAGES)|0:0,key=size+':'+shade+':'+(form|0)+':'+kin,sp=inkDrops[key];if(sp!==undefined)return sp;
     try{var r=Arcade.SIZE_RADIUS[size]*(state?state.sizeScale:compact?1.25:1)*(SMALL_GROW[size]||1)*DROP_FIT[size],long=size===SHAPE_RICE?r*2.5:r,dab=size!==SHAPE_RICE&&size!==SHAPE_BUBBLE,half=long*(dab?Bullets.REACH:1.1)+RIM_ROOM,n=Math.ceil(half*2*scale),c=offscreen(n,n),g=c.getContext('2d'),d=g.createImageData(n,n),seed=size*31+shade*7+3;
-      if(size===SHAPE_RICE)Bullets.rice(d.data,n,n,r*scale,long*scale,shade);else if(size===SHAPE_BUBBLE)Bullets.bubble(d.data,n,n,r*scale,shade,seed);else Bullets.pearl(d.data,n,n,r*scale,size===2?1:size?.45:0,shade,seed,form|0);
+      if(size===SHAPE_RICE)Bullets.rice(d.data,n,n,r*scale,long*scale,shade);else if(size===SHAPE_BUBBLE)Bullets.bubble(d.data,n,n,r*scale,shade,seed);else Bullets.pearl(d.data,n,n,r*scale,size===2?1:size?.45:0,shade,seed,form|0,kin);
       Bullets.rim(d.data,n,n,RIM*scale,RIM_GLOW*scale);g.putImageData(d,0,0);sp={image:c,half:n/2/scale,turn:dab,body:dab?r*1.5+RIM_ROOM:0};}catch(e){sp=null;}
     return inkDrops[key]=sp;
   }
@@ -1608,10 +1608,17 @@
     return out;
   }
   function showBanner(title,sub,spell){banner=1;bannerTitle=title;bannerSub=sub;bannerTick=state?state.tick:0;bannerSpell=!!spell;}
+  /* 비어 있는 별이 무엇을 바라는지(1-1 7차 심사): 별은 깨면 하나, 안 맞으면 하나, 필살을 안 쓰면 하나다. 모자란 것만 '피격 0 · 필살 0'으로 적는다. 낱말은 이미 모든 언어에 있는 것을 쓴다 */
+  function starNeeds(r){
+    var out=[],line,m;if(!r)return out;
+    if(r.hits>0){line=localText('깬 스테이지 {stages} · 별 {stars} · 봉인 {seals} · 스침 {graze} · 피격 {hits}',{stages:0,stars:0,seals:0,graze:0,hits:0}).split(/\s*[\u00b7\u30fb]\s*/);m=line[line.length-1];if(m)out.push(m.trim());}
+    if(r.bombs>0)out.push(T('bomb')+' 0');
+    return out;
+  }
   function showToast(result){
     var g=Arcade.STAGES[result.stage];if(!g)return;
     // 기념물 그림은 이 스테이지 그림과 함께 이미 받아 두었다(곧 releaseStage가 목록에서 지워도 여기서 쥐고 있다).
-    toast={t:TOAST_SECONDS,name:g.name,stars:Math.max(1,Math.min(3,result.stars|0)),img:g.reward?images['reward-'+g.reward.key]||null:null,key:g.reward?'reward-'+g.reward.key:'',color:themeColor(state),tally:Spirit?Spirit.tally(result):''};
+    toast={t:TOAST_SECONDS,name:g.name,stars:Math.max(1,Math.min(3,result.stars|0)),img:g.reward?images['reward-'+g.reward.key]||null:null,key:g.reward?'reward-'+g.reward.key:'',color:themeColor(state),tally:Spirit?Spirit.tally(result):'',needs:starNeeds(result)};
   }
   var musicDucked=false,RHYTHM_DUCK=.45;
   var lateWood=null;
@@ -3738,7 +3745,8 @@
     try{Brush.note(ctx,x,y,w,h,{seed:toast.key.length});
       if(toast.img){Ink.raw(-1);try{var ih=60,iw=ih*cellRatio(toast.key,toast.img);if(iw>62){ih*=62/iw;iw=62;}drawCell(toast.key,toast.img,0,false,x+10+(62-iw)/2,y+h/2-ih/2,iw,ih);}finally{Ink.raw(1);}}
       ctx.textAlign='left';ctx.textBaseline='alphabetic';ctx.fillStyle='#1d1a20';ctx.font='700 '+size+'px '+SERIF;while(size>11&&ctx.measureText(name).width>room)ctx.font='700 '+(--size)+'px '+SERIF;ctx.fillText(name,tx,y+28,room);
-      for(k=0;k<3;k++)noteStar(tx+k*27+11,y+48,11,k<toast.stars,k,(e-STAR_AT-k*STAR_GAP)/STAR_FALL); // 받은 별이 하나씩 찍힌다
+      var sx=tx,need,nw;for(k=0;k<3;k++){noteStar(sx+11,y+48,11,k<toast.stars,k,(e-STAR_AT-k*STAR_GAP)/STAR_FALL);sx+=27;need=k>=toast.stars&&toast.needs[k-toast.stars]; // 받은 별이 하나씩 찍히고, 빈 별에는 바로 옆에 그 별이 바라는 것이 적힌다
+        if(need){ctx.save();ctx.globalAlpha*=Math.max(0,Math.min(1,(e-.7)/.3));ctx.font='600 12px '+SERIF;ctx.fillStyle='rgba(29,26,32,.78)';nw=Math.min((x+w-12-tx-81)/2-10,ctx.measureText(need).width);ctx.fillText(need,sx-1,y+52,nw);ctx.restore();sx+=nw+9;}}
       if(toast.beat===undefined)toast.beat=0;while(toast.beat<toast.stars&&e>=STAR_AT+toast.beat*STAR_GAP+STAR_FALL){toast.beat++;play('seal',tx+toast.beat*27);if(toast.beat===3)shake=Math.max(shake,3);}
       if(toast.tally){
         Brush.seg(ctx,tx,y+66,x+w-16,y+66,1.6,{one:true,under:0,alpha:.4,seed:1});
@@ -4188,7 +4196,7 @@
     var box=$('result-cells');if(!box)return false;box.hidden=true;box.innerHTML='';if(!line)return false;
     var parts=line.split(/\s*[\u00b7\u30fb]\s*/).map(function(t){return /^(.*?)\s*([\d,.]+)\s*(.*)$/.exec(t);});if(parts.length!==5||parts.some(function(m){return !m;}))return false;
     var one=won&&s.results.length===1;
-    if(one){var row=document.createElement('p');row.className='stars';row.setAttribute('aria-label',parts[1][0]);for(var k=0;k<3;k++){var i=document.createElement('i');i.textContent='\u2605';if(k<stars)i.className='on';row.appendChild(i);}box.appendChild(row);}
+    if(one){var row=document.createElement('p');row.className='stars';row.setAttribute('aria-label',parts[1][0]);for(var k=0,needs=starNeeds(s.results[0]);k<3;k++){var i=document.createElement('i');i.textContent='\u2605';if(k<stars)i.className='on';row.appendChild(i);if(k>=stars&&needs[k-stars]){var tip=document.createElement('small');tip.textContent=needs[k-stars];row.appendChild(tip);}}box.appendChild(row);}
     parts.forEach(function(m,n){
       if(one&&n<2||!s.results.length&&n<2)return;
       var c=document.createElement('span'),b=document.createElement('b');b.textContent=m[2];var l=document.createElement('small');l.textContent=(m[1]+' '+m[3]).trim();c.appendChild(b);c.appendChild(l);box.appendChild(c);

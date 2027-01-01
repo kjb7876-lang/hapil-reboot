@@ -56,21 +56,25 @@
   var GRID=[];(function(){var s=7919;for(var i=0;i<1024;i++){s=(s*16807+11)%2147483647;GRID.push(s/2147483647);}})();
   function grain(x,y){x+=64;y+=64;var i=Math.floor(x),j=Math.floor(y),a=x-i,b=y-j;a=a*a*(3-2*a);b=b*b*(3-2*b);function g(p,q){return GRID[(p*37+q*101)&1023];}return (g(i,j)*(1-a)+g(i+1,j)*a)*(1-b)+(g(i,j+1)*(1-a)+g(i+1,j+1)*a)*b;} // 먹 얼룩 0~1
   var FORMS=[{tail:1.5,bend:.1,wide:.9},{tail:1.42,bend:.62,wide:.84},{tail:.72,bend:-.12,wide:.98,spray:1},{tail:1.42,bend:-.56,wide:.84}],REACH=2.55; // REACH: 꼬리 끝까지의 길이(몸 반지름 배). 앱이 그림판 크기를 여기에 맞춘다
-  function pearl(p,w,h,R,big,shade,seed,form){
-    var t=TONES[shade&3],F=FORMS[(form|0)&3],cx=w/2,cy=h/2,s=(seed||1)+(form|0)*97,x,y,k,f=[],soft=1/R,drops=[];
+  /* 부마다 다른 붓버릇(kin 0~7). 먹점이라는 말씨와 판정인 머리 크기는 그대로 두고 꼬리와 끝만 달라진다: 어느 부의 잡몹이나 같은 먹방울을 쏘던 것(1-1).
+     0 그대로 · 1 제비 꼬리로 갈라짐 · 2 곡옥처럼 크게 휨 · 3 털 없이 길게 빠지는 눈물 · 4 사방으로 튄 점 · 5 앞이 뾰족한 가시 · 6 속이 빈 고리 방울 · 7 세 가닥으로 갈라진 갈퀴 */
+  var KIN=[{},{fork:.85,tail:1.62},{curl:1.75,tail:1.5,slim:.86},{smooth:1,tail:1.6,slim:.9},{spray:1,tail:.5},{beak:.34,tail:1.5,spear:1},{hollow:1,tail:1.15},{trident:.8,tail:1.6}];
+  function pearl(p,w,h,R,big,shade,seed,form,kin){
+    var t=TONES[shade&3],B=FORMS[(form|0)&3],Q=KIN[(kin|0)&7],F={tail:B.spray?Math.max(B.tail,(Q.tail||B.tail)*.62):Q.tail||B.tail,bend:B.bend*(Q.curl||1)+(Q.curl&&Math.abs(B.bend)<.2?.5:0),wide:B.wide*(Q.slim||1),spray:Q.spray||B.spray},cx=w/2,cy=h/2,s=(seed||1)+(form|0)*97,x,y,k,f=[],soft=1/R,drops=[];
     function rnd(){s=(s*16807+11)%2147483647;return s/2147483647;}
     for(k=0;k<9;k++)f.push(rnd()*6.283);
-    if(F.spray)for(k=0;k<4;k++)drops.push([-1.28-.3*k-rnd()*.2,(rnd()-.5)*(1.3-.2*k),.2-.03*k-rnd()*.04]);
+    if(F.spray)for(k=0;k<(Q.spray?6:4);k++)drops.push(Q.spray&&k>3?[.35-.9*(k-4)-rnd()*.3,(k&1?1:-1)*(1.3+rnd()*.14),.17-rnd()*.03]:[-1.28-.3*k-rnd()*.2,(rnd()-.5)*(1.3-.2*k),.2-.03*k-rnd()*.04]);
     var far=1+F.tail*(1-.35*big);
     for(y=0;y<h;y++)for(x=0;x<w;x++){
       var u=(x+.5-cx)/R,v=(y+.5-cy)/R,r=Math.sqrt(u*u+v*v);k=(y*w+x)*4;
       if(r>REACH){p[k+3]=0;continue;}
-      var a=Math.atan2(v,u),edge=1+.03*Math.sin(2*a+f[0])+.024*Math.sin(3*a+f[1])+.014*Math.sin(5*a+f[2]),inside=edge-r,cover=clamp(inside*R+.5),hairs=0,q=0;
+      var a=Math.atan2(v,u),edge=1+.03*Math.sin(2*a+f[0])+.024*Math.sin(3*a+f[1])+.014*Math.sin(5*a+f[2])+(Q.beak&&u>0?Q.beak*Math.pow(u/r,14):0),inside=edge-r,cover=clamp(inside*R+.5),hairs=0,q=0;
       if(u<.3&&u>-far-.1){
         // 꼬리: 폭을 따라 털 한 올마다 길이가 다르고, 끝으로 갈수록 사이가 벌어진다
         q=clamp((.3-u)/(far+.3));var mid=F.bend*q*q*far*.62,half=Math.min(.93,F.wide+.06*(1-q))*(1-.7*Math.pow(q,1.25)),z=(v-mid)/half;
         if(Math.abs(z)<1.04){
           var lane=grain(z*2.1+f[3],7.3+f[4]),fine=grain(z*5.4+f[5],2.1),strand=grain(z*8.5+f[6],u*.35+f[7]),long=.5+.62*lane-.2*z*z+.1*fine; // 이 털이 닿는 데
+          if(Q.fork)long+=.16-Q.fork*Math.exp(-z*z*9);if(Q.trident)long+=.1-Q.trident*.8*(.5-.5*Math.cos(z*9.4));if(Q.spear)long=1.02-.72*Math.abs(z)+.12*(fine-.5);if(Q.smooth){long=1.04-.5*z*z;strand=1.3;}
           hairs=clamp((1-Math.abs(z))*half*R+.5)*(1-step(long-.09,long+.05,q))*(1-step(.02,.3,(q-.3)*1.05-strand+.12));
         }
       }
@@ -84,6 +88,7 @@
         // 큰 방울: 붓을 눌러 끌고 간 결. 털이 지나간 자리로 한지가 가늘게 비친다(1-1: 가운데를 고르게 옅게 했더니 흐린 볼링공처럼 보였다)
         if(big>.8){var bow=v*(1+.34*u)+.1*F.bend*u,ply=grain(bow*8.5+f[6],u*.5+f[7]),thin=grain(bow*24+f[8],u*.8+f[2]),rib=step(.55,.63,ply*.46+thin*.6-.03)*step(-.5,.12,-u+.42*(n1-.5)+.3*(thin-.5)),lip=step(.09,.2,deep);
           L=.042+.035*n1+rib*lip*(.3+.3*n3);}
+        if(Q.hollow)L=Math.max(L,(1-step(.34,.56,r+.05*(n2-.5)))*(.62+.14*n3)); // 가운데가 비어 한지가 비친다
       }else L=.055+.12*q+.05*n3;
       var g=clamp(L)*255;for(var c=0;c<3;c++)p[k+c]=Math.min(255,g*t[c]);p[k+3]=(cover>=hairs?body:body*(1-.12*q))*255;
     }
