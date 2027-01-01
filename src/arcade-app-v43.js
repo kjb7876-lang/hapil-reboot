@@ -796,10 +796,12 @@
     var len=Math.min(TAIL_MAX[i],beamRoom(i)+SHAKE_PAD),w=canvas.width,h=Math.round(len*scale),pad=tailPads[i],pull=h/FOOT_ROWS,keep=ctx,only=Phase2.pieces&&Phase2.pieces(s)?'floor':undefined,g;if(!footOn||h<8)return; // 조각으로 나뉜 공격(pieces)은 붉은 물만 끌고 조각은 아래에서 제 모양 그대로 잇는다: 끌면 먼지까지 줄무늬가 됐다
     if(!pad||pad.width!==w||pad.height!==h){dropCanvas(pad);pad=tailPads[i]=offscreen(w,h);}
     g=pad.getContext('2d');g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-over';g.clearRect(0,0,w,h);
-    var wet=footOn===1||!!only,to=g,kx=scale;if(wet){if(!wetPad||wetPad.height!==h){dropCanvas(wetPad);wetPad=offscreen(WET_W,h);}to=wetPad.getContext('2d');to.setTransform(1,0,0,1,0,0);to.globalAlpha=1;to.clearRect(0,0,WET_W,h);kx=WET_W/W;} // 붉은 물은 좁은 판에 받아 옆으로 풀어 편다: 끝줄의 얼룩을 그대로 끌면 세로줄 커튼이 됐다(1-1 9차 심사)
-    to.save();if(i)to.setTransform(kx,0,0,pull,0,-(H-FOOT_IN-FOOT_ROWS)*pull);else to.setTransform(kx,0,0,-pull,0,h+FOOT_IN*pull);ctx=to;Ink.raw(-1);try{Phase2.paint(to,s,only);}finally{ctx=keep;Ink.raw(1);to.restore();}
-    if(wet){g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(wetPad,0,0,WET_W,h,0,0,w,h);}
-    g.globalCompositeOperation='destination-in';g.drawImage(tailMask(w,h,i,wet?1:2),0,0);
+    var wet=footOn===1||!!only;
+    function pull1(to,kx,part){to.save();if(i)to.setTransform(kx,0,0,pull,0,-(H-FOOT_IN-FOOT_ROWS)*pull);else to.setTransform(kx,0,0,-pull,0,h+FOOT_IN*pull);ctx=to;Ink.raw(-1);try{Phase2.paint(to,s,part);}finally{ctx=keep;Ink.raw(1);to.restore();}}
+    if(!only){pull1(g,scale,wet?'over':undefined);g.globalCompositeOperation='destination-in';g.drawImage(tailMask(w,h,i,2),0,0);} // 먹은 붓털마다 다른 길이에서 말라 끊긴다
+    if(wet){ // 붉은 물은 좁은 판에 받아 옆으로 풀어 펴서 먹 밑에 깐다: 끝줄의 얼룩을 그대로 끌면 세로줄 커튼이 됐다(1-1 9차 심사). 예고에 비치는 먹까지 함께 풀면 흐린 막대로 번졌다
+      if(!wetPad||wetPad.height!==h){dropCanvas(wetPad);wetPad=offscreen(WET_W,h);}var to=wetPad.getContext('2d');to.setTransform(1,0,0,1,0,0);to.globalAlpha=1;to.globalCompositeOperation='source-over';to.clearRect(0,0,WET_W,h);pull1(to,WET_W/W,'floor');
+      to.globalCompositeOperation='destination-in';to.drawImage(tailMask(WET_W,h,i,1),0,0);g.globalCompositeOperation='destination-over';g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(wetPad,0,0,WET_W,h,0,0,w,h);}
     if(!main&&(i?offsetY>0:offsetY<0)){ctx.save();ctx.beginPath();if(i)ctx.rect(0,H-offsetY-1,W,offsetY+1);else ctx.rect(0,0,W,1-offsetY);ctx.clip();Ink.raw(-1);try{Phase2.paint(ctx,s);}finally{Ink.raw(1);ctx.restore();}} // 판이 흔들려 밀려난 끝줄
     ctx.save();ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';if(main){ctx.beginPath();if(i)ctx.rect(0,H,W,len);else ctx.rect(0,-len,W,len);ctx.clip();} /* 판 위에 바로 얹을 때는 끝줄을 겹치지 않는다: 비치는 먹이 두 번 얹혀 검은 가로줄이 섰다 */ctx.drawImage(pad,0,i?H-FOOT_IN:-len,W,len+FOOT_IN);ctx.restore(); // 판 밑으로 조금 들어가게, 끄는 줄도 한 칸 안쪽에서: 맨 끝줄은 반 칸 비어 흰 줄이 섰다. 더 안쪽이면 끝줄과 어긋나 일직선이 선다
     if(only){var inn=main?0:FOOT_ROWS;ctx.save();ctx.beginPath();if(i)ctx.rect(0,H-inn,W,len+inn);else ctx.rect(0,-len,W,len+inn);ctx.clip(); /* 판의 맨 끝줄은 반 칸 비칠 수 있다: 조각도 판 밑으로 두 칸 들여야 붉은 물이 가는 줄로 새지 않는다 */Ink.raw(-1);try{Phase2.paint(ctx,s,'over');}finally{Ink.raw(1);ctx.restore();}}
