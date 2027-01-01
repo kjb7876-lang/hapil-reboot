@@ -24,7 +24,7 @@
     wet:[[2,898,38,384],[44,898,68,384],[116,898,132,384],[252,898,252,384]],
     cap:[[514,898,38,128],[556,898,68,128],[628,898,132,128],[764,898,252,128]]
   };
-  var TONES={ink:'#1d1a20',paper:'#fff3dc',red:'#b8392d'};
+  var TONES={ink:'#1d1a20',paper:'#fff3dc',red:'#b8392d',frost:'#f3f6fa'}; // frost: 붉은 예고 밑에 까는 찬 흰빛. 따뜻한 종이색 스테이지에서 예고가 바탕에 녹던 것(7차 심사)
   var RING=.43,BLOT=.42,BEAM=.6,START=-Math.PI/2-.12,RIM=8,FINE=2; // 고리·얼룩의 바깥 반지름(칸 너비 비율), 빛줄기 몸통 두께(칸 높이 비율), 고리를 그리기 시작하는 각, 번진 띠의 물 자국 자리와 촘촘함(칸 px ÷ 화면 단위)
   var NONE={},img=null,sheets={},cuts={},patterns={};
   function raw(n){var ink=root.HapilInk;if(ink&&ink.raw)ink.raw(n);}
@@ -274,7 +274,7 @@
     if(!opt(o,'brushOnly',false)){
       /* 12-31 심사("붉은 판이 화면을 덮는다, 정작 맞을 때 옅어진다"): 속은 배경이 비치게 옅은 물, 맞을 자리의 끝은 양쪽에 진한 붓 획. 다 차오를수록 획이 굵고 진해진다 */
       var broad=short>48?Math.max(.4,48/short):1,rimW=Math.min(3.1,1.2+short*.022)*(.85+.4*t);
-      c.globalAlpha=a*.36*broad;stain(c,'paper',short,long,seed+1,head);
+      c.globalAlpha=a*.5*(broad+(1-broad)*.35);stain(c,'frost',short,long,seed+1,head);
       c.globalAlpha=a*(.4+.2*t)*(broad+(1-broad)*.6*late);stain(c,hot,short,long,seed,head);
       c.globalAlpha=a*(.66+.3*t);seg(c,1.2,head?3:-6,1.2,long-3,rimW,{tone:hot,under:0,seed:seed+2,one:long<420});seg(c,short-1.2,long-3,short-1.2,head?3:-6,rimW,{tone:hot,under:0,seed:seed+5,one:long<420});
     }
@@ -299,13 +299,13 @@
   }
   function omenDisc(c,x,y,r,t,o){
     var hot=omen(),a=opt(o,'alpha',1),seed=opt(o,'seed',0)|0,spin=opt(o,'spin',seed);
-    disc(c,x,y,r+2,{tone:'paper',alpha:.42*a,seed:seed,spin:spin});
+    disc(c,x,y,r+2,{tone:'frost',alpha:.52*a,seed:seed,spin:spin});
     disc(c,x,y,r,{tone:hot,alpha:(.34+.06*t)*a,seed:seed,spin:spin});
     if(t>0)disc(c,x,y,r*(.3+.7*Math.min(1,t)),{tone:hot,alpha:(.34+.24*t)*a,seed:seed+1,spin:spin+2});
   }
   function omenBand(c,x,y,r,w,a0,a1,t,o){
     var hot=omen(),seed=opt(o,'seed',0)|0,a=opt(o,'alpha',1);
-    band(c,x,y,r,w+4,a0,a1,{tone:'paper',alpha:.4*a,seed:seed});
+    band(c,x,y,r,w+4,a0,a1,{tone:'frost',alpha:.5*a,seed:seed});
     band(c,x,y,r,w,a0,a1,{tone:hot,alpha:.34*a,seed:seed});
     if(t>0)band(c,x,y,r,w,a0,a0+(a1-a0)*Math.min(1,t),{tone:hot,alpha:(.4+.25*t)*a,seed:seed});
   }
