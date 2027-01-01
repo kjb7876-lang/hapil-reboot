@@ -704,7 +704,7 @@
     bleedKey=n.key;bleedArt=n.art;bleedUrl=n.url;seamDirty=true;el.style.backgroundImage='url("'+n.url+'")';if(el.classList&&el.classList.add)el.classList.add('washed');
   }
   function dropBleedGhost(){var g=bleedGhost;bleedGhost=null;if(!g)return;if(g.el.parentNode)g.el.parentNode.removeChild(g.el);if(g.dye)g.dye.width=g.dye.height=0;if(g.url)URL.revokeObjectURL(g.url);}
-  function scenery(s){wayStep(s);loadLand(s.stageIndex);if(s.stage!=='wave')loadLand(s.stageIndex+1);drawBackground(s);layLand(s);drawPartLight(s);drawEdgeShade(s);drawMidMist(s);drawForeground(s);drawSeams(true);drawWings(s);if(aroundOn)aroundScene(s);}
+  function scenery(s){wayStep(s);loadLand(s.stageIndex);if(s.stage!=='wave')loadLand(s.stageIndex+1);drawBackground(s);dressSlab(s);layLand(s);drawPartLight(s);drawEdgeShade(s);drawMidMist(s);drawForeground(s);drawSeams(true);drawWings(s);if(aroundOn)aroundScene(s);}
   /* 휴대폰의 판 위아래 여백(12-31 4차 심사 네 분야: 여백은 따로 흐린 그림이라 판과 만나는 자리에 늘 곧은 가로줄이 섰다).
      이제 여백에도 판과 같은 배경·빛·안개·근경·꽃을 같은 빠르기로 이어 그린다. 그림은 화면 끝에서 한지로 옅어지고, 적과 탄은 판 끝 EDGE 안에서 먹이 마르듯 스민다. 판정은 그대로다.
      판 전체를 덮는 어둠·빛·인주는 aroundOver 에 적어 두었다가 여백에도 똑같이 얹는다. */
@@ -1041,8 +1041,9 @@
         g.globalAlpha=1;g.globalCompositeOperation='destination-over';[[0,.74],[.45,.66],[.7,.36],[.95,0]].forEach(function(o){q.addColorStop(o[0],'rgba(240,233,217,'+o[1]+')');});g.fillStyle=q;g.fillRect(0,0,480,400); // 풍경 뒤의 안개 낀 하늘: 바닥의 무늬를 덮어야 먼 곳으로 읽힌다
         for(i=0;i<3;i++)set.push(cut(i*160,400,160,200,.3));
       }finally{Ink.raw(-1);}
-      if(landArt[index]===1)landArt[index]={far:far,set:set};};im.src=DOTS_DIR+'land/'+(index<9?'0':'')+(index+1)+'.webp?v=20270119';
+      if(landArt[index]===1)landArt[index]={far:far,set:set,rub:Brush&&Brush.rubbing?Brush.rubbing(im,P?P.l:null):null};};im.src=DOTS_DIR+'land/'+(index<9?'0':'')+(index+1)+'.webp?v=20270119';
   }
+  function dressSlab(s){if(!Brush||!Brush.dress||!Brush.ready())return;var q=landArt[s.stageIndex];if(q&&q.far)Brush.dress(s.stageIndex,q.rub);else if(!q)Brush.dress(null,null);} // 넓은 먹 공격 속에 그곳의 풍경이 탁본으로 비친다
   function layLand(s){
     var im=landArt[s.stageIndex];im=im&&im.far;if(landK<=0||!im)return;
     var a=landK*landK*(3-2*landK),z=1+.13*landNear*landNear*(3-2*landNear)+.012*Math.sin(visual*.21),w=W*z,h=400*w/480;

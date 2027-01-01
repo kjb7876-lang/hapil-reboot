@@ -110,6 +110,27 @@
     if(slabCut)return true;if(!slabImg||!slabImg.complete||slabImg.naturalWidth<SLAB_SIZE)return false;
     slabCut=canvas(SLAB_SIZE,SLAB_SIZE);raw(1);try{slabCut.getContext('2d').drawImage(slabImg,0,0,SLAB_SIZE,SLAB_SIZE);}finally{raw(-1);}return true;
   }
+  /* 면 속의 탁본(1-1 7차 심사: 넓은 공격이 보스마다 똑같은 회색 판이었다): 먹 면 안에 그 스테이지의 풍경과 물건이 탁본처럼 희게 비친다. rub 은 검은 바탕에 밝은 그림(rubbing 이 만든다).
+     스테이지가 바뀔 때 한 번만 굽는다. 그림이 없으면(null) 민무늬 먹으로 돌아간다 */
+  var DRESS=.5,dressed=null,dressCut=null;
+  function dress(key,rub){
+    if(!rub)key=null;if(dressed===key)return true;if(!soaked())return false;
+    var g;if(!dressCut)dressCut=canvas(SLAB_SIZE,SLAB_SIZE);raw(1);
+    try{g=dressCut.getContext('2d');g.globalCompositeOperation='copy';g.globalAlpha=1;g.drawImage(slabCut,0,0);
+      if(rub){g.globalCompositeOperation='source-over';g.globalAlpha=.34;g.fillStyle='#0d0b10';g.fillRect(0,0,SLAB_SIZE,SLAB_SIZE);g.globalCompositeOperation='screen';g.globalAlpha=DRESS;g.drawImage(rub,0,0,SLAB_SIZE,SLAB_SIZE);}
+      g.globalAlpha=1;g.globalCompositeOperation='source-over';}finally{raw(-1);}
+    slabFill=g.createPattern(dressCut,'repeat');dressed=key;return true;
+  }
+  function rubbing(im,tone){ // 풍경 한 장(위 480×400, 아래 160×200 세 칸) → 이어 붙는 탁본 한 칸
+    var N=SLAB_SIZE,c=canvas(N,N),g=c.getContext('2d'),i,q;raw(1);
+    try{g.fillStyle='#fff';g.fillRect(0,0,N,N);g.drawImage(im,0,0,480,400,20,-20,600,500);
+      for(i=0;i<3;i++)g.drawImage(im,i*160,400,160,200,26+i*206,430,168,210);
+      g.globalCompositeOperation='difference';g.fillStyle='#fff';g.fillRect(0,0,N,N);g.globalCompositeOperation='source-over'; // 먹으로 그린 자리가 희게 뜬다
+      q=g.createLinearGradient(0,0,N,0);[[0,1],[.11,0],[.89,0],[1,1]].forEach(function(o){q.addColorStop(o[0],'rgba(0,0,0,'+o[1]+')');});g.fillStyle=q;g.fillRect(0,0,N,N); // 옆으로 이어 붙는 자리는 어둠에 묻힌다
+      if(tone){g.globalCompositeOperation='multiply';g.fillStyle=tone;g.fillRect(0,0,N,N);}
+    }finally{raw(-1);}
+    return c;
+  }
   /* 넓은 먹 면에 붓이 지나간 결(1-1 6차 심사 세 분야: 고른 검은 판을 오려 붙인 것 같았다): 긴 쪽으로 평붓 몇 획의 갈필이 비치고, 획이 끝나는 쪽은 물이 많아 옅다. 판정 면은 그대로 다 덮인다 */
   function bristle(c,x0,y0,x1,y1,w,h,a,seed){
     var wide=w>h,L=wide?w:h,T=wide?h:w,n=Math.max(1,Math.round(T/46)),i,t,g,back=(seed>>1)&1;c.save();c.clip();
@@ -396,6 +417,6 @@
   }
   // 이미 놓인 길(path)을 마른 붓결로 긋는다.
   function stroke(c,tone,width){c.strokeStyle=pattern(c,tone,'grain')||TONES[tone]||tone;c.lineWidth=width;c.stroke();}
-  return {SRC:SRC,SIZE:SIZE,CELLS:CELLS,TONES:TONES,load:load,ready:ready,sheet:sheet,pattern:pattern,put:put,area:area,bar:bar,slab:slab,slabBar:slabBar,wet:wet,seg:seg,beam:beam,lane:lane,box:box,ring:ring,disc:disc,band:band,sweep:sweep,tip:tip,dab:dab,omen:omen,omenArea:omenArea,omenBar:omenBar,omenDisc:omenDisc,omenBand:omenBand,plate:plate,note:note,stroke:stroke,
+  return {SRC:SRC,SIZE:SIZE,CELLS:CELLS,TONES:TONES,load:load,ready:ready,sheet:sheet,pattern:pattern,put:put,area:area,bar:bar,slab:slab,slabBar:slabBar,dress:dress,rubbing:rubbing,wet:wet,seg:seg,beam:beam,lane:lane,box:box,ring:ring,disc:disc,band:band,sweep:sweep,tip:tip,dab:dab,omen:omen,omenArea:omenArea,omenBar:omenBar,omenDisc:omenDisc,omenBand:omenBand,plate:plate,note:note,stroke:stroke,
     _reset:function(fake){img=fake||null;sheets={};cuts={};patterns={};}};
 });
