@@ -491,8 +491,8 @@
   function links(c,K,x0,y0,x1,y1,w,grow,o){
     var L=Math.hypot(x1-x0,y1-y0)||1,a=Math.atan2(y1-y0,x1-x0),step=w*.92,n=Math.max(2,Math.round(L/step)),m=Math.ceil(n*Math.max(0,Math.min(1,grow))),q,t,pass,sag=o&&o.sag||0,jolt=o&&o.jolt||0;
     c.save();c.translate(x0,y0);c.rotate(a);step=L/n;c.lineCap='round';
-    function at(q){t=(q+.5)/n;return [step*(q+.5),sag*Math.sin(Math.PI*t)+jolt*(chance(q*3.3+jolt)-.5)];}
-    for(pass=0;pass<2;pass++)for(q=pass;q<m;q+=2){var p=at(q),h=w*(pass?.16:.39),r=step*(pass?.8:.74);
+    function ringAt(q){t=(q+.5)/n;return [step*(q+.5),sag*Math.sin(Math.PI*t)+jolt*(chance(q*3.3+jolt)-.5)];}
+    for(pass=0;pass<2;pass++)for(q=pass;q<m;q+=2){var p=ringAt(q),h=w*(pass?.16:.39),r=step*(pass?.8:.74);
       c.beginPath();if(pass){c.moveTo(p[0]-r+h,p[1]);c.lineTo(p[0]+r-h,p[1]);}else c.ellipse(p[0],p[1],r,h,0,0,TAU);
       c.strokeStyle=K.paper;c.lineWidth=(pass?h*2:w*.22)+3.2;c.stroke();c.strokeStyle=K.ink;c.lineWidth=pass?h*2:w*.22;c.stroke();
       c.strokeStyle=K.paper;c.globalAlpha*=.5;c.lineWidth=1;c.beginPath();if(pass){c.moveTo(p[0]-r*.5,p[1]-h*.35);c.lineTo(p[0]+r*.4,p[1]-h*.35);}else c.ellipse(p[0],p[1],r,h,0,Math.PI*1.15,Math.PI*1.6);c.stroke();c.globalAlpha*=2;}
