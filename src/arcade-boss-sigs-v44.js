@@ -294,13 +294,8 @@
       var sx=st.x+st.vx*k,sy=st.y+st.vy*k,help=st.fake||(!live&&st.veil&&f<st.veil)?'ink':K.mono?'paper':'red';
       if(!live&&(st.vx||st.vy)){B.seg(c,st.x,st.y,st.x+st.vx*st.active,st.y+st.vy*st.active,2.4,{broken:true,tone:help,alpha:.7});B.ring(c,st.x+st.vx*st.active,st.y+st.vy*st.active,st.r,{tone:help,alpha:.4});}
       // 바깥은 먹 번짐으로 어두워지고 안은 한지 그대로 남는다.
-      c.beginPath();c.rect(0,0,W,H);c.moveTo(sx+st.r,sy);c.arc(sx,sy,st.r,0,-TAU,true);
-      var out=live||help==='ink'||K.mono?'ink':'red';c.fillStyle=B.pattern(c,out,'wash')||(out==='red'?K.red:K.ink);c.globalAlpha=veil*(live?.5:out==='red'?.1+.14*f:.05+.1*f);c.fill();c.globalAlpha=veil;
-      B.disc(c,sx,sy,st.r*1.02,{tone:'paper',alpha:live?.4:.3+.2*f,seed:seed});
-      if(live){B.ring(c,sx,sy,st.r+2,{tone:help});B.ring(c,sx,sy,st.r+9,{tone:help,thin:true,alpha:.7,reveal:1-k/st.active,under:0});}
-      else{B.ring(c,sx,sy,st.r+2,{tone:help,alpha:.28,under:.4});B.ring(c,sx,sy,st.r+2,{tone:help,reveal:f});}
-      var o={tone:help,seed:2,alpha:live?1:.55+.45*f},d=st.r-8; // 네 쪽에서 안을 가리키는 붓 자국: 위험 자리와 헷갈리지 않고 '여기로 들어오라'로 읽힌다
-      B.tip(c,Math.min(W-14,sx+d),sy,-1,0,7,2.6,o);B.tip(c,Math.max(14,sx-d),sy,1,0,7,2.6,o);B.tip(c,sx,Math.min(H-14,sy+d),0,-1,7,2.6,o);B.tip(c,sx,Math.max(14,sy-d),0,1,7,2.6,o);
+      gloomAt(c,st,T,K,veil);c.globalAlpha=veil;
+      haven(c,B,sx,sy,st.r,help,f,live,live?1-k/st.active:0,seed);
     }else{
       if(!live&&(st.vx||st.vy||st.om||st.dr))preview(c,st,T,f,B,seed);
       if(live&&(st.vx||st.vy)&&(st.kind==='rect'||st.kind==='disc'))road(c,st,k,B,seed);
@@ -317,6 +312,31 @@
     var art=st.art||def.art;
     if(art){c.save();try{art(c,st,{live:live,f:f,k:k,T:T,rect:st.kind==='rect'?rectAt(st,k):null,bar:st.kind==='bar'?barAt(st,k):null},K);}finally{c.restore();}}
   }
+  /* 들어와야 하는 자리의 한 가지 모양(1-1 6차 심사 두 분야: 공격마다 고리가 달라 뜻을 다시 배워야 했다): 속은 밝은 한지, 붓 고리 하나, 네 쪽에서 안을 가리키는 붓 자국. live 면 남은 시간만큼 바깥 가는 고리가 줄어든다 */
+  function haven(c,B,x,y,r,tone,f,live,left,seed){
+    var a=c.globalAlpha,o={tone:tone,seed:2,alpha:live?1:.55+.45*f},d=r-8;
+    B.disc(c,x,y,r*1.02,{tone:'paper',alpha:live?.74:.42+.3*f,seed:seed||0});c.globalAlpha=a;
+    if(live){B.ring(c,x,y,r+2,{tone:tone});B.ring(c,x,y,r+9,{tone:tone,thin:true,alpha:.7,reveal:left,under:0});}
+    else{B.ring(c,x,y,r+2,{tone:tone,alpha:.28,under:.4});B.ring(c,x,y,r+2,{tone:tone,reveal:Math.max(.08,f)});}
+    if(r<20)return;
+    B.tip(c,Math.min(W-14,x+d),y,-1,0,7,2.6,o);B.tip(c,Math.max(14,x-d),y,1,0,7,2.6,o);B.tip(c,x,Math.min(H-14,y+d),0,-1,7,2.6,o);B.tip(c,x,Math.max(14,y-d),0,1,7,2.6,o);
+  }
+  /* 들어와야 하는 자리 바깥의 어둠(1-1 6차 심사 세 분야: 판 크기의 잿빛 네모가 위아래에서 일자로 끊겼다): 그 자리에서 멀어질수록 짙어지는 먹빛이고, 보스 둘레는 걷혀 있다.
+     판보다 큰 작은 그림 한 장에 섞어 한 번만 얹는다. 앱이 같은 그림을 판 밖 여백에도 얹어(shadeOut) 끝이 보이지 않는다 */
+  var GLOOM_K=.3,GLOOM_TOP=150,GLOOM_LOW=170,GLOOM_SIDE=30,gloomCv=null;
+  function gloomAt(c,st,T,K,veil){
+    var state=stateOf(st,T),l=T-st.t0,live=state===2,k=live?l-st.warn:0,f=live?1:l/Math.max(1,st.warn),B=K.brush;if(!B||state!==1&&state!==2||st.fake||typeof document==='undefined')return;
+    if(!live&&st.veil&&f<st.veil)return; // 어느 쪽이 진짜인지 아직 숨긴 동안에는 어둠도 말하지 않는다
+    var x=st.x+st.vx*k,y=st.y+st.vy*k,red=!live&&!K.mono,rgb=red?'176,48,38':K.shade||'34,29,36',a=live?.3+.24*Math.min(1,k/7):.06+.2*f,w=Math.round((W+GLOOM_SIDE*2)*GLOOM_K),h=Math.round((H+GLOOM_TOP+GLOOM_LOW)*GLOOM_K),g,q,b=K.boss;
+    if(!gloomCv){gloomCv=document.createElement('canvas');gloomCv.width=w;gloomCv.height=h;}
+    g=gloomCv.getContext('2d');g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.globalCompositeOperation='copy';g.fillStyle='rgba(0,0,0,0)';g.fillRect(0,0,w,h);g.globalCompositeOperation='source-over';g.setTransform(GLOOM_K,0,0,GLOOM_K,GLOOM_SIDE*GLOOM_K,GLOOM_TOP*GLOOM_K);
+    q=g.createRadialGradient(x,y,st.r*.9,x,y,470);q.addColorStop(0,'rgba('+rgb+','+(a*.34).toFixed(3)+')');q.addColorStop(.3,'rgba('+rgb+','+(a*.72).toFixed(3)+')');q.addColorStop(1,'rgba('+rgb+','+a.toFixed(3)+')');g.fillStyle=q;g.fillRect(-GLOOM_SIDE,-GLOOM_TOP,W+GLOOM_SIDE*2,H+GLOOM_TOP+GLOOM_LOW);
+    g.globalCompositeOperation='destination-out';
+    if(b){q=g.createRadialGradient(b.x,b.y,30,b.x,b.y,135);q.addColorStop(0,'rgba(0,0,0,.72)');q.addColorStop(.5,'rgba(0,0,0,.5)');q.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=q;g.fillRect(b.x-136,b.y-136,272,272);}
+    q=B.pattern(g,'paper','wash');if(q){g.globalAlpha=.2;g.fillStyle=q;g.fillRect(-GLOOM_SIDE,-GLOOM_TOP,W+GLOOM_SIDE*2,H+GLOOM_TOP+GLOOM_LOW);g.globalAlpha=1;} // 물이 고르지 않게 번진 결
+    c.globalAlpha=veil;c.drawImage(gloomCv,-GLOOM_SIDE,-GLOOM_TOP,W+GLOOM_SIDE*2,H+GLOOM_TOP+GLOOM_LOW);c.globalAlpha=1;
+  }
+  function shadeOut(c,q,K){var i;if(!q||q.phase!=='run'||!K.brush||!DEFS[q.stage])return;for(i=0;i<q.strokes.length;i++)if(q.strokes[i].kind==='safe')gloomAt(c,q.strokes[i],q.age,K,1);}
   function paintStroke(c,st,T,K,def){
     var state=stateOf(st,T);if(state===0||st.kind==='hold')return;
     if(st.fake&&state!==1)return;
@@ -373,7 +393,7 @@
   }
   // 열린 문 자리: 붓판에서는 대피 원과 같은 한 붓 고리(예고 시간만큼 이어진다), 선 그림판에서는 네 귀퉁이 꺾쇠.
   function hint(c,K,x,y,half,f){
-    if(K.brush){var tone=K.mono?'paper':'red';K.brush.ring(c,x,y,half+3,{tone:tone,alpha:.3,under:.5});K.brush.ring(c,x,y,half+3,{tone:tone,reveal:Math.max(.08,f)});return;}
+    if(K.brush){haven(c,K.brush,x,y,half+3,K.mono?'paper':'red',f,false,0,3);return;}
     var h=half,d=Math.min(12,h*.5),col=K.mono?K.paper:K.red;c.globalAlpha=.55+.4*f;c.beginPath();
     for(var sx=-1;sx<=1;sx+=2)for(var sy=-1;sy<=1;sy+=2){c.moveTo(x+sx*h,y+sy*(h-d));c.lineTo(x+sx*h,y+sy*h);c.lineTo(x+sx*(h-d),y+sy*h);}
     edge(c,K,col,2.2,K.mono?K.ink:K.paper);c.globalAlpha=1;
@@ -449,5 +469,5 @@
     return null;
   }
   return {W:W,H:H,EXCLUSIVE:EXCLUSIVE,GRACE:GRACE,DEFS:DEFS,define:define,defOf:defOf,kit:kit,build:build,stateOf:stateOf,
-    margin:margin,danger:danger,holding:holding,admit:admit,owes:owes,step:step,pose:pose,paint:paint,command:command,hint:hint,stamp:stamp,riser:riser,taper:taper,path:path,sweepStroke:sweepStroke,feather:feather,bolt:bolt,chance:chance,rectAt:rectAt,barAt:barAt,edge:edge,clamp:clamp};
+    margin:margin,danger:danger,holding:holding,admit:admit,owes:owes,step:step,pose:pose,shadeOut:shadeOut,paint:paint,command:command,hint:hint,stamp:stamp,riser:riser,taper:taper,path:path,sweepStroke:sweepStroke,feather:feather,bolt:bolt,chance:chance,rectAt:rectAt,barAt:barAt,edge:edge,clamp:clamp};
 });

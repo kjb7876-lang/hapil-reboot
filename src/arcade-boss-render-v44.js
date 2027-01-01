@@ -281,11 +281,14 @@
   }
   function dim(s){var g=state(s);return !!g&&g.darkAlpha>.02;} // 어둠이 깔린 동안(예고를 어둠 위에 그려야 보인다)
   // stamp: 앱이 주는 무기 그림 도장 (c,key,x,y,긴 변,각도,투명도) → 찍었으면 true. 없으면 고유 대응이 선 그림을 쓴다.
+  var shadeTone=null; // 대피 자리 밖의 어둠이 띠는 색. 앱이 그 부의 빛깔을 눌러 알려 준다
+  function tint(rgb){shadeTone=rgb||null;}
+  function beyond(c,s,stamp){var g=state(s),K;if(!Sigs||!Sigs.shadeOut||!g||!g.sig||s.cardEnding)return;K=tools(stamp);K.boss=s.boss&&s.boss.present?s.boss:null;K.shade=shadeTone;start(c);try{Sigs.shadeOut(c,g.sig,K);}finally{finish(c);}} // 판 밖 여백에 이어지는 어둠
   function field(c,s,stamp){
     var g=state(s);if(!g)return;
     var zones=g.zones||NONE,marks=g.marks||NONE,rings=g.rings||NONE,escort=g.escort||NONE;
     if(!zones.length&&!marks.length&&!rings.length&&!escort.length&&!g.gear32&&!g.legion21&&!g.sig&&!g.dash&&!g.blink&&!g.echo&&!(g.duet&&g.duet.active)&&!(g.wind&&g.wind.on)&&!(g.signal&&g.signal.penalty))return;
-    var i,K=tools(stamp);start(c);
+    var i,K=tools(stamp);K.boss=s.boss&&s.boss.present?s.boss:null;K.shade=shadeTone;start(c);
     try{
       for(i=0;i<rings.length;i++)shelter(c,rings[i],mono());
       if(g.blink)warp(c,g.blink);
@@ -340,5 +343,5 @@
       c.fillStyle=PAPER;c.fillText(words[idx],9,0,2*half-36);
     }finally{finish(c);}
   }
-  return {field:field,dark:dark,dim:dim,overlay:overlay,bossAlpha:bossAlpha,inFront:inFront,sound:sound,tools:tools};
+  return {field:field,beyond:beyond,tint:tint,dark:dark,dim:dim,overlay:overlay,bossAlpha:bossAlpha,inFront:inFront,sound:sound,tools:tools};
 });
