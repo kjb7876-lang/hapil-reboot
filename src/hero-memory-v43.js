@@ -844,11 +844,12 @@
    *  앱이 drawBullets 앞에서 drawUnder 를 부르면 그 프레임은 draw 가 필살기를 다시 그리지 않는다. 부르지 않는 앱은 예전처럼 draw 가 전부 그린다. */
   var underAt=null;
   var under=null,STORM_CAP=.92,STORM_LOW=.86,STORM_RISE=.1,glyphLater=null; // 憶 은 상한 층 밖에서 제 농도로 그린다(글자가 붉은 줄기에 묻히지 않게)
-  function stormLevel(t){var k=0;for(var n=0;n<bombs.length;n++){var o=bombs[n],a=typeof o.age==='number'?o.age:t-o.t0,life=isSeoha(o.hero)?STORM_LIFE:2.9;if(a<0||a>life)continue;k=Math.max(k,a<.3?a/.3:a>life-.4?(life-a)/.4:1);}return k;} // 필살기가 화면에 얼마나 깔렸나(0~1): 앱이 적 탄 한지 테두리 세기로 쓴다
+  function stormLevel(t,auto){var k=0;for(var n=0;n<bombs.length;n++){var o=bombs[n],a=typeof o.age==='number'?o.age:t-o.t0,life=isSeoha(o.hero)?STORM_LIFE:2.9;if(a<0||a>life)continue;k=Math.max(k,(a<.3?a/.3:a>life-.4?(life-a)/.4:1)*(auto&&o.auto?auto:1));}return k;} // 필살기가 화면에 얼마나 깔렸나(0~1): 앱이 적 탄 한지 테두리 세기로 쓴다
   /* 필살의 진하기(12-31 심사 일곱 명 중 여섯 "붉은 안개에 보스와 탄이 묻힌다"): 터지는 0.3초는 진하게, 그 뒤로는 옅은 결만 남긴다. 마지막 한 획은 이 층 밖에서 온전한 먹으로 그려 절정이 산다 */
   var giveWay=0; // 적의 예고가 떠 있는 정도(0~1). 앱이 yieldTo 로 알린다. 예고 동안 붉은 결은 절반으로 옅어지고 바늘이 끌고 간 자국은 걷힌다(12-31 4차 심사)
   function yieldTo(v){giveWay=Math.max(0,Math.min(1,+v||0));}
-  function stormCap(t){return stormFull(t)*(1-.45*giveWay);}
+  function stormCap(t){for(var n=0,own=!bombs.length;n<bombs.length;n++)if(!bombs[n].auto)own=true;return stormFull(t)*(1-.45*giveWay)*(own?1:AUTO_THIN);}
+  var AUTO_THIN=.74; // 맞기 직전 저절로 나간 필살: 부르지 않았으니 보스의 큰 공격과 예고가 앞선다(1-2 13차 심사)
   function stormFull(t){var v=pulseBursts.length?.5:STORM_LOW;for(var n=0;n<bombs.length;n++){var a=typeof bombs[n].age==='number'?bombs[n].age:t-bombs[n].t0;v=Math.max(v,STORM_CAP-(STORM_CAP-STORM_LOW)*Math.max(0,Math.min(1,(a-.3)/.35))+STORM_RISE*swellOf(a));}return v;}
   function swellOf(a){a=Math.max(0,Math.min(1,(a-.7)/.8));return a*a*(3-2*a);} // 필살의 가운데 토막: 마지막 한 획을 향해 점점 짙고 굵어진다(12-31 4차 심사: 가운데가 가늘어 처져 보였다)
   /* 위험 예고가 필살에 묻히지 않게(12-31 3차 심사): 곧 켜질 광선의 길 안과 영웅 몸 둘레에서는 필살의 획을 옅은 결만 남기고 걷는다. 판정과 피해는 그대로다 */

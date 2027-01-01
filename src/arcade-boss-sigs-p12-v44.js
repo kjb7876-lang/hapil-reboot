@@ -359,7 +359,7 @@
     if(K.brush&&K.prop){
       var lit=false,u,big=i.live?66:24+22*i.f;
       if(st.kind==='disc'){for(u=0;u<8;u++){var b=u*TAU/8;lit=blaze(c,K,i,st.x+Math.cos(b)*st.r*.66,st.y+Math.sin(b)*st.r*.66-6,big,u)||lit;}blaze(c,K,i,st.x,st.y-8,big*1.45,9);}
-      else{var r1=i.rect;c.beginPath();c.rect(r1[0]-3,r1[1]-3,r1[2]-r1[0]+6,r1[3]-r1[1]+6);c.clip();var flat=r1[2]-r1[0]>r1[3]-r1[1],span=flat?r1[2]-r1[0]:r1[3]-r1[1],m=Math.max(1,Math.round(span/74));
+      else{var r1=i.rect;c.beginPath();var lick=r1[1]>1&&r1[3]-r1[1]>r1[2]-r1[0]?34:3;c.rect(r1[0]-3,r1[1]-lick,r1[2]-r1[0]+6,r1[3]-r1[1]+lick+3);c.clip();var flat=r1[2]-r1[0]>r1[3]-r1[1],span=flat?r1[2]-r1[0]:r1[3]-r1[1],m=Math.max(1,Math.round(span/74));
         for(u=0;u<m;u++){var z=S.chance(u*3+Math.round(r1[0])),side=(u%2?1:-1)*(.08+.2*z),d1=(u+.5+(S.chance(u*7+1)-.5)*.5)/m*span,wide1=Math.min(1.9,Math.min(r1[2]-r1[0],r1[3]-r1[1])/58);lit=blaze(c,K,i,flat?r1[0]+d1:(r1[0]+r1[2])/2+side*(r1[2]-r1[0]),flat?(r1[1]+r1[3])/2+side*(r1[3]-r1[1]):r1[1]+d1,big*wide1*(u%3===1?.62:.95+.3*z),u*2.3+z*4)||lit;}} // 큰 불길 사이에 작은 불길: 같은 크기를 같은 간격으로 세우면 벽지 무늬였다(1-1)
       if(lit)return;
     }

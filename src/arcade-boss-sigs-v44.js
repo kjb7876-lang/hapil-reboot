@@ -340,8 +340,8 @@
       else if(st.vy<0){c.translate(box[0],box[3]);c.scale(1,-1);}else c.translate(box[0],box[1]);}
     else if(st.kind==='bar'&&st.w>=14){l=barAt(st,st.active);dx=l[2]-l[0];dy=l[3]-l[1];L=Math.hypot(dx,dy)||1;dx/=L;dy/=L;T=st.w;c.transform(-dy,dx,dx,dy,l[0]+dy*T/2-dx*T/2,l[1]-dx*T/2-dy*T/2);L+=T;}
     else{c.restore();return false;}
-    // 걷히는 결은 보스마다 다르다(웅덩이·갈라진 먹판·물 자국). 가는 줄이 나란하면 바코드로 읽힌다(1-1 12차 심사)
-    e=past/life;if(e<1){c.globalAlpha=a*.72*Math.pow(1-e,1.15);K.dry(c,T,L,e,{way:way,seed:seed%97});}
+    /* 판정이 끝난 자리는 바로 옅어진다: 아홉 틱 안에 짙기 15% 밑으로(1-2 13차 심사 UX: 끝난 길의 자국이 아직 아픈 먹으로 보였다). 결은 보스마다 다르다 */
+    e=past/life;if(e<1){c.globalAlpha=a*(past<9?.6-.46*past/9:.14*(1-(past-9)/Math.max(1,life-9)));K.dry(c,T,L,Math.min(.97,.1+past/15),{way:way,seed:seed%97});}
     c.restore();return true;
   }
   function paintBrush(c,real,T,K,def,B){
@@ -370,12 +370,14 @@
     }else{
       if(!live&&(st.vx||st.vy||st.om||st.dr))preview(c,st,T,f,B,seed);
       if(live&&(st.vx||st.vy)&&(st.kind==='rect'||st.kind==='disc'))road(c,st,k,B,seed);
-      if(live)ghost(c,st,k,B,seed+3,.5,'paper');
+      // 그림이 몸인 획 밑에는 한지 네모를 깔지 않는다(1-2 13차 심사: 큰 붓 획 둘레에 기울어진 네모가 비쳤다). 그림이 다 펼쳐질 때까지 붉은 예고가 남아 자리를 알린다
+      var bare=live&&body<.2&&(st.kind==='rect'||st.kind==='bar');
+      if(bare){if(k<8){c.save();c.globalAlpha*=1-k/8;omen(c,st,k,B,seed,1);c.restore();}}else if(live)ghost(c,st,k,B,seed+3,.5,'paper');
       if(live){
         if(st.kind==='disc')burst(c,st,k,K,seed);
         var wet=soak(c,st,k,B,seed,.96*body);if(!wet)fill(c,st,k,B,seed,.92*body,1,.6,K.hz);
         if(wet&&body>.4)engrave(c,st,k,K,seed);
-        if(k<5)ghost(c,st,k,B,seed,.6*(1-k/5),'paper');
+        if(k<5&&!bare)ghost(c,st,k,B,seed,.6*(1-k/5),'paper');
         if(body&&!wet)rim(c,st,k,B,seed,4.4,false,.25+.75*body); // 0이면 그림이 판정 자리를 다 채운다(성벽 돌담)
       }else{
         omen(c,st,k,B,seed,f); // 물이 마르며 고인 자국이 곧 테두리다. 붉은 선을 따로 두르지 않는다
@@ -396,9 +398,8 @@
   // 원이 걷힌다: 가운데부터 말라 둥근 물 자국만 남았다가 스러진다
   function dryDisc(c,st,past,life,seed,B){
     var k=st.active,e=past/life,x=st.x+(st.vx||0)*k,y=st.y+(st.vy||0)*k,R=st.r+(st.dr||0)*k,a=c.globalAlpha;if(e>=1)return;
-    c.save();c.beginPath();var n=22,i,q,hole=R*Math.min(.97,1.06*Math.sqrt(e));for(i=0;i<=n;i++){q=i*TAU/n;c[i?'lineTo':'moveTo'](x+Math.cos(q)*R*1.5,y+Math.sin(q)*R*1.5);}
-    for(i=n;i>=0;i--){q=i*TAU/n;var h=hole*(1+.16*Math.sin(q*3+seed)+.1*Math.sin(q*5+seed*2));c[i<n?'lineTo':'moveTo'](x+Math.cos(q)*h,y+Math.sin(q)*h);}c.clip();
-    B.disc(c,x,y,R,{alpha:a*.7*Math.pow(1-e,1.1),seed:seed,spin:seed});c.restore();
+    a*=past<9?.6-.46*past/9:.14*(1-(past-9)/Math.max(1,life-9));if(!(a>0))return;
+    c.save();c.globalAlpha=a*1.25;if(!B.dryRound||!B.dryRound(c,x,y,R*(1+.05*e),Math.min(.97,.1+past/15),{seed:seed%97})){c.globalAlpha=1;B.disc(c,x,y,R,{alpha:a,seed:seed,spin:seed});}c.restore();
   }
   /* 보스의 표식은 고리 밖에 작은 쪽지로 건다(1-1 7차 심사: 고리 안 그림이 보스마다 달라 무엇이 안전한 자리인지 다시 읽어야 했다). 고리 안은 늘 빈 한지다. 거짓 자리만 안에 빗금이 그어진다 */
   var CREST=13;
@@ -532,7 +533,7 @@
     if(far-edge>=30)gap.push([edge,far]);if(cov<far*.42||!gap.length||gap.length>3)return;
     c.save();c.globalAlpha=Math.min(1,.25+f*1.1);
     // 지나갈 길은 한지가 환하게 드러난 자리다(1-1 12차 심사: 비취 줄 두 가닥만으로는 빈 길인지 몰랐다)
-    gap.forEach(function(z){c.save();c.globalAlpha*=.62;if(flat)B.area(c,0,z[0]+5,W,z[1]-5,{tone:'paper',base:.9,reveal:0});else B.area(c,z[0]+5,top+8,z[1]-5,low,{tone:'paper',base:.9,reveal:0});c.restore();});
+    gap.forEach(function(z,n){c.save();c.globalAlpha*=.62;if(flat)B.area(c,0,z[0]+5,W,z[1]-5,{tone:'paper',base:.9,reveal:0});else{B.area(c,z[0]+5,top+8,z[1]-5,low,{tone:'paper',base:.9,reveal:0});if(B.crown&&top>1)B.crown(c,z[0]+5,z[1]-5,top+8,-1,c.globalAlpha*.5,n*5+3,'paper',46);}c.restore();});
     gap.forEach(function(z,n){for(var e=0;e<2;e++){var p=e?z[1]-6:z[0]+6;if(p<9||p>far-9)continue;
       if(flat)B.seg(c,14,p,W-14,p,3.6,{tone:'jade',seed:n*2+e,one:true,under:.5});else B.seg(c,p,top+16,p,low-14,3.6,{tone:'jade',seed:n*2+e,one:true,under:.5});}});
     c.restore();

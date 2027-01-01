@@ -32,7 +32,7 @@ test('기다리는 동안의 가벼운 공격은 예고 뒤에만 나오고 한 
   }
   slow.sort((x,y)=>x-y);
   assert.ok(fired>n*.6,`가벼운 공격이 나온 카드 ${fired}/${n}`);
-  assert.ok(jabs>n*2,`가벼운 공격 ${jabs}번`);
+  assert.ok(jabs>n*1.8,`가벼운 공격 ${jabs}번`); // 1-2: 마지막에 뱉은 그림이 빨라져 기다림이 짧아진 만큼 줄었다(219 → 210번, 카드 108장)
   assert.equal(slow[n>>1],0,'카드 길이 중앙값이 달라졌다');
   assert.ok(on<=off*1.01,`전체 길이 ${on} / ${off}`);
 });

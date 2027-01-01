@@ -29,11 +29,11 @@
     fallen:{hold:.2,slow:.6,from:.2,kick:15,zoom:.05,buzz:[90],dip:[.85,.7,1.4],rank:7,rest:0}
   };
   var MAX_HOLD=.2,ZOOM_OUT=.5,BUZZ_GAP=90;
-  var hold=0,slowAt=0,slowFor=0,from=1,rest=0,rank=0,zoom=0,zoomTo=0,zoomAt=0,zoomFor=0,zx=.5,zy=.5,shown='',cut=false;
+  var hold=0,slowAt=0,slowFor=0,from=1,rest=0,rank=0,zoom=0,zoomTo=0,zoomAt=0,zoomFor=0,zx=.5,zy=.5,shown='',cut=false,lean=0,leanTo=0,leanRate=4,lx=.5,ly=.25;
   var phase=0,dirX=0,dirY=1,before=0,lastBuzz=-1e9;
 
   function clamp(v,lo,hi){return v<lo?lo:v>hi?hi:v;}
-  function reset(){hold=slowAt=slowFor=rest=rank=zoom=zoomTo=zoomAt=zoomFor=before=0;from=1;}
+  function reset(){lean=leanTo=0;hold=slowAt=slowFor=rest=rank=zoom=zoomTo=zoomAt=zoomFor=before=0;from=1;}
   /* 한 사건. o: x,y 그 자리(판 좌표 비율 0~1) · dx,dy 밀리는 방향 · light 시간을 붙잡지 않고 흔들림·진동만(리듬 레이저 구간: 박이 어긋나지 않게) · calm 다가가지 않는다(화면 흔들림을 껐거나 기기가 움직임 줄이기일 때)
      돌려주는 값은 흔들림 세기(앱의 shake 에 큰 쪽으로 넣는다) */
   function hit(name,o){
@@ -47,6 +47,10 @@
       if(t.zoom&&!o.calm){zoomTo=Math.max(zoom,t.zoom);zoomFor=t.hold+t.slow*.5;zoomAt=0;zx=clamp(typeof o.x==='number'?o.x:.5,0,1);zy=clamp(typeof o.y==='number'?o.y:.5,0,1);}
     }
     return t.kick;
+  }
+  /* 천천히 다가가 머무는 카메라(1-2 13차 심사 구도 "등장도 격파도 늘 같은 거리"): 보스의 대사와 쓰러지기 직전 숨에만 쓴다. 매 프레임 가려는 배율을 알려 주고, 0 이면 물러난다 */
+  function gaze(to,x,y,rate,dt){
+    leanTo=to;if(to>0){lx=clamp(x,0,1);ly=clamp(y,0,1);}lean+=(leanTo-lean)*Math.min(1,(rate||4)*Math.min(.05,dt));if(!leanTo&&lean<.0012)lean=0;
   }
   /* 이번 프레임의 실제 시간 dt(초) 가운데 판이 쓸 시간. 멈춤 몫을 빼고, 남은 시간은 느림 배율을 곱한다. */
   function time(dt){
@@ -68,14 +72,15 @@
   /* 다가가기: 판의 CSS 변환. 값이 바뀔 때만 쓴다. */
   /* 판을 zoom 만큼 다가가 보인다. framed 는 판 둘레가 보이는 PC: 테두리는 제자리에 두고 그 안의 그림만 다가온다(판이 통째로 커지면 종이가 부풀어 보인다) */
   function place(el,framed){
-    if(!el||!el.style)return;var v=zoom>.0008?'scale('+(1+zoom).toFixed(4)+')':'';if(v===shown)return;
-    if(v)el.style.transformOrigin=(zx*100).toFixed(1)+'% '+(zy*100).toFixed(1)+'%';el.style.transform=v;shown=v;
-    if(framed||cut){var k=zoom/(1+zoom),side=[zy,1-zx,1-zy,zx].map(function(n){return (n*k*100).toFixed(2)+'%';});cut=!!(framed&&v);el.style.clipPath=cut?'inset('+side.join(' ')+')':'';}
+    if(!el||!el.style)return;var z=zoom+lean,v=z>.0008?'scale('+(1+z).toFixed(4)+')':'';if(v===shown)return;
+    var ox=z?(zx*zoom+lx*lean)/z:.5,oy=z?(zy*zoom+ly*lean)/z:.5; // 둘이 겹치면 무게대로 섞인 점을 향한다: 점이 갑자기 옮겨 앉지 않는다
+    if(v)el.style.transformOrigin=(ox*100).toFixed(1)+'% '+(oy*100).toFixed(1)+'%';el.style.transform=v;shown=v;
+    if(framed||cut){var k=z/(1+z),side=[oy,1-ox,1-oy,ox].map(function(n){return (n*k*100).toFixed(2)+'%';});cut=!!(framed&&v);el.style.clipPath=cut?'inset('+side.join(' ')+')':'';}
   }
   function flat(el){if(shown&&el&&el.style){el.style.transform='';shown='';if(cut){el.style.clipPath='';cut=false;}}} // 손가락 자리를 잴 때: 다가간 만큼 어긋나지 않게 잠깐 편다
   function buzz(name,on,now){
     var t=TIERS[name],nav=typeof navigator!=='undefined'?navigator:null;if(!on||!t||!t.buzz||!nav||typeof nav.vibrate!=='function')return false;
     if(now-lastBuzz<BUZZ_GAP)return false;lastBuzz=now;try{return !!nav.vibrate(t.buzz);}catch(e){return false;}
   }
-  return {TIERS:TIERS,hit:hit,time:time,shake:shake,place:place,flat:flat,buzz:buzz,reset:reset,busy:function(){return hold>0||zoomFor>0||slowFor>0;},held:function(){return hold>0;},state:function(){return {hold:hold,slow:slowFor-slowAt,from:from,zoom:zoom,rest:rest};}};
+  return {TIERS:TIERS,hit:hit,time:time,shake:shake,gaze:gaze,place:place,flat:flat,buzz:buzz,reset:reset,busy:function(){return hold>0||zoomFor>0||slowFor>0;},held:function(){return hold>0;},state:function(){return {hold:hold,slow:slowFor-slowAt,from:from,zoom:zoom,rest:rest};}};
 });

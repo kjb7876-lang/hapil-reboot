@@ -1429,8 +1429,8 @@
     if(next.kind==='wave'){s.boss.leaving=s.boss.present;s.stage='wave';s.waveBank=s.waveLinger=s.tailRuns=s.sideRun=s.sideFlip=s.fewTicks=0;s.still=null;note(s,'wave');return;} // 탄 예산의 빚은 구간을 넘기지 않는다
     if(!prev||prev.kind!=='card'||prev.actor!==next.actor||!s.boss.present){s.boss.leaving=s.boss.present;s.stage='intro';}else s.stage='break';
   }
-  var CALM_BELOW=20,BOSS_REST=156,BOSS_SWAY=40,BOSS_ROAM=58,BOSS_ENTRANCE_GRACE=120,BOSS_ENTRANCE_SPEECH=170,BOSS_ENTRANCE_MID=80,ENTRANCE_CUTIN=54,BOSS_CLEAR_TICKS=120,CLEAR_AFTERGLOW=120,ITEMS_HOME=34; // 좌우는 가운데 3분의 1 안: 문양이 칸 가장자리에 잘리지 않게(심사 6.53)
-  var BOSS_REPLY_SPEECH=300; // 질문과 답변을 각각 2.5초씩 보여 준다.
+  var CALM_BELOW=20,BOSS_REST=156,BOSS_SWAY=40,BOSS_ROAM=58,BOSS_ENTRANCE_GRACE=120,BOSS_ENTRANCE_SPEECH=200,BOSS_ENTRANCE_MID=80,ENTRANCE_CUTIN=54,BOSS_CLEAR_TICKS=120,CLEAR_AFTERGLOW=120,ITEMS_HOME=34; // 좌우는 가운데 3분의 1 안: 문양이 칸 가장자리에 잘리지 않게(심사 6.53)
+  var BOSS_REPLY_SPEECH=330; // 질문과 답변을 각각 2초 넘게 보여 준다. 쪽지는 보스가 내려선 뒤에 열리고 기세를 터뜨리기 전에 찢겨 나간다
   // 컷신 준비는 폭탄/격파가 아니다. 점수·아이템·경험치·쿨타임을 건드리지 않고 공격 잔재만 걷는다.
   // 지워지는 탄·잡몹 자리를 앱이 '먹물로 번져 스러짐'으로 그리도록 남긴다(사용자 11-18 "탄환이 갑자기 뜬금없이 사라질때 … 연출을 좀 납득가능하게"). 판정은 없다.
   var INK_DISSOLVE_CAP=480;
@@ -1748,19 +1748,37 @@
     }
     var a=ACTORS[s.boss.actor]||{};return best||wide||{size:1,color:a.c1===RED||a.c1===undefined?CYAN:a.c1,spin:0};
   }
+  function jabFire(s,shape,angle,quick){
+    var b=s.boss,look=jabLook(s);s.jabAngle=angle;
+    for(var i=0;i<shape.length;i++){var before=s.n,o=jabRoot(b,angle,shape[i][0],shape[i][1]);placeBullet(s,o.x,o.y,angle+shape[i][0],JAB_SPEED[s.difficulty]*shape[i][1]*(quick||1),{color:look.color,size:look.size,spin:look.spin,formation:true,breakable:false});if(s.n>before){s.bbounce[before]=0;s.bformation[before]=2;}} // 2: 곧게 나는 탄이지만 그림은 이 보스의 탄 그대로(1 은 진형 탄의 마름모)
+    s.jabN=(s.jabN||0)+1;s.jabAt=s.tick;
+  }
+  function jabRays(s,shape){return {from:s.tick,fire:s.tick+JAB_CUE,rays:shape.map(function(q){return q[0];}).filter(function(v,i,all){return all.indexOf(v)===i;})};} // rays: 앱이 갈래마다 예고선을 긋는다
+  /* 환한 고리가 뜨는 첫 박자의 한 발(1-2 13차 심사 UX "후반 보스전이 비어 보인다"): 고리까지 가는 3초 동안 피할 것이 없었다.
+     고리가 뜨면 예고 뒤 빠른 탄 한 번을 쏜다. 고리 안에 들어가 있어야 하는 때가 오기 전에 모두 지나가는 탄만 쏘므로, 안에 서서 맞는 일은 없다 */
+  var RING_QUICK=1.6,RING_CLEAR=8;
+  function ringShot(s){
+    var g=s.v44,z=g&&g.exclusive==='ring'&&g.rings[0],b=s.boss,p=s.player,shape,angle,low,i,v,o;
+    if(!z||!s.entranceAll||s.stage!=='card'||!b.present||b.leaving||s.calm||s.cardEnding||s.cardDown||s.efire===false||beamsOrFiguresLive(s))return false;
+    if(z.age<=2&&!s.jabCue){shape=jabShape(s);s.jabCue=jabRays(s,shape);return true;}
+    if(!s.jabCue)return false;if(s.tick<s.jabCue.fire)return true;
+    s.jabCue=null;s.jabT=0;shape=jabShape(s);angle=Math.atan2(p.y-b.y-20,p.x-b.x);if(p.y<b.y+JAB_NEAR)return true;
+    low=Math.min(H,Math.max(p.y,z.y+z.r)+20);
+    for(i=0;i<shape.length;i++){o=jabRoot(b,angle,shape[i][0],shape[i][1]);v=Math.sin(angle+shape[i][0])*JAB_SPEED[s.difficulty]*shape[i][1]*RING_QUICK*s.rules.speed*TICK;if(!(v>0)||(low-o.y)/v>z.warn-z.age-RING_CLEAR)return true;}
+    jabFire(s,shape,angle,RING_QUICK);return true;
+  }
   function waitingJab(s){
+    if(ringShot(s))return;
     if(!jabWaiting(s)){s.jabT=0;s.jabCue=null;return;}
     var b=s.boss,p=s.player,shape=jabShape(s),angle=Math.atan2(p.y-b.y-20,p.x-b.x);
     if(s.jabCue){
       if(s.tick<s.jabCue.fire)return;
       s.jabCue=null;s.jabT=JAB_IDLE-JAB_EVERY[s.difficulty]+JAB_CUE;
       if(p.y<b.y+JAB_NEAR||waitTicks(s)<jabTicks(s,shape,angle)-JAB_SLACK)return; // 예고했으면 되도록 쏜다: 여유(JAB_SLACK)까지는 봐준다
-      var look=jabLook(s);s.jabAngle=angle;
-      for(var i=0;i<shape.length;i++){var before=s.n,o=jabRoot(b,angle,shape[i][0],shape[i][1]);placeBullet(s,o.x,o.y,angle+shape[i][0],JAB_SPEED[s.difficulty]*shape[i][1],{color:look.color,size:look.size,spin:look.spin,formation:true,breakable:false});if(s.n>before){s.bbounce[before]=0;s.bformation[before]=2;}} // 2: 곧게 나는 탄이지만 그림은 이 보스의 탄 그대로(1 은 진형 탄의 마름모)
-      s.jabN=(s.jabN||0)+1;s.jabAt=s.tick;return;
+      jabFire(s,shape,angle);return;
     }
     if((s.jabT=(s.jabT||0)+1)<JAB_IDLE||jabCrowded(s)||p.y<b.y+JAB_NEAR||waitTicks(s)<jabTicks(s,shape,angle)+JAB_CUE)return;
-    s.jabCue={from:s.tick,fire:s.tick+JAB_CUE,rays:shape.map(function(q){return q[0];}).filter(function(v,i,all){return all.indexOf(v)===i;})}; // rays: 앱이 갈래마다 예고선을 긋는다
+    s.jabCue=jabRays(s,shape);
   }
   function calmLaser(s,openingHeld){
     calmSoft(s);if(openingHeld)return;
@@ -3018,7 +3036,7 @@
       if(r.fade){if(++r.fade>RISER_FADE)R.splice(k,1);continue;}
       if(!live&&!(s.entranceAll&&(flyingInk(r)||s.stage==='break'))){r.fade=1;continue;} // 같은 보스의 카드 사이 짧은 쉼에도 솟던 그림은 제 길을 다 간다
       if(r.age>=RISER_WARN){var rd=r.dir||'up';
-        if(rd==='spit'){r.x+=r.vx;r.y+=r.vy;if(r.x<-r.size||r.x>W+r.size||r.y<-r.size||r.y>H+r.size)r.fade=1;}
+        if(rd==='spit'){if(rush>1&&s.tick-s.cardEnding.tick>=LAST_WAIT&&Math.hypot(r.vx,r.vy)*60<(LAST_MAX[s.difficulty]||LAST_MAX.normal)){r.vx*=1.03;r.vy*=1.03;} /* 뱉은 큰 그림도 남은 탄처럼 제 방향 그대로 빨라져 나간다: 탄이 다 나간 뒤 그림 하나가 2초 넘게 천천히 지나가며 결정타를 식혔다(1-2 13차 심사) */r.x+=r.vx;r.y+=r.vy;if(r.x<-r.size||r.x>W+r.size||r.y<-r.size||r.y>H+r.size)r.fade=1;}
         else if(rd==='down'){
           if(s.entranceAll){r.y+=r.vy*1.3;if(r.y>H+r.size)r.fade=1;}
           else if(r.y<r.ay)r.y=Math.min(r.ay,r.y+r.vy*1.3);else{r.fade=1;r.broken=true;}
