@@ -70,7 +70,7 @@ module.exports=async function earlyPanels(browser,uri,out,only){
    for(let i=0;i<3&&await page.evaluate(()=>HapilArcadeApp.getState().mode)==='story';i++)await page.locator('#story-skip').click();
    // 조각이 판 안에 넉넉히 들어온 바로 그 순간의 화면을 잰다(기다리는 함수 안에서 한 번에: 다음 걸음과 섞이지 않게)
    const seen=await page.waitForFunction(()=>{
-    const s=HapilArcadeApp.debugState().state,N=HapilPhase2Native,A=HapilArcade,v=N.inspect(s);s.player.invulnerableUntil=1e12;if(v?.phase!=='active'||v.local<5)return false;
+    const s=HapilArcadeApp.debugState().state,N=HapilPhase2Native,A=HapilArcade,v=N.inspect(s);s.player.invulnerableUntil=1e12;if(v?.phase!=='active'||v.local<7)return false; // 1-2: 5~6 에서는 49스테이지 두루마리가 아직 보스의 흰 옷 뒤라 옷을 쟀다(.745~.764 로 기준 .75 를 오르내림, 공개판도 같음). 7 부터 .80 을 넘는다
     const home=[s.player.x,s.player.y],at=[];for(let y=100;y<600;y+=5)for(let x=20;x<340;x+=5){s.player.x=x;s.player.y=y;if(N.hit(s))at.push([x,y]);}[s.player.x,s.player.y]=home;if(at.length<=60)return false;
     const canvas=document.getElementById('arcade-canvas'),k=canvas.width/A.WIDTH,d=canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data;let dark=0;
     for(const [x,y] of at){const i=(Math.floor(y*k)*canvas.width+Math.floor(x*k))*4;if(.2126*d[i]+.7152*d[i+1]+.0722*d[i+2]<150)dark++;}

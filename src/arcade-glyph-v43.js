@@ -133,6 +133,7 @@
     p.given.forEach(function(q){g.squads.push({c:q.c,k:q.k,ch:p.chars[q.c],at:0,n:0,cast:[],live:0,lead:0,state:3,tick:s.tick,x:0,y:0});});
     g.elites=p.elites;return true;
   }
+  var HOLD=54;
   function pending(s){var g=s.glyph;for(var i=0;i<g.squads.length;i++)if(g.squads[i].state===0)return true;return false;}
   function active(s,seg){return on(s)&&s.glyph.seg===seg&&s.glyph.squads.length>0;}
   /* 구간 시계 w 에 맞춰 편대를 띄운다. make(cast) 는 몹 하나를 만들어 돌려준다(못 만들면 null) */
@@ -140,6 +141,7 @@
     var g=s.glyph,i,j,q;g.age++;
     for(i=0;i<g.elites.length;i++){q=g.elites[i];if(q&&w>=Math.min(q.t,duration-1)){g.elites[i]=null;make(q,null);}}
     var few=0;for(i=0;i<s.mobs.length;i++)if(s.mobs[i].y>-60||s.mobs[i].sq===undefined)few++;
+    for(i=0;i<g.chars.length;i++)if(g.chars[i].done===2&&s.tick-g.chars[i].tick<HOLD)return; // 글자가 다 차 피어나는 동안 다음 편대는 기다린다
     for(i=0;i<g.squads.length;i++){q=g.squads[i];if(q.state!==0||w<q.at&&w<duration-1&&!(few<=FEW&&s.tick-g.sent>=NEXT))continue;
       if(s.mobs.length+q.cast.length>cap)break;
       var T=table(q.ch,q.k),files=q.cast.length>MOST?2:1;q.state=1;q.tick=g.sent=s.tick;q.from=T.from;

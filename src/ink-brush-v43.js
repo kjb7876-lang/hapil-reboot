@@ -33,7 +33,7 @@
     img=new root.Image();img.decoding='async';img.src=SRC;
     slabImg=new root.Image();slabImg.decoding='async';slabImg.src=SLAB;
   }
-  var SLAB='media/arcade-v43-ink/slab.webp?v=20270203-strike',SLAB_SIZE=640,slabImg=null,slabCut=null,slabFill=null;
+  var SLAB='media/arcade-v43-ink/slab.webp?v=20270204-road',SLAB_SIZE=640,slabImg=null,slabCut=null,slabFill=null;
   function ready(){return !!(img&&img.complete&&img.naturalHeight>=SIZE[1]);} // 예전 판(높이 896)이 캐시에 남아 있으면 번진 띠 칸이 없다
   function canvas(w,h){var c=root.document.createElement('canvas');c.width=w;c.height=h;return c;}
   // 색을 입힌 판. 색마다 한 번만 만든다.
@@ -95,7 +95,10 @@
     var tone=opt(o,'tone','ink'),vertical=opt(o,'along',h>=w?'y':'x')==='y',short=vertical?w:h,long=vertical?h:w;
     var a=c.globalAlpha*opt(o,'alpha',1),base=opt(o,'base',.42),reveal=opt(o,'reveal',1),seed=opt(o,'seed',0)|0,back=opt(o,'from',1)<0;
     c.save();c.beginPath();c.rect(x0-.5,y0-.5,w+1,h+1);c.clip();
-    if(base>0){c.globalAlpha=a*base;c.fillStyle=pattern(c,tone,'wash')||TONES[tone];c.fillRect(x0,y0,w,h);}
+    if(base>0){c.globalAlpha=a*base;c.fillStyle=pattern(c,tone,'wash')||TONES[tone];
+      var soft=Math.min(opt(o,'soft',0),h*.5),k; // 시작하는 윗변을 안개처럼 연다(곧게 잘린 안개는 상자로 보인다)
+      for(k=0;k<soft;k+=4){c.globalAlpha=a*base*Math.pow((k+2)/(soft+2),1.4);c.fillRect(x0,y0+k,w,Math.min(4,soft-k));}
+      c.globalAlpha=a*base;c.fillRect(x0,y0+soft,w,h-soft);}
     if(reveal>0){
       var n=Math.max(1,Math.round(short/opt(o,'brush',56))),L=reveal<1?long*reveal+4:long*1.1+10;
       c.globalAlpha=a;
@@ -205,9 +208,9 @@
     slabFill=g.createPattern(dressCut,'repeat');dressed=key;warmed=0;for(var old in parched)if(+old!==way%3)delete parched[old];dryInk=rub&&dye?dye.split(',').map(function(v){return Math.round(v*.27+19);}).join():'30,27,33';return true;
   }
   function rubbing(im,tone){ // 풍경 한 장(위 480×400, 아래 160×200 세 칸) → 이어 붙는 탁본 한 칸
-    var N=SLAB_SIZE,c=canvas(N,N),g=c.getContext('2d'),i,q;raw(1);
-    try{g.fillStyle='#fff';g.fillRect(0,0,N,N);g.drawImage(im,0,0,480,400,20,-20,600,500);
-      for(i=0;i<3;i++)g.drawImage(im,i*160,400,160,200,26+i*206,430,168,210);
+    var N=SLAB_SIZE,c=canvas(N,N),g=c.getContext('2d'),i,q,big=Math.max(1,(im.width||480)/480);raw(1);
+    try{g.fillStyle='#fff';g.fillRect(0,0,N,N);g.drawImage(im,0,0,480*big,400*big,20,-20,600,500);
+      for(i=0;i<3;i++)g.drawImage(im,i*160*big,400*big,160*big,200*big,26+i*206,430,168,210);
       g.globalCompositeOperation='difference';g.fillStyle='#fff';g.fillRect(0,0,N,N);g.globalCompositeOperation='source-over'; // 먹으로 그린 자리가 희게 뜬다
       q=g.createLinearGradient(0,0,N,0);[[0,1],[.11,0],[.89,0],[1,1]].forEach(function(o){q.addColorStop(o[0],'rgba(0,0,0,'+o[1]+')');});g.fillStyle=q;g.fillRect(0,0,N,N); // 옆으로 이어 붙는 자리는 어둠에 묻힌다
       if(tone){g.globalCompositeOperation='multiply';g.fillStyle=tone;g.fillRect(0,0,N,N);}
@@ -407,6 +410,45 @@
   var leadWas=0,leadNow=0,turning=false;
   function turn(){turning=true;leadWas=Math.max(leadNow,leadWas-.07);leadNow=0;}
   function behind(t,o){if(!turning||omen()!=='red'||opt(o,'wash',false)||opt(o,'brushOnly',false)||opt(o,'solo',false))return 0;leadNow=Math.max(leadNow,t);return Math.max(0,Math.min(1,(leadWas-t-.16)/.16));}
+  /* 마른 붓 예고(1-3, 24차 심사 미술·조명 "붉은 예고 기둥이 색지 같다"): 고른 색판과 자로 그은 두 줄 대신, 마른 붓이 양 변을 거칠게 쓸고 지나간 자국.
+     가운데는 거의 비어 바닥과 탄이 그대로 보이고, 어디까지 맞는지는 변의 짙은 결이 말한다. edge = 변에서 안쪽으로(왼쪽이 바깥), core = 가운데, cap = 붓이 들리며 결이 갈라지는 끝 */
+  var DRY=[64,768,72],drySet=null;
+  function dryTiles(){
+    if(drySet!==null)return drySet;drySet=false;
+    try{
+      var Wd=DRY[0],Hd=DRY[1],Cd=DRY[2],sd=20270103,rn=function(){sd=(Math.imul(sd,1664525)+1013904223)>>>0;return sd/4294967296;},
+        ease=function(v){v=v<0?0:v>1?1:v;return v*v*(3-2*v);},grid=function(w,h){var q=[],i;for(i=0;i<w*h;i++)q.push(rn());return function(x,y){var a=Math.floor(x),b=Math.floor(y),u=ease(x-a),v=ease(y-b),at=function(i,j){return q[((j%h)+h)%h*w+((i%w)+w)%w];};return (at(a,b)*(1-u)+at(a+1,b)*u)*(1-v)+(at(a,b+1)*(1-u)+at(a+1,b+1)*u)*v;};},
+        fine=grid(53,21),wide=grid(17,15),rag=grid(3,48),lift=grid(41,3),make=function(h,fn){var c=canvas(Wd,h),g=c.getContext('2d'),im=g.createImageData(Wd,h),x,y,i,v;for(y=0;y<h;y++)for(x=0;x<Wd;x++){v=fn(x,y);i=(y*Wd+x)*4;im.data[i]=178;im.data[i+1]=40;im.data[i+2]=31;im.data[i+3]=Math.round(255*Math.max(0,Math.min(1,v)));}g.putImageData(im,0,0);return c;},
+        bristle=function(x,y){return fine(x/1.7,y/Hd*21)*.62+wide(x/5.5,y/Hd*15)*.38;}, // 결: 길이 쪽으로 길게 늘어난 잡음. 세로로 이어 붙어도 이음매가 없다
+        edgeAt=function(x,y){var out=rag(1.3,y/Hd*48)*5.5,u=(x-out)/(Wd-6),b=bristle(x,y),body=ease((x-out)/2.2),load=u<0?0:Math.pow(Math.max(0,1-u),2.1);return body*(load*(.5+.75*b)*ease((b-.16-.34*u)/.2)+.1*ease((b-.5)/.2));},
+        coreAt=function(x,y){var b=bristle(x+31,y+90);return .36*ease((b-.5)/.22);},
+        end=function(x,y){var far=lift(x/2.3,0)*.7+lift(x/9+7,1)*.3;return ease((far*Cd+10-y)/13);}; // 결마다 끊기는 자리가 다르다
+      drySet={edge:make(Hd,edgeAt),core:make(Hd,coreAt),edgeCap:make(Cd,function(x,y){return edgeAt(x,y)*end(x,y);}),coreCap:make(Cd,function(x,y){return coreAt(x,y)*end(x+20,y);})};
+    }catch(e){drySet=false;}
+    return drySet;
+  }
+  /* 이어 붙는 마른 결(256×512): 비어야 할 자리가 짙다. 이미 칠한 면에서 destination-out 으로 덜어 낸다 */
+  var combed=null;
+  function streaks(){
+    if(combed!==null)return combed;combed=false;
+    try{
+      var w=256,h=512,sd=20270117,rn=function(){sd=(Math.imul(sd,1664525)+1013904223)>>>0;return sd/4294967296;},ease=function(v){v=v<0?0:v>1?1:v;return v*v*(3-2*v);},
+        grid=function(gw,gh){var q=[],i;for(i=0;i<gw*gh;i++)q.push(rn());return function(x,y){var a=Math.floor(x),b=Math.floor(y),u=ease(x-a),v=ease(y-b),at=function(i,j){return q[((j%gh)+gh)%gh*gw+((i%gw)+gw)%gw];};return (at(a,b)*(1-u)+at(a+1,b)*u)*(1-v)+(at(a,b+1)*(1-u)+at(a+1,b+1)*u)*v;};},
+        fine=grid(150,6),wide=grid(38,4),c=canvas(w,h),g=c.getContext('2d'),im=g.createImageData(w,h),x,y,v;
+      for(y=0;y<h;y++)for(x=0;x<w;x++){v=fine(x/w*150,y/h*6)*.58+wide(x/w*38,y/h*4)*.42;im.data[(y*w+x)*4+3]=Math.round(255*ease((v-.36)/.3));}
+      g.putImageData(im,0,0);combed=c;
+    }catch(e){combed=false;}
+    return combed;
+  }
+  function dryBed(c,short,long,a,o){ // 앞 좌표계: x 0..short, y 0(시작)..long(닿는 끝)
+    var T=dryTiles(),ew=Math.min(short*.5,54),in0=short-ew*2,cap=Math.min(DRY[2],long*.3),top=o.head?cap:-10,bot=long-cap,i,y,n,src,turn=!!(o.seed&1),shift=((top-bot)%DRY[1]+DRY[1])%DRY[1]; // 몸의 결이 끝 조각의 첫 줄로 이어지게
+    function col(im,imCap,x,w,flip,alpha){
+      c.globalAlpha=Math.min(1,alpha);c.save();c.translate(flip?x+w:x,0);if(flip)c.scale(-1,1);
+      for(y=top;y<bot;){src=((y-top+shift)%DRY[1]+DRY[1])%DRY[1];n=Math.min(DRY[1]-src,bot-y);c.drawImage(im,0,src,DRY[0],n,0,y,w,n);y+=n;if(!(n>0))break;}
+      c.drawImage(imCap,0,0,DRY[0],DRY[2],0,bot,w,cap);if(o.head){c.translate(0,cap);c.scale(1,-1);c.drawImage(imCap,0,0,DRY[0],DRY[2],0,0,w,cap);}c.restore();}
+    col(T.edge,T.edgeCap,0,ew,false,a);col(T.edge,T.edgeCap,short-ew,ew,true,a*(turn?.82:1));
+    if(in0>2)for(i=0,n=Math.max(1,Math.round(in0/80));i<n;i++)col(T.core,T.coreCap,ew+in0*i/n,in0/n,i%2===1,a*o.core);
+  }
   function lane(c,x0,y0,x1,y1,o){
     var w=x1-x0,h=y1-y0;if(!(w>1&&h>1)||!ready())return;
     var vertical=opt(o,'along',h>=w?'y':'x')==='y',short=vertical?w:h,long=vertical?h:w,t=Math.max(0,Math.min(1,opt(o,'t',0))),seed=opt(o,'seed',0)|0,calm=short>40?Math.max(.5,40/short):1,late=t>.8?(t-.8)/.2:0,back=opt(o,'from',1)<0,head=opt(o,'head',false),hot=omen(),hush=Math.max(opt(o,'hush',0),.86*behind(t,o));
@@ -418,14 +460,20 @@
       var broad=short>48?Math.max(.46+.2*warm,48/short):1,rimW=Math.min(3.1,1.7+short*.022)*(.85+.4*t);
       /* 아주 넓은 자리는 흰 서리 대신 옅은 먹을 먼저 깔아 바닥을 어둡게 누른다(1-2 18차 심사 구도·UX: 40스테이지 양옆의 위험한 바닥이 가운데 안전한 길과 같은 밝기였다). 위험은 어둡고 안전은 밝다 */
       if(short>110&&hot==='red'){c.globalAlpha=a*(.4+.1*t);stain(c,'ink',short,long,seed+1,head);}else{if(hot==='red'&&short>24&&warm>.2){c.globalAlpha=a*(.16+.5*(warm-.2))*(.75+.25*t);stain(c,'ink',short,long,seed+1,head);}c.globalAlpha=a*.64*(1-.6*warm)*(broad+(1-broad)*.6);stain(c,'frost',short,long,seed+1,head);} // 살구빛 바닥에서는 먼저 먹으로 한 겹 눌러 안전한 길보다 어둡게 한다(1-2 19차 심사 조명: 12스테이지의 위험한 칸과 안전한 칸이 같은 밝기였다)
-      c.globalAlpha=Math.min(.86,a*(.4+.2*t)*(broad+(1-broad)*.3*late)*(1+.65*warm));stain(c,hot,short,long,seed,head);
+      var dry=hot==='red'&&short>22&&long>50&&dryTiles();
+      c.globalAlpha=Math.min(.86,a*(.4+.2*t)*(dry?.42:1)*(broad+(1-broad)*.3*late)*(1+.65*warm));stain(c,hot,short,long,seed,head);
+      if(dry){dryBed(c,short,long,full*(1-.8*hush)*(.74+.26*t)*(1+.15*warm),{seed:seed,head:head,core:(.7+.3*late)*(short>80?Math.max(.5,80/short):1)});
+        if(warm>.2&&short>24){c.globalAlpha=full*(.3+.4*t)*(1-.7*hush);seg(c,-.8,head?3:-6,-.8,long-3,1.5,{tone:'ink',under:0,seed:seed+8,one:long<420});seg(c,short+.8,long-3,short+.8,head?3:-6,1.5,{tone:'ink',under:0,seed:seed+9,one:long<420});} // 갈색·금빛 바닥에서는 붉은 물이 바탕에 녹아 경계가 사라진다(1-2 26차 심사 조명): 맞을 자리의 바깥에 가는 먹줄을 댄다
+        if(hush>.12){c.globalAlpha=full*.62*Math.min(1,hush*1.6);seg(c,1.6,head?3:-6,1.6,long-3,1.7,{tone:hot,under:0,seed:seed+2,one:long<420});seg(c,short-1.6,long-3,short-1.6,head?3:-6,1.7,{tone:hot,under:0,seed:seed+5,one:long<420});}} // 나중 차례인 자리는 가는 테두리만
+      else{
       /* 넓은 자리는 두 긴 변에서 안으로 인주가 번진다(1-1 15차 심사 조명 "예고의 세기가 들쭉날쭉하고 살구색 바탕에서 묻힌다"): 면 전체를 짙게 덮지 않고도 어디까지가 맞을 자리인지 변이 먼저 읽힌다. 바탕이 따뜻한 색이면(warm) 더 짙다 */
       if(short>44&&hot==='red'){var soft=edgeOf(),in1=Math.min(46,short*.34);c.globalAlpha=Math.min(1,a*(.34+.2*t+.2*warm));c.drawImage(soft,0,0,32,8,0,head?4:-8,in1,long-(head?6:-6));c.save();c.translate(short,0);c.scale(-1,1);c.drawImage(soft,0,0,32,8,0,head?4:-8,in1,long-(head?6:-6));c.restore();}
       c.globalAlpha=full*(.66+.3*t)*(1-.25*hush);seg(c,1.2,head?3:-6,1.2,long-3,rimW,{tone:hot,under:0,seed:seed+2,one:long<420});seg(c,short-1.2,long-3,short-1.2,head?3:-6,rimW,{tone:hot,under:0,seed:seed+5,one:long<420});
       if(short>30&&long>110){var e0=c.globalAlpha,u=function(n){n=Math.sin((seed+n)*12.9898)*43758.5453;return n-Math.floor(n);};for(var ei=0;ei<4;ei++){var far=long*(.08+.5*u(ei)),run=long*(.16+.3*u(ei+4)),ex=ei%2?short-3.4-2.6*u(ei+8):3.4+2.6*u(ei+8);c.globalAlpha=e0*(.3+.35*u(ei+12));seg(c,ex,far,ex+(u(ei+16)-.5)*4,Math.min(long-4,far+run),rimW*(.8+1.3*u(ei+20)),{tone:hot,under:0,seed:seed+ei,one:true});}c.globalAlpha=e0;} // 덧댄 붓 자국: 자로 그은 두 줄은 판정 상자로 보였다(1-2 22차 심사 미술)
+      }
     }
     if(t>.02&&!opt(o,'wash',false)){
-      c.globalAlpha=a*(.4+.24*t)*(calm+(1-calm)*.45*late); // 넓은 띠는 옅게 자라다가 맞기 직전에만 한 번 짙어진다(12-31 2차 심사: 붉은 판이 화면의 넷 중 하나를 내내 덮었다)
+      c.globalAlpha=a*(.4+.24*t)*(calm+(1-calm)*(short>90?.16:.45)*late); // 넓은 띠는 옅게 자라다가 맞기 직전에만 한 번 짙어진다(12-31 2차 심사: 붉은 판이 화면의 넷 중 하나를 내내 덮었다)
       var n=Math.max(1,Math.round(short/opt(o,'brush',54)));combs(c,hot,short,n,{seed:seed,y:-4,h:Math.min(long,long*t+6)+4,join:opt(o,'join',null),ragged:n>1?.05:0});
     }
     c.restore();
@@ -443,8 +491,31 @@
     dx/=L;dy/=L;c.save();c.transform(-dy,dx,dx,dy,x0,y0);
     lane(c,-w/2,-w/2,w/2,L+w/2,{along:'y',from:opt(o,'from',1),t:Math.max(.06,t),seed:opt(o,'seed',0),brush:opt(o,'brush',90),alpha:opt(o,'alpha',1),wash:opt(o,'wash',false),hush:opt(o,'hush',0),head:x0>3&&x0<W-3&&y0>3&&y0<H-3});c.restore();
   }
+  /* 둥근 예고도 마른 붓으로(1-3: 7스테이지의 둥근 자리가 붉은 동전 한 장처럼 보였다): 붓을 돌려 쓸어 바깥 둘레에 결이 몰리고 속은 비친다. 한 곳은 붓이 시작하고 떠난 자리라 결이 갈라진다 */
+  var WHIRL=232,whirl=null;
+  function whirlTile(){
+    if(whirl!==null)return whirl;whirl=false;
+    try{
+      var N=WHIRL,sd=20270109,rn=function(){sd=(Math.imul(sd,1664525)+1013904223)>>>0;return sd/4294967296;},ease=function(v){v=v<0?0:v>1?1:v;return v*v*(3-2*v);},
+        grid=function(w,h){var q=[],i;for(i=0;i<w*h;i++)q.push(rn());return function(x,y){var a=Math.floor(x),b=Math.floor(y),u=ease(x-a),v=ease(y-b),at=function(i,j){return q[((j%h)+h)%h*w+((i%w)+w)%w];};return (at(a,b)*(1-u)+at(a+1,b)*u)*(1-v)+(at(a,b+1)*(1-u)+at(a+1,b+1)*u)*v;};},
+        fine=grid(67,13),wide=grid(23,7),rag=grid(3,26),lift=grid(37,3),c=canvas(N,N),g=c.getContext('2d'),im=g.createImageData(N,N),x,y,i,dx,dy,d,an,out,u,b,v,gap;
+      for(y=0;y<N;y++)for(x=0;x<N;x++){dx=x-N/2+.5;dy=y-N/2+.5;d=N/2-1-Math.sqrt(dx*dx+dy*dy);if(d<0)continue;an=(Math.atan2(dy,dx)/(Math.PI*2)+1)%1;
+        out=rag(1.3,an*26)*9;u=(d-out)/(N*.34);b=fine((d+15*Math.sin(an*6.2832+1)+5*Math.sin(an*18.85))/1.7,an*13)*.62+wide((d+15*Math.sin(an*6.2832+1)+5*Math.sin(an*18.85))/5.2,an*7)*.38;
+        gap=Math.min(an,1-an)*N*2.2-lift(d/2.1,0)*34;gap=.22+.78*ease(gap/10+.5);
+        v=ease((d-out)/2.2)*(u<0?0:(Math.pow(Math.max(0,1-u),1.9)*(.52+.75*b)*ease((b-.14-.3*Math.min(1,u))/.2)+.2*ease((b-.46)/.22)))*gap;
+        i=(y*N+x)*4;im.data[i]=178;im.data[i+1]=40;im.data[i+2]=31;im.data[i+3]=Math.round(255*Math.max(0,Math.min(1,v)));}
+      g.putImageData(im,0,0);whirl=c;
+    }catch(e){whirl=false;}
+    return whirl;
+  }
   function omenDisc(c,x,y,r,t,o){
     var hot=omen(),a=opt(o,'alpha',1)*(1-.55*opt(o,'hush',0)),seed=opt(o,'seed',0)|0,spin=opt(o,'spin',seed);
+    if(hot==='red'&&r>14&&whirlTile()){ // 속은 옅은 물, 맞는 끝은 둘레의 결. 때가 다가오면 가운데서 같은 결이 자라 둘레에 닿는다
+      disc(c,x,y,r+2,{tone:'frost',alpha:.4*a,seed:seed,spin:spin});disc(c,x,y,r,{tone:hot,alpha:(.16+.1*t)*a,seed:seed,spin:spin});
+      var grow=.3+.7*Math.min(1,t),z;raw(1);c.save();c.globalAlpha*=a*(.8+.2*t);c.translate(x,y);c.rotate(spin*1.7);c.drawImage(whirl,-r,-r,r*2,r*2);
+      if(t>0){z=r*grow;c.globalAlpha*=.55+.35*t;c.rotate(2.3);c.drawImage(whirl,-z,-z,z*2,z*2);}c.restore();raw(-1);
+      if(t>0)disc(c,x,y,r*grow,{tone:hot,alpha:(.12+.16*t)*a,seed:seed+1,spin:spin+2});
+      return;}
     disc(c,x,y,r+2,{tone:'frost',alpha:.52*a,seed:seed,spin:spin});
     disc(c,x,y,r,{tone:hot,alpha:(.34+.06*t)*a,seed:seed,spin:spin});
     if(t>0)disc(c,x,y,r*(.3+.7*Math.min(1,t)),{tone:hot,alpha:(.34+.24*t)*a,seed:seed+1,spin:spin+2});
@@ -567,6 +638,6 @@
   }
   // 이미 놓인 길(path)을 마른 붓결로 긋는다.
   function stroke(c,tone,width){c.strokeStyle=pattern(c,tone,'grain')||TONES[tone]||tone;c.lineWidth=width;c.stroke();}
-  return {SRC:SRC,SIZE:SIZE,CELLS:CELLS,TONES:TONES,load:load,ready:ready,sheet:sheet,pattern:pattern,put:put,area:area,setWarm:setWarm,warmth:warmth,turn:turn,dry:dry,dryRound:dryRound,bar:bar,slab:slab,crown:crown,slabBar:slabBar,dress:dress,rubbing:rubbing,wet:wet,seg:seg,beam:beam,lane:lane,box:box,ring:ring,disc:disc,band:band,sweep:sweep,tip:tip,dab:dab,omen:omen,omenArea:omenArea,omenBar:omenBar,omenDisc:omenDisc,omenBand:omenBand,plate:plate,note:note,stroke:stroke,
+  return {SRC:SRC,SIZE:SIZE,CELLS:CELLS,TONES:TONES,load:load,ready:ready,sheet:sheet,pattern:pattern,put:put,area:area,setWarm:setWarm,warmth:warmth,turn:turn,streaks:streaks,dry:dry,dryRound:dryRound,bar:bar,slab:slab,crown:crown,slabBar:slabBar,dress:dress,rubbing:rubbing,wet:wet,seg:seg,beam:beam,lane:lane,box:box,ring:ring,disc:disc,band:band,sweep:sweep,tip:tip,dab:dab,omen:omen,omenArea:omenArea,omenBar:omenBar,omenDisc:omenDisc,omenBand:omenBand,plate:plate,note:note,stroke:stroke,
     _reset:function(fake){img=fake||null;sheets={};cuts={};patterns={};}};
 });

@@ -73,7 +73,7 @@
       raw(1);g.scale(D,D);g.imageSmoothingQuality='high';
       for(n=0;n<4;n++){x=out(.08+.6*rnd(n));y=vh*(.16+.25*n+.08*rnd(n+9));R=vh*(.2+.12*rnd(n+4));q=g.createRadialGradient(x,y,R*.1,x,y,R);q.addColorStop(0,o.dyes[n%2]);q.addColorStop(1,o.dyes[n%2]+'00');g.globalAlpha=.2;g.fillStyle=q;g.fillRect(x-R,y-R,R*2,R*2);}
       if(o.vista){ /* 판 안의 그 풍경이 판 밖으로 이어진다(1-2 16차 심사 구도·공간·UX: 어느 스테이지나 같은 산줄기가 일곱 겹 되풀이돼 벽지로 보였다). 왼쪽에는 왼쪽 자락, 오른쪽에는 오른쪽 자락이 선다 */
-        h=300;z=Math.max(w/h,vh*.78/400);y=vh*.97-400*z;var low=make(w*D,400*z*D),b=low.getContext('2d');b.scale(D,D);b.imageSmoothingQuality='high';b.drawImage(o.vista,i?480-h:0,0,h,400,i?w-h*z:0,0,h*z,400*z);
+        h=300;z=Math.max(w/h,vh*.78/400);y=vh*.97-400*z;var low=make(w*D,400*z*D),b=low.getContext('2d');b.scale(D,D);b.imageSmoothingQuality='high';var big=o.vista.width/480;b.drawImage(o.vista,(i?480-h:0)*big,0,h*big,400*big,i?w-h*z:0,0,h*z,400*z);
         b.globalCompositeOperation='destination-in';q=b.createLinearGradient(0,0,0,400*z);[[0,0],[.1,.5],[.3,.9],[.62,.8],[.9,0]].forEach(function(p){q.addColorStop(p[0],'rgba(0,0,0,'+p[1]+')');});b.fillStyle=q;b.fillRect(0,0,w,400*z);
         var body=make(low.width,low.height),m=body.getContext('2d');for(n=0;n<3;n++)m.drawImage(low,0,0);m.globalCompositeOperation='source-in';m.fillStyle='rgb('+o.tone+')';m.fillRect(0,0,body.width,body.height); // 뒤의 산줄기가 꿰뚫어 보이지 않게 종이색 몸을 먼저 깐다
         g.globalAlpha=.9;g.drawImage(body,0,y,w,400*z);g.globalAlpha=.64;g.filter='invert(1) sepia(.35) brightness(.74)';g.drawImage(low,0,y,w,400*z);g.filter='none';low.width=low.height=body.width=body.height=0;g.globalAlpha=1;}

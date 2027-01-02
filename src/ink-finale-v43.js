@@ -13,8 +13,8 @@
   'use strict';
   // still 한 장으로 멈춰 있는 시간 · fade 종이가 걷히는 시간(초) · wash 판을 비우는 진하기 · rays 뒤로 뻗는 결 · last 마지막 불꽃(둘 다 보스 키의 배수) · back,far,fat 획이 몸 앞뒤로 뻗는 길이(키의 배수)와 굵기 · extra 마지막 불꽃 둘레에서 뒤따라 터지는 갈래 수
   // beats 작은 불꽃이 터지는 때(간격이 점점 좁아진다) · end 큰 불꽃 · gone 몸이 다 지워지는 때 · loot 큰 불꽃 뒤 하트가 나오기까지 · clear 결산 쪽지가 떠도 되는 때 · rest 바닥 얼룩까지 걷히는 때(초)
-  var KIND={boss:{still:.2,fade:.24,wash:.92,rays:3.1,last:2.7,back:1.5,far:1.85,fat:.9,extra:5,relics:7,beats:[.38,.53,.66,.77],end:.95,gone:1.12,loot:.26,clear:1.98,rest:2.7},
-    mid:{still:.13,fade:.18,wash:.62,rays:2.1,last:1.8,back:1.05,far:1.15,fat:.5,extra:2,relics:4,beats:[.28,.41],end:.55,gone:.7,loot:.14,clear:1.15,rest:1.7}};
+  var KIND={boss:{still:.2,fade:.52,wash:.92,rays:3.1,last:2.7,back:1.5,far:1.85,fat:.9,extra:5,relics:7,beats:[.38,.53,.66,.77],end:.95,gone:1.12,loot:.26,clear:1.98,rest:2.7},
+    mid:{still:.13,fade:.3,wash:.62,rays:2.1,last:1.8,back:1.05,far:1.15,fat:.5,extra:2,relics:4,beats:[.28,.41],end:.55,gone:.7,loot:.14,clear:1.15,rest:1.7}};
   // 작은 불꽃: 자리 x,y 와 크기(보스 키의 배수), 생김새(splash 는 획을 따라 한쪽으로, clump 는 사방으로). 획의 양쪽을 오가며 무너지는 몸을 따라 내려가고, 뒤로 갈수록 크다
   var SPOT=[[-.22,.04,.74,'splash'],[.26,-.17,.76,'clump'],[-.17,.22,.92,'splash'],[.21,.15,1.04,'clump']],LOW=.12; // LOW: 큰 불꽃은 주저앉은 몸 위
   var GATHER=.72,GATHER_FOR=.13,HITCH=.05; // 모으는 크기와 시간, 터지는 첫 프레임에 멈추는 시간(초)
@@ -25,7 +25,7 @@
   function clamp(v){return v<0?0:v>1?1:v;}
   function ease(v){v=clamp(v);return v*v*(3-2*v);}
   function out(v){v=1-clamp(v);return 1-v*v*v;}
-  function stop(){show=null;blooms.length=due.length=0;}
+  function stop(){show=null;blooms.length=due.length=0;if(layer){layer.width=layer.height=1;layer=null;}}
   function on(){return !!show;}
   function isMid(){return !!show&&show.mid;}
   /* o: x,y 쓰러진 자리 · tall 그림 키 · dir 넘어지는 쪽(1 오른쪽) · from 꿰뚫는 획이 시작되는 총구(없으면 비스듬히 벤다) · mid 중간보스(작고 짧게) · hero 비스듬히 베는 영웅이 선 자리 · seed 보스마다 다른 수(불꽃의 윤곽) · calm 화면 흔들림을 껐으면 판을 비우는 섬광 없이 */
@@ -117,13 +117,28 @@
     if(q.hero)trail(c,K);stroke(c,K,true);c.globalAlpha=1;paint(1);c.globalAlpha=1;stroke(c,K,false);c.restore();return true; // 몸은 종이와 함께 옅어지지 않는다(옅어졌다 다시 까매지면 깜박인 그림으로 보인다)
   }
   /* 몸 위에서 터지는 먹 불꽃. 아이템·영웅보다 아래 층에 그린다(하트가 가려지지 않게) */
+  /* 큰 불꽃은 통째로 옅어지지 않는다(1-2 24차 심사 VFX·미술): 활짝 핀 뒤 가운데부터 같은 붓 갈래 모양으로 찢겨 비고, 먹은 바깥으로 밀려나 끝만 남았다가 마른다.
+     하트는 그 빈 가운데에서 튀어나온다. 먹 다발만 따로 모은 판(layer)에 그려 가운데를 지우고 한 번에 얹는다 */
+  var HOLLOW_AT=.15,HOLLOW_TO=.72,LAYER_K=1.25,layer=null;
+  function pool(R){
+    var d=root.document,n=Math.ceil(R*2*LAYER_K),c=layer;if(!d||!d.createElement)return null;
+    if(!c){c=layer=d.createElement('canvas');}if(c.width!==n||c.height!==n){c.width=c.height=n;}
+    var g=c.getContext&&c.getContext('2d');if(!g||!g.setTransform)return null;g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='source-over';g.globalAlpha=1;g.clearRect(0,0,n,n);return g;
+  }
+  function spread(c,K,b,hollow){var g=b.t/b.life;c.globalAlpha=1;
+    K[b.kind](c,b.x,b.y+b.size*.05*g*g,b.size*(.34+.62*out(b.t/.17)+(b.kind==='bloom'?.2:.12)*g),{rot:b.rot,flip:b.flip,dry:clamp((g-(hollow?.3:.14))/(hollow?.5:.36)),alpha:1-ease(hollow?(g-.6)/.4:(g-(b.last?.34:.42))/(b.last?.46:.58))});}
   function draw(c){
-    var K=kit(),i,b,g;if(!K||!show)return;
+    var K=kit(),i,b,g=0,big=null,L=null,R,u;if(!K||!show)return;
     c.save();c.globalAlpha=1;
-    for(i=0;i<blooms.length;i++)if(blooms[i].last&&blooms[i].t>=0)relics(c,blooms[i]);
-    for(i=0;i<blooms.length;i++){b=blooms[i];if(b.t<0)continue;g=b.t/b.life;
-      c.globalAlpha=1;K[b.kind](c,b.x,b.y+b.size*.05*g*g,b.size*(.34+.62*out(b.t/.17)+(b.kind==='bloom'?.2:.12)*g),{rot:b.rot,flip:b.flip,dry:clamp((g-.14)/.36),alpha:1-ease((g-(b.last?.34:.42))/(b.last?.46:.58))});
-      if(b.last){tatters(c,K,b,g);flecks(c,K,b);}}
+    for(i=0;i<blooms.length;i++)if(blooms[i].last&&blooms[i].t>=0){big=blooms[i];relics(c,big);}
+    if(big){g=big.t/big.life;if(g>HOLLOW_AT&&!show.calm){R=show.tall*show.k.last*.8;L=pool(R);}}
+    if(L){L.setTransform(LAYER_K,0,0,LAYER_K,(R-big.x)*LAYER_K,(R-big.y)*LAYER_K);}
+    for(i=0;i<blooms.length;i++)if(blooms[i].t>=0)spread(L||c,K,blooms[i],!!L);
+    if(L){
+      u=clamp((g-HOLLOW_AT)/(HOLLOW_TO-HOLLOW_AT));L.globalCompositeOperation='destination-out';
+      for(i=0;i<3;i++){L.globalAlpha=1;K[i===1?'clump':'bloom'](L,big.x,big.y,big.size*(.1+1.16*Math.pow(u,.72))*(i===2?.62:i?.8:1),{rot:show.turn*1.7+i*2.1+.25*u,flip:i%2>0,alpha:clamp(u/.1)});}
+      L.globalCompositeOperation='source-over';c.globalAlpha=1;var ink=root.HapilInk;if(ink&&ink.raw)ink.raw(1);c.drawImage(layer,big.x-R,big.y-R,R*2,R*2);if(ink&&ink.raw)ink.raw(-1);}
+    if(big){tatters(c,K,big,g);flecks(c,K,big);}
     c.restore();
   }
   /* 활짝 핀 불꽃은 제자리에서 옅어지지 않고 갈래로 찢겨 흩어진다(1-2 21차 심사 VFX "큰 폭발이 옅어지기만 한다"): 저마다 다른 빠르기로 밀려 나가다 처져 내리며 마른다 */
@@ -158,7 +173,7 @@
   function under(c){
     var K=kit(),q=show,ink=root.HapilInk,a,g,r;if(!K||!q)return;
     a=q.t<q.k.still?0:.62*body();c.save();c.globalAlpha=1;
-    if(a>0){if(ink&&ink.raw)ink.raw(1);r=q.tall*1.05;g=c.createRadialGradient(q.x,q.y,r*.2,q.x,q.y,r);g.addColorStop(0,'rgba(242,233,214,'+a+')');g.addColorStop(.55,'rgba(242,233,214,'+a*.7+')');g.addColorStop(1,'rgba(242,233,214,0)');c.fillStyle=g;c.fillRect(q.x-r,q.y-r,r*2,r*2);if(ink&&ink.raw)ink.raw(-1);}
+    if(a>0){if(ink&&ink.raw)ink.raw(1);r=q.tall*1.05;c.save();c.translate(q.x,q.y);c.scale(1,Math.max(.3,Math.min(1,(q.y-2)/r)));/* 판 위끝에서 잘리지 않게 눕힌다: 여백에는 이 빛이 없다 */g=c.createRadialGradient(0,0,r*.2,0,0,r);g.addColorStop(0,'rgba(242,233,214,'+a+')');g.addColorStop(.55,'rgba(242,233,214,'+a*.7+')');g.addColorStop(1,'rgba(242,233,214,0)');c.fillStyle=g;c.fillRect(-r,-r,r*2,r*2);c.restore();if(ink&&ink.raw)ink.raw(-1);}
     if(!stillOn())stroke(c,K,true);c.restore();
   }
   function pending(){return !!show&&show.t<show.k.end+show.k.loot;} // 큰 불꽃이 아직이다: 잭팟 하트는 불꽃이 활짝 핀 모습을 한 번 보인 뒤에 그 속에서 튀어나온다(1-1 8차 심사: 하트가 정점을 덮었다)

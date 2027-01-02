@@ -40,7 +40,7 @@
      본보스는 검은 획 위에 종이빛 초상, 중간보스와 초상을 못 받은 때는 종이 띠 위에 먹 그림 */
   function draw(c,o){
     var t=clamp(o.t),W=o.W,H=o.H,B=global.HapilInkBrush,F=global.HapilInkFx,Ink=global.HapilInk,main=!o.mid,im=main&&o.stage!=null?shot(o.stage):null,dark=main&&(!!im||!o.art),seed=(o.stage|0)+(main?0:7);
-    var go=out(t/IN),leave=clamp((t-OUT)/(1-OUT)),band=main?212:132,cy=H*(main?.4:.36),tilt=-.13,rise=Math.tan(tilt),L=W*1.5,x0=-L/2-60+(L+130)*leave*leave,x1=-L/2+(L+40)*go;
+    var go=out(t/IN),leave=clamp((t-OUT)/(1-OUT)),band=main?212:150,cy=H*(main?.4:.38),tilt=-.13,rise=Math.tan(tilt),L=W*1.5,x0=-L/2-60+(L+130)*leave*leave,x1=-L/2+(L+40)*go;
     function turned(){c.translate(W/2,cy);c.rotate(tilt);}
     function wipe(){turned();hairs(c,x0,leave>0?L:x1,H,seed,54);c.rotate(-tilt);c.translate(-W/2,-cy);} // 획이 쓸고 지나간 자리에만 그린다
     c.save();if(Ink&&Ink.raw)Ink.raw(1);
@@ -52,9 +52,10 @@
       streaks(c,L,band,dark?PAPER:INK,t,seed);
       c.restore();
       // 초상: 획 아래선에 발이 잠기고, 머리는 획 위로 나온다
-      var pop=over((t-.07)/.2),px=W*(o.rtl?.34:.66)+(o.rtl?-1:1)*((1-pop)*150-t*12),foot=cy+band/2+(px-W/2)*rise+2,tall=main?348:226;
+      var pop=over((t-.07)/.2),px=W*(o.rtl?.34:.66)+(o.rtl?-1:1)*((1-pop)*150-t*12),foot=cy+band/2+(px-W/2)*rise+2,tall=main?348:318; // 중간보스도 머리가 띠 위로 크게 솟는다(1-2 27차 심사 구도: 226 높이는 지나가는 잡몹으로 읽혔다)
       if(t>.05){
         c.save();if(leave>0)wipe();c.beginPath();c.moveTo(-20,-20);c.lineTo(W+20,-20);c.lineTo(W+20,cy+band/2+(W/2+20)*rise-5);c.lineTo(-20,cy+band/2-(W/2+20)*rise-5);c.closePath();c.clip();c.globalAlpha=clamp((t-.05)/.05);
+        if(!main){var hx=px,hy=foot-tall*.66,hr=tall*.52,hv=Math.min(1,(hy-2)/hr),hg=c.createRadialGradient(0,0,8,0,0,hr);hg.addColorStop(0,'rgba(243,235,215,.95)');hg.addColorStop(.45,'rgba(243,235,215,.72)');hg.addColorStop(1,'rgba(243,235,215,0)');c.save();c.translate(hx,hy);c.scale(1,hv);c.fillStyle=hg;c.fillRect(-hr,-hr,hr*2,hr*2);c.restore();} // 띠 밖으로 나온 머리와 어깨 뒤의 종이빛: 짙은 배경에 묻히지 않는다
         if(im){var fitH=tall,fitW=fitH*im.naturalWidth/im.naturalHeight,cap=W*.92;if(fitW>cap){fitH*=cap/fitW;fitW=cap;}var grow=1+.035*t;fitW*=grow;fitH*=grow;c.drawImage(im,px-fitW/2,foot+fitH*.1-fitH,fitW,fitH);}
         else if(o.art){c.translate(px,foot-tall*.4);if(!o.lite&&'filter' in c)c.filter='grayscale(1) contrast(1.25) brightness(.95)';if(Ink&&Ink.raw)Ink.raw(-1);try{o.art(c,tall);}finally{if(Ink&&Ink.raw)Ink.raw(1);}}
         c.restore();

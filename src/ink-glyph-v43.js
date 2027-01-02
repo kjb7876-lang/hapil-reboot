@@ -7,7 +7,7 @@
 (function(global){
   'use strict';
   var INK='#1e1a18',G=global.HapilGlyph,W=360,X0=0,Y0=22,LW=360,LH=372,HAIR=30,WIDE=15.5,INK_A=.4,WON_A=.8,GUIDE_A=.1,TAU=Math.PI*2,FINE=1;
-  var INKS=[INK,'#1c3a2a','#4a221c','#1a3458','#242c5a','#46331f','#401f50','#183660','#371b56']; // 마른 먹에도 그 부의 깊은 색을 섞는다: 순한 먹을 옅게 깔면 회색 판지로 보였다(1-2 13차 심사)
+  var INKS=[INK,'#262c28','#342524','#252a36','#282836','#322a25','#312433','#252b38','#2e2335']; // 마른 먹은 어느 부에서나 먹빛이고 그 부의 색은 셋째 몫만 스민다: 보랏빛 먹이 이미 물든 획으로 보여 무엇이 끝났는지 헷갈렸다(1-2 25차 심사 UX)
   var pages=[],seg=-1,clock=0,pops=[],sums=[],flights=[],puddles={},splashes={};
   function raw(k){var I=global.HapilInk;if(I&&I.raw)I.raw(k);}
   function clamp(v){return v<0?0:v>1?1:v;}
@@ -111,6 +111,10 @@
     return [Math.max(X0,Math.floor(b[0])),Math.max(Y0,Math.floor(b[1])),Math.min(X0+LW,Math.ceil(b[2])),Math.min(Y0+LH,Math.ceil(b[3]))];
   }
   function show(c,p,S){var b=p.box,k=p.k,w=b[2]-b[0],h=b[3]-b[1];if(w>0&&h>0)c.drawImage(S.c,(b[0]-X0)*k,(b[1]-Y0)*k,w*k,h*k,b[0],b[1],w,h);}
+  /* 놓친 글자가 지는 모습(25차 심사 UX "획을 놓쳐도 아무 신호가 없다"): 그냥 옅어지지 않고, 마르지 못한 먹이 세로 결마다 다른 빠르기로 흘러내린다. 다 채운 글자(쿵 찍혀 핀다)와 정반대라 글 없이도 갈린다 */
+  function run(c,p,S,f){var b=p.box,k=p.k,w=b[2]-b[0],h=b[3]-b[1],n=18,d=w/n,a=c.globalAlpha;if(!(w>0&&h>0))return;
+    for(var i=0;i<n;i++){var v=.35+.65*noise(i*5.3+p.c*17),x=b[0]+i*d,q=clamp(f*1.25-.25*v);c.globalAlpha=a*(1-.55*q*v);c.drawImage(S.c,(x-X0)*k,(b[1]-Y0)*k,d*k,h*k,x,b[1]+74*q*q*v,d+.4,h*(1+.34*q*v));}
+    c.globalAlpha=a;}
   function open(s,view){ // 새 구간: 앞 구간의 글자는 스러지게 두고 새 종이를 편다
     var g=s.glyph,i;for(i=0;i<pages.length;i++)if(pages[i].gone<0)pages[i].gone=clock;
     for(i=0;i<g.chars.length;i++)pages.push({c:i,seg:g.seg,ch:g.chars[i].ch,ink:null,won:null,guide:null,mix:null,dirt:null,todo:null,born:clock,strokes:{},gone:-1,bloom:-1,k:view.lite?1:view.scale>1.6?2:1.5,box:boxOf(g,i)});
@@ -182,14 +186,14 @@
       if(p.bloom>=0){var t=clock-p.bloom;if(t>1.55){drop(p);continue;}lit=t<.06?t/.06:clamp(1-(t-.4)/.4);a=clamp((1.55-t)/.85);sc=t<.14?1.26-.26*ease(t/.14):1+.1*Math.pow(clamp((t-.7)/.85),1.4);} // 도장처럼 한 번 쿵 찍혀 온 글자가 물든 채 머물다가, 커지며 풀린다
       else if(p.gone>=0){var f=clock-p.gone;if(f>1.1){drop(p);continue;}a=1-f/1.1;}
       pages[n++]=p;c.save();if(sc!==1){c.translate(G.BOX.x,G.BOX.y+118);c.scale(sc,sc);c.translate(-G.BOX.x,-G.BOX.y-118-lift);}
-      blend(p);if(p.mix){c.globalAlpha=a*clamp((clock-p.born)/.7);show(c,p,p.mix);if(lit>0&&p.won){c.globalAlpha=lit*.8*a;show(c,p,p.won);}}
+      blend(p);if(p.mix){c.globalAlpha=a*clamp((clock-p.born)/.7);if(p.over!==undefined&&p.gone>=0&&!view.lite)run(c,p,p.mix,(clock-p.gone)/1.1);else show(c,p,p.mix);if(lit>0&&p.won){c.globalAlpha=lit*.8*a;show(c,p,p.won);}}
       c.restore();
     }
     pages.length=n;for(i=0;i<tips.length;i++)head(c,tips[i].T,tips[i].d,tips[i].tex,tips[i].a);c.globalAlpha=1;c.globalCompositeOperation='source-over';
     var H=hue(),l=pops;n=0;if(H&&H.ready&&H.ready()&&H.stamp)for(i=0;i<l.length;i++){q=l[i];q.t+=dt;if(q.t<0){l[n++]=q;continue;}if(q.t>1.15)continue;var o=ease(q.t/.22);H.stamp(c,view.part,q.x,q.y+q.t*5,q.x*.7+q.t*.5,q.z*(.3+.75*o-.05*clamp(q.t*4-1)),clamp((1.15-q.t)/.45));l[n++]=q;}
     l.length=n;if(flights.length&&H&&H.petal&&H.ready&&H.ready())drawFlights(c,H,view.part,dt);c.globalAlpha=1;raw(-1);
   }
-  /* 얻은 점수: 획이 끝난 자리에서 붓글씨로 떠오른다. 몹 위, 탄 아래(몹에 가려 '+2,0' 만 보였다) */
+  /* 얻은 점수: 획이 끝난 자리에서 붓글씨로 떠오른다. 몹과 탄 위(탄에 가려 완성 점수가 읽히지 않았다, 1-2 27차 심사 연출). 글자는 판 윗부분에만 서고 1초 안에 사라진다 */
   function scores(c,dt){
     if(!sums.length)return;var i,q,n=0;c.save();raw(1);
     if(sums.length){c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';for(i=0;i<sums.length;i++){q=sums[i];q.t+=dt;if(q.t<0){sums[n++]=q;continue;}var life=q.big?1.2:.8;if(q.t>life)continue;
@@ -198,5 +202,7 @@
       sums.length=n;}
     raw(-1);c.restore();
   }
-  global.HapilInkGlyph={load:load,nib:function(i){return strip('tip',i&1,INK,INK);},scribe:scribe,draw:draw,scores:scores,reset:reset,pages:pages,pops:pops};
+  /* 글자가 막 피어난 순간(0~1). 이 동안은 다른 예고와 점수 글이 물러나 글자만 남는다(1-2 24차 심사 연출·카메라) */
+  function hush(){var v=0,i,t;for(i=0;i<pages.length;i++)if(pages[i].bloom>=0){t=clock-pages[i].bloom;v=Math.max(v,clamp(t/.05)*clamp((1.2-t)/.35));}return v;}
+  global.HapilInkGlyph={hush:hush,load:load,nib:function(i){return strip('tip',i&1,INK,INK);},scribe:scribe,draw:draw,scores:scores,reset:reset,pages:pages,pops:pops};
 })(typeof window!=='undefined'?window:globalThis);

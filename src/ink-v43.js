@@ -152,10 +152,11 @@
     for(c=0;c<cw*ch;c++){var m=Math.max(C[c*3],C[c*3+1],C[c*3+2],1),cr=C[c*3]/m*.7+mr*.3,cg=C[c*3+1]/m*.7+mg*.3,cb=C[c*3+2]/m*.7+mb*.3,red=Math.max(0,cr-Math.max(cg,cb)*1.05);cg+=red*.34;cb+=red*.26;C[c*3]=cr;C[c*3+1]=cg;C[c*3+2]=cb;}
     for(i=0;i<n;i++)hist[Math.min(255,D[i]|0)]++;
     var rank=new Float32Array(256),acc=0;for(i=0;i<256;i++){acc+=hist[i];rank[i]=acc/n;}
+    function rankAt(v){v-=.5;var j=v<0?0:v>254?254:v|0;v=Math.max(0,v-j);return rank[j]+(rank[j+1]-rank[j])*(v>1?1:v);} // 밝기 사이를 이어 읽는다: 어두운 원화에서는 한 칸 차이가 농담 한 겹이라 면이 계단으로 깨졌다(1-2 26차 심사)
     function wash1(v,at,soft){v=(v-at)/soft+.5;return v<=0?0:v>=1?1:v*v*(3-2*v);}
     for(y=0;y<h;y++){var ny=y/h*NV,n0=ny|0,nf=ny-n0;nf=nf*nf*(3-2*nf);
       for(x=0;x<w;x++){i=y*w+x;var nx=x/w*(NG-1),m0=nx|0,mf=nx-m0,m1=Math.min(NG-1,m0+1);mf=mf*mf*(3-2*mf);var na=(n0%NV)*NG,nb=((n0+1)%NV)*NG,wv=(nz[na+m0]*(1-mf)+nz[na+m1]*mf)*(1-nf)+(nz[nb+m0]*(1-mf)+nz[nb+m1]*mf)*nf;
-        var v=1-(rank[Math.min(255,D[i]|0)]*.62+rank[Math.min(255,W6[i]|0)]*.38)+wv*.16;
+        var v=1-(rankAt(D[i])*.62+rankAt(W6[i])*.38)+wv*.16;
         Q[i]=.24*wash1(v,.34,.2)+.26*wash1(v,.55,.12)+.27*wash1(v,.74,.09)+.23*wash1(v,.9,.07);}}
     blur(Q,QB,Math.round(3*u));var QS=new Float32Array(n);blur(QB,QS,Math.round(8*u)); // 가운데 길에서는 겹의 계단을 풀어 쓴다: 물 고인 테가 등고선 지도처럼 보였다(1-2 17차 심사 공간)
     /* 바닥 결이 옅은 원화는 가운데 길의 선을 그만큼 더 눌러 긋는다(1-2 18차 심사 공간: 스테이지마다 바닥이 있다가 없다가 했다). 결이 이미 많은 그림은 그대로 둔다 */
@@ -516,12 +517,13 @@
     g.restore();hold--;
   }
   // 사용자 11-15: 코드로 그린 검은 구름은 별로 → 드라이브 프레임 애니메이션(독안개 12칸 루프, media/arcade-v43-fx/fx-poison-mist.webp)을 먹빛으로 바꿔 쓴다.
-  var mist=null,mistInk=null,MIST={frames:12,cw:192,ch:147,fps:9};
+  // 1-3: 그 독안개에 유리알 물방울과 광택이 남아 3D 안개로 읽혔다 → 게임의 먹구름 붓 그림을 겹쳐 다시 지었다(tools/build-foot-mist-v43.py).
+  var mist=null,mistInk=null,MIST={frames:12,cw:288,ch:220,fps:8};
   (function(){try{mist=new Image();mist.onload=function(){try{
       var c=canvasOf(mist.naturalWidth,mist.naturalHeight),g=c.getContext('2d',{willReadFrequently:true});rawDraw.call(g,mist,0,0);var d=g.getImageData(0,0,c.width,c.height),p=d.data,i,y,v;
       for(i=0;i<p.length;i+=4){if(!p[i+3])continue;y=(p[i]*.299+p[i+1]*.587+p[i+2]*.114)/255;v=Math.min(1,y*1.5);v=.1+.62*v; // 짙은 속은 농묵, 밝은 결은 담묵
         p[i]=INK[0]+(PAPER[0]-INK[0])*v;p[i+1]=INK[1]+(PAPER[1]-INK[1])*v;p[i+2]=INK[2]+(PAPER[2]-INK[2])*v;p[i+3]=Math.min(255,p[i+3]*1.25);}
-      g.putImageData(d,0,0);mistInk=c;}catch(e){mistInk=null;}};mist.src='media/arcade-v43-fx/fx-poison-mist.webp';}catch(e){}})();
+      g.putImageData(d,0,0);mistInk=c;}catch(e){mistInk=null;}};mist.src='media/arcade-v43-ink/foot-mist.webp';}catch(e){}})();
   /* 보스 구름의 빛깔(1-1 12차 심사 조명: 어느 무대에서나 같은 회색 구름이라 보스만 다른 그림에서 오려 온 듯했다): 짙은 속은 그 부의 그늘색, 밝은 결은 그 부의 안개색. 부가 바뀔 때 한 번만 굽는다.
      dark·light = 'r,g,b', 없으면 먹빛 그대로 */
   var mistGrey=null,mistKey='';

@@ -7,7 +7,7 @@ function harness({ink=true,missingPortrait=false}={}){
   function context(canvas){
     const stack=[],g={globalAlpha:1,globalCompositeOperation:'source-over',fillStyle:'#000',strokeStyle:'#000',filter:'none',lineWidth:1,font:'10px sans-serif',canvas,
       save(){stack.push({globalAlpha:this.globalAlpha,globalCompositeOperation:this.globalCompositeOperation,fillStyle:this.fillStyle,strokeStyle:this.strokeStyle,filter:this.filter,lineWidth:this.lineWidth,font:this.font});},restore(){Object.assign(this,stack.pop()||{});},
-      translate(){},rotate(){},beginPath(){},moveTo(){},lineTo(){},quadraticCurveTo(){},closePath(){},rect(){},clip(){},ellipse(){},arc(){},
+      translate(){},rotate(){},scale(){},beginPath(){},moveTo(){},lineTo(){},quadraticCurveTo(){},closePath(){},rect(){},clip(){},ellipse(){},arc(){},
       fill(){calls.push({kind:'fill',color:this.fillStyle,alpha:this.globalAlpha});},stroke(){calls.push({kind:'stroke',color:this.strokeStyle,alpha:this.globalAlpha});},fillRect(){},
       createLinearGradient(){return {addColorStop(){}};},createRadialGradient(){return {addColorStop(){}};},
       drawImage(im){calls.push({kind:'image',src:im.src||im.sourceImage||'',filter:this.filter});if(canvas&&!canvas.sourceImage)canvas.sourceImage=im.src||im.sourceImage;},

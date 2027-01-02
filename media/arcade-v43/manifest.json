@@ -3183,7 +3183,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_a08_o1_r209.webp": {
-  "bytes": 22770,
+  "bytes": 15670,
   "cell": [
    61,
    150
@@ -3205,7 +3205,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_a08_o1_r209@attack.webp": {
-  "bytes": 32070,
+  "bytes": 22412,
   "cell": [
    92,
    150
@@ -3228,7 +3228,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_a08_o1_r209@side.webp": {
-  "bytes": 28832,
+  "bytes": 19482,
   "cell": [
    78,
    150
@@ -3316,7 +3316,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_a08_s1_r214.webp": {
-  "bytes": 35048,
+  "bytes": 24322,
   "cell": [
    94,
    150
@@ -3338,7 +3338,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_a08_s1_r214@attack.webp": {
-  "bytes": 49858,
+  "bytes": 34998,
   "cell": [
    105,
    150
@@ -3361,7 +3361,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_a08_s1_r214@side.webp": {
-  "bytes": 55674,
+  "bytes": 39322,
   "cell": [
    115,
    150
@@ -3403,7 +3403,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_a09_o1_r054.webp": {
-  "bytes": 30732,
+  "bytes": 23854,
   "cell": [
    117,
    150
@@ -3425,7 +3425,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_a09_o1_r054@attack.webp": {
-  "bytes": 32584,
+  "bytes": 25262,
   "cell": [
    139,
    150
@@ -3448,7 +3448,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_a09_o1_r054@side.webp": {
-  "bytes": 44780,
+  "bytes": 33904,
   "cell": [
    108,
    150
@@ -3472,7 +3472,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_a09_v1.webp": {
-  "bytes": 30108,
+  "bytes": 23918,
   "cell": [
    93,
    150
@@ -3493,7 +3493,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_a09_v1@side.webp": {
-  "bytes": 15888,
+  "bytes": 14212,
   "cell": [
    107,
    150
@@ -3697,7 +3697,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_a11_d1.webp": {
-  "bytes": 47474,
+  "bytes": 30852,
   "cell": [
    117,
    150
@@ -3761,7 +3761,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_b01_c1.webp": {
-  "bytes": 46636,
+  "bytes": 34108,
   "cell": [
    123,
    150
@@ -3782,7 +3782,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_b01_c1@side.webp": {
-  "bytes": 48802,
+  "bytes": 35454,
   "cell": [
    129,
    150
@@ -3806,7 +3806,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_b01_r1.webp": {
-  "bytes": 40054,
+  "bytes": 29784,
   "cell": [
    150,
    121
@@ -3828,7 +3828,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_b01_r1@side.webp": {
-  "bytes": 35818,
+  "bytes": 29756,
   "cell": [
    150,
    110
@@ -3890,7 +3890,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_b02_m1.webp": {
-  "bytes": 42022,
+  "bytes": 33500,
   "cell": [
    150,
    119
@@ -3912,7 +3912,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_b02_m1@side.webp": {
-  "bytes": 11558,
+  "bytes": 9946,
   "cell": [
    150,
    78
@@ -3936,7 +3936,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_b02_o1.webp": {
-  "bytes": 22852,
+  "bytes": 19530,
   "cell": [
    97,
    137
@@ -3958,7 +3958,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_b02_o1@attack.webp": {
-  "bytes": 36852,
+  "bytes": 29070,
   "cell": [
    129,
    150
@@ -3982,7 +3982,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_b02_o1@side.webp": {
-  "bytes": 34730,
+  "bytes": 27556,
   "cell": [
    117,
    150
@@ -4006,7 +4006,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_b03_c1.webp": {
-  "bytes": 41814,
+  "bytes": 30408,
   "cell": [
    121,
    150
@@ -4027,7 +4027,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_b03_c1@side.webp": {
-  "bytes": 43098,
+  "bytes": 34872,
   "cell": [
    138,
    150
@@ -4051,7 +4051,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_b03_g1.webp": {
-  "bytes": 37236,
+  "bytes": 27466,
   "cell": [
    107,
    150
@@ -4073,7 +4073,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_b03_g1@attack.webp": {
-  "bytes": 45290,
+  "bytes": 34376,
   "cell": [
    150,
    139
@@ -4097,7 +4097,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_b03_g1@side.webp": {
-  "bytes": 44246,
+  "bytes": 33940,
   "cell": [
    147,
    150
@@ -4212,7 +4212,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_b04_g1.webp": {
-  "bytes": 43106,
+  "bytes": 34710,
   "cell": [
    150,
    135
@@ -4235,7 +4235,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_b04_g1@attack.webp": {
-  "bytes": 34740,
+  "bytes": 27650,
   "cell": [
    150,
    118
@@ -4259,7 +4259,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_b04_g1@side.webp": {
-  "bytes": 37012,
+  "bytes": 29940,
   "cell": [
    150,
    118
@@ -4353,7 +4353,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_b04_s1_r068.webp": {
-  "bytes": 29628,
+  "bytes": 24866,
   "cell": [
    114,
    150
@@ -4375,7 +4375,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_b04_s1_r068@attack.webp": {
-  "bytes": 43026,
+  "bytes": 35474,
   "cell": [
    112,
    150
@@ -4398,7 +4398,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_b04_s1_r068@side.webp": {
-  "bytes": 40332,
+  "bytes": 36488,
   "cell": [
    112,
    145
@@ -4422,7 +4422,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_b05_a1.webp": {
-  "bytes": 38220,
+  "bytes": 31682,
   "cell": [
    111,
    150
@@ -4443,7 +4443,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_b05_a1@side.webp": {
-  "bytes": 42922,
+  "bytes": 34978,
   "cell": [
    126,
    150
@@ -4467,7 +4467,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_b05_p1.webp": {
-  "bytes": 38992,
+  "bytes": 30416,
   "cell": [
    110,
    150
@@ -4485,7 +4485,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_b06_f1.webp": {
-  "bytes": 36980,
+  "bytes": 31742,
   "cell": [
    150,
    110
@@ -4504,7 +4504,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_b06_f2.webp": {
-  "bytes": 11942,
+  "bytes": 11182,
   "cell": [
    104,
    108
@@ -4526,7 +4526,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_b06_f2@attack.webp": {
-  "bytes": 17870,
+  "bytes": 17738,
   "cell": [
    133,
    110
@@ -4550,7 +4550,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_b06b_f1.webp": {
-  "bytes": 29042,
+  "bytes": 22216,
   "cell": [
    150,
    113
@@ -4573,7 +4573,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_b06b_f1@attack.webp": {
-  "bytes": 25524,
+  "bytes": 19136,
   "cell": [
    150,
    104
@@ -4597,7 +4597,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_b06b_h1.webp": {
-  "bytes": 25900,
+  "bytes": 22002,
   "cell": [
    135,
    150
@@ -4619,7 +4619,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_b06b_h1@attack.webp": {
-  "bytes": 21574,
+  "bytes": 17300,
   "cell": [
    150,
    109
@@ -4728,7 +4728,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_b07_s1.webp": {
-  "bytes": 26196,
+  "bytes": 20692,
   "cell": [
    84,
    150
@@ -4746,7 +4746,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_b08_c1.webp": {
-  "bytes": 22900,
+  "bytes": 18618,
   "cell": [
    84,
    133
@@ -4768,7 +4768,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_b08_c1@attack.webp": {
-  "bytes": 32774,
+  "bytes": 27030,
   "cell": [
    131,
    150
@@ -4792,7 +4792,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_b08_c1@side.webp": {
-  "bytes": 30218,
+  "bytes": 25202,
   "cell": [
    96,
    150
@@ -4835,7 +4835,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_b08_v1.webp": {
-  "bytes": 10446,
+  "bytes": 10204,
   "cell": [
    53,
    137
@@ -4857,7 +4857,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_b08_v1@attack.webp": {
-  "bytes": 16022,
+  "bytes": 14388,
   "cell": [
    82,
    150
@@ -4881,7 +4881,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_b08_v1@side.webp": {
-  "bytes": 14542,
+  "bytes": 13044,
   "cell": [
    66,
    150
@@ -4905,7 +4905,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_b09_c1.webp": {
-  "bytes": 32402,
+  "bytes": 24730,
   "cell": [
    150,
    127
@@ -4928,7 +4928,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_b09_c1@attack.webp": {
-  "bytes": 25652,
+  "bytes": 20650,
   "cell": [
    150,
    99
@@ -4952,7 +4952,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_b09_c1@side.webp": {
-  "bytes": 28214,
+  "bytes": 22734,
   "cell": [
    150,
    103
@@ -4976,7 +4976,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_b09_h1.webp": {
-  "bytes": 33494,
+  "bytes": 26542,
   "cell": [
    103,
    150
@@ -4997,7 +4997,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_b09_h1@side.webp": {
-  "bytes": 40104,
+  "bytes": 34044,
   "cell": [
    149,
    150
@@ -5178,7 +5178,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_c101_e3_rc03.webp": {
-  "bytes": 29332,
+  "bytes": 23550,
   "cell": [
    150,
    109
@@ -5201,7 +5201,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_c101_e3_rc03@attack.webp": {
-  "bytes": 41310,
+  "bytes": 33360,
   "cell": [
    150,
    107
@@ -5224,7 +5224,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_c101_e3_rc03@side.webp": {
-  "bytes": 42904,
+  "bytes": 35804,
   "cell": [
    150,
    107
@@ -5293,7 +5293,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_c102_e1_rc05.webp": {
-  "bytes": 22268,
+  "bytes": 24814,
   "cell": [
    109,
    137
@@ -5316,7 +5316,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_c102_e1_rc05@attack.webp": {
-  "bytes": 34306,
+  "bytes": 37390,
   "cell": [
    125,
    135
@@ -5339,7 +5339,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_c102_e1_rc05@side.webp": {
-  "bytes": 41808,
+  "bytes": 39298,
   "cell": [
    150,
    98
@@ -5363,7 +5363,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_c102_e2.webp": {
-  "bytes": 50136,
+  "bytes": 39256,
   "cell": [
    150,
    147
@@ -5542,7 +5542,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_c103_e2_rc10.webp": {
-  "bytes": 21704,
+  "bytes": 15760,
   "cell": [
    71,
    150
@@ -5564,7 +5564,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_c103_e2_rc10@attack.webp": {
-  "bytes": 26152,
+  "bytes": 17380,
   "cell": [
    62,
    150
@@ -5587,7 +5587,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_c103_e2_rc10@side.webp": {
-  "bytes": 32696,
+  "bytes": 22398,
   "cell": [
    74,
    150
@@ -5682,7 +5682,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_c103_e3_rc11.webp": {
-  "bytes": 14644,
+  "bytes": 15060,
   "cell": [
    150,
    77
@@ -5705,7 +5705,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_c103_e3_rc11@attack.webp": {
-  "bytes": 27432,
+  "bytes": 28178,
   "cell": [
    150,
    108
@@ -5728,7 +5728,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_c103_e3_rc11@side.webp": {
-  "bytes": 27916,
+  "bytes": 27782,
   "cell": [
    150,
    77
@@ -5771,7 +5771,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_c104_e1_rc12.webp": {
-  "bytes": 29632,
+  "bytes": 25572,
   "cell": [
    122,
    150
@@ -5793,7 +5793,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_c104_e1_rc12@attack.webp": {
-  "bytes": 43108,
+  "bytes": 36558,
   "cell": [
    147,
    150
@@ -5816,7 +5816,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_c104_e1_rc12@side.webp": {
-  "bytes": 47430,
+  "bytes": 41070,
   "cell": [
    150,
    143
@@ -5886,7 +5886,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_c104_e2_rc13.webp": {
-  "bytes": 17216,
+  "bytes": 14140,
   "cell": [
    55,
    150
@@ -5908,7 +5908,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_c104_e2_rc13@attack.webp": {
-  "bytes": 27524,
+  "bytes": 21944,
   "cell": [
    66,
    150
@@ -5931,7 +5931,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_c104_e2_rc13@side.webp": {
-  "bytes": 31040,
+  "bytes": 25134,
   "cell": [
    82,
    150
@@ -6071,7 +6071,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_c105_e2_rc16.webp": {
-  "bytes": 29648,
+  "bytes": 25336,
   "cell": [
    83,
    150
@@ -6093,7 +6093,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_c105_e2_rc16@attack.webp": {
-  "bytes": 49050,
+  "bytes": 41158,
   "cell": [
    103,
    150
@@ -6116,7 +6116,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_c105_e2_rc16@side.webp": {
-  "bytes": 49468,
+  "bytes": 44086,
   "cell": [
    134,
    150
@@ -6186,7 +6186,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_c106_e2_rc20.webp": {
-  "bytes": 34322,
+  "bytes": 25356,
   "cell": [
    150,
    73
@@ -6209,7 +6209,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_c106_e2_rc20@attack.webp": {
-  "bytes": 45110,
+  "bytes": 33304,
   "cell": [
    150,
    89
@@ -6232,7 +6232,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_c106_e2_rc20@side.webp": {
-  "bytes": 53066,
+  "bytes": 38438,
   "cell": [
    150,
    80
@@ -6302,7 +6302,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_c106_e3_rc21.webp": {
-  "bytes": 29776,
+  "bytes": 26118,
   "cell": [
    83,
    150
@@ -6324,7 +6324,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_c106_e3_rc21@attack.webp": {
-  "bytes": 29384,
+  "bytes": 24928,
   "cell": [
    95,
    150
@@ -6347,7 +6347,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_c106_e3_rc21@side.webp": {
-  "bytes": 29298,
+  "bytes": 26008,
   "cell": [
    80,
    150
@@ -6371,7 +6371,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_dist00_r383_root_0_5.webp": {
-  "bytes": 23600,
+  "bytes": 20702,
   "cell": [
    113,
    122
@@ -6394,7 +6394,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_dist00_r383_root_0_5@attack.webp": {
-  "bytes": 21706,
+  "bytes": 17148,
   "cell": [
    150,
    127
@@ -6510,7 +6510,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_dist01_sp2.webp": {
-  "bytes": 50726,
+  "bytes": 35826,
   "cell": [
    150,
    150
@@ -6533,7 +6533,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_dist01_sp2@attack.webp": {
-  "bytes": 38156,
+  "bytes": 27568,
   "cell": [
    150,
    129
@@ -6557,7 +6557,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_dist01_sp2@side.webp": {
-  "bytes": 44266,
+  "bytes": 32014,
   "cell": [
    150,
    139
@@ -6627,7 +6627,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_dist02_h1.webp": {
-  "bytes": 31826,
+  "bytes": 25504,
   "cell": [
    90,
    150
@@ -6649,7 +6649,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_dist02_h1@attack.webp": {
-  "bytes": 39772,
+  "bytes": 31170,
   "cell": [
    126,
    150
@@ -6673,7 +6673,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_dist02_h1@side.webp": {
-  "bytes": 42114,
+  "bytes": 32476,
   "cell": [
    112,
    150
@@ -6767,7 +6767,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_dist02_r74_patrol_0_5.webp": {
-  "bytes": 28520,
+  "bytes": 22846,
   "cell": [
    86,
    150
@@ -6790,7 +6790,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_dist02_r74_patrol_0_5@attack.webp": {
-  "bytes": 23046,
+  "bytes": 19214,
   "cell": [
    150,
    141
@@ -6814,7 +6814,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_dist02_r74_patrol_0_5@side.webp": {
-  "bytes": 38204,
+  "bytes": 30804,
   "cell": [
    133,
    150
@@ -6955,7 +6955,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_dist03_g1.webp": {
-  "bytes": 31296,
+  "bytes": 22326,
   "cell": [
    100,
    150
@@ -6976,7 +6976,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_dist03_g1@side.webp": {
-  "bytes": 28588,
+  "bytes": 24906,
   "cell": [
    128,
    150
@@ -7019,7 +7019,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_dist03_sp1.webp": {
-  "bytes": 41460,
+  "bytes": 29858,
   "cell": [
    150,
    148
@@ -7042,7 +7042,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_dist03_sp1@attack.webp": {
-  "bytes": 29538,
+  "bytes": 21244,
   "cell": [
    150,
    96
@@ -7066,7 +7066,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_dist03_sp1@side.webp": {
-  "bytes": 29378,
+  "bytes": 21096,
   "cell": [
    150,
    103
@@ -7155,7 +7155,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_dist04_s1.webp": {
-  "bytes": 31852,
+  "bytes": 25030,
   "cell": [
    90,
    150
@@ -7177,7 +7177,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_dist04_s1@attack.webp": {
-  "bytes": 29498,
+  "bytes": 22006,
   "cell": [
    150,
    134
@@ -7201,7 +7201,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_dist04_s1@side.webp": {
-  "bytes": 23084,
+  "bytes": 18734,
   "cell": [
    99,
    150
@@ -7244,7 +7244,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_dist05_c1_r203.webp": {
-  "bytes": 37682,
+  "bytes": 28658,
   "cell": [
    105,
    150
@@ -7266,7 +7266,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_dist05_c1_r203@attack.webp": {
-  "bytes": 49220,
+  "bytes": 35992,
   "cell": [
    111,
    150
@@ -7289,7 +7289,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_dist05_c1_r203@side.webp": {
-  "bytes": 59256,
+  "bytes": 45464,
   "cell": [
    132,
    150
@@ -7397,7 +7397,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_dist05_s1_r202.webp": {
-  "bytes": 43926,
+  "bytes": 32384,
   "cell": [
    150,
    131
@@ -7420,7 +7420,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_dist05_s1_r202@attack.webp": {
-  "bytes": 53742,
+  "bytes": 40186,
   "cell": [
    150,
    125
@@ -7443,7 +7443,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_dist05_s1_r202@side.webp": {
-  "bytes": 50802,
+  "bytes": 37902,
   "cell": [
    150,
    96
@@ -7513,7 +7513,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_dist06_h1.webp": {
-  "bytes": 29358,
+  "bytes": 20722,
   "cell": [
    150,
    111
@@ -7535,7 +7535,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_dist06_h1@attack.webp": {
-  "bytes": 32986,
+  "bytes": 23716,
   "cell": [
    150,
    123
@@ -7559,7 +7559,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_dist06_h1@side.webp": {
-  "bytes": 27532,
+  "bytes": 19778,
   "cell": [
    150,
    102
@@ -7695,7 +7695,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_h101_s1.webp": {
-  "bytes": 19444,
+  "bytes": 16436,
   "cell": [
    79,
    137
@@ -7758,7 +7758,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_h101_t1_r110.webp": {
-  "bytes": 19390,
+  "bytes": 15090,
   "cell": [
    73,
    150
@@ -7780,7 +7780,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_h101_t1_r110@attack.webp": {
-  "bytes": 31380,
+  "bytes": 24442,
   "cell": [
    113,
    150
@@ -7803,7 +7803,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_h101_t1_r110@side.webp": {
-  "bytes": 30298,
+  "bytes": 23506,
   "cell": [
    75,
    150
@@ -7872,7 +7872,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_h102_s1.webp": {
-  "bytes": 32562,
+  "bytes": 24496,
   "cell": [
    116,
    150
@@ -7893,7 +7893,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_h102_s1@side.webp": {
-  "bytes": 28216,
+  "bytes": 23890,
   "cell": [
    125,
    150
@@ -8006,7 +8006,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_h103_t1.webp": {
-  "bytes": 32502,
+  "bytes": 26158,
   "cell": [
    114,
    150
@@ -8028,7 +8028,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_h103_t1@attack.webp": {
-  "bytes": 35544,
+  "bytes": 28778,
   "cell": [
    143,
    150
@@ -8052,7 +8052,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_h103_t1@side.webp": {
-  "bytes": 35544,
+  "bytes": 28778,
   "cell": [
    143,
    150
@@ -8076,7 +8076,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_kair_academy_wave_1.webp": {
-  "bytes": 38098,
+  "bytes": 31212,
   "cell": [
    118,
    150
@@ -8097,7 +8097,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_kair_academy_wave_1@side.webp": {
-  "bytes": 51428,
+  "bytes": 42564,
   "cell": [
    139,
    150
@@ -8121,7 +8121,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_kair_academy_wave_1_r105.webp": {
-  "bytes": 25470,
+  "bytes": 23796,
   "cell": [
    98,
    150
@@ -8143,7 +8143,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_kair_academy_wave_1_r105@attack.webp": {
-  "bytes": 45454,
+  "bytes": 41576,
   "cell": [
    134,
    150
@@ -8166,7 +8166,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_kair_academy_wave_1_r105@side.webp": {
-  "bytes": 43244,
+  "bytes": 38132,
   "cell": [
    98,
    150
@@ -8235,7 +8235,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_kair_academy_wave_2_r106.webp": {
-  "bytes": 20120,
+  "bytes": 17488,
   "cell": [
    68,
    150
@@ -8257,7 +8257,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_kair_academy_wave_2_r106@attack.webp": {
-  "bytes": 35896,
+  "bytes": 30530,
   "cell": [
    102,
    150
@@ -8280,7 +8280,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_kair_academy_wave_2_r106@side.webp": {
-  "bytes": 26604,
+  "bytes": 21130,
   "cell": [
    57,
    150
@@ -8323,7 +8323,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_kair_academy_wave_3_r107.webp": {
-  "bytes": 34592,
+  "bytes": 29366,
   "cell": [
    127,
    150
@@ -8345,7 +8345,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_kair_academy_wave_3_r107@attack.webp": {
-  "bytes": 44574,
+  "bytes": 37498,
   "cell": [
    150,
    134
@@ -8368,7 +8368,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_kair_academy_wave_3_r107@side.webp": {
-  "bytes": 31754,
+  "bytes": 27084,
   "cell": [
    83,
    150
@@ -8392,7 +8392,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_kair_academy_wave_4.webp": {
-  "bytes": 21056,
+  "bytes": 18210,
   "cell": [
    74,
    138
@@ -8664,7 +8664,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_kair_guardian_01_r123.webp": {
-  "bytes": 27906,
+  "bytes": 22850,
   "cell": [
    106,
    150
@@ -8686,7 +8686,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_kair_guardian_01_r123@attack.webp": {
-  "bytes": 39954,
+  "bytes": 32274,
   "cell": [
    103,
    150
@@ -8709,7 +8709,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_kair_guardian_01_r123@side.webp": {
-  "bytes": 37630,
+  "bytes": 31554,
   "cell": [
    117,
    150
@@ -8751,7 +8751,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_kair_guardian_02_r124.webp": {
-  "bytes": 35416,
+  "bytes": 27482,
   "cell": [
    111,
    150
@@ -8773,7 +8773,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_kair_guardian_02_r124@attack.webp": {
-  "bytes": 59876,
+  "bytes": 45570,
   "cell": [
    149,
    150
@@ -8796,7 +8796,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_kair_guardian_02_r124@side.webp": {
-  "bytes": 45762,
+  "bytes": 34880,
   "cell": [
    102,
    150
@@ -8857,7 +8857,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_kair_guardian_04_r126.webp": {
-  "bytes": 27310,
+  "bytes": 20432,
   "cell": [
    82,
    150
@@ -8879,7 +8879,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_kair_guardian_04_r126@attack.webp": {
-  "bytes": 42656,
+  "bytes": 31940,
   "cell": [
    113,
    150
@@ -8902,7 +8902,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_kair_guardian_04_r126@side.webp": {
-  "bytes": 38140,
+  "bytes": 28846,
   "cell": [
    92,
    150
@@ -8980,7 +8980,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_kair_guardian_07_r130.webp": {
-  "bytes": 29872,
+  "bytes": 25932,
   "cell": [
    103,
    150
@@ -9002,7 +9002,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_kair_guardian_07_r130@attack.webp": {
-  "bytes": 44752,
+  "bytes": 38558,
   "cell": [
    135,
    150
@@ -9025,7 +9025,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_kair_guardian_07_r130@side.webp": {
-  "bytes": 42810,
+  "bytes": 38270,
   "cell": [
    103,
    150
@@ -9067,7 +9067,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_kair_guardian_08_r131.webp": {
-  "bytes": 29262,
+  "bytes": 24282,
   "cell": [
    105,
    150
@@ -9089,7 +9089,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_kair_guardian_08_r131@attack.webp": {
-  "bytes": 41986,
+  "bytes": 35418,
   "cell": [
    138,
    150
@@ -9112,7 +9112,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_kair_guardian_08_r131@side.webp": {
-  "bytes": 44932,
+  "bytes": 36178,
   "cell": [
    104,
    150
@@ -9154,7 +9154,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_kair_guardian_09_r132.webp": {
-  "bytes": 26826,
+  "bytes": 21298,
   "cell": [
    79,
    150
@@ -9176,7 +9176,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_kair_guardian_09_r132@attack.webp": {
-  "bytes": 43196,
+  "bytes": 36440,
   "cell": [
    133,
    150
@@ -9199,7 +9199,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_kair_guardian_09_r132@side.webp": {
-  "bytes": 40004,
+  "bytes": 31470,
   "cell": [
    73,
    150
@@ -9295,7 +9295,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_kair_guardian_13_r137.webp": {
-  "bytes": 36958,
+  "bytes": 31652,
   "cell": [
    132,
    150
@@ -9317,7 +9317,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_kair_guardian_13_r137@attack.webp": {
-  "bytes": 52052,
+  "bytes": 44334,
   "cell": [
    150,
    144
@@ -9340,7 +9340,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_kair_guardian_13_r137@side.webp": {
-  "bytes": 54060,
+  "bytes": 45512,
   "cell": [
    123,
    150
@@ -9382,7 +9382,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_kair_guardian_14_r138.webp": {
-  "bytes": 43342,
+  "bytes": 30046,
   "cell": [
    110,
    150
@@ -9404,7 +9404,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_kair_guardian_14_r138@attack.webp": {
-  "bytes": 59104,
+  "bytes": 41642,
   "cell": [
    129,
    150
@@ -9427,7 +9427,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_kair_guardian_14_r138@side.webp": {
-  "bytes": 59364,
+  "bytes": 41692,
   "cell": [
    111,
    150
@@ -9469,7 +9469,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_kair_guardian_15_r139.webp": {
-  "bytes": 29372,
+  "bytes": 23000,
   "cell": [
    73,
    150
@@ -9491,7 +9491,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_kair_guardian_15_r139@attack.webp": {
-  "bytes": 41806,
+  "bytes": 33180,
   "cell": [
    115,
    150
@@ -9514,7 +9514,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_kair_guardian_15_r139@side.webp": {
-  "bytes": 44240,
+  "bytes": 34664,
   "cell": [
    72,
    150
@@ -9679,7 +9679,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_kair_guardian_20_r146.webp": {
-  "bytes": 25986,
+  "bytes": 27450,
   "cell": [
    131,
    150
@@ -9700,7 +9700,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_kair_guardian_20_r146@attack.webp": {
-  "bytes": 39868,
+  "bytes": 39344,
   "cell": [
    150,
    138
@@ -9795,7 +9795,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_kair_guardian_25_r152.webp": {
-  "bytes": 33210,
+  "bytes": 32598,
   "cell": [
    149,
    150
@@ -9817,7 +9817,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_kair_guardian_25_r152@attack.webp": {
-  "bytes": 37298,
+  "bytes": 35504,
   "cell": [
    150,
    123
@@ -9840,7 +9840,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_kair_guardian_25_r152@side.webp": {
-  "bytes": 44012,
+  "bytes": 39060,
   "cell": [
    150,
    126
@@ -9882,7 +9882,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_kair_guardian_26_r153.webp": {
-  "bytes": 26080,
+  "bytes": 23624,
   "cell": [
    99,
    150
@@ -9904,7 +9904,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_kair_guardian_26_r153@attack.webp": {
-  "bytes": 40602,
+  "bytes": 38044,
   "cell": [
    145,
    150
@@ -9927,7 +9927,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_kair_guardian_26_r153@side.webp": {
-  "bytes": 40882,
+  "bytes": 35856,
   "cell": [
    98,
    150
@@ -10005,7 +10005,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_kair_guardian_31_r160.webp": {
-  "bytes": 28284,
+  "bytes": 27502,
   "cell": [
    130,
    150
@@ -10027,7 +10027,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_kair_guardian_31_r160@attack.webp": {
-  "bytes": 34418,
+  "bytes": 33208,
   "cell": [
    150,
    130
@@ -10050,7 +10050,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_kair_guardian_31_r160@side.webp": {
-  "bytes": 41306,
+  "bytes": 40184,
   "cell": [
    123,
    150
@@ -10092,7 +10092,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_kair_guardian_32_r161.webp": {
-  "bytes": 24464,
+  "bytes": 23824,
   "cell": [
    124,
    150
@@ -10114,7 +10114,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_kair_guardian_32_r161@attack.webp": {
-  "bytes": 31590,
+  "bytes": 31534,
   "cell": [
    150,
    127
@@ -10137,7 +10137,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_kair_guardian_32_r161@side.webp": {
-  "bytes": 35892,
+  "bytes": 35194,
   "cell": [
    121,
    150
@@ -10215,7 +10215,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_kair_guardian_37_r167.webp": {
-  "bytes": 28184,
+  "bytes": 24846,
   "cell": [
    106,
    150
@@ -10237,7 +10237,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_kair_guardian_37_r167@attack.webp": {
-  "bytes": 41704,
+  "bytes": 37766,
   "cell": [
    129,
    150
@@ -10260,7 +10260,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_kair_guardian_37_r167@side.webp": {
-  "bytes": 43790,
+  "bytes": 40348,
   "cell": [
    144,
    150
@@ -10302,7 +10302,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_kair_guardian_38_r168.webp": {
-  "bytes": 32386,
+  "bytes": 29378,
   "cell": [
    127,
    150
@@ -10324,7 +10324,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_kair_guardian_38_r168@attack.webp": {
-  "bytes": 45532,
+  "bytes": 41884,
   "cell": [
    134,
    150
@@ -10347,7 +10347,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_kair_guardian_38_r168@side.webp": {
-  "bytes": 43252,
+  "bytes": 41344,
   "cell": [
    131,
    150
@@ -10389,7 +10389,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_kair_guardian_41_r171.webp": {
-  "bytes": 30600,
+  "bytes": 24176,
   "cell": [
    92,
    150
@@ -10411,7 +10411,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_kair_guardian_41_r171@attack.webp": {
-  "bytes": 42936,
+  "bytes": 35008,
   "cell": [
    115,
    150
@@ -10434,7 +10434,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_kair_guardian_41_r171@side.webp": {
-  "bytes": 44240,
+  "bytes": 35864,
   "cell": [
    112,
    150
@@ -10494,7 +10494,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_kair_guardian_43_r175.webp": {
-  "bytes": 30820,
+  "bytes": 27578,
   "cell": [
    117,
    150
@@ -10516,7 +10516,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_kair_guardian_43_r175@attack.webp": {
-  "bytes": 42958,
+  "bytes": 38064,
   "cell": [
    142,
    150
@@ -10539,7 +10539,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_kair_guardian_43_r175@side.webp": {
-  "bytes": 43680,
+  "bytes": 38368,
   "cell": [
    111,
    150
@@ -10798,7 +10798,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_l305_e2.webp": {
-  "bytes": 13384,
+  "bytes": 12122,
   "cell": [
    62,
    138
@@ -10820,7 +10820,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_l305_e2@attack.webp": {
-  "bytes": 19006,
+  "bytes": 15944,
   "cell": [
    85,
    150
@@ -10844,7 +10844,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_l305_e2@side.webp": {
-  "bytes": 19198,
+  "bytes": 16126,
   "cell": [
    79,
    150
@@ -10868,7 +10868,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_murder04_e1.webp": {
-  "bytes": 31736,
+  "bytes": 24392,
   "cell": [
    110,
    150
@@ -10891,7 +10891,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_murder04_e1@attack.webp": {
-  "bytes": 29416,
+  "bytes": 21308,
   "cell": [
    150,
    118
@@ -10915,7 +10915,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_murder04_e1_r115.webp": {
-  "bytes": 27152,
+  "bytes": 19518,
   "cell": [
    92,
    150
@@ -10937,7 +10937,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_murder04_e1_r115@attack.webp": {
-  "bytes": 46360,
+  "bytes": 33760,
   "cell": [
    143,
    150
@@ -10960,7 +10960,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_murder04_e1_r115@side.webp": {
-  "bytes": 39938,
+  "bytes": 28980,
   "cell": [
    86,
    150
@@ -10984,7 +10984,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_murder04_e2.webp": {
-  "bytes": 34580,
+  "bytes": 30322,
   "cell": [
    121,
    150
@@ -11003,7 +11003,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_murder04_e2_r116.webp": {
-  "bytes": 24580,
+  "bytes": 22110,
   "cell": [
    112,
    150
@@ -11025,7 +11025,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_murder04_e2_r116@attack.webp": {
-  "bytes": 35604,
+  "bytes": 29516,
   "cell": [
    150,
    130
@@ -11048,7 +11048,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_murder04_e2_r116@side.webp": {
-  "bytes": 41296,
+  "bytes": 33696,
   "cell": [
    150,
    131
@@ -11072,7 +11072,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_murder04_e2_r118.webp": {
-  "bytes": 21238,
+  "bytes": 19584,
   "cell": [
    121,
    143
@@ -11094,7 +11094,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_murder04_e2_r118@attack.webp": {
-  "bytes": 33938,
+  "bytes": 25660,
   "cell": [
    150,
    133
@@ -11117,7 +11117,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_murder04_e2_r118@side.webp": {
-  "bytes": 33772,
+  "bytes": 31432,
   "cell": [
    143,
    143
@@ -11141,7 +11141,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_murder04_e2_r120.webp": {
-  "bytes": 32906,
+  "bytes": 28044,
   "cell": [
    150,
    148
@@ -11163,7 +11163,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_murder04_e2_r120@attack.webp": {
-  "bytes": 47976,
+  "bytes": 39216,
   "cell": [
    150,
    121
@@ -11186,7 +11186,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_murder04_e2_r120@side.webp": {
-  "bytes": 46692,
+  "bytes": 38432,
   "cell": [
    150,
    138
@@ -11210,7 +11210,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_murder04_e3.webp": {
-  "bytes": 35574,
+  "bytes": 28110,
   "cell": [
    113,
    150
@@ -11231,7 +11231,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_murder04_e3@side.webp": {
-  "bytes": 32458,
+  "bytes": 30286,
   "cell": [
    133,
    150
@@ -11255,7 +11255,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_murder04_e3_r119.webp": {
-  "bytes": 44074,
+  "bytes": 30888,
   "cell": [
    150,
    150
@@ -11277,7 +11277,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_murder04_e3_r119@attack.webp": {
-  "bytes": 47182,
+  "bytes": 32230,
   "cell": [
    150,
    116
@@ -11300,7 +11300,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_murder04_e3_r119@side.webp": {
-  "bytes": 56974,
+  "bytes": 46896,
   "cell": [
    149,
    150
@@ -11324,7 +11324,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_u201_e1.webp": {
-  "bytes": 13162,
+  "bytes": 11042,
   "cell": [
    150,
    105
@@ -11343,7 +11343,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_u201_e2.webp": {
-  "bytes": 30716,
+  "bytes": 22472,
   "cell": [
    150,
    117
@@ -11365,7 +11365,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_u201_e2@attack.webp": {
-  "bytes": 26632,
+  "bytes": 19554,
   "cell": [
    150,
    107
@@ -11389,7 +11389,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_u201_e3.webp": {
-  "bytes": 38464,
+  "bytes": 31388,
   "cell": [
    135,
    150
@@ -11408,7 +11408,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_u202_e1.webp": {
-  "bytes": 32644,
+  "bytes": 23254,
   "cell": [
    99,
    150
@@ -11429,7 +11429,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_u202_e1@side.webp": {
-  "bytes": 38044,
+  "bytes": 28244,
   "cell": [
    115,
    150
@@ -11564,7 +11564,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_u203_e1_r096.webp": {
-  "bytes": 31522,
+  "bytes": 25486,
   "cell": [
    132,
    150
@@ -11586,7 +11586,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_u203_e1_r096@attack.webp": {
-  "bytes": 45764,
+  "bytes": 38132,
   "cell": [
    146,
    150
@@ -11609,7 +11609,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_u203_e1_r096@side.webp": {
-  "bytes": 36170,
+  "bytes": 28700,
   "cell": [
    90,
    150
@@ -11633,7 +11633,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_u203_e2_r097.webp": {
-  "bytes": 36824,
+  "bytes": 29092,
   "cell": [
    127,
    150
@@ -11655,7 +11655,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_u203_e2_r097@attack.webp": {
-  "bytes": 48798,
+  "bytes": 40258,
   "cell": [
    150,
    143
@@ -11678,7 +11678,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_u203_e2_r097@side.webp": {
-  "bytes": 49208,
+  "bytes": 38434,
   "cell": [
    117,
    150
@@ -11702,7 +11702,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_u203_e3_r098.webp": {
-  "bytes": 27886,
+  "bytes": 23298,
   "cell": [
    97,
    150
@@ -11724,7 +11724,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_u203_e3_r098@attack.webp": {
-  "bytes": 38988,
+  "bytes": 33504,
   "cell": [
    99,
    150
@@ -11747,7 +11747,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_u203_e3_r098@side.webp": {
-  "bytes": 34830,
+  "bytes": 29876,
   "cell": [
    98,
    150
@@ -11817,7 +11817,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_u204_e2.webp": {
-  "bytes": 35136,
+  "bytes": 25624,
   "cell": [
    140,
    150
@@ -11840,7 +11840,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_u204_e2@attack.webp": {
-  "bytes": 27908,
+  "bytes": 19874,
   "cell": [
    150,
    121
@@ -11864,7 +11864,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_u204_e2@side.webp": {
-  "bytes": 32174,
+  "bytes": 23328,
   "cell": [
    150,
    130
@@ -11888,7 +11888,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_u204_e3.webp": {
-  "bytes": 42988,
+  "bytes": 32624,
   "cell": [
    144,
    150
@@ -11911,7 +11911,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_u204_e3@attack.webp": {
-  "bytes": 28318,
+  "bytes": 21040,
   "cell": [
    150,
    100
@@ -11935,7 +11935,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_u204_e3@side.webp": {
-  "bytes": 32484,
+  "bytes": 24260,
   "cell": [
    150,
    104
@@ -11959,7 +11959,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_u205_e1.webp": {
-  "bytes": 31412,
+  "bytes": 23346,
   "cell": [
    118,
    150
@@ -11980,7 +11980,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_u205_e1@side.webp": {
-  "bytes": 30604,
+  "bytes": 22486,
   "cell": [
    113,
    150
@@ -12004,7 +12004,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_u205_e3.webp": {
-  "bytes": 24084,
+  "bytes": 19156,
   "cell": [
    79,
    150
@@ -12025,7 +12025,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_u205_e3@side.webp": {
-  "bytes": 27018,
+  "bytes": 21226,
   "cell": [
    76,
    150
@@ -12049,7 +12049,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_u206_e1.webp": {
-  "bytes": 26058,
+  "bytes": 19482,
   "cell": [
    112,
    135
@@ -12071,7 +12071,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_u206_e1@attack.webp": {
-  "bytes": 32094,
+  "bytes": 23956,
   "cell": [
    150,
    140
@@ -12095,7 +12095,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_u206_e1@side.webp": {
-  "bytes": 33584,
+  "bytes": 25248,
   "cell": [
    137,
    150
@@ -12119,7 +12119,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_u206_e2.webp": {
-  "bytes": 19018,
+  "bytes": 13960,
   "cell": [
    60,
    131
@@ -12141,7 +12141,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_u206_e2@attack.webp": {
-  "bytes": 31144,
+  "bytes": 22314,
   "cell": [
    124,
    150
@@ -12165,7 +12165,7 @@
   "table": "tools/arcade-art-v43/m0.json"
  },
  "m0_u206_e2@side.webp": {
-  "bytes": 27324,
+  "bytes": 19672,
   "cell": [
    75,
    150
@@ -16460,7 +16460,7 @@
   "table": "tools/arcade-art-v43/p3.json"
  },
  "p3_gate.webp": {
-  "bytes": 85704,
+  "bytes": 84098,
   "cell": [
    238,
    354
@@ -16484,7 +16484,7 @@
   "table": "tools/arcade-art-v43/p3.json"
  },
  "p3_gate@attack.webp": {
-  "bytes": 83758,
+  "bytes": 88544,
   "cell": [
    316,
    346
@@ -16508,7 +16508,7 @@
   "table": "tools/arcade-art-v43/p3.json"
  },
  "p3_gate@death.webp": {
-  "bytes": 177956,
+  "bytes": 182676,
   "cell": [
    424,
    520
@@ -16532,7 +16532,7 @@
   "table": "tools/arcade-art-v43/p3.json"
  },
  "p3_gate@hit.webp": {
-  "bytes": 187216,
+  "bytes": 181972,
   "cell": [
    398,
    520
@@ -18347,7 +18347,7 @@
   "table": "tools/arcade-art-v43/p7.json"
  },
  "p7_sedan.webp": {
-  "bytes": 20080,
+  "bytes": 23704,
   "group": "props",
   "size": [
    240,

@@ -2,7 +2,7 @@
 """스테이지마다 다른 '그 장소'의 먹 풍경을 굽는다 → media/arcade-v43-ink/land/01.webp … 52.webp
 
 왜: 4차 심사(12-31)에서 "보스전이 되어도 장소가 바뀌지 않는다, 스테이지마다 공간의 틀이 같다"고 했다.
-한 장(480×600)에 둘이 들어 있다.
+한 장(480×600 의 1.5배, 720×900)에 둘이 들어 있다. 아래 숫자는 모두 배수를 곱하기 전의 자리다.
   위 480×400  보스전에서 뒤에 멀리 서는 풍경. 판 위로 70px 올려 놓는다(휴대폰 위 여백까지 이어진다)
   아래 160×200 세 칸  잡몹 구간에서 벽이 빈 자리에 서는 그곳의 물건
 
@@ -19,6 +19,7 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 M0 = os.environ.get('M0', os.path.join(ROOT, '..', 'm0'))
 OUT = os.path.join(ROOT, 'media', 'arcade-v43-ink', 'land')
 W, H, CW, CH = 480, 400, 160, 200
+K = 1.5  # 적힌 자리와 높이에 곱하는 배수. 잡몹 구간에서 보스 앞까지 풍경이 1.5배쯤 다가오므로 그만큼 크게 굽는다(1-2 24차 심사 공간: 능선이 계단처럼 깨졌다)
 
 DIRS = {'a': 'r96/runtime-text/assets/r1674', 'b': 'r96/runtime-text/assets/r1677', 'c': 'r96/runtime-text/assets/r299',
         'd': 'r96/runtime-text/assets/r810', 'e': 'r96/runtime-text/assets/r105/drive', 'f': 'r96/runtime-text/assets/r415/props',
@@ -242,35 +243,41 @@ def item(tok):
     n, _, rest = tok.partition('@'); p = rest.split(','); return n, int(p[0]), int(p[1]), int(p[2]), 'f' in p[3:], next((float(v) for v in p[3:] if v != 'f'), 1.)
 
 
+def grow(m):
+    '''뒤 배경은 적힌 크기로 그려 K 배로 늘린다: 산줄기와 안개는 부드러워서 늘려도 선이 깨지지 않는다'''
+    return np.clip(np.asarray(Image.fromarray(m.astype(np.float32), 'F').resize((round(W * K), round(H * K)), Image.BICUBIC), float), 0, 1)
+
+
 def bake(i):
-    kind, *things = LAND[i].split(); m = backdrop(kind, i + 11); shine = np.zeros_like(m)
+    kind, *things = LAND[i].split(); m = grow(backdrop(kind, i + 11)); shine = np.zeros_like(m); w0, h0, cw, ch = round(W * K), round(H * K), round(CW * K), round(CH * K)
     for tok in things:
-        n, x, y, high, flip, k = item(tok)
+        n, x, y, high, flip, k = item(tok); x, y, high = round(x * K), round(y * K), round(high * K)
         if n == 'r:moon':  # 산 뒤에서 뜬다. 빛은 종이색으로 따로 얹는다
             t, lit = moonlit(high); h, w = t.shape; y += (h - high) // 2; back = m.copy(); over(m, t * k, x - w // 2, y - h); m = np.maximum(m * (1 - np.clip(back * 3, 0, 1)), back)
             over(shine, lit, x - w // 2, y - h); shine *= 1 - np.clip(back * 3.2, 0, 1); continue
-        t = ink(n, high, flip, 330); h, w = t.shape
+        t = ink(n, high, flip, round(330 * K)); h, w = t.shape
         yy = np.arange(h) / h; t = t * (1 - .9 * smooth((yy - .62) / .38))[:, None] * (.5 + .5 * k)  # 발치는 안개에 잠긴다
-        if k < .75: t = t * .35 + blur(t, 1.2) * .65
+        if k < .75: t = t * .35 + blur(t, 1.2 * K) * .65
         over(m, t * k, x - w // 2, y - h); cover = np.zeros_like(m); over(cover, t, x - w // 2, y - h); shine *= 1 - np.clip(cover * 2, 0, 1)
-    wob = 20 * np.sin(np.arange(W) / 47. + i) + 11 * np.sin(np.arange(W) / 19. + 1.3 * i); yy = np.arange(H)[:, None] + wob[None, :]
-    side = np.minimum(smooth((np.arange(W) + 30) / 80.), smooth((W + 30 - np.arange(W)) / 80.))
-    m = m * (1 - smooth((yy - 262) / 100.)) * smooth((np.arange(H)[:, None] + 4) / 46.) * side[None, :]; shine = np.vstack([shine * side[None, :], np.zeros((CH, W))])
-    cells = np.zeros((CH, W)); names = (MORE[i + 1].split() if i + 1 in MORE else [t.split('@')[0] for t in things][::-1])
+    ax, ay = np.arange(w0) / K, np.arange(h0) / K
+    wob = 20 * np.sin(ax / 47. + i) + 11 * np.sin(ax / 19. + 1.3 * i); yy = ay[:, None] + wob[None, :]
+    side = np.minimum(smooth((ax + 30) / 80.), smooth((W + 30 - ax) / 80.))
+    m = m * (1 - smooth((yy - 262) / 100.)) * smooth((ay[:, None] + 4) / 46.) * side[None, :]; shine = np.vstack([shine * side[None, :], np.zeros((ch, w0))])
+    cells = np.zeros((ch, w0)); names = (MORE[i + 1].split() if i + 1 in MORE else [t.split('@')[0] for t in things][::-1])
     names = [n for n in names if n not in ('r:cloud', 'r:sun', 'r:moon')] or names
     names = list(dict.fromkeys(names)); assert len(names) >= 3, (i + 1, names)
     for c in range(3):
-        n = names[c % len(names)]; t = ink(n, 178 if c < len(names) else 132, c >= len(names), 148); h, w = t.shape
-        t = t * (1 - .8 * smooth((np.arange(h) / h - .74) / .26))[:, None]; over(cells, t, c * CW + (CW - w) // 2, CH - 6 - h)
+        n = names[c % len(names)]; t = ink(n, round((178 if c < len(names) else 132) * K), c >= len(names), round(148 * K)); h, w = t.shape
+        t = t * (1 - .8 * smooth((np.arange(h) / h - .74) / .26))[:, None]; over(cells, t, c * cw + (cw - w) // 2, ch - round(6 * K) - h)
     return np.vstack([np.clip(m, 0, 1) ** .82, np.clip(cells, 0, 1)]), shine  # 멀리 선 풍경은 화면에서 안개·빛에 한 번 더 묻힌다
 
 
 def main():
-    ap = argparse.ArgumentParser(description=__doc__); ap.add_argument('--sheet'); ap.add_argument('--only'); o = ap.parse_args()
-    assert len(LAND) == 52, len(LAND); os.makedirs(OUT, exist_ok=True); total = 0; seen = []
+    ap = argparse.ArgumentParser(description=__doc__); ap.add_argument('--sheet'); ap.add_argument('--only'); ap.add_argument('--out', default=OUT); o = ap.parse_args()
+    assert len(LAND) == 52, len(LAND); os.makedirs(o.out, exist_ok=True); total = 0; seen = []
     for i in ([int(v) - 1 for v in o.only.split(',')] if o.only else range(52)):
         m, shine = bake(i); rgba = np.zeros(m.shape + (4,), np.uint8); z = shine[..., None]; rgba[..., :3] = np.uint8(np.array([34, 30, 31.]) * (1 - z) + np.array([255, 250, 234.]) * z); rgba[..., 3] = np.uint8(np.maximum(m * (1 - shine), shine) * 255)
-        f = os.path.join(OUT, '%02d.webp' % (i + 1)); Image.fromarray(rgba, 'RGBA').save(f, 'WEBP', quality=50, alpha_quality=72, method=6); total += os.path.getsize(f); seen.append((i, m))
+        f = os.path.join(o.out, '%02d.webp' % (i + 1)); Image.fromarray(rgba, 'RGBA').save(f, 'WEBP', quality=50, alpha_quality=72, method=6); total += os.path.getsize(f); seen.append((i, m))
     print(len(seen), '장', total // 1024, 'KB')
     if o.sheet:
         c = 9; w, h = 210, 274; sh = Image.new('RGB', (c * w, (len(seen) + c - 1) // c * h), (238, 229, 210)); d = ImageDraw.Draw(sh)

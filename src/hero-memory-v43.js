@@ -366,7 +366,7 @@
     quake=8+lv*1.6;
     if(b.auto){autoWord(b,t,lv);return;}
     if(duo&&ready('cutin')&&ready(cutinKey('seoha-b')))cut={t0:t,lv:lv,name:b.name,auto:!!b.auto,hero:'seoha-b',union:true,at:cutAt(s,H),label:unionText('unionName','윤서하 · 기억사수')};
-    else if(!duo&&ready('cutin'))cut={t0:t,lv:lv,name:b.name,auto:!!b.auto,at:cutAt(s,H)};else texts.push({text:b.name.split(' · ').map(function(name){return localText(name);}).join(' · '),sub:localText('필살 Lv.{n}',{n:lv}),t0:t,x:b.x,y:b.y-70,big:true});
+    else if(!duo&&ready('cutin'))cut={t0:t,lv:lv,name:b.name,auto:!!b.auto,at:cutAt(s,H),flip:cutFlip(s,b)};else texts.push({text:b.name.split(' · ').map(function(name){return localText(name);}).join(' · '),sub:localText('필살 Lv.{n}',{n:lv}),t0:t,x:b.x,y:b.y-70,big:true});
   }
   /* 자동 필살(피격 직전)은 띠를 펴지 않는다(12-31 심사): 실수한 순간이 가장 큰 연출이 되고, 띠가 피할 탄과 보스를 가렸다. 영웅 머리 위 짧은 글로만 알린다 */
   function autoWord(b,t,lv){texts.push({text:localText('자동 필살 Lv.{n}',{n:lv}),t0:t,x:b.x,y:b.y,follow:true});}
@@ -376,7 +376,7 @@
     if(b.union)return;
     quake=7+lv*1.4;
     if(b.auto){autoWord(b,t,lv);return;}
-    if(ready(cutinKey(heroId(s))))cut={t0:t,lv:lv,name:b.name||heroBombName(s,lv),auto:!!b.auto,hero:heroId(s),at:cutAt(s,H),label:heroProfile(s).name};
+    if(ready(cutinKey(heroId(s))))cut={t0:t,lv:lv,name:b.name||heroBombName(s,lv),auto:!!b.auto,hero:heroId(s),at:cutAt(s,H),flip:cutFlip(s,b),label:heroProfile(s).name};
     else texts.push({text:b.name||heroBombName(s,lv),sub:localText(heroProfile(s).name)+' · '+localText('필살 Lv.{n}',{n:lv}),t0:t,x:b.x,y:b.y-70,big:true});
   }
   /* ── 윤서하 필살 '시계 폭풍'(사용자 11-20 "시계들이 맵안에서 막 돌아가는게 몇초간 지속 맵전역에 피해 입히는 이펙트까지"):
@@ -436,11 +436,16 @@
   var strikeLater=null; // 마지막 한 획은 레이저 묶음의 옅기 상한(STORM_CAP) 밖에서 온전한 먹으로 그린다
   function inkLater(g,go){if(strikeLater)strikeLater.push(go);else go(g);}
   function finishKit(){var K=kit();return K&&K.finishReady&&K.finishReady()&&inkOn()?K:null;}
+  /* 줄기의 밑동: 손끝에서 먹이 터져 나온 자리를 얹는다. 획의 끝이 곧게 잘린 채 영웅 머리 위에 떠 있었다(1-2 26차 심사 VFX) */
+  function strikeRoot(c,K,x,y,ang,fat,u,cold){
+    var o=Math.min(1,Math.max(.25,(u+.08)/.1)),dry=Math.max(0,(u-.2)/.26),tone=inkRed&&!cold?RED_INK:null,z=Math.min(1.5,fat);
+    K.splash(c,x+Math.cos(ang)*6,y+Math.sin(ang)*6,104*z*(.6+.4*o),{rot:ang+Math.PI/2,dry:dry,tone:tone,alpha:.95});K.clump(c,x+Math.cos(ang)*4,y+Math.sin(ang)*4,54*z*(.7+.3*o),{rot:2.1,dry:dry,tone:tone});
+  }
   function strikeInk(g,name,x0,y0,x1,y1,fat,u){ // 구운 붓 획이 있으면 그것으로: 단숨에 그어지고, 한 번 뒤집혀 번쩍이고(번개), 갈라지며 마른다
     var K=finishKit(),bolt=name==='bolt',flash=bolt&&u>.075&&u<.125;if(!K)return false;
     if(u<=0||!strikeCut.on){strikeCut.on=true;strikeCut.cold=giveWay>.28;}if(u>=STRIKE_LIFE-.04)strikeCut.on=false; // 적의 붉은 예고가 떠 있을 때 긋는 마지막 획은 먹빛이다: 같은 붉은색이 예고를 덮어 어디가 맞을 자리인지 안 읽혔다(1-2 22차 심사 UX). 맞은 자리만 인주로 튄다
     var cold=strikeCut.cold;
-    inkLater(g,function(c){c.save();c.globalAlpha=strikeFade(u)*(1-(cold?.3:.42)*giveWay);K.finish(c,name,x0,y0,x1,y1,{head:strikeHead(u),dry:(u-.17)/.24,fat:fat*(u<0?.86:u<.06?1.14-u*2.3:1-Math.max(0,u-.2)*.4),flip:flash,gray:!inkRed||cold,blood:inkRed&&!cold});c.restore();});return true;
+    inkLater(g,function(c){c.save();c.globalAlpha=strikeFade(u)*(1-(cold?.3:.42)*giveWay);K.finish(c,name,x0,y0,x1,y1,{head:strikeHead(u),dry:(u-.17)/.24,fat:fat*(u<0?.86:u<.06?1.14-u*2.3:1-Math.max(0,u-.2)*.4),flip:flash,gray:!inkRed||cold,blood:inkRed&&!cold});if(bolt)strikeRoot(c,K,x0,y0,Math.atan2(y1-y0,x1-x0),fat,u,cold);c.restore();});return true;
   }
   /* 맞은 자리(12-25 심사 "번개가 보스를 맞힌 느낌이 없다"): 번개는 과녁에서 먹 불꽃이 터지고 속에 인주가 한 번 비친다. 시침 베기는 획이 나간 쪽으로 먹이 뿜는다 */
   function strikeHit(g,x,y,ang,u,size,cutting,after){ // after: 둘째 획. 절정의 한 컷(바탕이 비는 순간)은 첫 획만 갖는다
@@ -523,6 +528,17 @@
   /* 서하의 마지막 한 획이 가르는 쪽(1-2 20차 심사 연출: 필살을 몇 번 써도 늘 같은 각도였다): 쓸 때마다 가파르게, 누워서, 반대쪽에서 벤다. 같은 필살 안에서는 바뀌지 않는다 */
   var CUTS=[[-.608,.794],[.66,.751],[-.86,.51],[.37,.929],[-.33,.944],[.84,.543]],cutTurn=-1;
   function cutWay(o){if(!o.cutWay)o.cutWay=CUTS[(cutTurn=(cutTurn+1)%CUTS.length)];return o.cutWay;}
+  var NEEDLE=430,RIM='#fbf6e8';
+  function bigNeedle(g,K,cx,cy,a,v,alpha,lv,boss){
+    var i,fat=1.5+lv*.07,F=finishKit(),d,ba,u,x,y,base=g.globalAlpha;if(!(alpha>.02))return;
+    g.save();raw(1);
+    for(i=4;i>0;i--){d=a-v*.085*i;if(v*i<.1)continue;K.hand(g,cx,cy,d,NEEDLE-5*i,{fat:fat*(1-.07*i),alpha:alpha*(.46-.1*i)});} // 지나온 잔상 넷: 뒤로 갈수록 가늘고 옅다
+    if(F&&v>.3)for(i=0;i<2;i++){d=a-v*(.42+.2*i);F.finish(g,'slash',cx+Math.cos(d)*60,cy+Math.sin(d)*60,cx+Math.cos(d)*(NEEDLE-40*i),cy+Math.sin(d)*(NEEDLE-40*i),{head:1,dry:.7,fat:1.1-.3*i,alpha:alpha*(.5-.2*i),gray:true,flip:i%2>0,back:true,wake:true});}
+    for(i=0;i<6;i++)K.hand(g,cx+Math.cos(i*TAU/6)*2.3,cy+Math.sin(i*TAU/6)*2.3,a,NEEDLE,{fat:fat,tone:RIM,alpha:alpha});K.hand(g,cx,cy,a,NEEDLE,{fat:fat,alpha:alpha});
+    if(boss&&F){x=boss[0];y=boss[1];d=Math.hypot(x-cx,y-cy);ba=Math.atan2(y-cy,x-cx);u=d<34?2:((a-ba)%TAU+TAU)%TAU/.95;
+      if(u<1&&v>.15){g.globalAlpha=base;F.splash(g,x,y,150*(.5+.6*(1-Math.pow(1-u,3))),{rot:ba+Math.PI,dry:u*1.2,alpha:alpha*(1-u*u)});F.clump(g,x,y,96*(.5+.5*u),{rot:ba*2,dry:u,tone:inkRed?RED_INK:null,alpha:alpha*(1-u)});}}
+    raw(-1);g.restore();
+  }
   function paintStorm(g,K,o,age,W,H,t,S){
     var lv=o.lv,cx=W/2,cy=H*.4,tone=kitTone(false),deep=inkRed?RED_DARK:null,i,k,c,out=Math.max(0,Math.min(1,(S.hit-.14)/.6)),still=S.hit>0?Math.sin(S.hit*62)*.045*Math.exp(-S.hit*8):0; // 열두 시를 친 바늘이 부르르 떨다 멈춘다
     if(lv>=3)for(i=0;i<Math.min(o.duo?1:2,lv-2);i++){ // 3단계부터 화면 가장자리에서 큰 톱니가 맞물려 돈다
@@ -531,8 +547,8 @@
       var a=-Math.PI/2+S.ease*TAU+still,b=-Math.PI/2-S.ease*TAU-still,d=Math.PI/2+S.ease*TAU*1.5+still,v=Math.min(1.25,S.speed);
       if(lv>=7&&Brush&&Brush.ready()){g.save();g.globalAlpha*=.6*S.end;for(i=0;i<12;i++){var u=TAU*i/12-Math.PI/2-S.ease*.5,q0=i%3?190:178,q1=i%3?214:236;Brush.seg(g,cx+Math.cos(u)*q0,cy+Math.sin(u)*q0,cx+Math.cos(u)*q1,cy+Math.sin(u)*q1,i%3?5:9,{tone:'red',seed:i,under:0,one:true});}g.restore();} // 7단계: 전장을 두른 큰 시각 눈금(붓으로 찍은 열두 획)
       trailOf(g,cx,cy,430,a-v,a,.62*S.end,1);
-      if(rayLater&&giveWay>.3)rayLater.push(function(u){K.hand(u,cx,cy,a,430,{fat:1.25+lv*.05,alpha:S.end*Math.min(1,giveWay*1.6)});}); // 예고에 길을 비켜도 큰 바늘 하나는 짙은 먹으로 남는다: 컷인과 마지막 한 획 사이가 빈 판으로 보였다(1-2 18차 심사 연출)
-      K.hand(g,cx,cy,a,430,{fat:1.25+lv*.05,tone:tone,alpha:.95*S.end});
+      // 큰 바늘(1-3, 24차 심사 VFX "시계 폭풍 가운데 토막이 약하다"): 반투명한 붉은 막대 대신 한지 테를 두른 짙은 먹 바늘. 지나온 자리에 마른 잔상 셋이 남고, 보스를 쓸고 지날 때마다 그 몸에서 먹이 튄다
+      var big=function(u){bigNeedle(u,K,cx,cy,a,v,S.end,lv,o.bossAt);};if(rayLater)rayLater.push(big);else big(g);
       if(lv>=4)K.hand(g,cx,cy,b,300,{fat:1.05+lv*.04,tone:washTone(),alpha:.9*S.end});
       if(lv>=7&&!o.duo)K.hand(g,cx,cy,d,205,{fat:.95,tone:tone,alpha:.9*S.end});
     }
@@ -697,20 +713,22 @@
   function speedStroke(g,x0,x1,y,th){ // 갈필 속도선: 가운데가 굵고 양끝이 가늘게 빠진다
     var n=8,i;g.beginPath();g.moveTo(x0,y);for(i=1;i<n;i++){var u=i/n,w=th*Math.sin(Math.PI*u)*(.7+.3*Math.sin(i*2.7+y));g.lineTo(x0+(x1-x0)*u,y-w);}g.lineTo(x1,y);for(i=n-1;i>0;i--){var u2=i/n;g.lineTo(x0+(x1-x0)*u2,y+th*Math.sin(Math.PI*u2)*.45);}g.closePath();g.fill();
   }
+  /* 컷인이 늘 오른쪽에서만 열려 여덟 번째에는 같은 도장으로 보였다(24차 심사 구도·연출): 부를 때마다 좌우가 번갈아 열리고, 스테이지마다 첫 방향이 다르다 */
+  var cutTurn=0;function cutFlip(s,b){return b.auto?false:((s.stageIndex|0)+(cutTurn++))%2===1;}
   function drawCutin(g,t,W,H){
     if(!cut)return false;var age=t-cut.t0;if(age>CUT_LIFE||age<0){cut=null;return false;}
     var lv=cut.lv,ink=inkOn(),seoha=isSeoha(cut.hero),portrait=cutPortrait(cut.hero),open=Math.min(1,age/.13),close=age>CUT_LIFE-.16?(age-(CUT_LIFE-.16))/.16:0,ease=1-Math.pow(1-open,3);
     var auto=!!cut.auto,bandH=auto?64+lv*4:118+lv*9,cy=auto?H*.12:cut.at||H*.4,ang=auto?-.08:-.11,i,subY=bandH*.5-(auto?12:22); // 자동 필살(피격 직전)은 영웅이 탄을 읽어야 하는 순간이라 화면 위쪽 좁은 띠로만(11-18 심사: 가운데를 가림)
     raw(1);g.save();g.globalCompositeOperation='source-over';
     if(!auto){g.globalAlpha=CUT_HUSH*(1-close)*Math.min(1,age/.08);g.fillStyle=ink?'rgb(30,26,24)':'rgb(4,10,20)';g.fillRect(-12,-12,W+24,H+24);} // 화면을 한 겹 누른다(자동 필살은 누르지 않는다)
-    g.translate(W/2,cy-close*40);g.rotate(ang);g.globalAlpha=1-close;
+    g.translate(W/2,cy-close*40);if(cut.flip)g.scale(-1,1);g.rotate(ang);g.globalAlpha=1-close;
     var L=W*1.5,x0=L/2-L*ease; // 오른쪽에서 열린다
     if(lv>=7){g.fillStyle=ink?'rgba(244,236,218,.38)':'rgba(10,22,40,.4)';g.fillRect(x0,-bandH*.5-22,L,bandH+44);g.fillStyle=ink?'rgba(30,26,24,.85)':seoha?'rgba(195,155,88,.7)':'rgba(120,230,255,.7)';brushEdge(g,x0,L/2,-bandH*.5-22,7,lv*97+3);brushEdge(g,x0,L/2,bandH*.5+22,7,lv*31+5);} // 7단계: 바깥에 한 겹 더
     g.save();g.beginPath();g.rect(x0,-bandH/2,L,bandH);g.clip();
     g.fillStyle=ink?'rgb(244,236,218)':seoha?'rgba(9,25,28,.94)':'rgba(10,22,40,.92)';g.fillRect(-L/2,-bandH/2,L,bandH); // 한지 띠
     g.fillStyle=ink?'rgb(30,26,24)':seoha?timeColor(false):'rgba(140,235,255,1)'; // 먹 속도선(갈필 획). 부제 줄은 비운다
     for(i=0;i<4+lv*3;i++){var sy=-bandH/2+((i*37.7)%bandH);if(Math.abs(sy-subY)<9)continue;var sl=60+((i*53)%120),sx=L/2-((age*900*(1+(i%3)*.4)+i*71)%(L+sl));g.globalAlpha=(1-close)*.45;speedStroke(g,sx,sx+sl,sy,.8+((i*13)%5)*.45);}
-    g.globalAlpha=1-close;var ph=bandH*1.65,pw=ph*portrait.width/portrait.height,px=W*.3+lv*2-age*22+(1-ease)*80,top=-bandH*.56; // 초상: 띠 오른쪽, 두건·얼굴·총이 띠 안에 든다(제목과 겹치지 않게)
+    g.globalAlpha=1-close;var ph=bandH*1.65,pw=ph*portrait.width/portrait.height,px=W*(seoha?.275:.3)+lv*2-age*22+(1-ease)*80,top=-bandH*.56; // 초상: 띠 오른쪽, 두건·얼굴·총이 띠 안에 든다(제목과 겹치지 않게)
     if(ink)g.globalCompositeOperation='multiply';
     if(cut.union){
       var partner=cutPortrait('memory'),compH=bandH*1.3,compW=compH*partner.width/partner.height,entry=(1-ease)*70-age*9;
@@ -724,14 +742,14 @@
     g.restore();
     g.fillStyle=ink?'rgb(30,26,24)':seoha?timeColor(true):'rgba(140,235,255,1)';g.globalAlpha=1-close;brushEdge(g,x0,L/2,-bandH/2,5+lv*.6,lv*13+1);brushEdge(g,x0,L/2,bandH/2,5+lv*.6,lv*7+2); // 띠 위아래 붓 테두리
     // 필살 이름: 띠 왼쪽에 굵은 붓글씨, 아래에 작게 단계
-    var tx=-W*.36+(1-ease)*60;g.globalAlpha=(1-close)*Math.min(1,Math.max(0,(age-.08)/.12));g.textAlign='left';g.textBaseline='middle';
+    var flip=cut.flip?-1:1,tx=(-W*.36+(1-ease)*60)*flip;if(flip<0)g.scale(-1,1);g.globalAlpha=(1-close)*Math.min(1,Math.max(0,(age-.08)/.12));g.textAlign=flip<0?'right':'left';g.textBaseline='middle';
     var fs=cut.union?(auto?16:24):(auto?17+lv:27+lv);
     g.font='700 '+fs+'px '+SERIF;
     var titles=(cut.union?cut.name.split(' · '):[cut.name]).map(function(name){return localText(name);});
     if(g.measureText){var tw=Math.max.apply(null,titles.map(function(name){return g.measureText(name).width;}));if(tw>W*.63)g.font='700 '+Math.max(12,Math.floor(fs*W*.63/tw))+'px '+SERIF;}
     g.lineWidth=cut.union?3:5;g.strokeStyle=ink?'rgba(244,236,218,.95)':'rgba(0,0,0,.8)';g.fillStyle=ink?'rgb(30,26,24)':'#dff8ff';
     for(var j=0;j<titles.length;j++){var ny=cut.union?(auto?-18+j*19:-23+j*30):auto?-4:-6;g.strokeText(titles[j],tx,ny,W*.67);g.fillText(titles[j],tx,ny,W*.67);}
-    g.font='700 '+(auto?11:13)+'px '+SERIF;g.lineWidth=3;var sub=(seoha?localText(cut.label||'윤서하'):localText(cut.auto?'피격 직전':'기억사수'))+' · '+localText(cut.auto?'자동 필살 Lv.{n}':'필살 Lv.{n}',{n:lv});g.strokeText(sub,tx+2,subY,W*.82);g.fillText(sub,tx+2,subY,W*.82);
+    g.font='700 '+(auto?11:13)+'px '+SERIF;g.lineWidth=3;var sub=(seoha?localText(cut.label||'윤서하'):localText(cut.auto?'피격 직전':'기억사수'))+' · '+localText(cut.auto?'자동 필살 Lv.{n}':'필살 Lv.{n}',{n:lv});g.strokeText(sub,tx+2*flip,subY,W*.82);g.fillText(sub,tx+2*flip,subY,W*.82);
     g.restore();raw(-1);return true;
   }
   function unionText(key,fallback){return global.HapilI18n?global.HapilI18n.t(key):fallback;}
@@ -808,12 +826,14 @@
     if(sub){g.globalAlpha*=.7;g.fillRect(x-w*.55,y+8,w*1.1,15);}g.restore();
   }
   function wording(t){for(var i=0;i<texts.length;i++)if((texts[i].shown||texts[i].follow)&&t-texts[i].t0<1)return true;return false;} // 영웅 곁에 글이 떠 있나: 그동안 점수 글은 비켜 준다(1-2 16차 심사 UX)
-  /* 글은 한 번에 하나만(1-2 23차 심사 UX "필살 Lv.4, 자동 필살 Lv.4, 무자비 낙하가 한꺼번에 뜬다"): 성장을 알리는 글은 급하지 않으니, 피할 것이나 다른 글이 있는 동안 기다렸다가 잠잠해지면 뜬다(길어야 6초) */
-  function waits(o,t,busy){if(!o.growth||o.shown)return false;if(o.born===undefined)o.born=t;if(t-o.born<6&&(busy||texts.some(function(q){return q!==o&&(!q.growth||q.shown);}))){o.t0=t;return true;}o.shown=true;o.t0=t;return false;}
+  /* 글은 한 번에 하나만(1-2 23차 심사 UX "필살 Lv.4, 자동 필살 Lv.4, 무자비 낙하가 한꺼번에 뜬다"): 성장을 알리는 글은 급하지 않으니, 피할 것이나 다른 글이 있는 동안 기다렸다가 잠잠해지면 뜬다*/
+  function waits(o,t,busy){if(!o.growth||o.shown)return false;if(o.born===undefined)o.born=t;if(busy||texts.some(function(q){return q!==o&&(!q.growth||q.shown);})){o.t0=t-o.born>24?-99:t;return true;}o.shown=true;o.t0=t;return false;} // 1-3: 여섯 초가 지나면 싸움 한가운데에 끼어들던 것을, 끝내 틈이 없으면 말없이 지운다(공격이 세진 것은 탄이 말한다)
   function drawTexts(g,t,above,busy){ // above: 판 아래에 보스 신호 띠가 떠 있으면 글을 영웅 머리 위로 옮긴다
     drawCutin(g,t,360,640);
-    var rows=[];for(var i=texts.length-1;i>=0;i--){var o=texts[i];if(waits(o,t,busy))continue;var age=t-o.t0,life=o.big?1.6:1.1;if(age>life){texts.splice(i,1);continue;}
-      var a=age<.12?age/.12:1-Math.max(0,age-life*.6)/(life*.4),y=o.y-age*16,x=Math.max(70,Math.min(290,o.x));if(o.follow&&heroAt){x=Math.max(70,Math.min(290,heroAt[0]));y=heroAt[1]<560&&!(above&&heroAt[1]>500)?heroAt[1]+62:heroAt[1]-78;}else if(o.growth&&heroAt){x=Math.max(70,Math.min(290,heroAt[0]));y=Math.max(96,heroAt[1]-72-age*10);} // 성장 글은 늘 머리 위에서 따라온다(15차: 글 조각이 영웅 머리를 덮었다). 자동 필살 글은 영웅을 따라다닌다(제자리에 두면 움직인 영웅이 덮었다)
+    var rows=[];for(var i=texts.length-1;i>=0;i--){var o=texts[i];if(waits(o,t,busy)){if(o.t0<0)texts.splice(i,1);continue;}var age=t-o.t0,life=o.big?1.6:1.1;if(age>life){texts.splice(i,1);continue;}
+      if(o.cut===undefined&&(above&&(o.follow||o.growth)||o.growth&&busy&&age>.5))o.cut=t;if(t-o.cut>.16){texts.splice(i,1);continue;} // 행동 지시나 새 공격이 뜨면 자리를 내준다
+      
+      var a=(age<.12?age/.12:1-Math.max(0,age-life*.6)/(life*.4))*(o.cut===undefined?1:1-(t-o.cut)/.16),y=o.y-age*16,x=Math.max(70,Math.min(290,o.x));if(o.follow&&heroAt){x=Math.max(70,Math.min(290,heroAt[0]));y=heroAt[1]<560&&!(above&&heroAt[1]>500)?heroAt[1]+62:heroAt[1]-78;}else if(o.growth&&heroAt){x=Math.max(70,Math.min(290,heroAt[0]));y=Math.max(96,heroAt[1]-72-age*10);} // 성장 글은 늘 머리 위에서 따라온다(15차: 글 조각이 영웅 머리를 덮었다). 자동 필살 글은 영웅을 따라다닌다(제자리에 두면 움직인 영웅이 덮었다)
       var up=o.big?19:13,down=o.sub?20:5;rows.forEach(function(r){if(Math.abs(r[0]-x)<150&&y+down>r[1]&&y-up<r[2])y=r[1]-down;});rows.push([x,y-up,y+down]); // 한꺼번에 뜬 글(필살과 공격이 같이 오를 때)은 겹치지 않게 위로 쌓는다. 새 글일수록 제자리다
       raw(1);g.save();g.globalAlpha=a;g.textAlign='center';g.font=(o.big?'700 20px ':'700 13px ')+SERIF;g.lineWidth=3;g.strokeStyle='rgba(255,253,246,.9)';g.fillStyle='rgba(30,26,24,1)';
       if(!inkOn()){g.strokeStyle='rgba(0,0,0,.7)';g.fillStyle='#bff6ff';}var line=localText(o.text),width=Math.min(x,360-x)*2-8;if(inkOn()&&!o.big)wordStrip(g,x,y-4.5,Math.min(width,g.measureText(line).width),o.sub);g.strokeText(line,x,y,width);g.fillText(line,x,y,width);
