@@ -438,7 +438,9 @@
   function finishKit(){var K=kit();return K&&K.finishReady&&K.finishReady()&&inkOn()?K:null;}
   function strikeInk(g,name,x0,y0,x1,y1,fat,u){ // 구운 붓 획이 있으면 그것으로: 단숨에 그어지고, 한 번 뒤집혀 번쩍이고(번개), 갈라지며 마른다
     var K=finishKit(),bolt=name==='bolt',flash=bolt&&u>.075&&u<.125;if(!K)return false;
-    inkLater(g,function(c){c.save();c.globalAlpha=strikeFade(u)*(1-.42*giveWay);K.finish(c,name,x0,y0,x1,y1,{head:strikeHead(u),dry:(u-.17)/.24,fat:fat*(u<0?.86:u<.06?1.14-u*2.3:1-Math.max(0,u-.2)*.4),flip:flash,gray:!inkRed,blood:inkRed});c.restore();});return true;
+    if(u<=0||!strikeCut.on){strikeCut.on=true;strikeCut.cold=giveWay>.28;}if(u>=STRIKE_LIFE-.04)strikeCut.on=false; // 적의 붉은 예고가 떠 있을 때 긋는 마지막 획은 먹빛이다: 같은 붉은색이 예고를 덮어 어디가 맞을 자리인지 안 읽혔다(1-2 22차 심사 UX). 맞은 자리만 인주로 튄다
+    var cold=strikeCut.cold;
+    inkLater(g,function(c){c.save();c.globalAlpha=strikeFade(u)*(1-(cold?.3:.42)*giveWay);K.finish(c,name,x0,y0,x1,y1,{head:strikeHead(u),dry:(u-.17)/.24,fat:fat*(u<0?.86:u<.06?1.14-u*2.3:1-Math.max(0,u-.2)*.4),flip:flash,gray:!inkRed||cold,blood:inkRed&&!cold});c.restore();});return true;
   }
   /* 맞은 자리(12-25 심사 "번개가 보스를 맞힌 느낌이 없다"): 번개는 과녁에서 먹 불꽃이 터지고 속에 인주가 한 번 비친다. 시침 베기는 획이 나간 쪽으로 먹이 뿜는다 */
   function strikeHit(g,x,y,ang,u,size,cutting,after){ // after: 둘째 획. 절정의 한 컷(바탕이 비는 순간)은 첫 획만 갖는다

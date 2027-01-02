@@ -47,7 +47,7 @@
   var img={},want=0,got=0;
   function start(done){ // 그림 다섯 장. 없으면 조용히 아무것도 그리지 않는다(규칙은 그대로 돈다)
     if(want||typeof Image==='undefined')return;
-    ['flowers','petals','dabs','wash','bloom'].forEach(function(k){want++;var im=new Image();im.onload=function(){img[k]=im;got++;if(k==='petals')rimmed(im);if(k==='wash')wet();if(done)done();};im.src=BASE+k+'.webp?v=20270131-woodcut';});
+    ['flowers','petals','dabs','wash','bloom'].forEach(function(k){want++;var im=new Image();im.onload=function(){img[k]=im;got++;if(k==='petals')rimmed(im);if(k==='wash')wet();if(done)done();};im.src=BASE+k+'.webp?v=20270202-cast';});
   }
   function ready(){return want>0&&got===want;}
   function rimmed(im){ // 적에게 날아가는 꽃잎은 한지빛 테를 둘러 탄·배경과 떼어 놓는다
@@ -172,6 +172,9 @@
   function strength(s){return s&&s.hue?rim.s!==undefined?rim.s:RIM[levelShown(s)]:0;}
   /* 가운데 길의 안개도 3단계부터 물든다. 앱이 한지빛 안개와 이 비율로 섞는다 */
   function mist(s,dt){var want=s&&s.hue&&ready()&&!st.wait?[0,0,.25,.8,1,1][levelShown(s)]:0;st.mist+=(want-st.mist)*Math.min(1,dt*3);return Math.abs(want-st.mist)<.02?st.mist=want:st.mist;}
+  /* 그곳의 그늘색과 모서리에 걸리는 빛색(1-2 22차 심사 조명): 벽의 주색을 깊게, 길의 옅은 색에 주색을 조금 섞어. 부 번호로 된 표를 자리 번호로 읽어 보스 구름이 먼저 들른 차례대로 보라로 물들던 것을 여기서 바로잡는다 */
+  function shadeColor(s,stages){return rgb(PARTS[partOf(s,stages)].c[0]).map(function(v){return Math.round(10+v*.3);}).join(',');}
+  function glintColor(s,stages,lit){var P=PARTS[partOf(s,stages)],l=rgb(P.l),c=rgb(P.c[0]),t=lit?lit.split(','):[255,250,236];return l.map(function(v,i){return Math.min(255,Math.round(v*.52+c[i]*.06+t[i]*.44));}).join(',');}
   function mistColor(s,stages){var c=rgb(PARTS[partOf(s,stages)].l);return c.map(function(v,i){return Math.round(v*.62+[252,248,238][i]*.38);}).join(',');}
   /* 이야기의 색(12-31 심사: 절정인 보스전이 가장 회색이었다). 스친 만큼 차는 색(h.lv) 말고도, 판이 깊어질수록 앱이 정한 바닥값(st.floor)까지는 늘 물들어 있다. 그림만의 값이라 화력·점수·단추의 게이지는 그대로다 */
   function levelShown(s){var h=s.hue;return h.until&&s.tick<h.until||st.floor===5?5:h.lost>0&&s.tick-h.lost<DRY?0:Math.max(h.lv,st.floor);} // 맞으면 색이 한순간 다 빠졌다가, 남은 만큼만 영웅 자리에서 다시 번져 나온다
@@ -443,5 +446,5 @@
     var c=B[key]=make(N,N),h=c.getContext('2d');raw(1);h.drawImage(mask,0,0);h.globalCompositeOperation='source-in';h.fillStyle=color;h.fillRect(0,0,N,N);raw(-1);return c;
   }
   function stamp(g,part,x,y,rot,z,a){faceAt(g,PARTS[part].k,x,y,rot,z,a);} // 붓길 편대가 쓰는 꽃 도장
-  global.HapilInkHue={wear:wear,stamp:stamp,petal:function(g,part,f,x,y,rot,z,a){petalAt(g,PARTS[part].k,f,x,y,rot,z,a,true);},shed:shed,easel:easel,start:start,ready:ready,reset:reset,ground:ground,groundOn:groundOn,flowersOn:flowersOn,lamp:lamp,keepClear:keepClear,under:under,foot:foot,shots:shots,mid:mid,count:count,tick:tick,onEvent:onEvent,partOf:partOf,lookOf:lookOf,tintSeam:tintSeam,margin:margin,strength:strength,hush:hush,flare:flare,mist:mist,mistColor:mistColor,PARTS:PARTS,images:img,state:st};
+  global.HapilInkHue={wear:wear,shadeColor:shadeColor,glintColor:glintColor,stamp:stamp,petal:function(g,part,f,x,y,rot,z,a){petalAt(g,PARTS[part].k,f,x,y,rot,z,a,true);},shed:shed,easel:easel,start:start,ready:ready,reset:reset,ground:ground,groundOn:groundOn,flowersOn:flowersOn,lamp:lamp,keepClear:keepClear,under:under,foot:foot,shots:shots,mid:mid,count:count,tick:tick,onEvent:onEvent,partOf:partOf,lookOf:lookOf,tintSeam:tintSeam,margin:margin,strength:strength,hush:hush,flare:flare,mist:mist,mistColor:mistColor,PARTS:PARTS,images:img,state:st};
 })(typeof window!=='undefined'?window:globalThis);

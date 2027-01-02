@@ -10,9 +10,9 @@ test('every main boss on the route has its own brush grain for wide bands',()=>{
   assert(seen>50);assert.deepEqual([...miss],[]);
   assert(src('arcade.html').indexOf('src/ink-bands-v43.js?v=')<src('arcade.html').indexOf('src/arcade-app-v43.js?v='));
 });
-test('the last attack tightens in four beats and never touches the engine',()=>{
+test('the last attack tightens in three beats and never touches the engine',()=>{
   const part=app.slice(app.indexOf('function standRise('),app.indexOf('var ringPass=false;'));
-  assert.match(part,/standBeat/);assert.match(part,/Math\.min\(3,Math\.floor\(standQ\*4\)\)/);
+  assert.match(part,/standBeat/);assert.match(part,/beat=standQ<\.3\?0:standQ<\.7\?2:3;/);
   assert.doesNotMatch(part,/\bs\.(?!boss\b)[a-zA-Z.]+\s*(=(?!=)|\+=|-=)/);
 });
 function pen(){const calls=[];return {calls,c:new Proxy({globalAlpha:1},{get:(o,k)=>k in o?o[k]:k==='getContext'?()=>pen().c:/^create/.test(k)?()=>({addColorStop(){}}):(...a)=>{calls.push([k,...a]);},set:(o,k,v)=>{o[k]=v;return true;}})};}

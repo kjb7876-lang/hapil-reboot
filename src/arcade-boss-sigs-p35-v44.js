@@ -98,7 +98,9 @@
   function slashArt(c,st,i,K){
     var l=i.span,dx=l[2]-l[0],dy=l[3]-l[1],len=Math.hypot(dx,dy),ux=dx/len,uy=dy/len,reach=i.live?len:len*(.2+.6*i.f),h=st.w*.4;
     c.globalAlpha=alpha(i);
-    if(K.brush&&st.w<18)return; // 감옥 네 변은 붓 획만으로 충분히 읽힌다
+    if(K.brush&&st.w<18){ // 감옥의 네 변: 틀이 아니라 그어진 검기다. 모서리에서 서로 엇갈려 지나가고 끝이 빠진다(1-2 22차 심사 미술: 네모난 액자로 보였다)
+      if(!i.live)return;var grow=Math.min(1,(i.k+1)/5),sd=Math.round(l[0]*3+l[1]),back=len>120?24:3,fore=len>120?30:3,ext=len>120;
+      S.taper(c,K,S.path(l[0]-ux*back,l[1]-uy*back,l[0]+ux*((len+fore)*grow),l[1]+uy*((len+fore)*grow),11,(sd%2?1:-1)*(ext?2.5:0)),function(t,q){return Math.max(.5,st.w*.5*(ext?Math.min(1,t*7+.1)*Math.min(1,(1-t)*6+.06):Math.min(1,.55+t*3))*(1+.22*Math.sin(t*5+sd)+.16*(S.chance(q*2.3+sd)-.5)));},{rim:3.6,dry:.75,seed:sd%37});return;}
     var go=i.live?Math.min(1,(i.k+1)/7):0,at=Math.min(len-60,70+16*i.f+go*(len-130));
     if(S.stamp(c,K,'p4_sword',l[0]+ux*at,l[1]+uy*at,150,Math.atan2(uy,ux)-Math.PI/2))return;
     c.beginPath();c.moveTo(l[0],l[1]);c.quadraticCurveTo(l[0]+ux*reach*.5-uy*h,l[1]+uy*reach*.5+ux*h,l[0]+ux*reach,l[1]+uy*reach);
@@ -111,6 +113,7 @@
     for(n=0;n<7;n++){var up=Math.min(1,(i.k-n*.9+1.5)/2.6);if(!(up>0))continue;var z=S.chance(n*3+st.t0),a=(n%2?-.82:.7)+(z-.5)*.34,off=(n-3)/3.2*w*.5,cx=(r[0]+r[2])/2+off*Math.sin(a)*(n%2?-1:1),cy=(r[1]+r[3])/2+off*Math.cos(a),L=w*(.62+.14*S.chance(n*7+st.t0)),fat=n<2?11:5.5+4*z;
       c.globalAlpha=a0;S.taper(c,K,S.path(cx-Math.cos(a)*L,cy-Math.sin(a)*L,cx+Math.cos(a)*L*(2*up-1),cy+Math.sin(a)*L*(2*up-1),20,(n%2?1:-1)*(10+12*z)),function(t){return Math.max(.4,fat*Math.pow(Math.sin(Math.PI*Math.min(1,t*.96+.02)),1.25)*(.55+.75*t));},{rim:2.6,dry:.5,seed:n+st.t0%31,fade:1});}
   }
+  function cageBody(K){return K.brush?.04:1;}
   function cageScene(c,q,T,K){
     var o=q.strokes.origin;if(!o||T<o.t||T>o.t+o.w+o.a)return;
     S.hint(c,K,o.dx,o.dy,15,Math.min(1,(T-o.t)/o.w));
@@ -123,9 +126,9 @@
     for(var n=0;n<4;n++){
       var hz=n%2===0,sg=n<2?-1:1,ax=hz?x-half:x+sg*half,ay=hz?y+sg*half:y-half,bx=hz?x+half:x+sg*half,by=hz?y+sg*half:y+half;
       if(n===sideN){var mx=(ax+bx)/2,my=(ay+by)/2,ux=hz?1:0,uy=hz?0:1;
-        out.push(k.bar(t,cw,life,ax,ay,mx-ux*door,my-uy*door,wd,{mute:true,quiet:true}));out.push(k.bar(t,cw,life,mx+ux*door,my+uy*door,bx,by,wd,{mute:true,quiet:true}));
+        out.push(k.bar(t,cw,life,ax,ay,mx-ux*door,my-uy*door,wd,{mute:true,quiet:true,body:cageBody}));out.push(k.bar(t,cw,life,mx+ux*door,my+uy*door,bx,by,wd,{mute:true,quiet:true,body:cageBody}));
         out.origin={dx:mx,dy:my,t:t,w:cw,a:life};
-      }else out.push(k.bar(t,cw,life,ax,ay,bx,by,wd,n===(sideN+1)%4?{}:{mute:true,quiet:true}));
+      }else out.push(k.bar(t,cw,life,ax,ay,bx,by,wd,n===(sideN+1)%4?{body:cageBody}:{mute:true,quiet:true,body:cageBody}));
     }
     // 감옥 안은 문이 닫힐 무렵 검기로 찬다.
     out.push(k.rect(t+cw+life-22-k.w(70),k.w(70),22,x-half+8,y-half+8,x+half-8,y+half-8,{art:cutsArt,body:0,cueLive:'gateClang'}));
@@ -144,15 +147,24 @@
       c.beginPath();c.arc(gx-R*.18,gy-R*.2,R*.12,0,TAU);c.fillStyle=K.paper;c.fill();return;}
     var r=i.rect,up=r[1]<=TOP+2,edgeY=up?r[3]:r[1],d=up?-1:1,pull=i.live?0:(1-i.f)*d*30,E=edgeY+pull;
     if(!K.brush){c.beginPath();c.moveTo(0,E);c.lineTo(W,E);ed(c,K,K.ink,i.live?3:1.8);return;}
-    // 살 주름: 눈꺼풀 안쪽으로 갈수록 옅어지는 굽은 획
-    for(n=0;n<5;n++){var fy=E+d*(40+n*26+n*n*3),fl=n%2?W*.42:W*.16,fr=n%2?W*1.04:W*.78;S.taper(c,K,S.path(fl-(n?0:W*.2),fy+d*(n%2?-6:5),fr,fy+d*(n%2?8:-4),16,(up?1:-1)*(20-n*3)*-1),function(t,q){return (3.4-n*.45)*Math.pow(Math.sin(Math.PI*Math.min(1,t*.97+.02)),1.3)*(.75+.5*S.chance(q+n*20));},{rim:0,dry:0,col:K.paper,fade:(i.live?.5:.3)-n*.06});} // 길이와 자리가 다른 주름: 끝에서 끝까지 나란히 그으면 줄무늬였다
+    /* 커다란 눈이 감긴다(1-2 22차 심사 미술 "가시 돋은 널빤지 두 장"): 틈 안에 눈동자가 비치고, 위아래 살에는 감기는 끝과 나란한 잔주름이 판화처럼 새겨진다 */
+    var pass,m,px,len,bow;
+    if(up&&st.sy!=null){var gap=Math.abs(st.sy-edgeY),ey=st.sy,I=78;c.save();c.beginPath();c.rect(0,E,W,Math.max(0,2*(ey-E)));c.clip();var g0=c.createRadialGradient(W/2,ey,8,W/2,ey,I);g0.addColorStop(0,'rgba(24,21,28,.5)');g0.addColorStop(.34,'rgba(24,21,28,.44)');g0.addColorStop(.4,'rgba(60,56,70,.16)');g0.addColorStop(.86,'rgba(60,56,70,.22)');g0.addColorStop(.95,'rgba(30,27,36,.42)');g0.addColorStop(1,'rgba(30,27,36,0)');
+      c.globalAlpha=i.live?.8:.25+.55*i.f;c.fillStyle=g0;c.fillRect(W/2-I,ey-gap-40,I*2,gap*2+80);c.strokeStyle='rgba(30,27,36,.5)';c.lineWidth=.9;c.beginPath();for(n=0;n<46;n++){a=n*TAU/46+S.chance(n)*.1;c.moveTo(W/2+Math.cos(a)*I*.42,ey+Math.sin(a)*I*.42);c.lineTo(W/2+Math.cos(a)*I*(.6+.3*S.chance(n+3)),ey+Math.sin(a)*I*(.6+.3*S.chance(n+3)));}c.stroke();
+      c.fillStyle='rgba(255,252,242,.8)';c.beginPath();c.ellipse(W/2-17,ey-13,9,6,-.5,0,TAU);c.fill();c.restore();}
+    c.save();c.beginPath();if(up)c.rect(0,r[1],W,Math.max(0,E-r[1]));else c.rect(0,E,W,K.low-E+4);c.clip();c.lineCap='round';c.strokeStyle=K.paper;
+    for(pass=0;pass<3;pass++){c.beginPath();
+      for(n=0;n<17;n++){if((n%6===1?2:n%2)!==pass)continue;y=E+d*(11+n*6.5+n*n*.95);bow=d*(30-n*1.2);px=function(u){var q=(u-W/2)/(W/2);return y+bow*q*q+d*2.6*Math.sin(u/37+n*1.7);};
+        for(x=-40+70*S.chance(n*2.7+d),m=0;x<W+20;m++){len=70+150*S.chance(n*5.3+m*3.1+d);c.moveTo(x,px(x));for(var v=1;v<=4;v++)c.lineTo(x+len*v/4,px(x+len*v/4));x+=len+14+60*S.chance(n*1.9+m*7.7);}}
+      c.globalAlpha=alpha(i)*(i.live?[.3,.24,.5][pass]:[.24,.2,.36][pass]);c.lineWidth=[.9,.7,1.7][pass];c.stroke();}
+    c.restore();
     // 속눈썹: 감기는 끝에서 살 쪽으로 말려 올라간다. 판정 밖(틈)으로는 나오지 않는다.
-    for(x=12,n=0;x<W;x+=19+S.chance(n)*9,n++){var o=(x-W/2)/(W/2),ln=24+S.chance(n+3)*15,bx=o*16;S.taper(c,K,[[x,E+d*3],[x+bx*.35,E+d*ln*.45],[x+bx*.9,E+d*ln*.82],[x+bx*1.7,E+d*ln]],function(t){return Math.max(.4,3.4*(1-t));},{rim:i.live?0:2,dry:0,col:i.live?K.paper:null,flat:true,fade:i.live?.86:.8});}
-    S.taper(c,K,S.path(-10,E+d*4,W+10,E+d*4,14),function(t,q){return 4.6+(S.chance(q*3)-.5)*2;},{rim:i.live?5:3,dry:.5,flat:true});
+    for(x=10,n=0;x<W;x+=15+S.chance(n)*8,n++){var o=(x-W/2)/(W/2),ln=20+S.chance(n+3)*16,bx=o*17+(S.chance(n+7)-.5)*7;S.taper(c,K,[[x,E+d*2],[x+bx*.25,E+d*ln*.42],[x+bx*.85,E+d*ln*.8],[x+bx*1.9,E+d*ln]],function(t){return Math.max(.3,2.7*(1-t));},{rim:1.3,dry:0,flat:true,fade:i.live?.95:.75});}
+    S.taper(c,K,S.path(-10,E+d*4.5,W+10,E+d*4.5,14),function(t,q){return 4.6+1.5*Math.sin(t*9+2)+1.1*Math.sin(t*23);},{rim:i.live?3.4:2.6,dry:0,flat:true,seed:up?4:9});
   }
   S.define(28,'insomnia',{cueWarn:'inkSwell',cueLive:'gateClang',pose:POSE,art:lidArt,build:function(p,k,act,round){
     var out=[],w=Math.max(k.w(104),92),gh=k.pick([42,40,38]),hold=k.pick([60,66,72]),up=p.y>(TOP+H)/2;
-    function lids(t,sy,wn){out.push(k.rect(t,wn,hold,0,TOP,W,sy-gh));out.push(k.rect(t,wn,hold,0,sy+gh,W,H,{mute:true,quiet:true}));return t+wn+hold;}
+    function lids(t,sy,wn){out.push(k.rect(t,wn,hold,0,TOP,W,sy-gh,{sy:sy}));out.push(k.rect(t,wn,hold,0,sy+gh,W,H,{mute:true,quiet:true}));return t+wn+hold;}
     var sy=clamp(p.y+(up?-1:1)*k.pick([96,104,112]),TOP+gh+40,H-gh-30),t=lids(0,sy,w);
     // 눈꺼풀이 열리는 순간 눈동자가 틈을 따라 굴러온다. 틈을 벗어나 위나 아래로 나온다.
     var from=(round%2)?W+50:-50,v=k.pick([4.2,4.6,5])*(from<0?1:-1),pw=Math.max(k.w(56),52);

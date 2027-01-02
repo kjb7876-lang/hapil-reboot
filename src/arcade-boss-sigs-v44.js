@@ -277,15 +277,34 @@
     for(var i=0;i<2;i++){dx=l[i*4+2]-l[i*4];dy=l[i*4+3]-l[i*4+1];var h0=.05+.16*chance(seed%23+i*7),h1=1-.22*chance(seed%37+i*3);B.seg(c,l[i*4]+dx*h0,l[i*4+1]+dy*h0,l[i*4]+dx*h1,l[i*4+1]+dy*h1,(2+6*(1-u))*(i?.8:1),{one:true,seed:seed+21+i,alpha:a*(1-u),tone:'paper',under:.3});}
   }
   /* 꽂히는 힘(1-2 20차 심사 VFX: 예고와 여운은 큰데 맞는 순간이 약했다): 첫 열두 틱 동안 두 긴 변에서 먹이 바깥으로 튀고, 밀어낸 자리가 한지빛으로 번쩍인다 */
-  function spray(c,st,k,seed){
-    var u=k/12,out=1-Math.pow(1-u,3),r,l,x0,y0,dx,dy,L,T,n,i,s,t,d,z,a=c.globalAlpha;if(u>=1||st.kind!=='rect'&&st.kind!=='bar')return;
+  /* 튀는 것은 보스마다 다르다(1-2 22차 심사 VFX "맞는 순간이 어느 보스나 같은 틀이다"): 나무는 가시, 불은 불티, 유리는 조각, 성벽은 벽돌, 시계와 쇠사슬은 쇳조각, 회로는 번개, 금고는 동전, 천사는 깃, 늪과 바다는 물방울.
+     [조각 몇 배, 얼마나 커지나, 얼마나 멀리, 아래로 떨어지는 힘(음수면 떠오른다), 도는 빠르기, 몇 틱] */
+  var BITS={drop:[1.3,1,1.1,9,0,12],thorn:[1.7,3.6,1.3,5,1.2,17],ember:[2.3,2,1.2,-34,.4,19],shard:[1.6,3.9,1.5,12,3.2,17],brick:[1.3,4.4,1,36,1.5,19],scrap:[1.2,3.7,1.25,20,2.6,18],zig:[1,5.4,1.5,0,0,11],coin:[1.4,3.1,1.2,28,0,19],feather:[1.3,4.6,1.1,13,.9,20],needle:[2,4.8,1.7,0,0,12]};
+  var BIT_OF=('thorn feather drop ember needle thorn ember feather needle feather needle drop shard ember needle coin coin ember shard zig needle brick zig zig drop scrap thorn feather ember scrap scrap scrap brick scrap shard brick drop scrap drop brick thorn brick brick needle drop scrap zig thorn drop ember needle shard').split(' ');
+  function bitPath(c,kind,z,e,turn){ // 한 조각의 모양. 원점이 조각의 한가운데, x 가 날아가는 쪽
+    var w,i,n;c.beginPath();
+    if(kind==='thorn'){c.moveTo(z*1.5,0);c.quadraticCurveTo(-z*.2,-z*.55,-z*1.2,-z*.3*(1+e));c.lineTo(-z*.9,z*.34);c.quadraticCurveTo(0,z*.2,z*1.5,0);}
+    else if(kind==='ember'){c.moveTo(z*1.7,0);c.quadraticCurveTo(z*.1,-z*.8,-z*.9,-z*.1);c.quadraticCurveTo(-z*.1,z*.9,z*1.7,0);}
+    else if(kind==='shard'){c.moveTo(z*1.25,-z*.2);c.lineTo(-z*.25,-z*(.5+.4*e));c.lineTo(-z*.95,z*.15);c.lineTo(-z*.1,z*(.4+.3*e));}
+    else if(kind==='brick'){w=.72+.5*e;c.moveTo(-z*w,-z*.5);c.lineTo(z*w*.8,-z*.6);c.lineTo(z*w,z*.35);c.lineTo(z*.1,z*.55);c.lineTo(-z*w*.9,z*.42);}
+    else if(kind==='scrap'){n=3+Math.floor(e*2);for(i=0;i<=n;i++){w=-1+2*i/n;c.lineTo(z*w,-z*(.35+.3*(i%2)));}c.quadraticCurveTo(z*.5,z*.42,0,z*.3);c.quadraticCurveTo(-z*.6,z*.42,-z,-z*.1);}
+    else if(kind==='zig'){c.moveTo(-z*1.5,0);c.lineTo(-z*.35,-z*.52);c.lineTo(-z*.15,z*.02);c.lineTo(z*1.7,-z*(.2+.3*e));c.lineTo(z*.1,z*.5);c.lineTo(-z*.1,-z*.02);}
+    else if(kind==='coin'){w=Math.max(.16,Math.abs(Math.cos(turn)));for(i=0;i<12;i++)c.lineTo(Math.cos(i*TAU/12)*z*w,Math.sin(i*TAU/12)*z);c.closePath();if(w>.45){c.rect(-z*w*.26,-z*.26,z*w*.52,z*.52);}}
+    else if(kind==='feather'){c.moveTo(z*1.5,z*.1);c.quadraticCurveTo(z*.3,-z*.72,-z*1.1,-z*.3);c.lineTo(-z*.72,-z*.06);c.lineTo(-z*1.3,z*.06);c.quadraticCurveTo(z*.1,z*.32,z*1.5,z*.1);}
+    else{c.moveTo(z*1.9,0);c.lineTo(-z*.6,-z*.17);c.lineTo(-z*1.5,0);c.lineTo(-z*.6,z*.17);}
+    c.closePath();
+  }
+  function spray(c,st,k,seed,K){
+    var kind=BIT_OF[K.stage]||'drop',hero=K.hero,b=BITS[kind],u=k/b[5],out=1-Math.pow(1-u,3),r,l,x0,y0,dx,dy,L,T,n,i,s,t,d,z,a=c.globalAlpha,turn;if(u>=1||st.kind!=='rect'&&st.kind!=='bar')return;
     if(st.kind==='rect'){r=rectAt(st,k);if(r[3]-r[1]>=r[2]-r[0]){x0=(r[0]+r[2])/2;y0=r[1];dx=0;dy=1;L=r[3]-r[1];T=r[2]-r[0];}else{x0=r[0];y0=(r[1]+r[3])/2;dx=1;dy=0;L=r[2]-r[0];T=r[3]-r[1];}}
     else{l=barAt(st,k);dx=l[2]-l[0];dy=l[3]-l[1];L=Math.hypot(dx,dy)||1;dx/=L;dy/=L;x0=l[0];y0=l[1];T=st.w;}
-    /* 튄 먹은 둥근 머리에 꼬리가 달린 물방울이다: 획이 달린 쪽으로 비스듬히 날아가며 꼬리가 짧아지고, 끝에는 떨어진다. 옆으로 누운 타원이 고르게 박혀 점선으로 보였다(1-2 21차 심사 VFX) */
-    n=Math.max(7,Math.min(22,Math.round(L/30)));c.save();c.fillStyle='#17141a';
-    for(i=0;i<n;i++){s=chance(i*9.7+seed%29)<.5?1:-1;t=L*(i+1.6*chance(i*3.3+seed%41)-.3)/n;z=1+3.6*Math.pow(chance(i*5.9+seed%53),2);d=T/2-2+(8+34*chance(i*7.1+seed%37))*out*(1.25-z*.12);
-      var run=(.15+.95*chance(i*4.3+seed%31))*(d-T/2+2),px=x0+dx*(t+run)-dy*s*d,py=y0+dy*(t+run)+dx*s*d+9*u*u,ux=-dy*s*.8+dx*.5,uy=dx*s*.8+dy*.5+.9*u,ul=Math.hypot(ux,uy)||1,tail=z*(4.6*(1-u)+1.2);if(px<-6||px>W+6)continue;ux/=ul;uy/=ul;
-      c.globalAlpha=a*(1-u*u*u);c.beginPath();c.moveTo(px-ux*tail,py-uy*tail);c.quadraticCurveTo(px-ux*z-uy*z*.5,py-uy*z+ux*z*.5,px-uy*z,py+ux*z);c.arc(px,py,z,Math.atan2(ux,-uy),Math.atan2(-ux,uy),true);c.quadraticCurveTo(px-ux*z+uy*z*.5,py-uy*z-ux*z*.5,px-ux*tail,py-uy*tail);c.fill();}
+    /* 물방울은 둥근 머리에 꼬리가 달렸다: 획이 달린 쪽으로 비스듬히 날아가며 꼬리가 짧아지고, 끝에는 떨어진다. 옆으로 누운 타원이 고르게 박혀 점선으로 보였다(1-2 21차 심사 VFX) */
+    n=Math.max(8,Math.min(44,Math.round(L/30*b[0])));c.save();c.fillStyle='#17141a';
+    for(i=0;i<n;i++){s=chance(i*9.7+seed%29)<.5?1:-1;t=L*(i+1.6*chance(i*3.3+seed%41)-.3)/n;z=1+3.6*Math.pow(chance(i*5.9+seed%53),2);d=T/2-2+(8+34*chance(i*7.1+seed%37))*out*(1.25-z*.12)*b[2];
+      var run=(.15+.95*chance(i*4.3+seed%31))*(d-T/2+2),px=x0+dx*(t+run)-dy*s*d,py=y0+dy*(t+run)+dx*s*d+b[3]*u*u,ux=-dy*s*.8+dx*.5,uy=dx*s*.8+dy*.5+(b[3]>0?.9*u:b[3]<0?-1.4*u:0),ul=Math.hypot(ux,uy)||1,tail=z*(4.6*(1-u)+1.2);if(px<-6||px>W+6)continue;ux/=ul;uy/=ul;
+      c.globalAlpha=a*(1-u*u*u)*(kind==='drop'?1:.86)*(hero&&Math.hypot(px-hero.x,py-hero.y)<50?.3:1); // 영웅 곁에서는 옅게: 조각은 맞지 않는 그림이라 탄으로 읽히면 안 된다
+      if(kind!=='drop'){z=(1.1+.5*z)*b[1]*(kind==='ember'||kind==='zig'?1-.55*u:1);turn=b[4]*(u*3+chance(i*6.7)*6)*(s);c.save();if(kind==='feather')px+=7*Math.sin(u*5+i);c.translate(px,py);c.rotate(Math.atan2(uy,ux)+(kind==='coin'?0:turn*(kind==='thorn'||kind==='ember'||kind==='feather'?.3:1)));bitPath(c,kind,z,chance(i*8.9+seed%43),u*9+i*2);c.fill(kind==='coin'?'evenodd':'nonzero');if(z>3&&(kind==='brick'||kind==='shard'||kind==='scrap'||kind==='thorn')){c.globalAlpha*=.42;c.fillStyle='#efe6d2';c.scale(.62,.5);c.translate(-z*.1,-z*.34);bitPath(c,kind,z*.9,chance(i*8.9+seed%43),0);c.fill();c.fillStyle='#17141a';}c.restore();continue;}
+      c.beginPath();c.moveTo(px-ux*tail,py-uy*tail);c.quadraticCurveTo(px-ux*z-uy*z*.5,py-uy*z+ux*z*.5,px-uy*z,py+ux*z);c.arc(px,py,z,Math.atan2(ux,-uy),Math.atan2(-ux,uy),true);c.quadraticCurveTo(px-ux*z+uy*z*.5,py-uy*z-ux*z*.5,px-ux*tail,py-uy*tail);c.fill();}
     c.restore();
   }
   function rim(c,st,k,B,seed,width,broken,a,tone){
@@ -421,7 +440,7 @@
         if(st.kind==='disc')burst(c,st,k,K,seed);
         var wet=soak(c,st,k,B,seed,.96*body);if(!wet)fill(c,st,k,B,seed,.92*body,1,.6,K.hz);
         if(wet&&body>.4)engrave(c,st,k,K,seed);
-        if(k<12&&c.ellipse)spray(c,st,k,seed);
+        if(k<20&&c.ellipse)spray(c,st,k,seed,K);
         if(wet&&body>.4)slam(c,st,k,B,seed);else if(k<5&&!bare)ghost(c,st,k,B,seed,.6*(1-k/5),'paper');
         if(body&&!wet)rim(c,st,k,B,seed,4.4,false,.25+.75*body); // 0이면 그림이 판정 자리를 다 채운다(성벽 돌담)
       }else{
@@ -576,21 +595,46 @@
   function presses(st){return st.kind==='rect'&&!!(st.vx&&!st.vy&&st.y1-st.y0>H*.4||st.vy&&!st.vx&&st.x1-st.x0>=W-4);} // 벽째로 밀려오는 획: 멈출 자리까지를 위험으로 셈하면 남는 길이 정해진다
   function sweepOf(st){var a=rectAt(st,0),b=rectAt(st,st.active);return [Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[2],b[2]),Math.max(a[3],b[3])];}
   function openings(c,q,K){
-    var B=K.brush,T=q.age,hit=1e9,i,st,at,f=0,cov=0,edge=0,gap=[],flat=null,top=0,low=LOW,a=[],far,wet=99,r,on;if(!B||K.mono)return;
-    for(i=0;i<q.strokes.length;i++){st=q.strokes[i];if(st.kind==='safe'||st.kind==='hold')return;if(st.fake)continue;on=stateOf(st,T);
-      if(on===2){if(!presses(st))return;hit=Math.min(hit,T);}else if(on===1)hit=Math.min(hit,st.t0+st.warn);else if(on===3)wet=Math.min(wet,T-st.t0-st.warn-st.active);}
-    wet=Math.max(0,Math.min(1,(wet-3)/6));if(!wet)return; // 방금 맞은 먹이 마르기 전에는 열린 길이라고 하지 않는다(1-2 17차 심사 UX: 덜 걷힌 먹에 초록 테두리가 둘렸다)
-    for(i=0;i<q.strokes.length;i++){st=q.strokes[i];at=st.t0+st.warn;on=stateOf(st,T);if(st.fake||on!==1&&on!==2||on===1&&at>hit+5)continue;if(st.kind!=='rect'||(st.vx||st.vy||st.om)&&!presses(st))return;r=sweepOf(st);
-      var tall=r[3]>=H-44&&r[1]<=H*.6,broad=r[0]<=3&&r[2]>=W-3;if(tall===broad||flat!=null&&flat!==broad)return;flat=broad;f=Math.max(f,on===2?1:(T-st.t0)/Math.max(1,st.warn));if(tall)top=Math.max(top,r[1]);a.push(broad?[r[1],r[3]]:[Math.max(0,r[0]),Math.min(W,r[2])]);}
-    if(!a.length)return;far=flat?H:W;edge=flat?Math.min.apply(null,a.map(function(z){return z[0];})):0;a.sort(function(m,n){return m[0]-n[0];});
+    var B=K.brush,T=q.age,hit=1e9,i,st,at,f=0,cov=0,edge=0,gap=[],flat=null,top=0,low=LOW,a=[],far,wet=99,r,on,still=false,later=99,next=[];if(!B||K.mono)return false;
+    for(i=0;i<q.strokes.length;i++){st=q.strokes[i];if(st.kind==='safe'||st.kind==='hold')return false;if(st.fake)continue;on=stateOf(st,T);
+      if(on===2){if(!presses(st)){if(st.kind!=='rect'||st.vx||st.vy||st.om)return false;still=true;}hit=Math.min(hit,T);}else if(on===1)hit=Math.min(hit,st.t0+st.warn);else if(on===3)wet=Math.min(wet,T-st.t0-st.warn-st.active);}
+    wet=Math.max(0,Math.min(1,(wet-3)/6));if(!wet)return true; // 방금 맞은 먹이 마르기 전에는 열린 길이라고 하지 않는다(1-2 17차 심사 UX: 덜 걷힌 먹에 초록 테두리가 둘렸다)
+    for(i=0;i<q.strokes.length;i++){st=q.strokes[i];at=st.t0+st.warn;on=stateOf(st,T);if(st.fake||on!==1&&on!==2||on===1&&at>hit+5&&!still)continue;if(still&&on===1&&(st.kind!=='rect'||st.vx||st.vy)){later=Math.min(later,at-T);if(st.kind==='rect')next.push(rectAt(st,0));else if(st.kind==='bar')next.push([Math.min(st.x0,st.x1),Math.min(st.y0,st.y1),Math.max(st.x0,st.x1),Math.max(st.y0,st.y1)]);else if(later<46)return true;continue;}if(st.kind!=='rect'||(st.vx||st.vy||st.om)&&!presses(st))return false;r=sweepOf(st);
+      var tall=r[3]>=H-44&&r[1]<=H*.6,broad=r[0]<=3&&r[2]>=W-3;if(tall===broad||flat!=null&&flat!==broad)return false;flat=broad;f=Math.max(f,on===2?1:(T-st.t0)/Math.max(1,st.warn));if(tall)top=Math.max(top,r[1]);a.push(broad?[r[1],r[3]]:[Math.max(0,r[0]),Math.min(W,r[2])]);}
+    if(!a.length)return false;far=flat?H:W;edge=flat?Math.min.apply(null,a.map(function(z){return z[0];})):0;a.sort(function(m,n){return m[0]-n[0];});
     for(i=0;i<a.length;i++){if(a[i][0]-edge>=30)gap.push([edge,a[i][0]]);cov+=Math.max(0,Math.min(far,a[i][1])-Math.max(edge,a[i][0]));edge=Math.max(edge,a[i][1]);}
-    if(far-edge>=30)gap.push([edge,far]);if(cov<far*.42||!gap.length||gap.length>3)return;
-    c.save();c.globalAlpha=Math.min(1,.25+f*1.1)*wet;
+    if(far-edge>=30)gap.push([edge,far]);if(cov<far*.42||!gap.length||gap.length>3)return false;
+    gap=gap.filter(function(z){return !next.some(function(r){var lo=flat?r[1]:r[0],hi=flat?r[3]:r[2];return lo<z[1]-4&&hi>z[0]+4;});});if(!gap.length)return true; // 이어서 올 것이 서 있는 길은 가리키지 않는다
+    c.save();c.globalAlpha=Math.min(1,.25+f*1.1)*wet*Math.max(0,Math.min(1,(later-16)/24)); // 곧 다른 것이 이 길로 오면 초록은 먼저 물러난다
     // 지나갈 길은 한지가 환하게 드러난 자리다(1-1 12차 심사: 비취 줄 두 가닥만으로는 빈 길인지 몰랐다). 바탕이 살구빛이면 더 환하게: 붉은 면과 밝기로 갈린다(1-2 19차 심사 조명)
     gap.forEach(function(z,n){c.save();c.globalAlpha*=.62+.2*(B.warmth&&B.warmth()||0);if(flat)B.area(c,0,z[0]+5,W,z[1]-5,{tone:'paper',base:.9,reveal:0});else{B.area(c,z[0]+5,top+8,z[1]-5,low,{tone:'paper',base:.9,reveal:0});if(B.crown&&top>1)B.crown(c,z[0]+5,z[1]-5,top+8,-1,c.globalAlpha*.5,n*5+3,'paper',46);}c.restore();});
     gap.forEach(function(z,n){for(var e=0;e<2;e++){var p=e?z[1]-6:z[0]+6;if(p<9||p>far-9)continue;
       if(flat)B.seg(c,14,p,W-14,p,3.6,{tone:'jade',seed:n*2+e,one:true,under:.5});else B.seg(c,p,top+16,p,low-14,3.6,{tone:'jade',seed:n*2+e,one:true,under:.5});}});
-    c.restore();
+    c.restore();return true;
+  }
+  /* 피할 자리 표시 하나로(1-2 22차 심사 UX "초록 표시가 있는 공격과 없는 공격이 섞여 규칙으로 배우지 못한다"): 제 표시도 빈 길도 없는 큰 공격이면, 영웅에게서 가장 가까운 안전한 자리에 같은 비취색 고리를 세운다.
+     한 방마다 한 번만 고르고 그 자리를 지킨다. 다음 한 방에도 살 자리면 옮기지 않는다. 영웅 둘레가 별로 덮이지 않는 작은 공격에는 세우지 않는다 */
+  var ROOM_R=25,AROUND=126,NEED=.3,homes=typeof WeakMap==='function'?new WeakMap():null;
+  function livesAt(q,x,y,pr,from,to){ // from~to 틱 사이에 이 자리가 얼마나 여유로운가(가장 좁을 때의 거리)
+    var m=1e9,i,st,a,b,t;for(i=0;i<q.strokes.length;i++){st=q.strokes[i];if(st.fake||st.kind==='hold')continue;a=Math.max(from,st.t0+st.warn);b=st.t0+st.warn+st.active-1;if(a>to||a>b)continue;if(!(st.vx||st.vy||st.om||st.dr))b=Math.min(b,to); // 움직이는 획은 지나갈 길 전부를 본다
+      
+      for(t=a;;t=Math.min(b,t+5)){m=Math.min(m,margin(st,t-st.t0-st.warn,x,y,pr));if(m<=0)return m;if(t>=b||!(st.vx||st.vy||st.om||st.dr))break;}}
+    return m;
+  }
+  function homeOf(q,p){
+    var T=q.age,hit=1e9,i,st,at,h=homes&&homes.get(q),n=0,bad=0,a,r,x,y,m,v,best=null,top=-1e9;if(!homes)return null;
+    for(i=0;i<q.strokes.length;i++){st=q.strokes[i];if(st.fake||stateOf(st,T)!==1)continue;at=st.t0+st.warn;if(at<hit)hit=at;}
+    if(hit>1e8)return h&&h.spot&&T<h.until?h:null;
+    if(h&&h.hit===hit)return h.spot?h:null;
+    if(h&&h.spot&&livesAt(q,h.spot[0],h.spot[1],ROOM_R-6,T,hit+20)>0){h.hit=hit;h.until=hit+20;return h;}
+    h={hit:hit,from:T,until:hit+20,spot:null};homes.set(q,h);if(hit-T<18)return null;
+    for(r=0;r<=AROUND;r+=18)for(i=0,a=r?Math.round(r*.36):1;i<a;i++){x=p.x+Math.cos(i*TAU/a+.4)*r;y=p.y+Math.sin(i*TAU/a+.4)*r;if(x<ROOM_R+6||x>W-ROOM_R-6||y<250||y>H-46)continue;
+      n++;m=livesAt(q,x,y,4,T,hit+20);if(m<=0||livesAt(q,x,y,4,hit+21,hit+44)<=0)bad++;if(m<ROOM_R)continue;v=Math.min(m,46)*.9-r*.55;if(livesAt(q,x,y,ROOM_R-6,hit+21,hit+70)>0)v+=26;if(v>top){top=v;best=[x,y];}}
+    if(best&&n&&bad/n>=NEED)h.spot=best;return h.spot?h:null;
+  }
+  function refuge(c,q,K){
+    var p=K.hero,h,f,a;if(!K.brush||K.mono||K.pad||!p||!(p.x>=0))return;h=homeOf(q,p);if(!h)return;f=(q.age-h.from)/Math.max(1,h.hit-h.from);a=Math.min(1,f*4)*(q.age>h.hit?Math.max(0,1-(q.age-h.hit)/20):1);if(!(a>.02))return;
+    c.save();c.globalAlpha=a;haven(c,K.brush,h.spot[0],h.spot[1],ROOM_R,'jade',Math.min(1,f),false,0,3);c.restore();
   }
   // K.room [위, 아래]: 판 밖 여백의 크기. K.pad [y0, y1]: 여백 한쪽만 다시 그릴 때의 띠(걸치는 획만 그린다)
   function paint(c,q,K){
@@ -607,7 +651,7 @@
       for(var pass=0;pass<2;pass++)for(var i=0;i<q.strokes.length;i++){var st=q.strokes[i];if(under(st)!==!pass)continue;
         if(pad){if(st.kind==='safe'){gloomAt(c,st,q.age,K,1);c.globalAlpha=1;if(stateOf(st,q.age)===2&&!st.fake){var in_=q.age-st.t0-st.warn;storm(c,st,st.x+st.vx*in_,st.y+st.vy*in_,in_,K);}continue;}if(!reaches(shown(st),pad[0],pad[1]))continue;}
         paintStroke(c,st,q.age,K,def);}
-      if(!K.hinted)openings(c,q,K); // 휴대폰 아래 여백에서도 빈 길은 이어진다
+      if(!K.hinted&&!openings(c,q,K)&&!q.strokes.some(function(z){return z.kind==='safe';}))refuge(c,q,K); // 휴대폰 아래 여백에서도 빈 길은 이어진다
       // 나갈 문 고리는 모든 먹 위에 놓는다(1-2 17차 심사 UX: 상자 틀과 육각 벽이 고리를 절반 넘게 덮었다)
       K.calls.forEach(function(z){c.globalAlpha=1;haven(c,K.brush,z[0],z[1],z[2],K.mono?'paper':'jade',z[3],false,0,3);});
     }finally{K.calls=null;c.restore();LOW=H;HIGH=0;}
@@ -641,7 +685,9 @@
     var n=pts.length,q,a,b,dx,dy,L,h,left=[],right=[],fade=o&&o.fade!=null?o.fade:1,rim=o&&o.rim!=null?o.rim:3.4,dry=o&&o.dry!=null?o.dry:.34,seed=o&&o.seed||0;if(n<2)return;
     for(q=0;q<n;q++){a=pts[Math.max(0,q-1)];b=pts[Math.min(n-1,q+1)];dx=b[0]-a[0];dy=b[1]-a[1];L=Math.sqrt(dx*dx+dy*dy)||1;h=half(q/(n-1),q);left.push([pts[q][0]-dy/L*h,pts[q][1]+dx/L*h]);right.push([pts[q][0]+dy/L*h,pts[q][1]-dx/L*h]);}
     c.save();c.globalAlpha*=fade;var base=c.globalAlpha;c.lineJoin='round';c.beginPath();c.moveTo(left[0][0],left[0][1]);for(q=1;q<n;q++)c.lineTo(left[q][0],left[q][1]);for(q=n-1;q>=0;q--)c.lineTo(right[q][0],right[q][1]);c.closePath();
-    if(rim){c.strokeStyle=K.paper;c.lineWidth=rim;c.stroke();}
+    if(rim){c.save();c.fillStyle=c.strokeStyle=K.paper;c.lineWidth=rim>1.5?rim*.42:rim;c.stroke(); // 한지 테는 길을 따라 두꺼워졌다 가늘어진다: 한결같은 굵기는 오려 붙인 도형으로 보였다(1-2 22차 심사 미술)
+      if(rim>1.5){c.beginPath();for(q=0;q<2*n;q++){a=q<n?q:2*n-1-q;b=q<n?left[a]:right[a];dx=b[0]-pts[a][0];dy=b[1]-pts[a][1];L=Math.sqrt(dx*dx+dy*dy)||1;h=rim*Math.max(.1,.5+.42*Math.sin(a*.9+seed+(q<n?0:2.1))+.3*Math.sin(a*2.3+seed*1.7+(q<n?0:4)));c[q?'lineTo':'moveTo'](b[0]+dx/L*h,b[1]+dy/L*h);}c.closePath();c.fill();}
+      c.restore();c.beginPath();c.moveTo(left[0][0],left[0][1]);for(q=1;q<n;q++)c.lineTo(left[q][0],left[q][1]);for(q=n-1;q>=0;q--)c.lineTo(right[q][0],right[q][1]);c.closePath();}
     c.fillStyle=o&&o.col?o.col:o&&o.flat?K.ink:K.brush&&K.brush.wet?K.brush.wet(c):K.ink;c.fill();if(!(o&&o.col)){c.strokeStyle=K.ink;c.lineWidth=1.3;c.stroke();}
     if(dry>0)streaks(c,K,left,right,dry,seed,5);
     c.restore();

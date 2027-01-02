@@ -323,7 +323,7 @@
     var g=state(s);if(!g)return;
     var zones=g.zones||NONE,marks=g.marks||NONE,rings=g.rings||NONE,escort=g.escort||NONE;
     if(!zones.length&&!marks.length&&!rings.length&&!escort.length&&!g.gear32&&!g.legion21&&!g.sig&&!g.dash&&!g.blink&&!g.echo&&!(g.duet&&g.duet.active)&&!(g.wind&&g.wind.on)&&!g.signal)return;
-    var i,K=tools(stamp);K.boss=s.boss&&s.boss.present?s.boss:null;K.shade=shadeTone;K.room=room||null;start(c);
+    var i,K=tools(stamp);K.boss=s.boss&&s.boss.present?s.boss:null;K.shade=shadeTone;K.room=room||null;K.hero=s.player;start(c);
     try{
       reach(room);for(i=0;i<rings.length;i++)shelter(c,rings[i],mono());reach(null);
       if(g.blink)warp(c,g.blink);
