@@ -229,6 +229,8 @@
     c.save();c.beginPath();c.rect(r[0]-3,r[1]-9,r[2]-r[0]+6,r[3]-r[1]+18);c.clip();
     for(var row=0;row<2;row++)for(x=left?r[2]-15-row*13:r[0]+15+row*13;left?x>r[0]-22:x<r[2]+22;x+=left?-27:27,n++)
       S.stamp(c,K,'tissue',x,y+(row?4:-4)+(n%3-1)*2,46,n*2.3+roll*(n%2?1:-1),a*(row?1:.92));
+    // 흰 휴지가 밝은 마룻바닥과 같은 명도라 벽으로 읽히지 않았다(1-2 21차 심사 조명): 벽의 아랫배에 먹 그늘을 실어 두루마리처럼 둥글게 세운다
+    if(i.live){var sh=c.createLinearGradient(0,r[1]-9,0,r[3]+9);sh.addColorStop(0,'rgba(20,16,15,0)');sh.addColorStop(.42,'rgba(20,16,15,0)');sh.addColorStop(.86,'rgba(20,16,15,.62)');sh.addColorStop(1,'rgba(20,16,15,.3)');c.globalAlpha=a;c.fillStyle=sh;c.fillRect(r[0]-3,r[1]-9,r[2]-r[0]+6,r[3]-r[1]+18);}
     c.restore();
     if(left){ // 지나갈 틈의 두 귀퉁이는 비취색 붓점이다: 안전한 자리는 어느 보스든 같은 빛깔(1-2 19차 심사 UX)
       var ready=i.live?1:clamp((i.f-.5)/.2,0,1);c.globalAlpha=ready*Math.min(1,a*1.2);

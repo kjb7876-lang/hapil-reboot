@@ -2690,8 +2690,8 @@
   function bodyLight(l,x,y,tall){
     var s=state,g,side,tone,deep,k=1-.72*(bossDraw.pale||0);if(!s||lite||!Hue||!s.hue||!Hue.ready()||!Ink.raw)return;tone=Hue.mistColor(s,Arcade.STAGES);deep=STAND_NIGHT[(Arcade.STAGES[s.stageIndex]||{}).part]||'27,23,48';side=s.stageIndex&1?1:-1;
     l.save();Ink.raw(1);l.globalCompositeOperation='source-atop';l.globalAlpha=1;
-    g=l.createRadialGradient(x+side*tall*.42,y-tall*.56,0,x+side*tall*.42,y-tall*.56,tall*.86);g.addColorStop(0,'rgba('+tone+','+(.34*k).toFixed(3)+')');g.addColorStop(.4,'rgba('+tone+','+(.1*k).toFixed(3)+')');g.addColorStop(1,'rgba('+tone+',0)');l.fillStyle=g;l.fillRect(x-tall*1.7,y-tall*1.05,tall*3.4,tall*1.9);
-    g=l.createLinearGradient(x+side*tall*.3,y-tall*.2,x-side*tall*.34,y+tall*.4);g.addColorStop(0,'rgba('+deep+',0)');g.addColorStop(1,'rgba('+deep+','+(.24+.22*k).toFixed(3)+')');l.fillStyle=g;l.fillRect(x-tall*1.7,y-tall*1.05,tall*3.4,tall*1.9);
+    g=l.createRadialGradient(x+side*tall*.42,y-tall*.56,0,x+side*tall*.42,y-tall*.56,tall*.86);g.addColorStop(0,'rgba('+tone+','+(.24*k).toFixed(3)+')');g.addColorStop(.4,'rgba('+tone+','+(.07*k).toFixed(3)+')');g.addColorStop(1,'rgba('+tone+',0)');l.fillStyle=g;l.fillRect(x-tall*1.7,y-tall*1.05,tall*3.4,tall*1.9);
+    g=l.createLinearGradient(x+side*tall*.3,y-tall*.2,x-side*tall*.34,y+tall*.4);g.addColorStop(0,'rgba('+deep+',0)');g.addColorStop(1,'rgba('+deep+','+(.16+.15*k).toFixed(3)+')');l.fillStyle=g;l.fillRect(x-tall*1.7,y-tall*1.05,tall*3.4,tall*1.9);
     Ink.raw(-1);l.restore();
   }
   function meltEnd(main,x,y,tall,alpha){
@@ -2786,8 +2786,9 @@
     var bob=Math.sin(visual*2.2)*4,size=(b.mid?Ink?146:168:190)+Math.sin(visual*1.3)*10,bx=finite(b.x,W/2),by=finite(b.y,120)+bob-heroLift(s,tall),jv=b.leaving?null:joltNow(),come=arrival(s),way=hash(b.actor)%3;if(jv){bx+=jv.x;by+=jv.y;}
     if(s.stage==='intro'&&!b.mid&&!b.leaving)by=Math.max(by,tall*crownOf(ak)+BOSS_CROWN);if(come<1&&way===1)bx+=(hash(b.actor)>>3&1?1:-1)*tall*.5*Math.pow(1-come,2.2);
     if(come<1&&Ink&&Ink.raw){ctx.save();Ink.raw(1);ctx.globalAlpha=cutShade(s);ctx.fillStyle='#14100f';ctx.fillRect(-40,-40,W+80,H+80);Ink.raw(-1);ctx.restore();cover('#14100f',cutShade(s));} // 컷인의 어둠이 걷히는 동안 그 앞에 선다
+    // 먹 화면의 적 탄은 검으니 밝은 보스를 누를 까닭이 없다(1-2: 네온 시절의 어둡히기가 남아 종이빛 날개와 갑옷이 잿빛 그림자가 되어 있었다)
     // 역광(backlight): 보스 뒤에 테마색 빛을 깔아 자기 탄 고리 속에서도 몸 윤곽이 뜨게 한다(심사 9차)
-    var tc=themeColor(s),bright=paleOf(tc),glowR=size*.62,rage=furyAt(s);bossAir(s);if(rage>=0)drawFury(s,bx,by,tall,rage);
+    var tc=themeColor(s),bright=paleOf(tc)&&!(Ink&&Ink.mono),glowR=size*.62,rage=furyAt(s);bossAir(s);if(rage>=0)drawFury(s,bx,by,tall,rage);
     if(Ink&&Ink.mono&&Ink.raw){var pr=tall*.62;ctx.save();ctx.globalAlpha=.86;Ink.raw(1);ctx.drawImage(paperLight(),bx-pr,by-pr*.96,pr*2,pr*1.92);Ink.raw(-1);ctx.restore();} // 먹 화면의 역광은 종이빛이다(12-31 심사 "보스가 배경과 같은 중간 회색"): 예전에는 색 바꾸기를 거쳐 보스 뒤가 오히려 잿빛으로 눌렸다
     else if(lite||Ink){ctx.save();if(!Ink)ctx.globalCompositeOperation='lighter';ctx.drawImage(overInk(backlightSprite(tc,bright)),bx-glowR,by-glowR,glowR*2,glowR*2);ctx.restore();} // Light graphics: the same glow, drawn from a picture made once instead of a fresh gradient every frame
     else{var bl=ctx.createRadialGradient(bx,by,8,bx,by,glowR);bl.addColorStop(0,tc+(bright?BACKLIGHT_BRIGHT:'66'));bl.addColorStop(.6,tc+(bright?'0c':'22'));bl.addColorStop(1,themeColor(s)+'00');
@@ -2845,7 +2846,7 @@
     bossDraw.on=true;bossDraw.x=bx;bossDraw.y=by+(rc?rc.dy:0);var callX=call?call.sx:1,callY=call?call.sy:1,lean=(rc?rc.tilt:0)+(call&&call.tilt||0);if(jv){lean+=jv.tilt;callX*=jv.sx;callY*=jv.sy;}bossDraw.tilt=lean;bossDraw.sx=punch*callX*(rc?rc.sx:1);bossDraw.sy=punch*callY*(rc?rc.sy:1);bossDraw.motion=bm;bossDraw.face=bp.dir||(bx>W/2?-1:1);
     bossDraw.height=tall;var fy=by+(rc?rc.dy:0),dkLite=lite&&!b.mid&&((Arcade.SEGMENTS[s.seg]||{}).formNo|0)>=2;if(dkLite)deepShade(bx,fy,tall);var main=meltBegin(bx,fy,tall);
     if(!dkLite&&!b.mid&&((Arcade.SEGMENTS[s.seg]||{}).formNo|0)>=2)deepShade(bx,fy,tall); // 깊어진 모습 뒤의 짙은 먹 기운
-    ctx.save();ctx.translate(bx,fy);if(lean)ctx.rotate(lean);ctx.scale(punch*callX*(rc?rc.sx:1),punch*callY*(rc?rc.sy:1));var fno=(Arcade.SEGMENTS[s.seg]||{}).formNo|0,deep=!lite&&!b.mid&&fno>=2&&'filter' in ctx;if(deep)ctx.filter='brightness(.7) contrast(1.2)';else if(bright&&s.stage==='card'){if(lite)ctx.globalAlpha*=LITE_ART_DIM;else if('filter' in ctx)ctx.filter=BRIGHT_ART_DIM;} // 세 번째 모습부터는 먹을 한 단계 짙게: 같은 인물의 다음 모습이 '더 깊어졌다'로 읽힌다(심사 11-20) // 금빛·흰빛 보스 그림은 스펠 중 한 단계 어둡게: 그 위 탄이 묻힌다(심사 6.44)
+    ctx.save();ctx.translate(bx,fy);if(lean)ctx.rotate(lean);ctx.scale(punch*callX*(rc?rc.sx:1),punch*callY*(rc?rc.sy:1));var fno=(Arcade.SEGMENTS[s.seg]||{}).formNo|0,deep=!lite&&!b.mid&&fno>=2&&'filter' in ctx;if(deep)ctx.filter=Ink&&Ink.mono?'contrast(1.3) brightness(.92)':'brightness(.7) contrast(1.2)';else if(bright&&s.stage==='card'){if(lite)ctx.globalAlpha*=LITE_ART_DIM;else if('filter' in ctx)ctx.filter=BRIGHT_ART_DIM;} // 세 번째 모습부터는 먹을 한 단계 짙게: 같은 인물의 다음 모습이 '더 깊어졌다'로 읽힌다(심사 11-20) // 금빛·흰빛 보스 그림은 스펠 중 한 단계 어둡게: 그 위 탄이 묻힌다(심사 6.44)
     var curPh=bm==='attack'?bphase:bm==='hit'?hitPh:0,curFps=bm==='attack'?ash.fps:bm==='hit'?hsh.fps:0;if(bm!==bp.m){bp.pm=bp.m||'';bp.pcell=bp.cell|0;bp.pfps=bp.fps||0;bp.pph=bp.ph|0;bp.mt=s.tick;bp.m=bm;}bp.ph=curPh;bp.fps=curFps;bp.cell=curFps?curPh+Math.floor(visual*curFps):0;bossDraw.phase=curPh; // cell = 지금 보이는 칸 번호(전역 시계와 무관)
     if(!main&&V44R)ctx.globalAlpha*=V44R.bossAlpha(s);
     if(come<1){ctx.globalAlpha*=Math.min(1,come*4);if(!lite&&'filter' in ctx)ctx.filter='brightness('+(.06+.94*Math.pow(Math.max(0,(come-.3)/.7),1.6)).toFixed(2)+')';} // 어둠 속 실루엣이 먼저, 속 그림은 그다음
