@@ -454,7 +454,7 @@
    g.globalAlpha=share;g.drawImage(d.cup,0,0);g.globalAlpha=share*.5;g.drawImage(d.cup,0,0);
   };
   dye(null,1-mix,u=>.3+.3*u*u);if(mix<1&&!vein)front(.8*(1-mix)); // 가장자리 그림을 굽는 동안에도 끝은 또렷하게 // 물이 다 구워지기 전에도 첫 순간부터 또렷하게: 옅으면 두 겹이 자리를 바꾸는 동안 붉은빛이 꺼진다
-  if(mix){dye(d.wet.pool,mix,u=>.5+.26*u);dye(d.wet.deep,mix,u=>.06+.7*Math.pow(u,2.2));dye(null,mix,u=>.4*Math.pow(u,3));if(!d.core)d.core=hollow(d);g.globalCompositeOperation='destination-out';g.globalAlpha=(d.clear||CORE)*mix;g.drawImage(d.core,0,0,W,H);g.globalCompositeOperation='source-over';dye(null,mix,u=>.17*Math.pow(u,4));if(!vein){dye(d.rim,mix,()=>.92,RIM_AHEAD);front(mix);}} /* 속을 비워도 닥치기 직전에는 맞을 자리 전부에 옅은 붉은빛이 한 번 든다 */ // 붓결(strokes)은 넓은 물에 겹치면 세로줄 커튼이 된다: 번진 물 두 겹과, 닥칠수록 짙어지는 한 겹
+  if(mix){dye(d.wet.pool,mix,u=>.5+.26*u);dye(d.wet.deep,mix,u=>.06+.7*Math.pow(u,2.2));dye(null,mix,u=>.4*Math.pow(u,3));if(!d.core)d.core=hollow(d);g.globalCompositeOperation='destination-out';g.globalAlpha=(d.clear||CORE)*mix;g.drawImage(d.core,0,0,W,H);g.globalCompositeOperation='source-over';dye(null,mix,u=>.56*Math.pow(u,3.5));if(!vein){dye(d.rim,mix,()=>.92,RIM_AHEAD);front(mix);}} /* 속을 비워도 닥치기 직전에는 맞을 자리 전부에 옅은 붉은빛이 한 번 든다 */ // 붓결(strokes)은 넓은 물에 겹치면 세로줄 커튼이 된다: 번진 물 두 겹과, 닥칠수록 짙어지는 한 겹
   if(looseEnds)looseEnds(g);
   show();
  }
