@@ -460,6 +460,7 @@
       var dry=hot==='red'&&short>22&&long>50&&dryTiles();
       c.globalAlpha=Math.min(.86,a*(.4+.2*t)*(dry?.42:1)*(broad+(1-broad)*.3*late)*(1+.65*warm));stain(c,hot,short,long,seed,head);
       if(dry){dryBed(c,short,long,full*(1-.8*hush)*(.74+.26*t)*(1+.15*warm),{seed:seed,head:head,core:.7+.3*late});
+        if(warm>.2&&short>24){c.globalAlpha=full*(.3+.4*t)*(1-.7*hush);seg(c,-.8,head?3:-6,-.8,long-3,1.5,{tone:'ink',under:0,seed:seed+8,one:long<420});seg(c,short+.8,long-3,short+.8,head?3:-6,1.5,{tone:'ink',under:0,seed:seed+9,one:long<420});} // 갈색·금빛 바닥에서는 붉은 물이 바탕에 녹아 경계가 사라진다(1-2 26차 심사 조명): 맞을 자리의 바깥에 가는 먹줄을 댄다
         if(hush>.12){c.globalAlpha=full*.62*Math.min(1,hush*1.6);seg(c,1.6,head?3:-6,1.6,long-3,1.7,{tone:hot,under:0,seed:seed+2,one:long<420});seg(c,short-1.6,long-3,short-1.6,head?3:-6,1.7,{tone:hot,under:0,seed:seed+5,one:long<420});}} // 나중 차례인 자리는 가는 테두리만
       else{
       /* 넓은 자리는 두 긴 변에서 안으로 인주가 번진다(1-1 15차 심사 조명 "예고의 세기가 들쭉날쭉하고 살구색 바탕에서 묻힌다"): 면 전체를 짙게 덮지 않고도 어디까지가 맞을 자리인지 변이 먼저 읽힌다. 바탕이 따뜻한 색이면(warm) 더 짙다 */

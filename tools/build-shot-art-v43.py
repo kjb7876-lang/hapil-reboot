@@ -38,6 +38,7 @@ OWN = {
     'sword': ('sword', -90, [-1.5, -.62, 1.5, .62], .62),
 }
 FLOWER = (.41, .235, .4, .245)  # 장미: 꽃송이만(가운데와 반지름, 그림 비율)
+HEAVY = {'key': 3.4}
 FILL = {'mask': .5, 'skull': .56, 'hourglass': .4, 'lips': .6, 'sword': .5, 'bell': .48, 'coin': .5, 'rose': .46}  # 화면용 그림에서 비워 둔 흰 속은 잿빛으로 메운다(탄은 속이 비면 안 된다)
 STOUT = {'sword': 1.45, 'pennon': 1.3}  # 가늘어서 판정이 비어 보이는 것은 폭만 두껍게
 PAINTED = {
@@ -191,6 +192,9 @@ def own(name):
     if name in FILL:
         full = np.maximum(a, inside(a))
         L, a = (L * a + FILL[name] / dark * (1 - a) * full) / np.maximum(full, 1e-3), full
+    if name in HEAVY:  # 가는 선만 남는 그림은 둘레에 먹을 둘러 멀리서도 까만 덩이로 읽히게 한다(1-2 26차 심사 UX: 열쇠 탄이 선화라 바닥에 묻혔다)
+        full = np.maximum(a, smooth(.07, .2, blur(a, HEAVY[name])))
+        L, a = (L * a + .03 / dark * (1 - a) * full) / np.maximum(full, 1e-3), full
     im = gray(np.clip(L * 1.02 - .015, 0, 1) * dark, a)
     if name == 'coin':  # 엽전의 네모 구멍은 한지가 비쳐야 돈으로 읽힌다
         x, y = canvas()

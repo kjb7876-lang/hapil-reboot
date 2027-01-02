@@ -152,10 +152,11 @@
     for(c=0;c<cw*ch;c++){var m=Math.max(C[c*3],C[c*3+1],C[c*3+2],1),cr=C[c*3]/m*.7+mr*.3,cg=C[c*3+1]/m*.7+mg*.3,cb=C[c*3+2]/m*.7+mb*.3,red=Math.max(0,cr-Math.max(cg,cb)*1.05);cg+=red*.34;cb+=red*.26;C[c*3]=cr;C[c*3+1]=cg;C[c*3+2]=cb;}
     for(i=0;i<n;i++)hist[Math.min(255,D[i]|0)]++;
     var rank=new Float32Array(256),acc=0;for(i=0;i<256;i++){acc+=hist[i];rank[i]=acc/n;}
+    function rankAt(v){v-=.5;var j=v<0?0:v>254?254:v|0;v=Math.max(0,v-j);return rank[j]+(rank[j+1]-rank[j])*(v>1?1:v);} // 밝기 사이를 이어 읽는다: 어두운 원화에서는 한 칸 차이가 농담 한 겹이라 면이 계단으로 깨졌다(1-2 26차 심사)
     function wash1(v,at,soft){v=(v-at)/soft+.5;return v<=0?0:v>=1?1:v*v*(3-2*v);}
     for(y=0;y<h;y++){var ny=y/h*NV,n0=ny|0,nf=ny-n0;nf=nf*nf*(3-2*nf);
       for(x=0;x<w;x++){i=y*w+x;var nx=x/w*(NG-1),m0=nx|0,mf=nx-m0,m1=Math.min(NG-1,m0+1);mf=mf*mf*(3-2*mf);var na=(n0%NV)*NG,nb=((n0+1)%NV)*NG,wv=(nz[na+m0]*(1-mf)+nz[na+m1]*mf)*(1-nf)+(nz[nb+m0]*(1-mf)+nz[nb+m1]*mf)*nf;
-        var v=1-(rank[Math.min(255,D[i]|0)]*.62+rank[Math.min(255,W6[i]|0)]*.38)+wv*.16;
+        var v=1-(rankAt(D[i])*.62+rankAt(W6[i])*.38)+wv*.16;
         Q[i]=.24*wash1(v,.34,.2)+.26*wash1(v,.55,.12)+.27*wash1(v,.74,.09)+.23*wash1(v,.9,.07);}}
     blur(Q,QB,Math.round(3*u));var QS=new Float32Array(n);blur(QB,QS,Math.round(8*u)); // 가운데 길에서는 겹의 계단을 풀어 쓴다: 물 고인 테가 등고선 지도처럼 보였다(1-2 17차 심사 공간)
     /* 바닥 결이 옅은 원화는 가운데 길의 선을 그만큼 더 눌러 긋는다(1-2 18차 심사 공간: 스테이지마다 바닥이 있다가 없다가 했다). 결이 이미 많은 그림은 그대로 둔다 */

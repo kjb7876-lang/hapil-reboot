@@ -111,6 +111,10 @@
     return [Math.max(X0,Math.floor(b[0])),Math.max(Y0,Math.floor(b[1])),Math.min(X0+LW,Math.ceil(b[2])),Math.min(Y0+LH,Math.ceil(b[3]))];
   }
   function show(c,p,S){var b=p.box,k=p.k,w=b[2]-b[0],h=b[3]-b[1];if(w>0&&h>0)c.drawImage(S.c,(b[0]-X0)*k,(b[1]-Y0)*k,w*k,h*k,b[0],b[1],w,h);}
+  /* 놓친 글자가 지는 모습(25차 심사 UX "획을 놓쳐도 아무 신호가 없다"): 그냥 옅어지지 않고, 마르지 못한 먹이 세로 결마다 다른 빠르기로 흘러내린다. 다 채운 글자(쿵 찍혀 핀다)와 정반대라 글 없이도 갈린다 */
+  function run(c,p,S,f){var b=p.box,k=p.k,w=b[2]-b[0],h=b[3]-b[1],n=18,d=w/n,a=c.globalAlpha;if(!(w>0&&h>0))return;
+    for(var i=0;i<n;i++){var v=.35+.65*noise(i*5.3+p.c*17),x=b[0]+i*d,q=clamp(f*1.25-.25*v);c.globalAlpha=a*(1-.55*q*v);c.drawImage(S.c,(x-X0)*k,(b[1]-Y0)*k,d*k,h*k,x,b[1]+74*q*q*v,d+.4,h*(1+.34*q*v));}
+    c.globalAlpha=a;}
   function open(s,view){ // 새 구간: 앞 구간의 글자는 스러지게 두고 새 종이를 편다
     var g=s.glyph,i;for(i=0;i<pages.length;i++)if(pages[i].gone<0)pages[i].gone=clock;
     for(i=0;i<g.chars.length;i++)pages.push({c:i,seg:g.seg,ch:g.chars[i].ch,ink:null,won:null,guide:null,mix:null,dirt:null,todo:null,born:clock,strokes:{},gone:-1,bloom:-1,k:view.lite?1:view.scale>1.6?2:1.5,box:boxOf(g,i)});
@@ -182,7 +186,7 @@
       if(p.bloom>=0){var t=clock-p.bloom;if(t>1.55){drop(p);continue;}lit=t<.06?t/.06:clamp(1-(t-.4)/.4);a=clamp((1.55-t)/.85);sc=t<.14?1.26-.26*ease(t/.14):1+.1*Math.pow(clamp((t-.7)/.85),1.4);} // 도장처럼 한 번 쿵 찍혀 온 글자가 물든 채 머물다가, 커지며 풀린다
       else if(p.gone>=0){var f=clock-p.gone;if(f>1.1){drop(p);continue;}a=1-f/1.1;}
       pages[n++]=p;c.save();if(sc!==1){c.translate(G.BOX.x,G.BOX.y+118);c.scale(sc,sc);c.translate(-G.BOX.x,-G.BOX.y-118-lift);}
-      blend(p);if(p.mix){c.globalAlpha=a*clamp((clock-p.born)/.7);show(c,p,p.mix);if(lit>0&&p.won){c.globalAlpha=lit*.8*a;show(c,p,p.won);}}
+      blend(p);if(p.mix){c.globalAlpha=a*clamp((clock-p.born)/.7);if(p.over!==undefined&&p.gone>=0&&!view.lite)run(c,p,p.mix,(clock-p.gone)/1.1);else show(c,p,p.mix);if(lit>0&&p.won){c.globalAlpha=lit*.8*a;show(c,p,p.won);}}
       c.restore();
     }
     pages.length=n;for(i=0;i<tips.length;i++)head(c,tips[i].T,tips[i].d,tips[i].tex,tips[i].a);c.globalAlpha=1;c.globalCompositeOperation='source-over';

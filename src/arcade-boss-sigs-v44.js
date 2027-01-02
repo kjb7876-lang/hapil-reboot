@@ -780,10 +780,12 @@
   }
   /* 보스 몸짓이 따라갈 박자(1-1 12차 심사 연출·VFX: 공격은 터지는데 보스는 가만히 서 있다): 다음 한 방까지 남은 틱, 지난 한 방 뒤 지난 틱, 그 자리 */
   function cue(q){
-    if(!q||q.phase!=='run')return null;var wait=Infinity,gone=Infinity,x=null,y=null,i,st,d;
-    for(i=0;i<q.strokes.length;i++){st=q.strokes[i];if(st.fake||st.kind==='hold')continue;d=st.t0+st.warn-q.age;if(d>0?d<wait:-d<gone&&-d<24){if(d>0)wait=d;else gone=0-d;
+    if(!q||q.phase!=='run')return null;var wait=Infinity,gone=Infinity,x=null,y=null,since=Infinity,rest=Infinity,live=false,lx=null,i,st,d;
+    for(i=0;i<q.strokes.length;i++){st=q.strokes[i];if(st.fake||st.kind==='hold')continue;d=st.t0+st.warn-q.age;
+      if(d<=0){if(-d<since){since=0-d;lx=st.kind==='rect'||st.kind==='bar'?(st.x0+st.x1)/2:st.x;}if(-d<st.active)live=true;else rest=Math.min(rest,-d-st.active);} // 맞는 먹이 서 있는 동안과 걷힌 뒤에도 몸이 따라가게(26차 심사)
+      if(d>0?d<wait:-d<gone&&-d<24){if(d>0)wait=d;else gone=0-d;
       if(d>0||gone<12){x=st.kind==='rect'?(st.x0+st.x1)/2:st.kind==='bar'?(st.x0+st.x1)/2:st.x;y=st.kind==='rect'||st.kind==='bar'?(st.y0+st.y1)/2:st.y;}}}
-    return {wait:wait,gone:gone,x:x,y:y};
+    return {wait:wait,gone:gone,x:x,y:y,since:since,live:live,rest:rest,lx:lx};
   }
   return {W:W,H:H,EXCLUSIVE:EXCLUSIVE,GRACE:GRACE,DEFS:DEFS,define:define,defOf:defOf,kit:kit,build:build,stateOf:stateOf,
     margin:margin,danger:danger,holding:holding,admit:admit,owes:owes,step:step,pose:pose,spills:spills,roofed:roofed,paint:paint,command:command,cue:cue,hint:hint,stamp:stamp,riser:riser,taper:taper,path:path,sweepStroke:sweepStroke,links:links,feather:feather,bolt:bolt,impact:impact,chance:chance,rectAt:rectAt,barAt:barAt,edge:edge,clamp:clamp};

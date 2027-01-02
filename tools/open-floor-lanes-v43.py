@@ -50,6 +50,31 @@ def level(im, keep, radius=46, line=1.0):
     return Image.fromarray(np.uint8(np.clip(mean + (wide - mean) * keep + (near - wide) + (a - near) * line, 0, 255)))
 
 
+def calm(im, wide=720, r=4, eps=10.0):
+    """압축이 남긴 네모 칸을 지운다(26차 심사 세 분야: 어두운 바닥을 먹으로 펴면 4픽셀 칸이 모자이크로 드러났다). 크게 키운 뒤 경계는 남기고 고른 면만 민다. 위아래는 이어진다"""
+    im = im.resize((wide, round(im.height * wide / im.width)), Image.LANCZOS)
+    a = np.asarray(im, float)
+    def box(v):
+        for ax, how in ((0, 'wrap'), (1, 'edge')):
+            pad = [(0, 0)] * v.ndim
+            pad[ax] = (r + 1, r)
+            c = np.cumsum(np.pad(v, pad, how), ax)
+            n = v.shape[ax]
+            v = (np.take(c, range(2 * r + 1, 2 * r + 1 + n), ax) - np.take(c, range(0, n), ax)) / (2 * r + 1)
+        return v
+    for _ in range(2):
+        g = a.mean(2)
+        mg, vg = box(g), 0
+        vg = np.maximum(0, box(g * g) - mg * mg)
+        out = np.zeros_like(a)
+        for c in range(3):
+            mc = box(a[..., c])
+            k = (box(g * a[..., c]) - mg * mc) / (vg + eps)
+            out[..., c] = box(k) * g + box(mc - k * mg)
+        a = out
+    return Image.fromarray(np.uint8(np.clip(a + .5, 0, 255)))
+
+
 def plates(im, box, seed=7):
     """빈 판(box)을 같은 그림의 강철 결로 메운다. 판마다 폭·높이·밝기·결이 달라 같은 무늬가 되풀이되지 않는다(25차 심사: 밝은 얼룩이 타일처럼 네댓 번 반복됐다)."""
     rnd = random.Random(seed)
@@ -101,10 +126,18 @@ def main():
             for k in range(52):
                 ImageDraw.Draw(m).line((8, k, 139, k), fill=min(255, round(k / 30 * 255)))
             im.paste(fold, (168, im.height - 52), m.filter(ImageFilter.GaussianBlur(3)))
+            a = np.asarray(im, float).copy()         # 문턱의 검은 가로줄: 위아래 바닥을 서로 번지게 이어 길이 끊기지 않게 한다
+            top, low = a[288:296, 158:326].mean(0), a[326:332, 158:326].mean(0)
+            k = np.linspace(0, 1, 34)[:, None, None]
+            side = np.clip(np.minimum(np.arange(168), np.arange(168)[::-1]) / 14, 0, 1)[None, :, None]
+            a[294:328, 158:326] = a[294:328, 158:326] * (1 - side) + (top * (1 - k) + low * k) * side
+            im = Image.fromarray(np.uint8(np.clip(a, 0, 255)))
             im = level(im, .3, 15, .6)
             im = Image.blend(im, im.convert('L').convert('RGB'), .5).point(lambda v: min(255, round(v * 2.1 + 6)))  # 먹으로 바꾸면 새까만 절벽과 형광 보라로 갈라지던 밤 바닥을 잿빛 중간 먹으로 올린다
+        if scene in (25, 26):
+            im = calm(im)
         path = os.path.join(OUT, f'{scene}.webp')
-        im.save(path, quality=90, method=6)
+        im.save(path, quality=97 if scene in (25, 26) else 90, method=6)
         print(scene, im.size, os.path.getsize(path))
 
 
