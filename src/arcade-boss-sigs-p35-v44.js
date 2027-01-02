@@ -40,6 +40,7 @@
     c.globalAlpha=alpha(i);
     if(st.kind==='bar'){var l=i.span,go=i.live?Math.min(1,i.k/9):0,at=.16+.1*i.f+.58*go;if(S.stamp(c,K,'p3_lance',l[0]+(l[2]-l[0])*at,l[1]+(l[3]-l[1])*at,190,Math.atan2(l[3]-l[1],l[2]-l[0])))return;c.beginPath();c.moveTo(l[0],l[1]);c.lineTo(l[2],l[3]);ed(c,K,K.paper,i.live?3:1.4,K.ink);return;}
     var r=i.rect,x=(r[0]+r[2])/2,fall=i.live?Math.min(1,(i.k+1)/6):0;
+    if(i.live&&fall===1)S.impact(c,K,x,H-18,i.k-5,30,x|0);
     if(S.stamp(c,K,'p3_lance',x,r[1]+44+22*i.f*(i.live?0:1)+fall*(H-r[1]-130),168,Math.PI/2))return;
     var tip=i.live?H-14:r[1]+(H-r[1])*(.15+.4*i.f);
     c.beginPath();c.moveTo(x,r[1]);c.lineTo(x,tip-22);ed(c,K,K.ink,i.live?3.2:1.8);

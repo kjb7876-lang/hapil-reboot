@@ -221,6 +221,10 @@
     for(var row=0;row<2;row++)for(x=left?r[2]-15-row*13:r[0]+15+row*13;left?x>r[0]-22:x<r[2]+22;x+=left?-27:27,n++)
       S.stamp(c,K,'tissue',x,y+(row?4:-4)+(n%3-1)*2,46,n*2.3+roll*(n%2?1:-1),a*(row?1:.92));
     c.restore();
+    if(left){ // 지나갈 틈의 두 귀퉁이는 비취색 붓점이다: 안전한 자리는 어느 보스든 같은 빛깔(1-2 19차 심사 UX)
+      var ready=i.live?1:clamp((i.f-.5)/.2,0,1);c.globalAlpha=ready*Math.min(1,a*1.2);
+      if(ready>0)for(var g=-1;g<=1;g+=2)K.brush.seg(c,st.slot+g*(st.slotHalf-5),y-17,st.slot+g*(st.slotHalf-5),y+17,4.2,{tone:'jade',seed:3+g,one:true,under:.6});c.globalAlpha=a;
+    }
     if(!i.live&&left){
       var open=clamp((i.f-.45)/.25,0,1),e=st.slot;
       if(open<1)for(var q=-1;q<=1;q+=2)S.stamp(c,K,'tissue',e+q*(st.slotHalf*.42+open*st.slotHalf*.8),y+q*3,46,q*1.1+open*q,a*(1-open));
@@ -257,7 +261,7 @@
     if(i.fade!==undefined)return;
     // 칼이 벽까지 날아가 박힌다. 다음 획은 박힌 자리에서 튕겨 나간다.
     var go=i.live?Math.min(1,i.k/9):0,at=Math.min(len-34,30+go*(len-64));
-    if(S.stamp(c,K,'p2_knife',l[0]+ux*at,l[1]+uy*at,104,Math.atan2(uy,ux)-Math.PI/2)){if(i.live&&go===1)K.brush.disc(c,l[2],l[3],13,{seed:2});return;}
+    if(S.stamp(c,K,'p2_knife',l[0]+ux*at,l[1]+uy*at,104,Math.atan2(uy,ux)-Math.PI/2)){if(i.live&&go===1)S.impact(c,K,clamp(l[2],14,W-14),clamp(l[3],14,H-14),i.k-9,26,st.t0+2);return;}
     c.beginPath();c.moveTo(l[0]-uy*h*.5,l[1]+ux*h*.5);c.lineTo(l[0]+ux*reach,l[1]+uy*reach);c.lineTo(l[0]+uy*h*.5,l[1]-ux*h*.5);c.closePath();
     c.fillStyle=K.paper;c.globalAlpha*=.8;c.fill();c.globalAlpha=alpha(i);ed(c,K,K.ink,1.6);
     c.beginPath();c.moveTo(l[0]+ux*20,l[1]+uy*20);c.lineTo(l[0]+ux*reach*.85,l[1]+uy*reach*.85);ed(c,K,K.gray,1);
@@ -282,7 +286,7 @@
     c.globalAlpha=alpha(i);
     // 예고 동안 위에서 치켜들었다가(살짝 물러났다) 판정과 함께 내리찍는다.
     var chop=i.live?Math.min(1,(i.k+1)/6):0,cy=r[1]+42-10*Math.sin(Math.PI*i.f)*(i.live?0:1)+chop*chop*(H-r[1]-110);
-    if(S.stamp(c,K,'cleaver',x,cy,146,Math.PI/2)){if(chop===1)K.brush.disc(c,x,cy+84,26,{alpha:.8*(1-i.k/st.active),seed:1});return;}
+    if(S.stamp(c,K,'cleaver',x,cy,146,Math.PI/2)){if(chop===1)S.impact(c,K,x,cy+84,i.k-5,30,x|0);return;}
     c.beginPath();c.moveTo(x-20,y-58);c.lineTo(x+20,y-58);c.lineTo(x+22,y);c.quadraticCurveTo(x,y+9,x-22,y);c.closePath();
     c.fillStyle=K.paper;c.fill();ed(c,K,K.ink,2);
     c.beginPath();c.rect(x-5,y-96,10,38);c.fillStyle=K.ink;c.fill();

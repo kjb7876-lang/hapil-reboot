@@ -1536,7 +1536,7 @@
   }
   function holdRest(s){
     var i,l,w,native,q,out=0,sp=s.sp;
-    if(s.cardEnding){w=s.cardEnding.stays?CARD_BREAK_PAUSE-(s.tick-s.cardEnding.tick):0;return Math.max(w,holdTail(s),groundLeft(s),Math.min(holdRise(s),GROUND_MAX-(s.tick-s.cardEnding.tick)),s.cannons.length?120:0);}
+    if(s.cardEnding){w=s.cardEnding.stays?CARD_BREAK_PAUSE-(s.tick-s.cardEnding.tick):0;return Math.max(w,lastLeft(s),holdTail(s),groundLeft(s),Math.min(holdRise(s),GROUND_MAX-(s.tick-s.cardEnding.tick)),s.cannons.length?120:0);}
     out=s.downEnd-(s.segTick-cardFireDelay(s));
     if(sp&&sp.cur){w=spWindow(s);if(w)out=Math.max(out,SP_LEAD+w.len-w.local+(sp.cur==='laser'?0:150));}else if(rlPending(s))out=Math.max(out,Math.max(0,sp.start-s.segTick)+SP_LEN.normal);
     if(sp&&sp.tail>s.tick)out=Math.max(out,sp.tail-s.tick);
@@ -1545,7 +1545,7 @@
     q=s.v44&&s.v44.seg===s.seg&&s.v44.sig;if(q&&q.total)out=Math.max(out,q.total-q.age);else if(bossV44Owed(s))out=Math.max(out,HOLD_OWED);
     native=s.bossV44&&phase2Native();if(native&&native.left)out=Math.max(out,native.left(s)||(native.owes(s)?HOLD_OWED:0));
     if(s.figPend||s.weaponDue&&s.weaponDue.owed)out=Math.max(out,HOLD_OWED*.7);
-    return Math.max(out,groundLeft(s),0)+Math.max(HOLD_TAIL,holdTail(s),holdRise(s));
+    return Math.max(out,groundLeft(s),0)+Math.max(HOLD_TAIL,lastLeft(s),holdTail(s),holdRise(s)); // 쓰러지기 전에 쏟을 세 박까지 셈한다(1-2 19차 심사: 막대가 먼저 바닥에 닿고 4초를 더 버텼다)
   }
   function holdStep(s){if(!s.cardDown){s.holdBar=1;return;}var v=s.holdBar===undefined?1:s.holdBar;s.holdBar=v*(1-1/Math.max(8,holdRest(s)));}
   // 이 보스의 마지막 페이즈인가: '마지막 공격'이라는 글은 여기서만 쓴다
@@ -1600,13 +1600,18 @@
      물결은 한 겹씩 반 칸 어긋나고 간격과 빠르기가 고르니 틈을 따라 흘러 나갈 수 있다. 밀린 특수 구간을 기다리며 판이 빈 동안에도 한 겹씩 온다(QUIET_WAVE). 수는 난이도를 따르고 휴대폰은 두 알 적다 */
   /* 물결의 장단(1-1 15차 심사 연출 "격파 직전이 오히려 한산하다: 두어 발이 2초 내려오고 끝난다"): 겹은 갈수록 바투 이어지고(LAST_AT) 한 겹마다 조금씩 돌아, 기울어진 틈 하나를 따라 흘러가면 다 넘긴다. 반 칸씩 어긋나던 것보다 많아 보여도 옮길 거리는 짧다 */
   /* 1-2 16차 심사 연출·VFX "격파 직전 2~3초에 새 공격이 없다": 다섯 겹을 0.7초에 다 쏟고 나면 탄이 내려가는 4초 내내 보스가 서 있었다. 같은 수를 두 배 길게 나누어 쏘되 뒤의 겹일수록 조금씩 빨라(LAST_PUSH) 영웅 높이에 닿는 간격은 전과 같다 */
-  var LAST_WAVES={gentle:[3,5],normal:[5,7],hell:[6,9]},LAST_AT=[0,24,46,66,84,100],LAST_PUSH=.045,LAST_TURN=.045,LAST_FAN=.2,QUIET_WAVE=24,QUIET_EARLY=34;
+  var LAST_WAVES={gentle:[3,5],normal:[5,7],hell:[6,9]},LAST_AT={gentle:[0,24,64],normal:[0,20,46,56,90],hell:[0,18,40,49,78,92]},LAST_PUSH=.045,LAST_TURN=.045,LAST_FAN=.2,QUIET_WAVE=24,QUIET_EARLY=34;
+  /* 세 박(1-2 19차 심사 연출 "체력이 바닥인데 같은 다섯 발이 같은 간격으로 되풀이되다 베기가 갑자기 나온다"): 첫 박은 고른 두 겹, 둘째 박은 바투 붙은 두 겹, 셋째 박은 가운데가 앞서 나가는 화살촉 한 겹. 그 뒤로는 더 쏘지 않고 숨을 멈춘다.
+     겹의 수와 한 겹의 탄 수는 그대로다 */
+  function lastAt(s){return LAST_AT[s.difficulty]||LAST_AT.normal;}
+  function lastFlight(s){var v=(LAST_MAX[s.difficulty]||LAST_MAX.normal)*.94*mobileSpeed(s);return (Math.min(H-70,s.player.y+12)-s.boss.y)/v*60;} // 물결이 영웅 높이까지 내려가는 틱
+  function lastLeft(s){if(s.boss.mid||bossStays(s)||!s.bossV44||!s.paced||!s.entranceAll)return 0;var a=lastAt(s),e=s.cardEnding;return e&&!e.defeated?0:Math.max(0,a[a.length-1]+lastFlight(s)-(e?s.tick-e.tick:0));}
   function lastWave(s,k,keep){
     var q=LAST_WAVES[s.difficulty]||LAST_WAVES.normal,n=q[1]-(s.compact?2:0),turn=(s.seg%2?1:-1)*LAST_TURN*(keep?2*Math.sin(k*1.1):k-(q[0]-1)/2),b=s.boss,a=ACTORS[b.actor]||{},i,v=(LAST_MAX[s.difficulty]||LAST_MAX.normal)*.86*mobileSpeed(s)*(keep?1:1+LAST_PUSH*k);
     if(k>=q[0]&&!keep||s.calm||b.y>BOSS_REST+BOSS_SWAY+CALM_BELOW)return; // 탄은 보스가 위에 있을 때만 난다(사용자 11-19)
-    for(i=0;i<n;i++)spawn(s,b.x,b.y,Math.PI/2+(i-(n-1)/2)*LAST_FAN+turn,v,{color:a.c2===undefined?a.c1||0:a.c2,size:0,sure:true});note(s,'lastWave');
+    var tip=!keep&&k===q[0]-1;for(i=0;i<n;i++)spawn(s,b.x,b.y,Math.PI/2+(i-(n-1)/2)*LAST_FAN+(tip?0:turn),v*(tip?1.08-.34*Math.abs(i-(n-1)/2)/Math.max(1,(n-1)/2):1),{color:a.c2===undefined?a.c1||0:a.c2,size:0,sure:true});note(s,'lastWave');
   }
-  function cardEndingStep(s){var since=s.tick-s.cardEnding.tick;s.boss.hp=Math.max(0,s.boss.hp);if(s.bossV44&&s.paced&&s.entranceAll&&!s.boss.mid){if(s.cardEnding.defeated&&!s.cardEnding.stays&&LAST_AT.indexOf(since)>=0)lastWave(s,LAST_AT.indexOf(since));if(!s.cardEnding.stays&&s.tick-s.cardEnding.tick>=LAST_WAIT)lastRush(s);tailHurry(s,s.cardEnding.stays);}}
+  function cardEndingStep(s){var since=s.tick-s.cardEnding.tick;s.boss.hp=Math.max(0,s.boss.hp);if(s.bossV44&&s.paced&&s.entranceAll&&!s.boss.mid){if(s.cardEnding.defeated&&!s.cardEnding.stays&&lastAt(s).indexOf(since)>=0)lastWave(s,lastAt(s).indexOf(since));if(!s.cardEnding.stays&&s.tick-s.cardEnding.tick>=LAST_WAIT)lastRush(s);tailHurry(s,s.cardEnding.stays);}}
   /* 마지막 몰아치기: 정말 쓰러지는 보스가 더 쏠 것 없이 느린 탄이 나가기만 기다리면 '마지막 공격'이 6~12초 늘어졌다(1-1 7차 심사, 52명 가운데 16명). 체력이 다하고 LAST_WAIT 틱 뒤부터 남은 탄이 모두 제 방향 그대로 서서히 빨라져
      한꺼번에 쏟아지고, 다 지나가면 바로 쓰러진다(사용자 11-19 "몹이나 보스가 없고 탄환만 있을때는 탄환을 가속"). 탄을 지우지 않고, 빠르기는 흔한 탄의 빠르기(LAST_MAX)를 넘지 않는다. 휘어 날던 탄은 아래를 보는 순간 곧게 펴진다 */
   var LAST_WAIT=20,LAST_ACC=75,LAST_MAX={gentle:165,normal:190,hell:215};
@@ -1620,7 +1625,7 @@
   function lastTail(s){var e=s.cardEnding;return !!(e&&e.defeated&&!e.stays&&!cardKeepsBullets(s)&&s.bossV44&&s.paced&&s.entranceAll&&!s.boss.mid);}
   /* 마지막 물결이 영웅 높이에 막 닿은 때 쓰러진다(1-2 17차 심사 연출 "그림은 절정인데 탄이 한두 발뿐인 채로 격파로 넘어간다"): 뒤처진 몇 발은 기다리지 않는다. 남은 탄은 지우지 않고 격파 연출 동안 제 길로 나간다 */
   var TAIL_PAST=12,TAIL_FEW=.2;
-  function tailPassing(s){var last=lastTail(s),mid=!last&&!s.cardEnding.stays&&cardKeepsBullets(s),line=last?Math.min(H-70,s.player.y+TAIL_PAST):mid?H*.5:H*.7,late=0;if(!s.bossV44||!s.paced||!s.cardEnding.stays&&!cardKeepsBullets(s)&&!last||s.tick-s.cardEnding.tick<(last?LAST_AT[LAST_AT.length-1]+CARD_BREAK_PAUSE:CARD_BREAK_PAUSE)||s.weapons.length||s.cannons.length)return false;
+  function tailPassing(s){var last=lastTail(s),mid=!last&&!s.cardEnding.stays&&cardKeepsBullets(s),line=last?Math.min(H-70,s.player.y+TAIL_PAST):mid?H*.5:H*.7,late=0;if(!s.bossV44||!s.paced||!s.cardEnding.stays&&!cardKeepsBullets(s)&&!last||s.tick-s.cardEnding.tick<(last?lastAt(s)[lastAt(s).length-1]+CARD_BREAK_PAUSE:CARD_BREAK_PAUSE)||s.weapons.length||s.cannons.length)return false;
     if(last&&(hasVolley(s)||s.risers&&s.risers.some(flyingInk)))return false;
     for(var i=0;i<s.n;i++)if(s.by[i]<line&&!(Math.sin(s.ba[i])<-.05&&!s.bbounce[i]&&!s.bturn[i]))late++;return late<=(last||mid?Math.floor(s.n*TAIL_FEW):0);} // 튕김이 끝나 위로 빠지는 탄은 기다리지 않는다: 느린 탄 한 발이 7초를 붙들던 것(1-1)
   function cardEndingDone(s){var e=s.cardEnding;

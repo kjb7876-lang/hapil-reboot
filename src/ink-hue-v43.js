@@ -45,7 +45,7 @@
   var img={},want=0,got=0;
   function start(done){ // 그림 다섯 장. 없으면 조용히 아무것도 그리지 않는다(규칙은 그대로 돈다)
     if(want||typeof Image==='undefined')return;
-    ['flowers','petals','dabs','wash','bloom'].forEach(function(k){want++;var im=new Image();im.onload=function(){img[k]=im;got++;if(k==='petals')rimmed(im);if(k==='wash')wet();if(done)done();};im.src=BASE+k+'.webp?v=20270128-indigo';});
+    ['flowers','petals','dabs','wash','bloom'].forEach(function(k){want++;var im=new Image();im.onload=function(){img[k]=im;got++;if(k==='petals')rimmed(im);if(k==='wash')wet();if(done)done();};im.src=BASE+k+'.webp?v=20270129-bloom';});
   }
   function ready(){return want>0&&got===want;}
   function rimmed(im){ // 적에게 날아가는 꽃잎은 한지빛 테를 둘러 탄·배경과 떼어 놓는다
@@ -407,5 +407,5 @@
     var c=B[key]=make(N,N),h=c.getContext('2d');raw(1);h.drawImage(mask,0,0);h.globalCompositeOperation='source-in';h.fillStyle=color;h.fillRect(0,0,N,N);raw(-1);return c;
   }
   function stamp(g,part,x,y,rot,z,a){faceAt(g,PARTS[part].k,x,y,rot,z,a);} // 붓길 편대가 쓰는 꽃 도장
-  global.HapilInkHue={stamp:stamp,shed:shed,easel:easel,start:start,ready:ready,reset:reset,ground:ground,groundOn:groundOn,flowersOn:flowersOn,lamp:lamp,keepClear:keepClear,under:under,foot:foot,shots:shots,mid:mid,count:count,tick:tick,onEvent:onEvent,partOf:partOf,lookOf:lookOf,tintSeam:tintSeam,margin:margin,strength:strength,hush:hush,flare:flare,mist:mist,mistColor:mistColor,PARTS:PARTS,images:img,state:st};
+  global.HapilInkHue={stamp:stamp,petal:function(g,part,f,x,y,rot,z,a){petalAt(g,PARTS[part].k,f,x,y,rot,z,a,true);},shed:shed,easel:easel,start:start,ready:ready,reset:reset,ground:ground,groundOn:groundOn,flowersOn:flowersOn,lamp:lamp,keepClear:keepClear,under:under,foot:foot,shots:shots,mid:mid,count:count,tick:tick,onEvent:onEvent,partOf:partOf,lookOf:lookOf,tintSeam:tintSeam,margin:margin,strength:strength,hush:hush,flare:flare,mist:mist,mistColor:mistColor,PARTS:PARTS,images:img,state:st};
 })(typeof window!=='undefined'?window:globalThis);

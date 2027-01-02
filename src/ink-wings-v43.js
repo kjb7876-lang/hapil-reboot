@@ -27,15 +27,24 @@
     g.globalCompositeOperation='destination-in';g.fillStyle=q;g.fillRect(0,0,w,tall+lap);raw(-1);
     c.style.cssText='position:absolute;top:0;width:'+w.toFixed(1)+'px;height:'+(tall+lap).toFixed(1)+'px;will-change:transform';return {el:c,w:w,lap:lap,right:right};
   }
-  /* 판 끝의 먹선: 안쪽은 판에 가려지고, 바깥쪽만 갈라진 붓털로 끝난다 */
-  function stroke(tall,right,dpr){
-    var w=Math.round(EDGE*dpr),h=Math.max(1,Math.round(tall*dpr)),c=make(w,h),g=c.getContext('2d'),im,D,x,y,d,thick,hair,a,o;
-    function r(i,j){var q=Math.sin(i*127.1+j*311.7+(right?41:7))*43758.5453;return q-Math.floor(q);}
-    function n(px,py){var i=Math.floor(px),j=Math.floor(py),s=px-i,t=py-j;s=s*s*(3-2*s);t=t*t*(3-2*t);return (r(i,j)*(1-s)+r(i+1,j)*s)*(1-t)+(r(i,j+1)*(1-s)+r(i+1,j+1)*s)*t;}
+  function edgeTone(t){return deep(t).split(',').map(function(v){return Math.round(+v*.5);}).join();}
+  /* 판 끝의 그늘: 찢긴 종이 밑에 깔린 어둠. 안쪽은 판에 가려지고, 바깥쪽은 털처럼 갈라진다 */
+  function noiseOf(k){function r(i,j){var q=Math.sin(i*127.1+j*311.7+k)*43758.5453;return q-Math.floor(q);}return function(px,py){var i=Math.floor(px),j=Math.floor(py),s=px-i,t=py-j;s=s*s*(3-2*s);t=t*t*(3-2*t);return (r(i,j)*(1-s)+r(i+1,j)*s)*(1-t)+(r(i,j+1)*(1-s)+r(i+1,j+1)*s)*t;};}
+  function stroke(tall,right,dpr,tone){
+    var w=Math.round(EDGE*dpr),h=Math.max(1,Math.round(tall*dpr)),c=make(w,h),g=c.getContext('2d'),im,D,x,y,d,thick,hair,a,o,n=noiseOf(right?41:7),t=tone.split(',');
     raw(1);im=g.createImageData(w,h);D=im.data;
-    for(y=0;y<h;y++){thick=3.4+3.2*n(1,y/dpr/90)+1.6*n(5,y/dpr/17);
-      for(x=0;x<w;x++){d=(right?x:w-1-x)/dpr;hair=n(d*1.25+40,y/dpr/46);a=d<thick?1:Math.max(0,1-(d-thick)/(1.5+15*hair*hair*hair));a*=d<thick?.95:.8*(hair>.42?1:.35);o=(y*w+x)*4;D[o]=26;D[o+1]=22;D[o+2]=26;D[o+3]=255*Math.max(0,Math.min(1,a));}}
+    for(y=0;y<h;y++){thick=.8+3.4*n(1,y/dpr/70)*n(3,y/dpr/31)+1.2*n(5,y/dpr/9);
+      for(x=0;x<w;x++){d=(right?x:w-1-x)/dpr;hair=n(d*1.25+40,y/dpr/46);a=d<thick?1:Math.max(0,1-(d-thick)/(1.5+15*hair*hair*hair));a*=d<thick?.9:.6*(hair>.42?1:.35);o=(y*w+x)*4;D[o]=+t[0];D[o+1]=+t[1];D[o+2]=+t[2];D[o+3]=255*Math.max(0,Math.min(1,a));}}
     g.putImageData(im,0,0);raw(-1);c.style.cssText='position:absolute;width:'+EDGE+'px;height:'+tall+'px';return c;
+  }
+  /* 찢은 한지의 끝 한 폭(w×h 칸, k배): 바깥은 판 밖의 어둠, 그 안쪽에 일어난 흰 섬유, 다시 옅은 그늘 */
+  function deckle(w,h,k,tone,right){
+    var cw=Math.ceil(w*k),ch=Math.ceil(h*k),c=make(cw,ch),g=c.getContext('2d'),im=g.createImageData(cw,ch),D=im.data,n=noiseOf(right?83:19),t=tone.split(',').map(Number),x,y,v,d,e,a,f,o,m;
+    for(y=0;y<ch;y++){v=y/k;e=.8+5.2*n(2,v/64)*n(7,v/23)+1.7*n(11,v/8)+.9*n(17,v/2.3);f=1.1+2.2*n(23,v/13);
+      for(x=0;x<cw;x++){d=(right?cw-1-x:x)/k-e;o=(y*cw+x)*4;
+        if(d<0){a=1;m=0;}else if(d<f){a=.9-.5*d/f;a*=.72+.5*n(d*2.2+30,v/1.7);m=1;}else{a=.2*Math.max(0,1-(d-f)/5);m=0;}
+        D[o]=m?250:t[0];D[o+1]=m?244:t[1];D[o+2]=m?230:t[2];D[o+3]=255*Math.max(0,Math.min(1,a));}}
+    g.putImageData(im,0,0);return c;
   }
   /* 먼 산수 두 폭: 판 바깥을 다 덮는 가만한 그림이라 자리와 색이 바뀔 때만 손댄다 */
   var VIEWS=[[1,0,0,.5],[1.34,1,0,.86],[1.16,0,1,.2],[1.5,1,1,.55],[1.22,1,0,.1],[1.42,0,1,.9]]; // [크기, 왼쪽과 오른쪽 폭 바꾸기, 좌우 뒤집기, 세로 자리]: 산은 한 장이지만 스테이지마다 다른 자락을 본다(1-1 9차 심사: 어느 스테이지나 같은 산)
@@ -90,8 +99,8 @@
     var r=o.rect,vw=global.innerWidth,vh=global.innerHeight,room=Math.min(r.left,vw-r.right);if(!holder())return false;if(room<48||!o.arts[0]||!o.arts[1]){hide();return false;}
     if(box.style.display)box.style.display='';
     o.tone=deep(o.night);far(r,vw,vh,o.tone,o.stage);if(o.dyes)scene(r,vw,vh,o);
-    var dpr=Math.min(1.5,global.devicePixelRatio||1),place=[Math.round(r.left),Math.round(r.right),Math.round(r.top),Math.round(r.height),vh,dpr].join(),key=o.key+'@'+place,i,q,off,G;
-    if(edgeKey!==place){edgeKey=place;edges.forEach(function(e){if(e.parentNode)e.parentNode.removeChild(e);e.width=e.height=0;});edges=[stroke(r.height,false,dpr),stroke(r.height,true,dpr)];edges[0].style.left=(r.left-EDGE).toFixed(1)+'px';edges[1].style.left=r.right.toFixed(1)+'px';edges.forEach(function(e){e.style.top=r.top.toFixed(1)+'px';e.style.zIndex=2;box.appendChild(e);});}
+    var dpr=Math.min(1.5,global.devicePixelRatio||1),place=[Math.round(r.left),Math.round(r.right),Math.round(r.top),Math.round(r.height),vh,dpr].join(),shore=edgeTone(o.night),key=o.key+'@'+place,i,q,off,G;
+    if(edgeKey!==place+shore){edgeKey=place+shore;edges.forEach(function(e){if(e.parentNode)e.parentNode.removeChild(e);e.width=e.height=0;});edges=[stroke(r.height,false,dpr,shore),stroke(r.height,true,dpr,shore)];edges[0].style.left=(r.left-EDGE).toFixed(1)+'px';edges[1].style.left=r.right.toFixed(1)+'px';edges.forEach(function(e){e.style.top=r.top.toFixed(1)+'px';e.style.zIndex=2;box.appendChild(e);});}
     if(!now||now.key!==key){
       drop(past);past=null;if(now&&o.ghost>0&&now.place===place)past=now;else drop(now);
       now={key:key,place:place,walls:[wall(o.arts[0],o.dense[0],false,o.k,vh,dpr,o.seed),wall(o.arts[1],o.dense[1],true,o.k,vh,dpr,(o.seed||0)+1)]};
@@ -102,5 +111,5 @@
       G.walls.forEach(function(w,j){off=(o.tick*DRIFT*o.k+j*w.lap*.47)%w.lap;w.el.style.transform='translate3d(0,'+(off-w.lap).toFixed(2)+'px,0)';if(w.a!==q){w.a=q;w.el.style.opacity=q;}});}
     return true;
   }
-  global.HapilInkWings={frame:frame,hide:hide};
+  global.HapilInkWings={frame:frame,hide:hide,edge:edgeTone,deckle:deckle};
 })(window);

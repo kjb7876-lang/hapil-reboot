@@ -8,7 +8,7 @@
   'use strict';
   var INK='#1e1a18',G=global.HapilGlyph,W=360,X0=0,Y0=22,LW=360,LH=372,HAIR=30,WIDE=15.5,INK_A=.4,WON_A=.8,GUIDE_A=.1,TAU=Math.PI*2,FINE=1;
   var INKS=[INK,'#1c3a2a','#4a221c','#1a3458','#242c5a','#46331f','#401f50','#183660','#371b56']; // 마른 먹에도 그 부의 깊은 색을 섞는다: 순한 먹을 옅게 깔면 회색 판지로 보였다(1-2 13차 심사)
-  var pages=[],seg=-1,clock=0,pops=[],sums=[];
+  var pages=[],seg=-1,clock=0,pops=[],sums=[],flights=[],puddles={};
   function raw(k){var I=global.HapilInk;if(I&&I.raw)I.raw(k);}
   function clamp(v){return v<0?0:v>1?1:v;}
   function ease(t){t=clamp(t);return 1-(1-t)*(1-t)*(1-t);}
@@ -117,7 +117,22 @@
     seg=g.seg;
   }
   function pop(x,y,z,delay){if(pops.length<40)pops.push({x:x,y:y,z:z,t:-delay});}
-  function reset(){while(pages.length)drop(pages.pop());pops.length=0;sums.length=0;seg=-1;}
+  /* 글자가 다 물드는 순간(1-2 19차 심사 연출 "글자 완성이 사건이 아니다"): 글자에서 물감이 종이로 크게 번지고, 도장이 찍힌 글자가 꽃잎으로 흩어져 만개 꽃으로 날아간다.
+     모두 몹과 탄 아래에 깔리는 그림이다. 번지는 물감은 부마다 한 장만 굽는다 */
+  function puddle(part){
+    if(puddles[part])return puddles[part];var c=document.createElement('canvas'),g,T=tint(part),i,a,d,r,q,A;c.width=c.height=224;g=c.getContext('2d');raw(1);
+    for(i=0;i<15;i++){a=i*2.399963;d=i?16+54*noise(i*3+part):0;r=i?24+34*noise(i*5+part):66;A=rgb(T[i%2]);q=g.createRadialGradient(112+Math.cos(a)*d,112+Math.sin(a)*d,0,112+Math.cos(a)*d,112+Math.sin(a)*d,r);
+      [[0,.3],[.66,.26],[.86,.34],[.94,.2],[1,0]].forEach(function(e){q.addColorStop(e[0],'rgba('+A.join(',')+','+e[1]+')');});g.fillStyle=q;g.fillRect(0,0,224,224);} // 물감이 마른 가장자리에 짙게 고인다
+    raw(-1);return puddles[part]=c;
+  }
+  function fly(x,y,goal,delay,k){if(flights.length<46)flights.push({x:x,y:y,gx:goal.x,gy:goal.y,t:-delay,life:.72+.3*noise(k*3.3),k:k,z:21+13*noise(k*1.7)});}
+  function drawFlights(c,H,part,dt){
+    var i,q,n=0,u,v,x,y,bx,by;for(i=0;i<flights.length;i++){q=flights[i];q.t+=dt;if(q.t>q.life)continue;flights[n++]=q;if(q.t<0)continue;
+      u=q.t/q.life;v=u*u*(1.7-.7*u);bx=q.x+(q.x-G.BOX.x)*.9+(noise(q.k)-.5)*80;by=q.y-46-60*noise(q.k*2.1);x=(1-v)*(1-v)*q.x+2*v*(1-v)*bx+v*v*q.gx;y=(1-v)*(1-v)*q.y+2*v*(1-v)*by+v*v*q.gy; // 한 번 떠올랐다가 꽃 쪽으로 빨려 간다
+      H.petal(c,part,q.k%6,x,y,q.k+u*(5+3*noise(q.k*4)),q.z*(1-.45*v),clamp(u/.12)*clamp((1-u)/.1)*.95);}
+    flights.length=n;
+  }
+  function reset(){while(pages.length)drop(pages.pop());pops.length=0;sums.length=0;flights.length=0;seg=-1;}
   /* view:{part,scale,lite}. dt 는 멈춤·일시정지 때 0 */
   function draw(c,s,view,dt){
     clock+=dt;var INK=INKS[view.part]||INKS[0],g=s.glyph,i,k,q,p,tips=[];if(!G)return;load();
@@ -143,17 +158,18 @@
         if(e<len-2)tips.push({T:T,d:Math.max(4,e),tex:strip('tip',m.seed&1,B,A),a:.9});
       }
       if(full&&p.bloom<0){var ripe=true;for(k=0;k<g.squads.length;k++)if(g.squads[k].c===q.c){var o1=p.strokes[k],T1=G.table(g.squads[k].ch,g.squads[k].k);if(!o1||o1.won<T1.to-T1.from-1.5)ripe=false;}
-        if(ripe){p.bloom=clock;for(k=0;k<sums.length;k++)sums[k].t=Math.max(sums[k].t,.55);if(sums.length<8)sums.push({x:G.BOX.x,y:p.box[3]+24,v:5000+(g.last||0),t:-.06,big:true});
-          for(k=0;k<g.squads.length;k++){var b=g.squads[k];if(b.c!==q.c)continue;var N1=G.table(b.ch,b.k);[0,.5,1].forEach(function(u,h){G.at(N1,N1.from+(N1.to-N1.from)*u,P);pop(P.x,P.y,h===1?34:27,.16+.05*k+.06*h);});}}}
+        if(ripe){p.bloom=clock;view.bang=true;for(k=0;k<sums.length;k++)sums[k].t=Math.max(sums[k].t,.55);if(sums.length<8)sums.push({x:G.BOX.x,y:p.box[3]+24,v:5000+(g.last||0),t:-.06,big:true});
+          for(k=0;k<g.squads.length;k++){var b=g.squads[k];if(b.c!==q.c)continue;var N1=G.table(b.ch,b.k);[0,.5,1].forEach(function(u,h){G.at(N1,N1.from+(N1.to-N1.from)*u,P);pop(P.x,P.y,h===1?34:27,.16+.05*k+.06*h);});if(view.goal&&!view.lite)for(var f1=0;f1<6;f1++){G.at(N1,N1.from+(N1.to-N1.from)*(f1+.5)/6,P);fly(P.x,P.y,view.goal,.72+.035*f1+.05*k,k*6+f1);}}}}
       // 놓친 획이 있는 글자: 물든 획만 꽃잎으로 흩어지고 먹은 배경에 스며든다
       if(C.done===1&&p.over===undefined)p.over=clock;
       if(p.over!==undefined&&p.gone<0&&clock-p.over>.9){p.gone=clock;for(k=0;k<g.squads.length;k++)if(g.squads[k].c===q.c&&g.squads[k].state===2){var N2=G.table(g.squads[k].ch,g.squads[k].k);G.at(N2,(N2.from+N2.to)/2,P);pop(P.x,P.y,24,.04*k);}}
     }
     if(s.stage!=='wave')for(i=0;i<pages.length;i++)if(pages[i].gone<0&&pages[i].bloom<0)pages[i].gone=clock;
     raw(1);var n=0;
+    if(!view.lite)for(i=0;i<pages.length;i++){p=pages[i];if(!(p.bloom>=0))continue;var w=clock-p.bloom,wz=150+190*ease(w/.5)+46*w,cx=(p.box[0]+p.box[2])/2,cy=(p.box[1]+p.box[3])/2;if(w<1.55){c.globalAlpha=.8*clamp(w/.05)*clamp((1.5-w)/.95);c.save();c.translate(cx,cy);c.rotate(p.c*1.3+.16*w);c.drawImage(puddle(view.part),-wz*.5,-wz*.5,wz,wz);c.restore();}}
     for(i=0;i<pages.length;i++){
       p=pages[i];var a=1,sc=1,lift=0,lit=0;
-      if(p.bloom>=0){var t=clock-p.bloom;if(t>1.55){drop(p);continue;}lit=t<.06?t/.06:clamp(1-(t-.4)/.4);a=clamp((1.55-t)/.85);sc=t<.16?1.12-.12*ease(t/.16):1+.1*Math.pow(clamp((t-.7)/.85),1.4);} // 도장처럼 한 번 쿵 찍혀 온 글자가 물든 채 머물다가, 커지며 풀린다
+      if(p.bloom>=0){var t=clock-p.bloom;if(t>1.55){drop(p);continue;}lit=t<.06?t/.06:clamp(1-(t-.4)/.4);a=clamp((1.55-t)/.85);sc=t<.14?1.26-.26*ease(t/.14):1+.1*Math.pow(clamp((t-.7)/.85),1.4);} // 도장처럼 한 번 쿵 찍혀 온 글자가 물든 채 머물다가, 커지며 풀린다
       else if(p.gone>=0){var f=clock-p.gone;if(f>1.1){drop(p);continue;}a=1-f/1.1;}
       pages[n++]=p;c.save();if(sc!==1){c.translate(G.BOX.x,G.BOX.y+118);c.scale(sc,sc);c.translate(-G.BOX.x,-G.BOX.y-118-lift);}
       blend(p);if(p.mix){c.globalAlpha=a*clamp((clock-p.born)/.7);show(c,p,p.mix);if(lit>0&&p.won){c.globalAlpha=lit*.8*a;show(c,p,p.won);}}
@@ -161,7 +177,7 @@
     }
     pages.length=n;for(i=0;i<tips.length;i++)head(c,tips[i].T,tips[i].d,tips[i].tex,tips[i].a);c.globalAlpha=1;c.globalCompositeOperation='source-over';
     var H=hue(),l=pops;n=0;if(H&&H.ready&&H.ready()&&H.stamp)for(i=0;i<l.length;i++){q=l[i];q.t+=dt;if(q.t<0){l[n++]=q;continue;}if(q.t>1.15)continue;var o=ease(q.t/.22);H.stamp(c,view.part,q.x,q.y+q.t*5,q.x*.7+q.t*.5,q.z*(.3+.75*o-.05*clamp(q.t*4-1)),clamp((1.15-q.t)/.45));l[n++]=q;}
-    l.length=n;c.globalAlpha=1;raw(-1);
+    l.length=n;if(flights.length&&H&&H.petal&&H.ready&&H.ready())drawFlights(c,H,view.part,dt);c.globalAlpha=1;raw(-1);
   }
   /* 얻은 점수: 획이 끝난 자리에서 붓글씨로 떠오른다. 몹 위, 탄 아래(몹에 가려 '+2,0' 만 보였다) */
   function scores(c,dt){

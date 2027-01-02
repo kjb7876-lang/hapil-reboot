@@ -229,7 +229,7 @@
   function fill(c,st,k,B,seed,a,reveal,base,hz){
     if(st.kind==='rect'){var r=rectAt(st,k);B.area(c,r[0],r[1],r[2],r[3],{alpha:a,reveal:reveal,base:base,seed:seed,from:st.vy<0||st.vx<0?-1:1});}
     else if(st.kind==='bar'){var l=barAt(st,k);B.bar(c,l[0],l[1],l[2],l[3],st.w,{alpha:a,reveal:reveal,base:base,seed:seed,brush:90});}
-    else if(st.kind==='ring'){var a0=st.gap+st.half,a1=st.gap-st.half+TAU;B.band(c,st.x,st.y,st.r+st.dr*k,st.w,a0,a0+(a1-a0)*reveal,{alpha:a,seed:seed});}
+    else if(st.kind==='ring'){var a0=st.gap+st.half,a1=st.gap-st.half+TAU;B.band(c,st.x,st.y,st.r+st.dr*k,st.w,a0,a0+(a1-a0)*reveal,{alpha:a,seed:seed,burst:st.dr>0?1:0});}
     else{ // 원: 맞을 크기 전체에 먹물이 먼저 고이고, 짙은 먹이 가운데서 번져 그 끝에 닿는다. 둘레 고리는 두르지 않는다(사용자 "감싸는 원 모두 없애줘")
       var x=st.x+(st.vx||0)*k,y=st.y+(st.vy||0)*k,R=st.r+(st.dr||0)*k;
       if(reveal>=1&&hz&&hz.blast){hz.blast(c,B,x,y,R,{seed:seed,alpha:a,after:base<.5});return;}
@@ -256,12 +256,21 @@
     c.restore();
   }
   // 예고: 맞을 자리 전체에 붉은 물이 들고 같은 붉은 붓이 f 만큼 자란다(붓 도구의 omen). 먹은 판정이 켜질 때에만 쓴다.
+  /* 지금 맞는 먹이 깔려 있는 동안 다음 예고는 테두리만 남는다(1-2 19차 심사 UX: 먹과 붉은 면이 판을 다 덮어 지금 괜찮은 자리가 없어 보였다). 0 = 제 모습, 1 = 테두리만 */
+  var HUSH=0;
   function omen(c,st,k,B,seed,f){
-    var o={seed:seed};
+    var o={seed:seed,hush:HUSH};
     if(st.kind==='rect'){var r=rectAt(st,k);if(st.vy<0){r[3]=Math.min(r[3],LOW+10);o.along='y';}o.from=st.vy<0||st.vx<0?-1:1;B.omenArea(c,r[0],r[1],r[2],r[3],f,o);}
     else if(st.kind==='bar'){var l=barAt(st,k);B.omenBar(c,l[0],l[1],l[2],l[3],st.w,f,o);}
     else if(st.kind==='ring')B.omenBand(c,st.x,st.y,st.r+st.dr*k,st.w,st.gap+st.half,st.gap-st.half+TAU,f,o);
     else B.omenDisc(c,st.x+(st.vx||0)*k,st.y+(st.vy||0)*k,st.r+(st.dr||0)*k,f,o);
+  }
+  /* 맞는 순간(1-2 19차 심사 VFX·조명: 예고와 여운이 맞는 순간보다 셌다. 첫 틱에 한지빛 판이 덮여 오히려 밝아졌다): 면은 가장 짙은 먹으로 눌리고 둘레만 환하게 튄다. 아홉 틱이면 제 먹빛으로 풀린다 */
+  function slam(c,st,k,B,seed){
+    var u=k/9,r,l,dx,dy,L,a=c.globalAlpha;if(u>=1)return;c.save();c.fillStyle='#17141a';c.globalAlpha=a*.62*(1-u*u);
+    if(st.kind==='rect'){r=rectAt(st,k);c.fillRect(r[0]+2,r[1]+2,r[2]-r[0]-4,r[3]-r[1]-4);}
+    else{l=barAt(st,k);dx=l[2]-l[0];dy=l[3]-l[1];L=Math.hypot(dx,dy)||1;c.translate(l[0],l[1]);c.rotate(Math.atan2(dy,dx));c.fillRect(-st.w/2+2,-st.w/2+2,L+st.w-4,st.w-4);}
+    c.restore();rim(c,st,k,B,seed+21,2+5*(1-u),false,a*(1-u),'paper');
   }
   function rim(c,st,k,B,seed,width,broken,a,tone){
     if(st.kind==='rect'){var r=rectAt(st,k);B.box(c,r[0],r[1],r[2],r[3],width,{broken:broken,seed:seed,alpha:a,tone:tone,under:tone==='red'?.4:.75});}
@@ -287,8 +296,7 @@
       c.clip();r=rectAt(st,0);
       if(vert){y0=clamp(fwd?r[3]:r[1],HIGH-10,LOW+10);y1=away(fwd?q[3]:q[1]);x0=r[0];x1=r[2];}else{x0=clamp(fwd?r[2]:r[0],-10,W+10);x1=clamp(fwd?q[2]:q[0],-10,W+10);y0=r[1];y1=r[3];}
       B.omenArea(c,Math.min(x0,x1),Math.min(y0,y1),Math.max(x0,x1),Math.max(y0,y1),1,{along:vert?'y':'x',from:fwd?1:-1,seed:seed,wash:true});
-      /* 획이 멈출 금: 여기까지 밀려온다. 그 너머가 안전한 길이다 */
-      if(vert){if(y1>HIGH+20&&y1<LOW-20)B.seg(c,x0,y1,x1,y1,3,{tone:B.omen(),under:.5,alpha:.95,seed:seed+9});}else if(x1>12&&x1<W-12)B.seg(c,x1,Math.max(y0,HIGH-8),x1,Math.min(y1,LOW+8),3,{tone:B.omen(),under:.5,alpha:.95,seed:seed+9});
+      stopLine(c,st,B,seed,.95);
     }else{
       x0=st.x+dx*k;y0=st.y+dy*k;dx/=D;dy/=D;x1=900;
       c.moveTo(x0-dy*x1,y0+dx*x1);c.lineTo(x0+dy*x1,y0-dx*x1);c.lineTo(x0+dy*x1+dx*x1,y0-dx*x1+dy*x1);c.lineTo(x0-dy*x1+dx*x1,y0+dx*x1+dy*x1);c.closePath();c.clip();
@@ -296,17 +304,23 @@
     }
     c.restore();
   }
+  /* 밀려오는 획이 멈출 금: 그 너머가 살 자리라 비취색이다(1-2 19차 심사 UX: 40스테이지에서 붉은 두 줄이 한 번은 위험, 한 번은 안전을 뜻했다). 붉은색은 위험한 면에만 쓴다 */
+  function stopLine(c,st,B,seed,a){
+    var q=rectAt(st,st.active),vert=Math.abs(st.vy)>=Math.abs(st.vx),e,o={tone:B.omen()==='red'?'jade':'paper',under:.55,alpha:a,seed:seed+9,one:true};
+    if(vert){e=st.vy>0?q[3]+3:q[1]-3;if(e>HIGH+20&&e<LOW-20&&q[2]-q[0]>=W-4)B.seg(c,Math.max(6,q[0]),e,Math.min(W-6,q[2]),e,3.8,o);}
+    else{e=st.vx>0?q[2]+3:q[0]-3;if(e>12&&e<W-12)B.seg(c,e,Math.max(q[1]+10,HIGH+8),e,Math.min(q[3],LOW-8),3.8,o);}
+  }
   function preview(c,st,T,f,B,seed){
-    var n=st.active,a=.2+.16*f,i;
+    var n=st.active,a=.2+.16*f,i;if(st.kind==='rect'&&(st.vx||st.vy))stopLine(c,st,B,seed,.35+.6*f);
     if(st.kind==='rect'){
       var r=rectAt(st,0),q=rectAt(st,n),vert=Math.abs(st.vy)>=Math.abs(st.vx),fwd=vert?st.vy>0:st.vx>0;
       if(vert){
         var y0=clamp(fwd?r[3]:r[1],HIGH-10,LOW+10),y1=away(fwd?q[3]:q[1]),L=Math.abs(y1-y0),w=r[2]-r[0],m=clamp(Math.round(w/76),1,5);if(L<4)return;
-        B.omenArea(c,r[0],Math.min(y0,y1),r[2],Math.max(y0,y1),.2+.8*f,{along:'y',from:fwd?1:-1,alpha:w>150?.66:.86,seed:seed,brush:62});
+        B.omenArea(c,r[0],Math.min(y0,y1),r[2],Math.max(y0,y1),.2+.8*f,{along:'y',from:fwd?1:-1,alpha:w>150?.66:.86,seed:seed,brush:62,hush:HUSH});
         for(i=0;i<m;i++)flow(c,r[0]+w*(i+.5)/m,y0,0,fwd?1:-1,L,T,f,B,seed+i);
       }else{
         var x0=clamp(fwd?r[2]:r[0],-10,W+10),x1=clamp(fwd?q[2]:q[0],-10,W+10),L2=Math.abs(x1-x0),h=r[3]-r[1],m2=clamp(Math.round(h/90),1,5);if(L2<4)return;
-        B.omenArea(c,Math.min(x0,x1),r[1],Math.max(x0,x1),r[3],.2+.8*f,{along:'x',from:fwd?1:-1,alpha:h>150?.66:.86,seed:seed,brush:62});
+        B.omenArea(c,Math.min(x0,x1),r[1],Math.max(x0,x1),r[3],.2+.8*f,{along:'x',from:fwd?1:-1,alpha:h>150?.66:.86,seed:seed,brush:62,hush:HUSH});
         for(i=0;i<m2;i++)flow(c,x0,r[1]+h*(i+.5)/m2,fwd?1:-1,0,L2,T,f,B,seed+i);
       }
     }else if(st.kind==='disc'){
@@ -361,12 +375,12 @@
       if((st.trail||def.trail)&&def.art){c.save();try{def.art(c,st,{live:true,fade:.5*(1-gone)*(1-gone),f:1,k:st.active,T:T,rect:st.kind==='rect'?rectAt(st,st.active):null,bar:st.kind==='bar'?barAt(st,st.active):null,span:st.kind==='bar'?barAt(real,st.active):null},K);}finally{c.restore();}return;}
       if(!soak(c,st,st.active,B,seed,.55*(1-gone)*(1-gone),0))fill(c,st,st.active,B,seed,.5*(1-gone)*(1-gone),1,.3,K.hz);return;
     }
-    var l=T-st.t0,live=state===2,k=live?l-st.warn:0,f=live?1:l/Math.max(1,st.warn),veil=1,body=st.body!=null?st.body:def.body==null||(st.art&&st.art!==def.art)?1:def.body; // body: 그림이 몸을 대신하는 대응은 먹 면을 그만큼만 깐다 함수면 지금 그릴 수 있는 그림에 맞춰 정한다
+    var l=T-st.t0,live=state===2,k=live?l-st.warn:0,f=live?1:l/Math.max(1,st.warn),veil=1,hush=0,body=st.body!=null?st.body:def.body==null||(st.art&&st.art!==def.art)?1:def.body; // body: 그림이 몸을 대신하는 대응은 먹 면을 그만큼만 깐다 함수면 지금 그릴 수 있는 그림에 맞춰 정한다
     if(typeof body==='function')body=body(K);
     if(st.fake){if(live||f>.9)return;veil=f>.62?1-(f-.62)/.28:1;}
-    else if(!live&&K.hot>0&&st.kind!=='safe')veil=1-.62*Math.min(1,K.hot/7)*(1-Math.max(0,Math.min(1,(f-.62)/.25))); // 지금 맞는 먹이 깔려 있는 동안 다음 예고는 옅게 물러나 있다: 지금 안전한 자리가 붉게 덮여 어디로 가라는지 헷갈렸다(1-1 10차 심사)
+    else if(!live&&K.hot>0&&st.kind!=='safe')hush=Math.min(1,K.hot/7)*(1-Math.max(0,Math.min(1,(f-.7)/.22))); // 지금 맞는 먹이 깔려 있는 동안 다음 예고는 옅게 물러나 있다: 지금 안전한 자리가 붉게 덮여 어디로 가라는지 헷갈렸다(1-1 10차 심사)
     // 먼저 맞을 것이 남아 있으면 그다음 예고는 물러나 있고 그림도 아직 없다(1-1 12차 심사 UX·조명: 지금 비어 있는 길에 다음 창 그림이 떠 있어 막힌 길로 읽혔다). 먼저 것이 맞는 순간 제 모습으로 나온다
-    var late=!live&&!st.fake&&st.kind!=='safe'&&K.next<1e8?Math.max(0,Math.min(1,(st.t0+st.warn-K.next-14)/12)):0;if(late)veil*=1-.6*late;
+    var late=!live&&!st.fake&&st.kind!=='safe'&&K.next<1e8?Math.max(0,Math.min(1,(st.t0+st.warn-K.next-14)/12)):0;hush=Math.max(hush,late);veil*=1-.3*hush;HUSH=hush;
     c.save();c.globalAlpha=veil;
     if(st.kind==='safe'){
       var sx=st.x+st.vx*k,sy=st.y+st.vy*k,help=st.fake||(!live&&st.veil&&f<st.veil)?'ink':K.mono?'paper':'jade';
@@ -385,7 +399,7 @@
         if(st.kind==='disc')burst(c,st,k,K,seed);
         var wet=soak(c,st,k,B,seed,.96*body);if(!wet)fill(c,st,k,B,seed,.92*body,1,.6,K.hz);
         if(wet&&body>.4)engrave(c,st,k,K,seed);
-        if(k<5&&!bare)ghost(c,st,k,B,seed,.6*(1-k/5),'paper');
+        if(wet&&body>.4)slam(c,st,k,B,seed);else if(k<5&&!bare)ghost(c,st,k,B,seed,.6*(1-k/5),'paper');
         if(body&&!wet)rim(c,st,k,B,seed,4.4,false,.25+.75*body); // 0이면 그림이 판정 자리를 다 채운다(성벽 돌담)
       }else{
         omen(c,st,k,B,seed,f); // 물이 마르며 고인 자국이 곧 테두리다. 붉은 선을 따로 두르지 않는다
@@ -534,18 +548,21 @@
   }
   /* 판의 절반 넘게 덮는 공격의 빈 길(1-1 11차 심사 "어디가 안전한지 붉은 자리를 다 읽은 뒤에야 안다"): 대피 자리와 같은 비취색 붓 선이 빈 길의 안쪽을 따라 선다.
      움직이지 않는 네모끼리만 셈한다. 도는 획이나 원이 섞이거나 대응이 제 표시를 가졌으면 그리지 않는다 */
+  function presses(st){return st.kind==='rect'&&!!(st.vx&&!st.vy&&st.y1-st.y0>H*.4||st.vy&&!st.vx&&st.x1-st.x0>=W-4);} // 벽째로 밀려오는 획: 멈출 자리까지를 위험으로 셈하면 남는 길이 정해진다
+  function sweepOf(st){var a=rectAt(st,0),b=rectAt(st,st.active);return [Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[2],b[2]),Math.max(a[3],b[3])];}
   function openings(c,q,K){
-    var B=K.brush,T=q.age,hit=1e9,v=[],i,st,at,f,cov=0,edge=0,gap=[],flat=null,top=0,low=LOW,a=[],far,wet=99;if(!B||K.mono||K.hot>0)return;
-    for(i=0;i<q.strokes.length;i++){st=q.strokes[i];if(st.kind==='safe'||st.kind==='hold')return;if(!st.fake&&stateOf(st,T)===1)hit=Math.min(hit,st.t0+st.warn);else if(!st.fake&&stateOf(st,T)===3)wet=Math.min(wet,T-st.t0-st.warn-st.active);}
+    var B=K.brush,T=q.age,hit=1e9,i,st,at,f=0,cov=0,edge=0,gap=[],flat=null,top=0,low=LOW,a=[],far,wet=99,r,on;if(!B||K.mono)return;
+    for(i=0;i<q.strokes.length;i++){st=q.strokes[i];if(st.kind==='safe'||st.kind==='hold')return;if(st.fake)continue;on=stateOf(st,T);
+      if(on===2){if(!presses(st))return;hit=Math.min(hit,T);}else if(on===1)hit=Math.min(hit,st.t0+st.warn);else if(on===3)wet=Math.min(wet,T-st.t0-st.warn-st.active);}
     wet=Math.max(0,Math.min(1,(wet-3)/6));if(!wet)return; // 방금 맞은 먹이 마르기 전에는 열린 길이라고 하지 않는다(1-2 17차 심사 UX: 덜 걷힌 먹에 초록 테두리가 둘렸다)
-    for(i=0;i<q.strokes.length;i++){st=q.strokes[i];at=st.t0+st.warn;if(st.fake||stateOf(st,T)!==1||at>hit+5)continue;if(st.kind!=='rect'||st.vx||st.vy||st.om)return;
-      var tall=st.y1>=H-44&&st.y0<=H*.6,broad=st.x0<=3&&st.x1>=W-3;if(tall===broad||flat!=null&&flat!==broad)return;flat=broad;f=(T-st.t0)/Math.max(1,st.warn);if(tall)top=Math.max(top,st.y0);a.push(broad?[st.y0,st.y1]:[st.x0,st.x1]);}
+    for(i=0;i<q.strokes.length;i++){st=q.strokes[i];at=st.t0+st.warn;on=stateOf(st,T);if(st.fake||on!==1&&on!==2||on===1&&at>hit+5)continue;if(st.kind!=='rect'||(st.vx||st.vy||st.om)&&!presses(st))return;r=sweepOf(st);
+      var tall=r[3]>=H-44&&r[1]<=H*.6,broad=r[0]<=3&&r[2]>=W-3;if(tall===broad||flat!=null&&flat!==broad)return;flat=broad;f=Math.max(f,on===2?1:(T-st.t0)/Math.max(1,st.warn));if(tall)top=Math.max(top,r[1]);a.push(broad?[r[1],r[3]]:[Math.max(0,r[0]),Math.min(W,r[2])]);}
     if(!a.length)return;far=flat?H:W;edge=flat?Math.min.apply(null,a.map(function(z){return z[0];})):0;a.sort(function(m,n){return m[0]-n[0];});
     for(i=0;i<a.length;i++){if(a[i][0]-edge>=30)gap.push([edge,a[i][0]]);cov+=Math.max(0,Math.min(far,a[i][1])-Math.max(edge,a[i][0]));edge=Math.max(edge,a[i][1]);}
     if(far-edge>=30)gap.push([edge,far]);if(cov<far*.42||!gap.length||gap.length>3)return;
     c.save();c.globalAlpha=Math.min(1,.25+f*1.1)*wet;
-    // 지나갈 길은 한지가 환하게 드러난 자리다(1-1 12차 심사: 비취 줄 두 가닥만으로는 빈 길인지 몰랐다)
-    gap.forEach(function(z,n){c.save();c.globalAlpha*=.62;if(flat)B.area(c,0,z[0]+5,W,z[1]-5,{tone:'paper',base:.9,reveal:0});else{B.area(c,z[0]+5,top+8,z[1]-5,low,{tone:'paper',base:.9,reveal:0});if(B.crown&&top>1)B.crown(c,z[0]+5,z[1]-5,top+8,-1,c.globalAlpha*.5,n*5+3,'paper',46);}c.restore();});
+    // 지나갈 길은 한지가 환하게 드러난 자리다(1-1 12차 심사: 비취 줄 두 가닥만으로는 빈 길인지 몰랐다). 바탕이 살구빛이면 더 환하게: 붉은 면과 밝기로 갈린다(1-2 19차 심사 조명)
+    gap.forEach(function(z,n){c.save();c.globalAlpha*=.62+.2*(B.warmth&&B.warmth()||0);if(flat)B.area(c,0,z[0]+5,W,z[1]-5,{tone:'paper',base:.9,reveal:0});else{B.area(c,z[0]+5,top+8,z[1]-5,low,{tone:'paper',base:.9,reveal:0});if(B.crown&&top>1)B.crown(c,z[0]+5,z[1]-5,top+8,-1,c.globalAlpha*.5,n*5+3,'paper',46);}c.restore();});
     gap.forEach(function(z,n){for(var e=0;e<2;e++){var p=e?z[1]-6:z[0]+6;if(p<9||p>far-9)continue;
       if(flat)B.seg(c,14,p,W-14,p,3.6,{tone:'jade',seed:n*2+e,one:true,under:.5});else B.seg(c,p,top+16,p,low-14,3.6,{tone:'jade',seed:n*2+e,one:true,under:.5});}});
     c.restore();
@@ -650,13 +667,29 @@
     c.restore();taper(c,K,pts,function(t){return Math.max(.3,w*.045*(1-t));},{rim:0,dry:0,col:K.paper});
   }
   /* 먹 번개: 세 틱마다 꺾임이 바뀐다. 굵은 줄기에 한지빛 심, 곁가지 몇 */
+  /* 박히는 순간(1-2 19차 심사 VFX: 창이 지나간 뒤 자국도 파편도 없이 사라졌다): u 틱째. 한지빛이 한 번 튀고, 눌린 먹이 사방으로 터지고, 바닥이 갈라진다. 맞는 자리 안의 그림일 뿐 판정은 그대로다 */
+  function impact(c,K,x,y,u,size,seed){
+    var F=K.fx,B=K.brush,a=c.globalAlpha,n,i,t,d,out,z;if(!B||u<0||u>=16)return;out=1-Math.pow(1-Math.min(1,u/7),3);c.save();
+    for(i=0;i<6;i++){t=i*TAU/6+.5*chance(i*3.1+seed)+.2;d=size*(.7+.75*chance(i*5.7+seed))*out;z=[[x,y]];for(n=1;n<=3;n++)z.push([x+Math.cos(t+(chance(n*2.3+i+seed)-.5)*.5)*d*n/3,y+Math.sin(t+(chance(n*2.3+i+seed)-.5)*.5)*d*n/3*.62]);c.globalAlpha=a*(u<9?1:1-(u-9)/7);taper(c,K,z,function(v){return Math.max(.35,size*.055*(1-v));},{rim:1.6,dry:0,flat:true});}
+    c.globalAlpha=a;if(F&&F.put)F.put(c,'splat',x,y,size*(1.5+.9*out),{mid:true,rot:seed*1.3,alpha:a*(1-Math.pow(u/16,2))});
+    for(i=0;i<9;i++){t=-Math.PI*(.08+.84*chance(i*2.9+seed));d=size*(.5+1.1*chance(i*6.1+seed))*out;B.disc(c,x+Math.cos(t)*d,y+Math.sin(t)*d*1.1+size*.9*Math.pow(u/16,2),(1.2+size*.05*chance(i*4.7+seed))*(1-u/20),{alpha:a*(1-u/16),seed:i});}
+    if(u<4)B.disc(c,x,y,size*(.5+.16*u),{tone:'paper',alpha:a*(1-u/4),seed:seed});
+    c.restore();
+  }
   function bolt(c,K,x0,y0,x1,y1,w,o){
-    var L=Math.hypot(x1-x0,y1-y0)||1,ux=(x1-x0)/L,uy=(y1-y0)/L,beat=o&&o.beat||0,n=Math.max(3,Math.round(L/34)),pts=[[x0,y0]],q,j,k;
-    for(q=1;q<n;q++){j=(chance(q*3.7+beat*11.3)-.5)*w*1.15;k=(q+(chance(q+beat*5)-.5)*.5)/n*L;pts.push([x0+ux*k-uy*j,y0+uy*k+ux*j]);}pts.push([x1,y1]);
-    function line(){c.beginPath();c.moveTo(pts[0][0],pts[0][1]);for(q=1;q<pts.length;q++)c.lineTo(pts[q][0],pts[q][1]);}
-    c.save();c.lineJoin='miter';c.lineCap='round';c.strokeStyle=K.paper;c.lineWidth=w*.86+4;line();c.stroke();c.strokeStyle=K.ink;c.lineWidth=w*.86;line();c.stroke();
-    for(q=1;q<pts.length-1;q++)if(chance(q*5.1+beat*3)<.5){var s=chance(q+beat)<.5?1:-1,z=w*(.9+chance(q*2+beat)*1.1),p=pts[q],m=[p[0]+ux*z*.5-uy*s*z*.55,p[1]+uy*z*.5+ux*s*z*.55];taper(c,K,[p,m,[m[0]+ux*z*.75-uy*s*z*.15,m[1]+uy*z*.75+ux*s*z*.15]],function(t){return Math.max(.3,w*.2*(1-t));},{rim:2,dry:0,flat:true});}
-    c.strokeStyle=K.paper;c.lineWidth=w*.24;line();c.stroke();c.globalAlpha*=.4;c.lineWidth=w*.5;c.stroke();c.restore();
+    /* 붓으로 내리친 번개(1-2 18·19차 심사 VFX: 굵기가 같은 꺾인 관처럼 보였다): 마디마다 눌렀다 빼 굵기가 달라지고, 잔가지는 꺾인 자리에서 갈라져 나와 더 가는 가지를 친다 */
+    var L=Math.hypot(x1-x0,y1-y0)||1,ux=(x1-x0)/L,uy=(y1-y0)/L,beat=o&&o.beat||0,n=Math.max(4,Math.round(L/27)),pts=[[x0,y0]],fat=[.5],q,j,k,e;
+    for(q=1;q<n;q++){j=(chance(q*3.7+beat*11.3)-.5)*w*1.5;k=(q+(chance(q+beat*5)-.5)*.62)/n*L;pts.push([x0+ux*k-uy*j,y0+uy*k+ux*j]);fat.push(.42+.85*Math.pow(chance(q*2.3+beat*7.1),1.3));}pts.push([x1,y1]);fat.push(.5);
+    function shape(grow,keen){var l=[],r=[],i,a,b,dx,dy,d,h,m;for(i=0;i<pts.length;i++){a=pts[Math.max(0,i-1)];b=pts[Math.min(pts.length-1,i+1)];dx=b[0]-a[0];dy=b[1]-a[1];d=Math.hypot(dx,dy)||1;h=w*.56*(keen?fat[i]*.26:fat[i])+grow;l.push([pts[i][0]-dy/d*h,pts[i][1]+dx/d*h]);r.push([pts[i][0]+dy/d*h,pts[i][1]-dx/d*h]);
+        if(i<pts.length-1){b=pts[i+1];a=pts[i];m=.46;h=w*.24*(keen?.22:1)+grow;dx=b[0]-a[0];dy=b[1]-a[1];d=Math.hypot(dx,dy)||1;l.push([a[0]+dx*m-dy/d*h,a[1]+dy*m+dx/d*h]);r.push([a[0]+dx*m+dy/d*h,a[1]+dy*m-dx/d*h]);}}
+      c.beginPath();c.moveTo(l[0][0],l[0][1]);for(i=1;i<l.length;i++)c.lineTo(l[i][0],l[i][1]);for(i=r.length-1;i>=0;i--)c.lineTo(r[i][0],r[i][1]);c.closePath();c.fill();}
+    function twig(p,s,z,deep,id){var t=.55+.5*chance(id*3.3+beat),a=Math.atan2(uy,ux)+s*t,m=[p[0]+Math.cos(a)*z*.5,p[1]+Math.sin(a)*z*.5],b=a-s*(.5+.4*chance(id+beat*2)),g=[m[0]+Math.cos(b)*z*.55,m[1]+Math.sin(b)*z*.55];
+      taper(c,K,[p,[(p[0]+m[0])/2+uy*s*2,(p[1]+m[1])/2-ux*s*2],m,g],function(v){return Math.max(.3,w*(deep?.13:.24)*(1-v*.92));},{rim:deep?1.4:2,dry:0,flat:true});if(!deep)twig(m,-s,z*.55,1,id+17);}
+    c.save();c.lineJoin='round';
+    for(q=1;q<pts.length-1;q++)if(chance(q*5.1+beat*3)<.62)twig(pts[q],chance(q+beat)<.5?1:-1,w*(1.5+2.1*chance(q*2+beat)),0,q);
+    c.fillStyle=K.paper;shape(2.6,false);c.fillStyle=K.ink;shape(0,false);c.fillStyle=K.paper;shape(0,true);
+    for(q=0;q<6;q++){e=pts[1+Math.floor(chance(q*9.1+beat)*(pts.length-2))];j=(chance(q*4.3+beat)-.5)*w*3.4;c.beginPath();c.arc(e[0]-uy*j,e[1]+ux*j,.7+1.5*chance(q*6.1+beat),0,TAU);c.fillStyle=K.ink;c.fill();}
+    c.restore();
   }
   // 정지 명령 표지(화면 위 팻말은 render 쪽이 그린다).
   function command(q){
@@ -675,5 +708,5 @@
     return {wait:wait,gone:gone,x:x,y:y};
   }
   return {W:W,H:H,EXCLUSIVE:EXCLUSIVE,GRACE:GRACE,DEFS:DEFS,define:define,defOf:defOf,kit:kit,build:build,stateOf:stateOf,
-    margin:margin,danger:danger,holding:holding,admit:admit,owes:owes,step:step,pose:pose,spills:spills,roofed:roofed,paint:paint,command:command,cue:cue,hint:hint,stamp:stamp,riser:riser,taper:taper,path:path,sweepStroke:sweepStroke,links:links,feather:feather,bolt:bolt,chance:chance,rectAt:rectAt,barAt:barAt,edge:edge,clamp:clamp};
+    margin:margin,danger:danger,holding:holding,admit:admit,owes:owes,step:step,pose:pose,spills:spills,roofed:roofed,paint:paint,command:command,cue:cue,hint:hint,stamp:stamp,riser:riser,taper:taper,path:path,sweepStroke:sweepStroke,links:links,feather:feather,bolt:bolt,impact:impact,chance:chance,rectAt:rectAt,barAt:barAt,edge:edge,clamp:clamp};
 });

@@ -22,6 +22,7 @@
       S.taper(c,K,S.path(ex-d*7,TOP-6,ex-d*7,K.low+6,22),function(t,q){return 6.6+(S.chance(q*7)-.5)*2.6;},{rim:4.4,dry:.6,flat:true,seed:3});return;}
     var r=i.rect,n=Math.max(1,Math.round((r[2]-r[0])/40)),tip=i.live?H-12:r[1]+(H-r[1])*(.18+.4*i.f);c.globalAlpha=alpha(i);
     var plunge=i.live?Math.min(1,(i.k+1)/7):0,ly=r[1]+34+22*i.f*(i.live?0:1)+plunge*(H-r[1]-120);
+    if(i.live&&plunge===1)S.impact(c,K,(r[0]+r[2])/2,ly+104,i.k-6,46,5);
     if(S.stamp(c,K,'p6_lance',(r[0]+r[2])/2,ly+18,176,Math.PI/2)){for(var g=1;g<n;g++){var o=(g%2?-1:1)*Math.ceil(g/2)*34;S.stamp(c,K,'p6_lance',(r[0]+r[2])/2+o,ly-10*Math.ceil(g/2),150,Math.PI/2);}return;}
     for(var q=0;q<n;q++){var x=r[0]+(r[2]-r[0])*(q+.5)/n;c.beginPath();c.moveTo(x,r[1]);c.lineTo(x,tip-20);ed(c,K,K.ink,i.live?2.6:1.5);
       c.beginPath();c.moveTo(x-7,tip-22);c.lineTo(x,tip);c.lineTo(x+7,tip-22);c.closePath();c.fillStyle=st.charge?K.ink:K.paper;c.fill();ed(c,K,K.ink,1.3);}

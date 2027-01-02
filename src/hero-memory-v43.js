@@ -856,7 +856,9 @@
   function stormLevel(t,auto){var k=0;for(var n=0;n<bombs.length;n++){var o=bombs[n],a=typeof o.age==='number'?o.age:t-o.t0,life=isSeoha(o.hero)?STORM_LIFE:2.9;if(a<0||a>life)continue;k=Math.max(k,(a<.3?a/.3:a>life-.4?(life-a)/.4:1)*(auto&&o.auto?auto:1));}return k;} // 필살기가 화면에 얼마나 깔렸나(0~1): 앱이 적 탄 한지 테두리 세기로 쓴다
   /* 필살의 진하기(12-31 심사 일곱 명 중 여섯 "붉은 안개에 보스와 탄이 묻힌다"): 터지는 0.3초는 진하게, 그 뒤로는 옅은 결만 남긴다. 마지막 한 획은 이 층 밖에서 온전한 먹으로 그려 절정이 산다 */
   var giveWay=0; // 적의 예고가 떠 있는 정도(0~1). 앱이 yieldTo 로 알린다. 예고 동안 붉은 결은 절반으로 옅어지고 바늘이 끌고 간 자국은 걷힌다(12-31 4차 심사)
-  function yieldTo(v,red){giveWay=Math.max(0,Math.min(1,+v||0));redNow=!!red;}
+  /* 부른 필살이 도는 동안 영웅은 다치지 않는다: 그동안만은 예고에 길을 덜 비켜 필살이 제 색을 낸다(1-2 19차 심사 VFX·조명: 붉은 벽이 선 22스테이지에서는 같은 필살이 잿빛이었다). 무적이 끝나기 전에 다시 비킨다 */
+  var ownHold=0;
+  function yieldTo(v,red,safe){for(var n=0,own=false;n<bombs.length;n++)if(!bombs[n].auto)own=true;ownHold+=((safe&&own?1:0)-ownHold)*.12;giveWay=Math.max(0,Math.min(1,+v||0))*(1-.68*ownHold);redNow=!!red;}
   function stormCap(t){for(var n=0,own=!bombs.length;n<bombs.length;n++)if(!bombs[n].auto)own=true;return stormFull(t)*(1-.45*giveWay)*(own?1:.94-(.94-AUTO_THIN)*giveWay);}
   var AUTO_THIN=.74; // 맞기 직전 저절로 나간 필살: 부르지 않았으니 보스의 큰 공격과 예고가 앞선다(1-2 13차 심사)
   function stormFull(t){var v=pulseBursts.length?.5:STORM_LOW;for(var n=0;n<bombs.length;n++){var a=typeof bombs[n].age==='number'?bombs[n].age:t-bombs[n].t0;v=Math.max(v,STORM_CAP-(STORM_CAP-STORM_LOW)*Math.max(0,Math.min(1,(a-.3)/.35))+STORM_RISE*swellOf(a));}return v;}
