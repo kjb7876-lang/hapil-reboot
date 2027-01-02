@@ -6,6 +6,9 @@ media/arcade-v43-ink/floors/NN.webp 로 굽는다. 새 그림을 만들지 않�
 쓰는 법: python3 tools/open-floor-lanes-v43.py
 """
 import os
+import random
+
+import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -13,7 +16,7 @@ SRC, OUT = os.path.join(ROOT, 'media/arcade-v43'), os.path.join(ROOT, 'media/arc
 
 # 장면: [(가져올 칸, 덮을 칸, 가장자리 번짐)] 좌표는 원화 픽셀 [x0,y0,x1,y1]. 덮을 칸이 더 크면 뒤집어 가며 잇는다(slab 좌우, mirror 위아래)
 JOBS = {
-    25: [((163, 122, 317, 226), (161, 224, 319, 652), 5)],                 # 강철 판 길: 움푹한 판 → 리벳 박은 판
+    25: [],                                                                # 강철 판 길: plates() 가 한 장씩 다른 판으로 메운다
     26: [((166, 120, 318, 204), (166, 200, 318, 308), 6), ((170, 440, 314, 560), (170, 590, 314, 668), 6)],  # 가운데 난간 문을 열어 둔다
     29: [((134, 42, 348, 160), (130, 254, 352, 634), 9, 'mirror')],                  # 신경 성당: 검은 판 → 깨진 포석
     40: [((86, 384, 158, 540), (166, 326, 240, 638), 4), ((86, 384, 158, 540), (236, 326, 308, 538), 4), ((86, 400, 116, 506), (234, 530, 264, 636), 2)],   # 무너진 층: 구덩이 → 녹슨 판
@@ -34,12 +37,72 @@ def lay(im, src, dst, soft, how='slab'):
     im.paste(run, dst[:2], mask.filter(ImageFilter.GaussianBlur(soft * .6)))
 
 
+def level(im, keep, radius=46, line=1.0):
+    """넓은 밝기 차이를 고르고(keep 만큼만 남긴다) 가는 선의 세기를 line 배로 누른다. 먹으로 바꾸면 조금 밝은 판이 허연 얼룩으로, 조금 어두운 판이 검은 절벽으로 벌어진다."""
+    a = np.asarray(im, float)
+    def soft(v, r):  # 위아래는 이어지고 좌우는 거울처럼 접는다
+        p = np.pad(v, ((3 * r, 3 * r), (0, 0), (0, 0)), 'wrap')
+        p = np.pad(p, ((0, 0), (3 * r, 3 * r), (0, 0)), 'reflect')
+        b = np.asarray(Image.fromarray(np.uint8(np.clip(p, 0, 255))).filter(ImageFilter.GaussianBlur(r)), float)
+        return b[3 * r:-3 * r, 3 * r:-3 * r]
+    wide, near = soft(a, radius), soft(a, 5)
+    mean = wide.mean((0, 1), keepdims=True)
+    return Image.fromarray(np.uint8(np.clip(mean + (wide - mean) * keep + (near - wide) + (a - near) * line, 0, 255)))
+
+
+def plates(im, box, seed=7):
+    """빈 판(box)을 같은 그림의 강철 결로 메운다. 판마다 폭·높이·밝기·결이 달라 같은 무늬가 되풀이되지 않는다(25차 심사: 밝은 얼룩이 타일처럼 네댓 번 반복됐다)."""
+    rnd = random.Random(seed)
+    x0, y0, x1, y1 = box
+    grain = level(im.crop((206, 124, 272, 182)), 0, 9)      # 리벳도 이음새도 없는 강철 면
+    tone = np.asarray(im.crop((172, 130, 308, 222)), float).mean((0, 1)) * .84  # 위쪽 길의 판보다 조금 가라앉은 밝기
+    g = np.asarray(grain, float)
+    g = np.hstack([np.vstack([g, g[::-1]]), np.vstack([g, g[::-1]])[:, ::-1]])
+    g = np.tile(g, (5, 2, 1)) - g.mean((0, 1))
+    out = np.zeros((y1 - y0, x1 - x0, 3))
+    rows, y = [], 0
+    while y < y1 - y0:
+        h = rnd.choice([44, 52, 61, 70, 78])
+        if y1 - y0 - y - h < 40:
+            h = y1 - y0 - y
+        rows.append((y, h))
+        y += h
+    seams = []
+    for i, (y, h) in enumerate(rows):
+        cuts = [[0, .38, 1], [0, .64, 1], [0, .3, .7, 1], [0, .5, 1], [0, .22, .74, 1]][(i * 3 + 1) % 5]
+        for a, b in zip(cuts, cuts[1:]):
+            xa, xb = round(a * (x1 - x0)), round(b * (x1 - x0))
+            oy, ox = rnd.randrange(200), rnd.randrange(60)
+            out[y:y + h, xa:xb] = tone * rnd.uniform(.94, 1.06) + g[oy:oy + h, ox:ox + xb - xa] * .45
+            seams.append((xa, y, xb, y + h))
+    run = Image.fromarray(np.uint8(np.clip(out, 0, 255)))
+    d = ImageDraw.Draw(run)
+    dark, lit = tuple(int(v * .42) for v in tone), tuple(int(v * 1.22) for v in tone)
+    for xa, ya, xb, yb in seams:
+        d.line((xa, ya, xb, ya), fill=dark)
+        d.line((xa, ya, xa, yb), fill=dark)
+        d.line((xa + 2, ya + 1, xb - 2, ya + 1), fill=lit)
+        for rx in range(xa + 6, xb - 3, 13):
+            d.point((rx, ya + 5), fill=dark)
+    im.paste(run, (x0, y0))
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     for scene, jobs in JOBS.items():
         im = Image.open(os.path.join(SRC, f'bg-loop-{scene}.jpg')).convert('RGB')
         for job in jobs:
             lay(im, *job)
+        if scene == 25:
+            plates(im, (162, 232, 318, 650))
+            im = level(im, .55)
+        if scene == 26:  # 길 한가운데 이어 붙는 줄(난간 밑단)은 다음 장의 윗머리를 접어 올려 녹인다
+            fold, m = im.crop((168, 0, 316, 52)).transpose(Image.FLIP_TOP_BOTTOM), Image.new('L', (148, 52), 0)
+            for k in range(52):
+                ImageDraw.Draw(m).line((8, k, 139, k), fill=min(255, round(k / 30 * 255)))
+            im.paste(fold, (168, im.height - 52), m.filter(ImageFilter.GaussianBlur(3)))
+            im = level(im, .3, 15, .6)
+            im = Image.blend(im, im.convert('L').convert('RGB'), .5).point(lambda v: min(255, round(v * 2.1 + 6)))  # 먹으로 바꾸면 새까만 절벽과 형광 보라로 갈라지던 밤 바닥을 잿빛 중간 먹으로 올린다
         path = os.path.join(OUT, f'{scene}.webp')
         im.save(path, quality=90, method=6)
         print(scene, im.size, os.path.getsize(path))

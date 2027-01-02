@@ -424,6 +424,19 @@
     }catch(e){drySet=false;}
     return drySet;
   }
+  /* 이어 붙는 마른 결(256×512): 비어야 할 자리가 짙다. 이미 칠한 면에서 destination-out 으로 덜어 낸다 */
+  var combed=null;
+  function streaks(){
+    if(combed!==null)return combed;combed=false;
+    try{
+      var w=256,h=512,sd=20270117,rn=function(){sd=(Math.imul(sd,1664525)+1013904223)>>>0;return sd/4294967296;},ease=function(v){v=v<0?0:v>1?1:v;return v*v*(3-2*v);},
+        grid=function(gw,gh){var q=[],i;for(i=0;i<gw*gh;i++)q.push(rn());return function(x,y){var a=Math.floor(x),b=Math.floor(y),u=ease(x-a),v=ease(y-b),at=function(i,j){return q[((j%gh)+gh)%gh*gw+((i%gw)+gw)%gw];};return (at(a,b)*(1-u)+at(a+1,b)*u)*(1-v)+(at(a,b+1)*(1-u)+at(a+1,b+1)*u)*v;};},
+        fine=grid(150,6),wide=grid(38,4),c=canvas(w,h),g=c.getContext('2d'),im=g.createImageData(w,h),x,y,v;
+      for(y=0;y<h;y++)for(x=0;x<w;x++){v=fine(x/w*150,y/h*6)*.58+wide(x/w*38,y/h*4)*.42;im.data[(y*w+x)*4+3]=Math.round(255*ease((v-.36)/.3));}
+      g.putImageData(im,0,0);combed=c;
+    }catch(e){combed=false;}
+    return combed;
+  }
   function dryBed(c,short,long,a,o){ // 앞 좌표계: x 0..short, y 0(시작)..long(닿는 끝)
     var T=dryTiles(),ew=Math.min(short*.5,54),in0=short-ew*2,cap=Math.min(DRY[2],long*.3),top=o.head?cap:-10,bot=long-cap,i,y,n,src,turn=!!(o.seed&1),shift=((top-bot)%DRY[1]+DRY[1])%DRY[1]; // 몸의 결이 끝 조각의 첫 줄로 이어지게
     function col(im,imCap,x,w,flip,alpha){
@@ -621,6 +634,6 @@
   }
   // 이미 놓인 길(path)을 마른 붓결로 긋는다.
   function stroke(c,tone,width){c.strokeStyle=pattern(c,tone,'grain')||TONES[tone]||tone;c.lineWidth=width;c.stroke();}
-  return {SRC:SRC,SIZE:SIZE,CELLS:CELLS,TONES:TONES,load:load,ready:ready,sheet:sheet,pattern:pattern,put:put,area:area,setWarm:setWarm,warmth:warmth,turn:turn,dry:dry,dryRound:dryRound,bar:bar,slab:slab,crown:crown,slabBar:slabBar,dress:dress,rubbing:rubbing,wet:wet,seg:seg,beam:beam,lane:lane,box:box,ring:ring,disc:disc,band:band,sweep:sweep,tip:tip,dab:dab,omen:omen,omenArea:omenArea,omenBar:omenBar,omenDisc:omenDisc,omenBand:omenBand,plate:plate,note:note,stroke:stroke,
+  return {SRC:SRC,SIZE:SIZE,CELLS:CELLS,TONES:TONES,load:load,ready:ready,sheet:sheet,pattern:pattern,put:put,area:area,setWarm:setWarm,warmth:warmth,turn:turn,streaks:streaks,dry:dry,dryRound:dryRound,bar:bar,slab:slab,crown:crown,slabBar:slabBar,dress:dress,rubbing:rubbing,wet:wet,seg:seg,beam:beam,lane:lane,box:box,ring:ring,disc:disc,band:band,sweep:sweep,tip:tip,dab:dab,omen:omen,omenArea:omenArea,omenBar:omenBar,omenDisc:omenDisc,omenBand:omenBand,plate:plate,note:note,stroke:stroke,
     _reset:function(fake){img=fake||null;sheets={};cuts={};patterns={};}};
 });

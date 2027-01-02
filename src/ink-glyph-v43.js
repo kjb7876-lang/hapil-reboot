@@ -7,7 +7,7 @@
 (function(global){
   'use strict';
   var INK='#1e1a18',G=global.HapilGlyph,W=360,X0=0,Y0=22,LW=360,LH=372,HAIR=30,WIDE=15.5,INK_A=.4,WON_A=.8,GUIDE_A=.1,TAU=Math.PI*2,FINE=1;
-  var INKS=[INK,'#1c3a2a','#4a221c','#1a3458','#242c5a','#46331f','#401f50','#183660','#371b56']; // 마른 먹에도 그 부의 깊은 색을 섞는다: 순한 먹을 옅게 깔면 회색 판지로 보였다(1-2 13차 심사)
+  var INKS=[INK,'#262c28','#342524','#252a36','#282836','#322a25','#312433','#252b38','#2e2335']; // 마른 먹은 어느 부에서나 먹빛이고 그 부의 색은 셋째 몫만 스민다: 보랏빛 먹이 이미 물든 획으로 보여 무엇이 끝났는지 헷갈렸다(1-2 25차 심사 UX)
   var pages=[],seg=-1,clock=0,pops=[],sums=[],flights=[],puddles={},splashes={};
   function raw(k){var I=global.HapilInk;if(I&&I.raw)I.raw(k);}
   function clamp(v){return v<0?0:v>1?1:v;}

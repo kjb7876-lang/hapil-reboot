@@ -14,7 +14,7 @@
 })(typeof window!=='undefined'?window:typeof globalThis!=='undefined'?globalThis:this,function(root,Echo,Duet,Gear,Legion,Sigs){
   'use strict';
   var W=360,H=640,TAU=Math.PI*2,UP=-Math.PI/2;
-  var PAPER='#fff3dc',INK='#201c22',GRAY='#77736d',RED='#b8392d';
+  var PAPER='#fff3dc',INK_TEXT='#211c1a',INK='#201c22',GRAY='#77736d',RED='#b8392d';
   var NONE=[],DASH=[6,5],TRACK=[2,5],HATCH=[9,4],SMALL=[3,6];
   var SFX={
     v44Dash:'charge',v44Blink:'brushStroke',v44Zone:'inkSwell',v44Mark:'countdown',
@@ -362,7 +362,7 @@
     var progress=sg.cmd?sg.cmd.f:penalty?ratio(penalty.age,penalty.warn):
       live?1-ratio(sg.age-sg.warn,sg.active):ratio(sg.age,sg.warn);
     // 판 맨 아래 가운데(12-31 심사: 보스 가슴을 덮었다). 영웅이 그 자리에 있으면 옆으로 비킨다. 다가오는 탄의 길은 가리지 않는다.
-    var p=s.player,here=point(p),x=here?Math.max(96,Math.min(W-96,p.x)):W/2,y=here?p.y>190?p.y-72:p.y+70:618; // 영웅 머리 위(1-2 20차 심사 UX: 판 맨 아래의 글은 조작하는 엄지가 가렸다). 맨 위에 올라가 있으면 발밑
+    var p=s.player,here=point(p),x=here?Math.max(96,Math.min(W-96,p.x)):W/2,y=here?p.y>210?p.y-94:p.y+70:618; // 영웅 머리 위(1-2 20차 심사 UX: 판 맨 아래의 글은 조작하는 엄지가 가렸다). 맨 위에 올라가 있으면 발밑
     start(c);
     try{
       c.translate(x,y);
@@ -371,8 +371,8 @@
       var half=Math.min(79,Math.max(51,Math.ceil(c.measureText(words[idx]).width*.5)+23));
       var B=brush();
       if(B){ // 붓으로 한 번 그은 밑판. 남은 시간은 같은 획이 왼쪽부터 짙어지며 보인다
-        B.plate(c,-half-16,-17,half+16,17,{tone:'paper',alpha:.5,seed:1});
-        B.plate(c,-half-14,-15,half+14,15,{alpha:.8,seed:1});B.plate(c,-half-14,-15,half+14,15,{alpha:1,seed:2,reveal:progress});
+        B.plate(c,-half-14,-15,half+14,15,{tone:'paper',alpha:.86,seed:1});colour=INK_TEXT;
+        c.globalAlpha=.9;B.seg(c,-half-4,13,-half-4+(2*half+8)*Math.max(.04,progress),13,3.4,{one:true,seed:2,under:0});c.globalAlpha=1; // 밑판은 다른 도움말과 같은 한지다(1-2 25차 심사 UX: 영웅 바로 위의 새까만 띠가 탄을 가렸다). 남은 시간은 아래 먹줄이 잰다
       }else{
         c.fillStyle='rgba(24,22,25,.94)';c.fillRect(-half,-13,2*half,26);
         c.strokeStyle=colour;c.lineWidth=1.2;c.setLineDash(live||penalty?NONE:SMALL);
@@ -384,7 +384,7 @@
       if(penalty){cross(c,z,0,7,2);edge(c,colour,1.7);}
       else if(stop)feet(c,z);
       else{c.beginPath();vee(c,z,0,1,0,6);vee(c,z+6,0,1,0,6);edge(c,colour,2);}
-      c.fillStyle=PAPER;c.fillText(words[idx],9,0,2*half-36);
+      c.fillStyle=B?INK_TEXT:PAPER;c.fillText(words[idx],9,B?-1:0,2*half-36);
     }finally{finish(c);}
   }
   return {field:field,beyond:beyond,spills:spills,tint:tint,dark:dark,dim:dim,overlay:overlay,bossAlpha:bossAlpha,inFront:inFront,covered:covered,sound:sound,tools:tools,bandWith:function(f){bandArt=f;}};

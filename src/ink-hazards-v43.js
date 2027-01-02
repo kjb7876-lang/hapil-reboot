@@ -169,7 +169,7 @@
         pts.push([x,y]);px=x;py=y;}
       for(i=0;i<N;i++){to(i*C+2,p[i][1]+(p[i][2]>4?3*noise(i+4):0),i*5+1);to((i+1)*C-2,p[i][1]+(p[i][2]>4?3*noise(i+9):0),i*5+3);}
       pts.push([W+9,py],[W+9,H+9]);q.lineJoin='round';q.lineCap='round';
-      ring(q,[pts],0,0);q.strokeStyle=PAPER;q.globalAlpha=.95;q.lineWidth=6;q.stroke();if(B&&B.wet)mass(q,B,pts,p,C,top);else slab(q,[pts],{seed:7,bevel:1.5});
+      ring(q,[pts],0,0);q.strokeStyle=PAPER;q.globalAlpha=.6;q.lineWidth=4.8;q.stroke();if(B&&B.wet)mass(q,B,pts,p,C,top);else slab(q,[pts],{seed:7,bevel:1.5});
       q.save();ring(q,[pts],0,0);q.clip();var m=q.createLinearGradient(0,H-top,0,H);m.addColorStop(0,'rgba(196,184,166,0)');m.addColorStop(.5,'rgba(196,184,166,.05)');m.addColorStop(1,'rgba(196,184,166,.02)');q.globalAlpha=1;q.fillStyle=m;q.fillRect(-9,H-top-9,W+18,top+18); // 밑동은 안개에 잠긴다
       q.restore();ring(q,[pts],0,0);q.globalAlpha=1;q.strokeStyle=STONE_EDGE;q.lineWidth=2.6;q.stroke();
     }

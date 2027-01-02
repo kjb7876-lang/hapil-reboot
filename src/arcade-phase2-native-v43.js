@@ -395,7 +395,7 @@
     const pool=puddle(g,strokes,mask,old?.pool||doc.createElement('canvas'),brush,hot),cut=c=>{c.globalAlpha=1;c.globalCompositeOperation='destination-in';c.drawImage(mask,0,0);c.globalCompositeOperation='source-over';};
     g.clearRect(0,0,W,H);brush.area(g,0,0,W,H,{tone:hot,base:0,reveal:1,along:'y',brush:46,seed});cut(g);
     d.save();d.transform(2.3,.5,-.5,2,-40-seed*61,-90-seed*37);d.fillStyle=brush.pattern(d,hot,'wash')||brush.TONES[hot];d.fillRect(-200,-200,900,900);d.restore();cut(d);
-    thin(doc,mask,[pool,deep]);
+    thin(doc,mask,[pool,deep]);comb(brush,[pool,deep],seed);
     return {pool,strokes,deep};
   }
   // (1-3, 24차 심사 미술·조명 "붉은 예고가 색지 같다": .46 → .56(.74 는 어느 쪽이 위험한지 안 읽혔다). 가운데는 바닥이 비치고 어디까지인지는 가장자리가 말한다)
@@ -405,6 +405,11 @@
     f.drawImage(mask,0,0,far.width,far.height);f.globalCompositeOperation='destination-in';f.drawImage(far,0,0);
     m.drawImage(far,0,0,mid.width,mid.height);
     for(const c of sheets){const g=c.getContext('2d');g.save();g.globalAlpha=.56;g.globalCompositeOperation='destination-out';g.drawImage(mid,0,0,W,H);g.restore();}
+  }
+  // 고른 물감 면에 마른 붓이 지나간 결을 낸다(1-3: 39스테이지의 넓은 띠가 붉은 색지 한 장처럼 보였다). 가장자리의 줄은 그대로라 어디까지인지는 또렷하다
+  function comb(brush,sheets,seed){
+    const tile=brush.streaks?.();if(!tile)return;
+    for(const c of sheets){const g=c.getContext('2d'),p=g.createPattern?.(tile,'repeat');if(!p)continue;g.save();g.globalAlpha=.62;g.globalCompositeOperation='destination-out';g.translate(-(seed*37)%256,-(seed*91)%512);g.fillStyle=p;g.fillRect(0,0,c.width+256,c.height+512);g.restore();}
   }
   // u 만큼 차 내려온 붉은 물을 붓는다. top 위쪽은 이미 지나간 자리라 비운다. 두 끝은 SOFT 픽셀씩 풀어 곧은 금이 보이지 않게
   const HAIR=20; // 앞머리에서 붓결이 남는 길이(SOFT 단위)

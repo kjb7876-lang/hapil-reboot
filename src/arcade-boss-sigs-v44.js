@@ -389,7 +389,9 @@
     }
   }
   /* 공격이 걷히는 모습(1-1 11차 심사 "큰 공격이 투명도만 내려 사라진다"): 먹 면이 얼룩으로 갈라져 온 쪽부터 마르며 걷힌다. 판정은 이미 끝났다 */
-  var DRY=20,SINK=10;
+  var DRY=20,DRY_FAST=12,SINK=10;
+  /* 다음 예고가 이미 깔린 자리에서는 끝난 먹이 빨리 걷힌다(1-2 25차 심사 UX·조명: 덜 걷힌 먹과 붉은 예고가 섞여 안전한 길이 보이지 않았다). 획마다 처음부터 정해지므로 중간에 튀지 않는다 */
+  function dryLife(st,K){var end=st.t0+st.warn+st.active,L=K.strokes||[],i,z;for(i=0;i<L.length;i++){z=L[i];if(!z.fake&&z.kind!=='safe'&&z.kind!=='hold'&&z.t0<end+DRY_FAST&&z.t0+z.warn>end+4)return DRY_FAST;}return DRY;}
   // 마른 결은 처음부터 옅은 얼룩으로만 남는다(1-1 15차 심사 VFX·UX: 걷히는 줄무늬가 진해 다음 예고와 섞였다)
   function traceOf(past,life){return .13*Math.min(1,past/4)*(past<9?1:1-(past-9)/Math.max(1,life-9));}
   /* 먹이 마르는 모습: 면이 제자리에서 붓결을 따라 갈라지며 열 틱 안에 빠진다. 테두리는 판정이 끝나는 틱에 먼저 사라진다.
@@ -408,11 +410,13 @@
     e=past/life;if(e<1){c.globalAlpha=a*Math.max(fade(past),traceOf(past,life));K.dry(c,T,L,crackOf(past),{way:way,seed:seed%97});}
     c.restore();return true;
   }
+  /* '지금은 안, 곧 밖'인 공격: 들어와 있어야 하는 동안에는 같은 자리의 다음 붉은 예고가 비켜 있다가, 나갈 때가 되면 선다(1-2 25차 심사 UX·조명 "초록 고리 안이 분홍이다"). 고리가 걷히고도 피할 시간은 40틱 넘게 남는다 */
+  function yieldTo(st,T,K){for(var L=K.strokes||[],i=0,z,left;i<L.length;i++){z=L[i];if(z.kind!=='safe'||z.fake||stateOf(z,T)!==2||Math.hypot(z.x-st.x,z.y-st.y)>z.r)continue;left=z.t0+z.warn+z.active-T;return st.t0+st.warn-T-left<30?1:.12+.88*Math.max(0,Math.min(1,1-(left-2)/12));}return 1;}
   function paintBrush(c,real,T,K,def,B){
     var st=shown(real),state=stateOf(st,T),seed=Math.abs(Math.round(real.t0*7+(real.x0||real.x||0)*3+(real.y0||0)));
     if(state===3){
-      var past=T-st.t0-st.warn-st.active,gone=past/14;if(st.kind==='safe'||past>=DRY)return;
-      if(!(st.trail||def.trail)&&dryAway(c,st,past,Math.min(DRY,K.end-st.t0-st.warn-st.active),seed,B,(+K.stage||0)%3))return;if(!(st.trail||def.trail)&&st.kind==='disc'&&B.disc)return dryDisc(c,st,past,Math.min(DRY,K.end-st.t0-st.warn-st.active),seed,B,K);if(gone>=1)return;
+      var past=T-st.t0-st.warn-st.active,life=dryLife(st,K),gone=past/Math.min(14,life);if(st.kind==='safe'||past>=life)return;
+      if(!(st.trail||def.trail)&&dryAway(c,st,past,Math.min(life,K.end-st.t0-st.warn-st.active),seed,B,(+K.stage||0)%3))return;if(!(st.trail||def.trail)&&st.kind==='disc'&&B.disc)return dryDisc(c,st,past,Math.min(life,K.end-st.t0-st.warn-st.active),seed,B,K);if(gone>=1)return;
       // trail: 그림이 몸인 대응은 자국도 그 그림이 마르며 남는다(먹 띠로 바뀌면 다른 공격처럼 보였다)
       if((st.trail||def.trail)&&def.art){c.save();try{def.art(c,st,{live:true,fade:.5*(1-gone)*(1-gone),f:1,k:st.active,T:T,rect:st.kind==='rect'?rectAt(st,st.active):null,bar:st.kind==='bar'?barAt(st,st.active):null,span:st.kind==='bar'?barAt(real,st.active):null},K);}finally{c.restore();}return;}
       if(!soak(c,st,st.active,B,seed,.55*(1-gone)*(1-gone),0))fill(c,st,st.active,B,seed,.5*(1-gone)*(1-gone),1,.3,K.hz);return;
@@ -424,6 +428,7 @@
     // 먼저 맞을 것이 남아 있으면 그다음 예고는 물러나 있고 그림도 아직 없다(1-1 12차 심사 UX·조명: 지금 비어 있는 길에 다음 창 그림이 떠 있어 막힌 길로 읽혔다). 먼저 것이 맞는 순간 제 모습으로 나온다
     var late=!live&&!st.fake&&st.kind!=='safe'&&K.next<1e8?Math.max(0,Math.min(1,(st.t0+st.warn-K.next-14)/12)):0;hush=Math.max(hush,late);var big=st.kind==='rect'&&Math.min(Math.abs(st.x1-st.x0),Math.abs(st.y1-st.y0))>150;veil*=1-.3*hush;HUSH=big?hush:hush*.68; // 좁은 예고는 물러나 있어도 속이 비지 않는다: 가는 줄 두 가닥만 남으면 줄 사이가 위험한지 줄이 위험한지 몰랐다(1-2 23차 심사 UX)
     
+    if(!live&&st.kind==='disc')veil*=yieldTo(st,T,K);
     c.save();c.globalAlpha=veil;
     if(st.kind==='safe'){
       var sx=st.x+st.vx*k,sy=st.y+st.vy*k,help=st.fake||(!live&&st.veil&&f<st.veil)?'ink':K.mono?'paper':'jade';
@@ -484,8 +489,8 @@
   function haven(c,B,x,y,r,tone,f,live,left,seed){
     var a=c.globalAlpha,o={tone:tone,seed:2,alpha:live?1:.55+.45*f},d=r-8;
     /* 오려 붙인 흰 종이가 아니라 바닥이 비치는 빛 웅덩이다(1-2 20차 심사 조명): 속은 반만 덮고, 가운데에서 번진 빛이 고리 밖까지 새어 나온다 */
-    B.disc(c,x,y,r*1.02,{tone:'paper',alpha:live?.5:.3+.18*f,seed:seed||0});c.globalAlpha=a;
-    if(c.createRadialGradient){var lit=c.createRadialGradient(x,y,r*.1,x,y,r*1.5);if(lit&&lit.addColorStop){lit.addColorStop(0,'rgba(255,251,238,'+(live?.62:.3+.2*f).toFixed(3)+')');lit.addColorStop(.62,'rgba(255,248,228,'+(live?.34:.18).toFixed(3)+')');lit.addColorStop(1,'rgba(255,248,228,0)');c.fillStyle=lit;c.fillRect(x-r*1.5,y-r*1.5,r*3,r*3);}}
+    B.disc(c,x,y,r*1.02,{tone:'frost',alpha:live?.66:.68+.16*f,seed:seed||0});c.globalAlpha=a; // 붉은 예고 위에 서도 속이 분홍으로 보이지 않게 푸른 기가 도는 맑은 빛으로(1-2 25차 심사 UX·조명: 23·31스테이지)
+    if(c.createRadialGradient){var lit=c.createRadialGradient(x,y,r*.1,x,y,r*1.5);if(lit&&lit.addColorStop){lit.addColorStop(0,'rgba(240,251,240,'+(live?.62:.3+.2*f).toFixed(3)+')');lit.addColorStop(.62,'rgba(226,244,230,'+(live?.34:.18).toFixed(3)+')');lit.addColorStop(1,'rgba(226,244,230,0)');c.fillStyle=lit;c.fillRect(x-r*1.5,y-r*1.5,r*3,r*3);}}
     if(live){B.ring(c,x,y,r+2,{tone:tone});B.ring(c,x,y,r+9,{tone:tone,thin:true,alpha:.7,reveal:left,under:0});}
     else{B.ring(c,x,y,r+2,{tone:tone,alpha:.28,under:.4});B.ring(c,x,y,r+2,{tone:tone,reveal:Math.max(.08,f)});}
     if(r<20)return;
@@ -501,7 +506,7 @@
     var x=st.x+st.vx*k,y=st.y+st.vy*k,red=!live&&!K.mono,rgb=red?'176,48,38':'18,22,48',a=live?.3+.24*Math.min(1,k/7):.06+.2*f,w=Math.round((W+GLOOM_SIDE*2)*GLOOM_K),h=Math.round((H+GLOOM_TOP+GLOOM_LOW)*GLOOM_K),g,q,b=K.boss;
     if(!gloomCv){gloomCv=document.createElement('canvas');gloomCv.width=w;gloomCv.height=h;}
     g=gloomCv.getContext('2d');g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.globalCompositeOperation='copy';g.fillStyle='rgba(0,0,0,0)';g.fillRect(0,0,w,h);g.globalCompositeOperation='source-over';g.setTransform(GLOOM_K,0,0,GLOOM_K,GLOOM_SIDE*GLOOM_K,GLOOM_TOP*GLOOM_K);
-    q=g.createRadialGradient(x,y,st.r*.9,x,y,470);q.addColorStop(0,'rgba('+rgb+','+(a*.34).toFixed(3)+')');q.addColorStop(.3,'rgba('+rgb+','+(a*.72).toFixed(3)+')');q.addColorStop(1,'rgba('+rgb+','+a.toFixed(3)+')');g.fillStyle=q;g.fillRect(-GLOOM_SIDE,-GLOOM_TOP,W+GLOOM_SIDE*2,H+GLOOM_TOP+GLOOM_LOW);
+    q=g.createRadialGradient(x,y,st.r*.84,x,y,470);q.addColorStop(0,'rgba('+rgb+',0)');q.addColorStop(Math.min(.2,st.r*.18/(470-st.r*.84)),'rgba('+rgb+','+(a*.34).toFixed(3)+')');q.addColorStop(.3,'rgba('+rgb+','+(a*.72).toFixed(3)+')');q.addColorStop(1,'rgba('+rgb+','+a.toFixed(3)+')');g.fillStyle=q;g.fillRect(-GLOOM_SIDE,-GLOOM_TOP,W+GLOOM_SIDE*2,H+GLOOM_TOP+GLOOM_LOW);
     g.globalCompositeOperation='destination-out';
     if(b){q=g.createRadialGradient(b.x,b.y,30,b.x,b.y,135);q.addColorStop(0,'rgba(0,0,0,.72)');q.addColorStop(.5,'rgba(0,0,0,.5)');q.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=q;g.fillRect(b.x-136,b.y-136,272,272);}
     q=B.pattern(g,'paper','wash');if(q){g.globalAlpha=.2;g.fillStyle=q;g.fillRect(-GLOOM_SIDE,-GLOOM_TOP,W+GLOOM_SIDE*2,H+GLOOM_TOP+GLOOM_LOW);g.globalAlpha=1;} // 물이 고르지 않게 번진 결
@@ -649,7 +654,7 @@
       if(def.scene){c.save();try{def.scene(c,q,q.age,K);}finally{c.restore();}}
       // 예고는 땅의 얼룩이라 먼저 깔고, 지금 맞는 먹은 그 위에 그린다: 뒤차의 붉은 예고가 달리는 차를 덮어 붉게 묻혔다(12-31 심사). 대피 자리는 제 차례를 지킨다
       var under=function(st){return st.kind!=='safe'&&stateOf(st,q.age)===1;};
-      K.hot=0;K.next=1e9;q.strokes.forEach(function(z){if(z.fake||z.kind==='safe'||z.kind==='hold')return;var now=stateOf(z,q.age);if(now===1)K.next=Math.min(K.next,z.t0+z.warn);else if(now===2)K.hot=Math.max(K.hot,z.t0+z.warn+z.active-q.age);});
+      K.hot=0;K.next=1e9;K.strokes=q.strokes;q.strokes.forEach(function(z){if(z.fake||z.kind==='safe'||z.kind==='hold')return;var now=stateOf(z,q.age);if(now===1)K.next=Math.min(K.next,z.t0+z.warn);else if(now===2)K.hot=Math.max(K.hot,z.t0+z.warn+z.active-q.age);});
       for(var pass=0;pass<2;pass++)for(var i=0;i<q.strokes.length;i++){var st=q.strokes[i];if(under(st)!==!pass)continue;
         if(pad){if(st.kind==='safe'){gloomAt(c,st,q.age,K,1);c.globalAlpha=1;if(stateOf(st,q.age)===2&&!st.fake){var in_=q.age-st.t0-st.warn;storm(c,st,st.x+st.vx*in_,st.y+st.vy*in_,in_,K);}continue;}if(!reaches(shown(st),pad[0],pad[1]))continue;}
         paintStroke(c,st,q.age,K,def);}
