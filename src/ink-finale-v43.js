@@ -13,8 +13,8 @@
   'use strict';
   // still 한 장으로 멈춰 있는 시간 · fade 종이가 걷히는 시간(초) · wash 판을 비우는 진하기 · rays 뒤로 뻗는 결 · last 마지막 불꽃(둘 다 보스 키의 배수) · back,far,fat 획이 몸 앞뒤로 뻗는 길이(키의 배수)와 굵기 · extra 마지막 불꽃 둘레에서 뒤따라 터지는 갈래 수
   // beats 작은 불꽃이 터지는 때(간격이 점점 좁아진다) · end 큰 불꽃 · gone 몸이 다 지워지는 때 · loot 큰 불꽃 뒤 하트가 나오기까지 · clear 결산 쪽지가 떠도 되는 때 · rest 바닥 얼룩까지 걷히는 때(초)
-  var KIND={boss:{still:.2,fade:.24,wash:.92,rays:3.1,last:2.7,back:1.5,far:1.85,fat:.9,extra:5,beats:[.38,.53,.66,.77],end:.95,gone:1.12,loot:.26,clear:1.85,rest:2.7},
-    mid:{still:.13,fade:.18,wash:.62,rays:2.1,last:1.8,back:1.05,far:1.15,fat:.5,extra:2,beats:[.28,.41],end:.55,gone:.7,loot:.14,clear:1.15,rest:1.7}};
+  var KIND={boss:{still:.2,fade:.24,wash:.92,rays:3.1,last:2.7,back:1.5,far:1.85,fat:.9,extra:5,relics:7,beats:[.38,.53,.66,.77],end:.95,gone:1.12,loot:.26,clear:1.98,rest:2.7},
+    mid:{still:.13,fade:.18,wash:.62,rays:2.1,last:1.8,back:1.05,far:1.15,fat:.5,extra:2,relics:4,beats:[.28,.41],end:.55,gone:.7,loot:.14,clear:1.15,rest:1.7}};
   // 작은 불꽃: 자리 x,y 와 크기(보스 키의 배수), 생김새(splash 는 획을 따라 한쪽으로, clump 는 사방으로). 획의 양쪽을 오가며 무너지는 몸을 따라 내려가고, 뒤로 갈수록 크다
   var SPOT=[[-.22,.04,.74,'splash'],[.26,-.17,.76,'clump'],[-.17,.22,.92,'splash'],[.21,.15,1.04,'clump']],LOW=.12; // LOW: 큰 불꽃은 주저앉은 몸 위
   var GATHER=.72,GATHER_FOR=.13,HITCH=.05; // 모으는 크기와 시간, 터지는 첫 프레임에 멈추는 시간(초)
@@ -31,7 +31,7 @@
   /* o: x,y 쓰러진 자리 · tall 그림 키 · dir 넘어지는 쪽(1 오른쪽) · from 꿰뚫는 획이 시작되는 총구(없으면 비스듬히 벤다) · mid 중간보스(작고 짧게) · hero 비스듬히 베는 영웅이 선 자리 · seed 보스마다 다른 수(불꽃의 윤곽) · calm 화면 흔들림을 껐으면 판을 비우는 섬광 없이 */
   function start(o){
     stop();if(!kit()||!o||!(o.tall>0))return false;
-    show={x:o.x,y:o.y,w:o.w||360,tall:o.tall,dir:o.dir<0?-1:1,from:o.from&&o.from.y>o.y+o.tall*.5?o.from:null,mid:!!o.mid,calm:!!o.calm,make:o.make||'hard',piece:o.piece||null,k:KIND[o.mid?'mid':'boss'],t:0,beat:0,hitch:0,hero:o.hero||null,turn:(o.x*.013+o.tall*.07+(o.seed||0)*1.7)%6.28};return true;
+    show={x:o.x,y:o.y,w:o.w||360,tall:o.tall,dir:o.dir<0?-1:1,from:o.from&&o.from.y>o.y+o.tall*.5?o.from:null,mid:!!o.mid,calm:!!o.calm,make:o.make||'hard',piece:o.piece||null,relic:o.relic||null,k:KIND[o.mid?'mid':'boss'],t:0,beat:0,hitch:0,hero:o.hero||null,turn:(o.x*.013+o.tall*.07+(o.seed||0)*1.7)%6.28};return true;
   }
   function tick(dt){
     if(!show)return;if(show.hitch>0){var wait=Math.min(dt,show.hitch);show.hitch-=wait;dt-=wait;if(!(dt>0))return;}show.t+=dt;
@@ -74,7 +74,7 @@
   function body(){return show?1-ease((show.t-show.k.end-.03)/(show.k.gone-show.k.end-.03)):0;} // 몸 그림자의 진하기: 큰 불꽃이 덮는 사이에 사라진다
   /* 큰 불꽃 직전: 뜯기고 남은 몸이 한 점으로 끌려 들어간다(빈자리에서 터지면 무엇이 터졌는지 알 수 없다). 앱이 몸 그림을 이 배율로 그린다. 1 → GATHER */
   function gather(){if(!show)return 1;var v=clamp((show.t-show.k.end+GATHER_FOR)/GATHER_FOR);return 1-(1-GATHER)*v*v;}
-  function stain(){if(!show)return 0;var t=show.t,k=show.k;return ease((t-k.still)/(k.end-k.still))*(1-ease((t-k.end-.35)/(k.rest-k.end-.35)));} // 바닥 먹 얼룩의 진하기
+  function stain(){if(!show)return 0;var t=show.t,k=show.k;return ease((t-k.end+.06)/.22)*(1-ease((t-k.end-.35)/(k.rest-k.end-.35)));} // 바닥 먹 얼룩의 진하기
   /* 갈라진 두 쪽이 저마다 옮겨 앉은 자리. a 는 법선 (uy,-ux) 쪽, b 는 (-uy,ux) 쪽이고 x,y 는 옮긴 거리, turn 은 (cx,cy)에서 돌아간 각.
      벤 몸은 위쪽 반이 획의 비탈을 타고 미끄러져 내리고, 꿰뚫린 몸은 대나무처럼 양옆으로 벌어진다. 앱이 몸 그림을 이 선의 양쪽으로 나눠 그린다 */
   function cut(){
@@ -120,10 +120,17 @@
   function draw(c){
     var K=kit(),i,b,g;if(!K||!show)return;
     c.save();c.globalAlpha=1;
+    for(i=0;i<blooms.length;i++)if(blooms[i].last&&blooms[i].t>=0)relics(c,blooms[i]);
     for(i=0;i<blooms.length;i++){b=blooms[i];if(b.t<0)continue;g=b.t/b.life;
       c.globalAlpha=1;K[b.kind](c,b.x,b.y+b.size*.05*g*g,b.size*(.34+.62*out(b.t/.17)+(b.kind==='bloom'?.2:.12)*g),{rot:b.rot,flip:b.flip,dry:clamp((g-.14)/.36),alpha:1-ease((g-.42)/.58)});
       if(b.last)flecks(c,K,b);}
     c.restore();
+  }
+  /* 보스가 다루던 물건의 그림자가 불꽃 뒤에서 튕겨 나와 돌며 떨어진다: 끝 모습의 윤곽이 보스마다 달라진다 */
+  function relics(c,b){
+    if(!show.relic)return;var n=show.k.relics,h=show.tall,u=b.t/b.life,i,a,z=1-Math.exp(-b.t*6.5),d,x,y;if(u>=1)return;
+    for(i=0;i<n;i++){a=show.turn*.7+TAU*(i+.35*Math.sin(i*4.7+show.turn))/n;d=h*(.3+(.86+.3*((i*3)%4)/4)*z);x=b.x+Math.cos(a)*d*1.06;y=b.y+Math.sin(a)*d*.94+h*.9*b.t*b.t;
+      show.relic(c,i,x,y,h*(.2+.055*(i%3)),a+Math.PI/2+b.t*(i%2?2.6:-2.2),clamp(b.t/.04)*(1-ease((u-.3)/.5))*.96);}
   }
   /* 큰 불꽃에서 떨어져 나간 먹 조각: 튀어 올랐다가 떨어진다(테 없이: 흰 테를 두르면 탄으로 읽힌다) */
   function flecks(c,K,b){

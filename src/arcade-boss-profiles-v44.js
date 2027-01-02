@@ -226,7 +226,7 @@
         if(d.t%8===0&&has(r,'dash_trail'))zone(s,g,b.x,b.y,23,54,126,'dash',c);
         if(part>=1){d.phase='back';d.t=0;if(s.stageIndex===3&&(g.dashSeries=(g.dashSeries||0)+1)%2===1)g.nextDash=g.clock+49;}
       }else{
-        ease(b,W/2,150,.058);if(d.t>=42)g.dash=null;
+        ease(b,W/2,150,s.stageIndex===51?.13:.058);if(d.t>=42)g.dash=null; // 마지막 보스는 몸이 커서 영웅 위에 머물면 누가 누군지 안 보인다: 찍고 바로 물러난다(1-2 18차 심사 네 분야)
       }
       return true;
     }

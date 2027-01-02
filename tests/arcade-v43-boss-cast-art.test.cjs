@@ -10,7 +10,7 @@ function renderer(effect, options={}){
   let calls=[];
   const ctx={save(){},restore(){},drawImage(img,sx,sy,cw,ch,x,y,w,h){calls.push({frame:sx/cw,x,y,w,h,alpha:this.globalAlpha});}};
   const box={ctx,casts:[cast],fxImages:{[effect.file]:{}},lite:false,compact:false,crowd:0,
-    bossDraw:{},bossKey:s=>s.boss.actor,tallOf:()=>144,SKILL_FX_BRIGHT:.4,paleOf(){return false;},themeColor(){return '#444';},...options};
+    bossDraw:{},bossKey:s=>s.boss.actor,tallOf:()=>144,SKILL_FX_BRIGHT:.4,paleOf(){return false;},drawBossAbove(){},themeColor(){return '#444';},...options};
   for(const fn of ['currentBossCast','castEnvelope','drawSkillFx']){
     const body=source.match(new RegExp('  function '+fn+'\\([^)]*\\)\\{[\\s\\S]*?\\n  \\}'));
     assert(body,fn);vm.runInNewContext(body[0],box);

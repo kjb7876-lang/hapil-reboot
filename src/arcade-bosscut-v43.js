@@ -135,7 +135,7 @@
     for(i=n;i>=0;i--){x=a+(b-a)*i/n;c.lineTo(x,h+2.5*r(i+200)+3*r((i>>3)+300));}
     c.closePath();
   }
-  function shade(t,mid){t=clamp(t);return (mid?.3:.5)*Math.min(1,t/.1)*(1-clamp((t-OUT)/(1-OUT)));} // 컷인이 판을 누르는 만큼. 여백도 같은 만큼 누른다(앱의 cutShade)
+  function shade(t,mid){t=clamp(t);return (mid?.3:.5)*Math.min(1,t/.1)*(mid?1-clamp((t-OUT)/(1-OUT)):1);} // 본보스는 어둠이 걷히지 않은 채 실루엣이 들어선다(앱의 arrival) // 컷인이 판을 누르는 만큼. 여백도 같은 만큼 누른다(앱의 cutShade)
   var api={shade:shade,FIRST:FIRST,file:file,load:load,shot:shot,draw:draw,still:still,finale:finale,IN:IN,NAME:NAME,OUT:OUT,fit:fit};
   global.HapilBossCut=api;if(typeof module==='object'&&module.exports)module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);

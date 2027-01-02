@@ -19,6 +19,7 @@
 | media/phase2-early(2~9스테이지의 큰 공격 조각) | 16 | 12-25 이미 가진 그림을 큰 먹 조각으로 다시 구움: 사용자의 스토리월드(m0 저장소) 그림 r1337·r1640·r1642·r1674 와 12-24 ElevenLabs 이미지 생성(gpt-image 계열) 4장. 심전도 선·글씨·채찍 자국 등은 코드로 그림(새로 생성한 그림 없음). 도구 tools/build-early-panels-v43.py | 생성 도구 약관 확인 필요(아래 3) | 필요 없음 |
 | media/arcade-v43-ink/brush-kit.webp, hud | 7 | 12-24 코드로 만든 붓 자국·도장(tools/build-brush-kit-v43.py·build-hud-ink-v43.py) | 가능 | 필요 없음 |
 | 무기 탄 7종 교체(media/arcade-v43 의 p1_syringe·p2_electrode·p3_casing·p5_ring·p7_sedan·p7_signal·skull·demon-hand) | 8 | 12-24 사용자의 HAPIL 가로판·StoryWorld 그림과 이 저장소의 media/phase2-v43 그림에서 오림(tools/cut-weapon-props-v43.py, 원천 media/weapon-v13) | 사용자 소유로 봄 | 필요 없음 |
+| 톱니 탄 1종 교체(media/weapon-v13/cog.webp, media/arcade-v43/gear.webp) | 2 | 27-01-02 이 저장소의 risers/gear.webp 왼쪽 칸에서 오림(새로 생성한 그림 없음) | 사용자 소유로 봄 | 필요 없음 |
 | media/arcade-v43-fx | 17 | 닷츠 이펙트 시트. 14장 QA_HOLD·2장 REVIEW 표기 | 사용자 11-15 "닷츠가 만든거야" → 기본 포함 | 필요 없음 |
 | media/arcade-v43-laser | 29 | 이 프로젝트에서 만든 레이저 그림 | 가능 | 필요 없음 |
 | media/bgm(배경음악 9곡) | 11 | 직접 작곡·렌더(tools/compose-bgm-v43-gugak.py). 악기 소리 일부는 Fluid R3 GM 사운드폰트 | 가능(CC BY 3.0) | **필요**: 시작 화면 아래 줄에 표기돼 있음 |

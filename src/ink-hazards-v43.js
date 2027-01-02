@@ -297,7 +297,8 @@
   }
   // 떨어지는 조각: 쌓일 돌과 같은 재질이되 더 짙다. 구워 두는 그림이라 칸 자리로만 정해지는 무늬를 쓴다. 돌 겉면이 왔으면 true(이제 구운 그림을 남겨도 된다).
   function block(c,B,cells,C){
-    if(stoneReady()){inked(c,function(){rock(c,cells,C,{seed:cells.length+cells.reduce(function(n,q){return n+q[0]*.13+q[1]*.07;},0)});});return true;}
+    if(stoneReady()){inked(c,function(){rock(c,cells,C,{pale:.52,seed:cells.length+cells.reduce(function(n,q){return n+q[0]*.13+q[1]*.07;},0)});});return true;} // 속은 잿빛으로 눌러 탄(먹빛)과 명도를 가른다: 셋이 다 검어 무엇이 탄인지 늦게 읽혔다(1-2 18차 심사 미술·구도). 흑백은 그대로다
+
     inked(c,function(){
       c.lineJoin='round';c.lineCap='round';outline(c,cells,C,0);c.strokeStyle=PAPER;c.globalAlpha=.95;c.lineWidth=5.4;c.stroke();
       c.beginPath();cells.forEach(function(q){c.rect(q[0]-.3,q[1]-.3,C+.6,C+.6);});c.globalAlpha=1;c.fillStyle='#37302f';c.fill();

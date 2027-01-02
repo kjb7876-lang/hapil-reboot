@@ -72,7 +72,7 @@
   "table": "tools/arcade-art-v43/base.json"
  },
  "arbelia@hit.webp": {
-  "bytes": 116740,
+  "bytes": 134048,
   "cell": [
    318,
    520
@@ -1780,7 +1780,7 @@
   "table": "tools/arcade-art-v43/base.json"
  },
  "chief@attack.webp": {
-  "bytes": 87660,
+  "bytes": 88632,
   "cell": [
    440,
    428
@@ -2340,7 +2340,7 @@
   "table": "tools/arcade-art-v43/base.json"
  },
  "cultist@hit.webp": {
-  "bytes": 100796,
+  "bytes": 116866,
   "cell": [
    322,
    368
@@ -2493,7 +2493,7 @@
   "table": "tools/arcade-art-v43/base.json"
  },
  "executor@attack.webp": {
-  "bytes": 79854,
+  "bytes": 87740,
   "cell": [
    276,
    267
@@ -2577,15 +2577,15 @@
   "table": "tools/arcade-art-v43/base.json"
  },
  "gear.webp": {
-  "bytes": 18096,
+  "bytes": 24546,
   "group": "props",
   "size": [
-   200,
-   184
+   198,
+   200
   ],
-  "source": "media/story-v19/chrono-engine.webp",
-  "sourceSha256": "a26168c1e967c99212579add17627cea06c85de11e1627408cbcd0e7fb304269",
-  "stamp": "2b85baf0d400099f",
+  "source": "media/weapon-v13/cog.webp",
+  "sourceSha256": "2d782a166caad78bdb2ad4b4a569c0d7f7fff07e9e05962679f035ddc1390826",
+  "stamp": "2e6edc89810f4ad0",
   "table": "tools/arcade-art-v43/base.json"
  },
  "goblin.webp": {
@@ -2856,7 +2856,7 @@
   "table": "tools/arcade-art-v43/base.json"
  },
  "insomnia@hit.webp": {
-  "bytes": 91854,
+  "bytes": 99248,
   "cell": [
    432,
    520
@@ -3046,7 +3046,7 @@
   "table": "tools/arcade-art-v43/base.json"
  },
  "lucifer_alt11.webp": {
-  "bytes": 68156,
+  "bytes": 86548,
   "cell": [
    440,
    420
@@ -3068,7 +3068,7 @@
   "table": "tools/arcade-art-v43/forms.json"
  },
  "lucifer_alt11@attack.webp": {
-  "bytes": 88566,
+  "bytes": 87544,
   "cell": [
    440,
    420
@@ -12475,7 +12475,7 @@
   "table": "tools/arcade-art-v43/midboss.json"
  },
  "mb_03@attack.webp": {
-  "bytes": 48350,
+  "bytes": 52392,
   "cell": [
    368,
    360
@@ -12660,7 +12660,7 @@
   "table": "tools/arcade-art-v43/midboss.json"
  },
  "mb_07@attack.webp": {
-  "bytes": 48226,
+  "bytes": 51932,
   "cell": [
    276,
    368
@@ -12982,7 +12982,7 @@
   "table": "tools/arcade-art-v43/midboss.json"
  },
  "mb_15@attack.webp": {
-  "bytes": 86782,
+  "bytes": 83480,
   "cell": [
    320,
    440
@@ -13212,7 +13212,7 @@
   "table": "tools/arcade-art-v43/midboss.json"
  },
  "mb_20@attack.webp": {
-  "bytes": 78780,
+  "bytes": 82258,
   "cell": [
    390,
    440
@@ -13396,7 +13396,7 @@
   "table": "tools/arcade-art-v43/midboss.json"
  },
  "mb_27@attack.webp": {
-  "bytes": 88852,
+  "bytes": 85796,
   "cell": [
    440,
    420
@@ -13905,7 +13905,7 @@
   "table": "tools/arcade-art-v43/midboss.json"
  },
  "mb_42@attack.webp": {
-  "bytes": 88648,
+  "bytes": 85016,
   "cell": [
    346,
    368
@@ -14043,7 +14043,7 @@
   "table": "tools/arcade-art-v43/midboss.json"
  },
  "mb_45@attack.webp": {
-  "bytes": 43590,
+  "bytes": 45628,
   "cell": [
    184,
    360
@@ -14181,7 +14181,7 @@
   "table": "tools/arcade-art-v43/midboss.json"
  },
  "mb_52@attack.webp": {
-  "bytes": 85302,
+  "bytes": 88486,
   "cell": [
    384,
    440
@@ -14227,7 +14227,7 @@
   "table": "tools/arcade-art-v43/midboss.json"
  },
  "mb_53@attack.webp": {
-  "bytes": 74074,
+  "bytes": 82558,
   "cell": [
    322,
    440
@@ -14273,7 +14273,7 @@
   "table": "tools/arcade-art-v43/midboss.json"
  },
  "mb_54@attack.webp": {
-  "bytes": 81708,
+  "bytes": 87894,
   "cell": [
    440,
    400
@@ -14697,7 +14697,7 @@
   "table": "tools/arcade-art-v43/p1.json"
  },
  "p1_comrade@attack.webp": {
-  "bytes": 85366,
+  "bytes": 83808,
   "cell": [
    358,
    440
@@ -14883,7 +14883,7 @@
   "table": "tools/arcade-art-v43/p1.json"
  },
  "p1_horn@attack.webp": {
-  "bytes": 85928,
+  "bytes": 88128,
   "cell": [
    418,
    440
@@ -15397,7 +15397,7 @@
   "table": "tools/arcade-art-v43/p2.json"
  },
  "p2_beelzebub@hit.webp": {
-  "bytes": 98214,
+  "bytes": 112586,
   "cell": [
    452,
    520
@@ -15695,7 +15695,7 @@
   "table": "tools/arcade-art-v43/p2.json"
  },
  "p2_demons@attack.webp": {
-  "bytes": 88114,
+  "bytes": 87826,
   "cell": [
    378,
    440
@@ -15929,7 +15929,7 @@
   "table": "tools/arcade-art-v43/p2.json"
  },
  "p2_leviathan.webp": {
-  "bytes": 44016,
+  "bytes": 69062,
   "cell": [
    186,
    388
@@ -15953,7 +15953,7 @@
   "table": "tools/arcade-art-v43/p2.json"
  },
  "p2_leviathan@attack.webp": {
-  "bytes": 51246,
+  "bytes": 76918,
   "cell": [
    330,
    368
@@ -15977,7 +15977,7 @@
   "table": "tools/arcade-art-v43/p2.json"
  },
  "p2_leviathan@death.webp": {
-  "bytes": 75874,
+  "bytes": 119986,
   "cell": [
    348,
    520
@@ -16001,7 +16001,7 @@
   "table": "tools/arcade-art-v43/p2.json"
  },
  "p2_leviathan@hit.webp": {
-  "bytes": 72454,
+  "bytes": 116814,
   "cell": [
    348,
    520
@@ -16025,7 +16025,7 @@
   "table": "tools/arcade-art-v43/p2.json"
  },
  "p2_mammon.webp": {
-  "bytes": 42422,
+  "bytes": 60630,
   "cell": [
    190,
    368
@@ -16047,7 +16047,7 @@
   "table": "tools/arcade-art-v43/p2.json"
  },
  "p2_mammon@attack.webp": {
-  "bytes": 75302,
+  "bytes": 79390,
   "cell": [
    248,
    368
@@ -16436,7 +16436,7 @@
   "table": "tools/arcade-art-v43/p3.json"
  },
  "p3_defense@attack.webp": {
-  "bytes": 51374,
+  "bytes": 59088,
   "cell": [
    322,
    368
@@ -16484,7 +16484,7 @@
   "table": "tools/arcade-art-v43/p3.json"
  },
  "p3_gate@attack.webp": {
-  "bytes": 85088,
+  "bytes": 82684,
   "cell": [
    316,
    346
@@ -16532,7 +16532,7 @@
   "table": "tools/arcade-art-v43/p3.json"
  },
  "p3_gate@hit.webp": {
-  "bytes": 186110,
+  "bytes": 197134,
   "cell": [
    398,
    520
@@ -16749,7 +16749,7 @@
   "table": "tools/arcade-art-v43/p3.json"
  },
  "p3_rampart@hit.webp": {
-  "bytes": 70430,
+  "bytes": 79674,
   "cell": [
    340,
    368
@@ -16809,7 +16809,7 @@
   "table": "tools/arcade-art-v43/p3.json"
  },
  "p4_knight.webp": {
-  "bytes": 68944,
+  "bytes": 80768,
   "cell": [
    334,
    414
@@ -16833,7 +16833,7 @@
   "table": "tools/arcade-art-v43/p4.json"
  },
  "p4_knight@attack.webp": {
-  "bytes": 72972,
+  "bytes": 81332,
   "cell": [
    420,
    440
@@ -16857,7 +16857,7 @@
   "table": "tools/arcade-art-v43/p4.json"
  },
  "p4_knight@death.webp": {
-  "bytes": 109586,
+  "bytes": 149054,
   "cell": [
    462,
    520
@@ -16881,7 +16881,7 @@
   "table": "tools/arcade-art-v43/p4.json"
  },
  "p4_knight@hit.webp": {
-  "bytes": 109994,
+  "bytes": 157190,
   "cell": [
    454,
    520
@@ -17092,7 +17092,7 @@
   "table": "tools/arcade-art-v43/p5.json"
  },
  "p5_common@attack.webp": {
-  "bytes": 82588,
+  "bytes": 86320,
   "cell": [
    344,
    368
@@ -17500,7 +17500,7 @@
   "table": "tools/arcade-art-v43/p5.json"
  },
  "p5_keeper@attack.webp": {
-  "bytes": 75118,
+  "bytes": 82448,
   "cell": [
    364,
    368
@@ -17596,7 +17596,7 @@
   "table": "tools/arcade-art-v43/p5.json"
  },
  "p5_neuron@attack.webp": {
-  "bytes": 88880,
+  "bytes": 85440,
   "cell": [
    368,
    366
@@ -17716,7 +17716,7 @@
   "table": "tools/arcade-art-v43/p5.json"
  },
  "p5_rings@attack.webp": {
-  "bytes": 72898,
+  "bytes": 83098,
   "cell": [
    342,
    368
@@ -17810,7 +17810,7 @@
   "table": "tools/arcade-art-v43/p5.json"
  },
  "p5_upper@attack.webp": {
-  "bytes": 77580,
+  "bytes": 84410,
   "cell": [
    366,
    368
@@ -17869,7 +17869,7 @@
   "table": "tools/arcade-art-v43/p6.json"
  },
  "p6_demons@attack.webp": {
-  "bytes": 79188,
+  "bytes": 86194,
   "cell": [
    330,
    327
@@ -18599,7 +18599,7 @@
   "table": "tools/arcade-art-v43/p8.json"
  },
  "p8_chip.webp": {
-  "bytes": 51102,
+  "bytes": 72148,
   "cell": [
    220,
    354
@@ -18623,7 +18623,7 @@
   "table": "tools/arcade-art-v43/p8.json"
  },
  "p8_chip@attack.webp": {
-  "bytes": 56968,
+  "bytes": 78874,
   "cell": [
    280,
    368
@@ -18647,7 +18647,7 @@
   "table": "tools/arcade-art-v43/p8.json"
  },
  "p8_chip@death.webp": {
-  "bytes": 85136,
+  "bytes": 120902,
   "cell": [
    336,
    520
@@ -18671,7 +18671,7 @@
   "table": "tools/arcade-art-v43/p8.json"
  },
  "p8_chip@hit.webp": {
-  "bytes": 91968,
+  "bytes": 136044,
   "cell": [
    328,
    520
@@ -18813,7 +18813,7 @@
   "table": "tools/arcade-art-v43/p8.json"
  },
  "p8_ion@attack.webp": {
-  "bytes": 79822,
+  "bytes": 86470,
   "cell": [
    326,
    368
@@ -19007,7 +19007,7 @@
   "table": "tools/arcade-art-v43/base.json"
  },
  "pride@attack.webp": {
-  "bytes": 70462,
+  "bytes": 77078,
   "cell": [
    236,
    440
@@ -19735,7 +19735,7 @@
   "table": "tools/arcade-art-v43/base.json"
  },
  "rian@attack.webp": {
-  "bytes": 50446,
+  "bytes": 61894,
   "cell": [
    294,
    368
@@ -19831,7 +19831,7 @@
   "table": "tools/arcade-art-v43/base.json"
  },
  "siren@attack.webp": {
-  "bytes": 85356,
+  "bytes": 88172,
   "cell": [
    352,
    368
@@ -20029,7 +20029,7 @@
   "table": "tools/arcade-art-v43/base.json"
  },
  "violet@attack.webp": {
-  "bytes": 87626,
+  "bytes": 87360,
   "cell": [
    440,
    410

@@ -233,7 +233,7 @@
     }
     if(q.phase==='go'&&point(b)&&brush()){ // 달리는 동안: 몸을 두르는 원 대신 뒤로 끌리는 마른 붓 자국
       var tx=b.x-q.sx,ty=b.y-q.sy,run=Math.sqrt(tx*tx+ty*ty);
-      if(run>12){var keep=Math.min(1,130/run);brush().bar(c,b.x-tx*keep,b.y-ty*keep,b.x,b.y,34,{alpha:.62,base:0,seed:3,from:-1});}
+      if(run>12){var keep=Math.min(1,130/run);for(var j=-1;j<=1;j++){var far=keep*(j?.72:1),wx=-ty/run*12*j,wy=tx/run*12*j;brush().dab(c,b.x+wx,b.y+wy,b.x-tx*far+wx*1.5,b.y-ty*far+wy*1.5,j?17:26,{alpha:j?.38:.55,under:0,seed:j+3});}} // 달려온 자국: 세 갈래로 끌려 가늘게 빠지는 마른 붓(네모난 회색 띠는 바코드 같았다)
       return;
     }
     if(q.phase==='go'&&point(b)){

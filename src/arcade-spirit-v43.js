@@ -17,7 +17,7 @@
   var W=360,H=640,TAU=Math.PI*2,VERMILION='#a8382a',GOLD='#ffd86a',PAPER='#f6ead2',INK='rgba(20,16,14,.78)';
   var SERIF='"HapilSerif","Noto Serif KR","Noto Serif CJK KR","Nanum Myeongjo",serif',SANS='system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif';
   var BOOK_KEY='hapil-arcade-v43-spellbook',POPUP_CAP=24,POPUP_TICKS=42,STAMP_TICKS=132,MISS_TICKS=84,LINE_INTRO=300;
-  var book=null,popups=[],stamp=null,lineGlow=0,lineSeen=0,lineAge=0,lineReach=0,lineShows=0,bonusShown=-1,cleanSeg=-1,lostAt=-1e9,LABEL_TICKS=150,LOST_TICKS=36;
+  var book=null,popups=[],stamp=null,lineGlow=0,lineSeen=0,lineAge=0,lineReach=0,lineShows=0,noteK=0,noteSide=0,bonusShown=-1,cleanSeg=-1,lostAt=-1e9,LABEL_TICKS=150,LOST_TICKS=36;
   function finite(n,d){return typeof n==='number'&&isFinite(n)?n:d;}
   function comma(n){n=Math.max(0,Math.floor(finite(n,0)));return String(n).replace(/\B(?=(\d{3})+(?!\d))/g,',');}
   function loadBook(){if(book)return book;book={};try{var raw=global.localStorage&&global.localStorage.getItem(BOOK_KEY),v=raw?JSON.parse(raw):null;if(v&&typeof v==='object'&&!Array.isArray(v))Object.keys(v).slice(0,400).forEach(function(k){var e=v[k];if(Array.isArray(e)&&e.length===2&&e[0]>=0&&e[1]>=0&&e[1]<=e[0])book[k]=[Math.floor(e[0]),Math.floor(e[1])];});}catch(e){book={};}return book;}
@@ -31,7 +31,7 @@
   var SEAL_SRC='media/arcade-v43/seal-v43.webp',sealImg=null;
   function seal(){if(sealImg===null&&global.Image&&global.document){sealImg=new global.Image();sealImg.decoding='async';sealImg.src=SEAL_SRC;}return sealImg&&sealImg.complete&&sealImg.naturalWidth?sealImg:null;}
   var lifePop=null,LIFE_POP_TICKS=90,LIFE_POP_DELAY=16,LIFE_FLY=26;
-  function reset(){seal();jack=null;lifePop=null;popups.length=0;stamp=null;lineGlow=0;lineSeen=0;lineAge=0;lineReach=0;lineShows=0;bonusShown=-1;cleanSeg=-1;lostAt=-1e9;}
+  function reset(){seal();jack=null;lifePop=null;popups.length=0;stamp=null;lineGlow=0;lineSeen=0;lineAge=0;lineReach=0;lineShows=0;noteK=0;noteSide=0;bonusShown=-1;cleanSeg=-1;lostAt=-1e9;}
   var sound=null;function useSound(fn){sound=typeof fn==='function'?fn:null;}
   function onEvent(e,s,A){
     if(!s)return;
@@ -193,16 +193,19 @@
       ctx.beginPath();ctx.moveTo(10,y0);ctx.lineTo(W-10,y0);ctx.stroke();ctx.setLineDash([]);ctx.lineDashOffset=0;
       }
       /* 첫 안내 글은 몹과 탄 위에 얹는다(1-2 14차 심사 UX: 몹과 탄에 가려 못 읽었다). 영웅이 선 위로 올라온 뒤의 글은 제 층에 둔다: 그때는 그 높이에서 탄을 피한다 */
-      if(la>0){var write=function(ctx){ctx.save();raw(Ink,1);ctx.font='700 11px '+(Ink?SERIF:SANS);ctx.textAlign='left';ctx.textBaseline='alphabetic';var label=localText(above?'모두 거두는 중 · 최대값':'선 위에 위치하는 자, 소소한 행복이 있으리.');
-          if(B&&B.note&&B.ready&&B.ready()){ctx.globalAlpha=Math.min(1,a*1.2)*la;B.note(ctx,6,y0-21,Math.min(W-12,ctx.measureText(label).width+14),20,{seed:3,alpha:.95});} // 몹과 꽃 위에서도 읽히게 찢은 종이를 깐다(1-1 11차 심사: 첫 안내 글이 몹에 묻혔다)
-          ctx.globalAlpha=Math.min(1,a*1.3)*la;ctx.lineWidth=3;ctx.strokeStyle=c.halo;ctx.strokeText(label,12,y0-6);ctx.fillStyle=above?c.gold:c.text;ctx.fillText(label,12,y0-6);
+      /* 글자리를 탄이나 몹이 지나면 글이 비켜선다(1-2 17차 심사 UX: 안내 글의 종이가 탄과 몹을 덮었다). 처음에는 덜 붐비는 쪽에 서고, 지나가고 나면 다시 짙어진다 */
+      if(la>0&&!above){var busy=[0,0],wide=190,j;for(j=0;j<s.n;j++)if(s.by[j]>y0-36&&s.by[j]<y0+12){if(s.bx[j]<wide)busy[0]++;if(s.bx[j]>W-wide)busy[1]++;}for(j=0;j<s.mobs.length;j++)if(s.mobs[j].y>y0-48&&s.mobs[j].y<y0+26){if(s.mobs[j].x<wide+16)busy[0]++;if(s.mobs[j].x>W-wide-16)busy[1]++;}
+        if(playing){if(noteK<.06&&busy[1-noteSide]<busy[noteSide])noteSide=1-noteSide;noteK+=((busy[noteSide]?0:1)-noteK)*(busy[noteSide]?.3:.1);if(noteK<.05)lineAge=Math.max(1,lineAge-1);}la*=noteK;} // 가려 둔 동안은 보여 준 시간으로 치지 않는다
+      if(la>.02){var right=!above&&noteSide===1,write=function(ctx){ctx.save();raw(Ink,1);ctx.font='700 11px '+(Ink?SERIF:SANS);ctx.textAlign='left';ctx.textBaseline='alphabetic';var label=localText(above?'모두 거두는 중 · 최대값':'선 위에 위치하는 자, 소소한 행복이 있으리.');
+          if(B&&B.note&&B.ready&&B.ready()){ctx.globalAlpha=Math.min(1,a*1.2)*la;var nw=Math.min(W-12,ctx.measureText(label).width+14),nx=right?W-6-nw:6;B.note(ctx,nx,y0-21,nw,20,{seed:3,alpha:.95});} // 몹과 꽃 위에서도 읽히게 찢은 종이를 깐다(1-1 11차 심사: 첫 안내 글이 몹에 묻혔다)
+          ctx.globalAlpha=Math.min(1,a*1.3)*la;ctx.lineWidth=3;ctx.strokeStyle=c.halo;var tx=right?W-12-ctx.measureText(label).width:12;ctx.strokeText(label,tx,y0-6);ctx.fillStyle=above?c.gold:c.text;ctx.fillText(label,tx,y0-6);
           if(!B){ctx.textAlign='right';ctx.strokeText('▲',W-12,y0-6);ctx.fillText('▲',W-12,y0-6);}raw(Ink,-1);ctx.restore();};if(opt.late&&!above)opt.late.push(write);else write(ctx);}
     }
     if(playing&&lineGlow>0)lineGlow=Math.max(0,lineGlow-.03);
     if(jack&&opt.hold)jack.t=JACK_START-3;else drawJackpot(ctx,s,c,opt.heart||null,playing); // hold: 보스의 마지막 큰 먹 불꽃을 기다렸다가 그 자리에서 튀어나온다
     // 받은 값: 영웅 머리 위로 띄운다(영웅 그림에 가리지 않게)
     ctx.textAlign='center';ctx.textBaseline='alphabetic';
-    for(i=popups.length-1;i>=0;i--){var q=popups[i],u=q.t/POPUP_TICKS;if(playing)q.t++;if(q.t>POPUP_TICKS){popups.splice(i,1);continue;}
+    for(i=popups.length-1;i>=0;i--){var q=popups[i],u=q.t/POPUP_TICKS;if(playing)q.t++;if(q.t>POPUP_TICKS){popups.splice(i,1);continue;}if(opt.hush)continue;
       ctx.globalAlpha=u<.7?1:(1-u)/.3;ctx.font=(q.top?'800 14px ':'700 12px ')+(Ink?SERIF:SANS);var txt='+'+comma(q.v),sub=q.n>1?' '+localText('{n}개',{n:q.n}):'',half=(ctx.measureText(txt).width+(sub?ctx.measureText(sub).width*.8:0))/2+4;
       var py=Math.max(54,Math.min(q.y,p.y)-46-16*Math.sqrt(u)),px=Math.max(half,Math.min(W-half,q.x));
       ctx.lineJoin='round';ctx.lineWidth=Ink?3:2.6;ctx.strokeStyle=Ink?c.halo:'rgba(44,30,14,.9)';ctx.textAlign='left';var x0=px-half+4,tw=ctx.measureText(txt).width;ctx.strokeText(txt,x0,py);ctx.fillStyle=Ink?(q.top?c.gold:c.text):q.top?'#e8b530':PAPER;ctx.fillText(txt,x0,py);
