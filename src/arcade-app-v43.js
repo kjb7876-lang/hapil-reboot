@@ -4068,9 +4068,9 @@
     if(!Ink){var sh=ctx.createRadialGradient(p.x,p.y,4,p.x,p.y,PLAYER_SHADE);sh.addColorStop(0,'rgba(6,8,16,.72)');sh.addColorStop(1,'rgba(6,8,16,0)');ctx.globalAlpha=heroOpacity*heroOpacity;ctx.fillStyle=sh;ctx.fillRect(p.x-PLAYER_SHADE,p.y-PLAYER_SHADE,PLAYER_SHADE*2,PLAYER_SHADE*2);}
     ctx.globalAlpha=(blink?(Ink?.95:.35):.95)*heroOpacity;
     var activeHero=s.union?'seoha-b':s.hero,offset=s.union?Arcade.UNION_OFFSET:0;
+    if(blink&&Ink){heroHalo(isSeoha(activeHero)?'hero-'+activeHero:'gunner',p.x-(isSeoha(activeHero)?offset:0),p.y,p);if(s.union)heroHalo('gunner',p.x+offset,p.y-2,p);} // 두 몸보다 먼저 깐다(함께 나는 기억사수가 제 테에 덮여 흰 덩어리로 보였다). 다치지 않는 동안: 몸은 먹빛 그대로 두고 몸 뒤의 한지 테만 굵어졌다 가늘어진다(1-2 21차 심사 미술: 몸 위에 종이색을 덮으니 영웅이 잿빛으로 바랬다)
     if(s.union&&images.gunner)drawMemoryPlayer(p.x+offset,p.y-2);
     var heroImage=images['hero-'+activeHero];
-    if(blink&&Ink){heroHalo(isSeoha(activeHero)?'hero-'+activeHero:'gunner',p.x-(isSeoha(activeHero)?offset:0),p.y,p);if(s.union)heroHalo('gunner',p.x+offset,p.y-2,p);} // 다치지 않는 동안: 몸은 먹빛 그대로 두고 몸 뒤의 한지 테만 굵어졌다 가늘어진다(1-2 21차 심사 미술: 몸 위에 종이색을 덮으니 영웅이 잿빛으로 바랬다)
     var dotCloud=Ink&&drawHeroCloud(p.x,p.y); // 닷츠 구름은 영웅 뒤에
     if(Ink&&isSeoha(activeHero)&&drawHeroSheet('hero-'+activeHero,p.x-offset,p.y,p)){}
     else if(isSeoha(activeHero)&&heroImage){var heroH=62,heroW=heroH*heroImage.width/heroImage.height;ctx.drawImage(heroImage,p.x-offset-heroW*.5,p.y-heroH*.5,heroW,heroH);}
