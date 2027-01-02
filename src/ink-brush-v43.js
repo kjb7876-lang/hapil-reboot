@@ -33,7 +33,7 @@
     img=new root.Image();img.decoding='async';img.src=SRC;
     slabImg=new root.Image();slabImg.decoding='async';slabImg.src=SLAB;
   }
-  var SLAB='media/arcade-v43-ink/slab.webp?v=20270130-crack',SLAB_SIZE=640,slabImg=null,slabCut=null,slabFill=null;
+  var SLAB='media/arcade-v43-ink/slab.webp?v=20270131-woodcut',SLAB_SIZE=640,slabImg=null,slabCut=null,slabFill=null;
   function ready(){return !!(img&&img.complete&&img.naturalHeight>=SIZE[1]);} // 예전 판(높이 896)이 캐시에 남아 있으면 번진 띠 칸이 없다
   function canvas(w,h){var c=root.document.createElement('canvas');c.width=w;c.height=h;return c;}
   // 색을 입힌 판. 색마다 한 번만 만든다.
@@ -125,12 +125,21 @@
       f[y*N+x]=.5*p+.5*q;h[y*N+x]=1.05*big(w,v)+.62*p+.36*q+.72*soft(u,v)+.14*grit(u,v);} // 굵기가 제각각인 덩이로 갈라진다: 같은 굵기의 줄이 끝까지 달리면 줄무늬 필터로 보였다(1-2 18차 심사 VFX)
     rank=Float32Array.from(h).sort();return {h:h,f:f,rank:rank,steps:[],ink:dryInk};
   }
+  /* 한지의 이(1-2 21차 심사 VFX·조명 "걷히는 먹이 흐림 필터로 보인다"): 마르는 먹의 가장자리는 번지지 않고 종이 결에 걸려 깔깔하게 부서진다. 한 번만 뽑아 모든 걸음이 함께 쓴다 */
+  var toothy=null;
+  function toothOf(N){
+    if(toothy)return toothy;var w=new Float32Array(N*N),x,y,n,s=7;toothy=new Float32Array(N*N);
+    for(n=0;n<N*N;n++){s=(s*1103515245+12345)&0x7fffffff;w[n]=(s>>8&1023)/1023;}
+    for(y=0;y<N;y++)for(x=0;x<N;x++){var a=(x+1)%N,b=(y+1)%N,c=(y+2)%N;toothy[y*N+x]=.3*w[y*N+x]+.2*w[y*N+a]+.2*w[b*N+x]+.14*w[b*N+a]+.16*w[c*N+x]-.5;} // 세로로 조금 긴 알갱이: 붓이 지나간 쪽으로 눕는다
+    return toothy;
+  }
   function bakeParch(S,k){
-    var N=PARCH,G=GRAIN,z=G/N,h=S.h,f=S.f,at=S.rank[Math.floor(G*G*(.1+.84*k/PARCH_STEPS))],span=(S.rank[G*G-1]-S.rank[0])*.2,c=canvas(N,N),g=c.getContext('2d'),m,t,x,y,i=3,u,v,a,b,a1,b1,p,q,rgb=dryInk.split(',');
+    var N=PARCH,G=GRAIN,z=G/N,h=S.h,f=S.f,all=S.rank[G*G-1]-S.rank[0],at=S.rank[Math.floor(G*G*(.1+.84*k/PARCH_STEPS))],span=all*.045,bite=all*(.13+.015*k),T=toothOf(N),c=canvas(N,N),g=c.getContext('2d'),m,t,x,y,i=3,u,v,a,b,a1,b1,p,q,w,rgb=dryInk.split(',');
     raw(1);try{m=g.createImageData(N,N);
       for(y=0;y<N;y++){v=y*z;b=Math.floor(v);q=v-b;b1=(b+1)%G*G;b*=G;
-        for(x=0;x<N;x++,i+=4){u=x*z;a=Math.floor(u);p=u-a;a1=(a+1)%G;t=((h[a+b]*(1-p)+h[a1+b]*p)*(1-q)+(h[a+b1]*(1-p)+h[a1+b1]*p)*q-at)/span;if(t<=0)continue;t=t<1?t*t*(3-2*t):1;
-          m.data[i-3]=+rgb[0];m.data[i-2]=+rgb[1];m.data[i-1]=+rgb[2];m.data[i]=255*t*(.3+.7*(f[a+b]*(1-p)+f[a1+b]*p));}}
+        for(x=0;x<N;x++,i+=4){u=x*z;a=Math.floor(u);p=u-a;a1=(a+1)%G;w=T[y*N+x];t=((h[a+b]*(1-p)+h[a1+b]*p)*(1-q)+(h[a+b1]*(1-p)+h[a1+b1]*p)*q-at+bite*w)/span;if(t<=0)continue;t=t<1?t:1;
+          v=((f[a+b]*(1-p)+f[a1+b]*p-.5)*3.4+.55+w*.9);v=v<0?0:v>1?1:v; // 털마다 먹을 머금은 정도: 짙은 털과 물 탄 털이 또렷이 갈린다
+          m.data[i-3]=+rgb[0];m.data[i-2]=+rgb[1];m.data[i-1]=+rgb[2];m.data[i]=255*t*(.44+.52*v);}}
       g.putImageData(m,0,0);}finally{raw(-1);}
     S.steps[k]={cv:c,fill:null};
   }
@@ -140,13 +149,16 @@
     function wob(a,b){return Math.sin(a*.061+b+seed)*.6+Math.sin(a*.143+b*2.3+seed*1.7)*.4;}
     c.save();c.globalAlpha*=opt(o,'alpha',1);
     function fringe(y,n,dir){for(var q=0;q<=n;q++){var u=dir>0?q/n:1-q/n,a=Math.sin((u*n+y)*12.9898+seed)*43758.5453;a-=Math.floor(a);c.lineTo(T*u,y+(q%2?-1:1)*(4+13*a));}} // 토막이 만나는 자리는 붓털처럼 서로 파고든다: 곧게 이으면 가로줄이 선다
-    for(j=0;j<bands;j++){
-      k=Math.floor((e*2.1-1.05*j/(bands-1)+.06)*PARCH_STEPS);if(k>=PARCH_STEPS)continue;k=Math.max(0,k);var y0=L*j/bands,y1=L*(j+1)/bands,step=(y1-y0)/4,hairs=Math.max(4,Math.round(T/6))&~1;
+    function stepAt(j){var v=Math.floor((e*2.1-1.05*j/(bands-1)+.06)*PARCH_STEPS);return v>=PARCH_STEPS?-1:Math.max(0,v);}
+    for(j=0;j<bands;j=p+1){
+      k=stepAt(j);p=j;while(p<bands-1&&stepAt(p+1)===k)p++;if(k<0)continue; // 마른 정도가 같은 토막은 한 번에 칠한다: 나눠 칠한 자리마다 흰 톱니 금이 비쳤다(1-2)
+      var end=p,y0=L*j/bands,y1=L*(p+1)/bands,cuts=4*(p-j+1),step=(y1-y0)/cuts,hairs=Math.max(4,Math.round(T/6))&~1;
       if(!set.steps[k])bakeParch(set,k);var leaf=set.steps[k];if(!leaf.fill)leaf.fill=c.createPattern(leaf.cv,'repeat');
-      c.save();c.beginPath();if(j){c.moveTo(0,y0);fringe(y0,hairs,1);}else for(n=12;n>=0;n--)c[n<12?'lineTo':'moveTo'](T*n/12,8+Math.min(26,L*.12)*(.5+.5*wob(T*n/12*2.3,7))*(.4+e)); // 먼저 댄 쪽의 끝은 붓털마다 다르게 걷힌다
-      if(j){for(i=1;i<4;i++){p=y0+step*i;c.lineTo(T-amp*(.5+.5*wob(p,2)),p);}if(j<bands-1)fringe(y1,hairs,-1);else for(n=6;n>=0;n--)c.lineTo(T*n/6,L-3-5*wob(T*n/6,1));for(i=3;i>0;i--){p=y0+step*i;c.lineTo(amp*(.5+.5*wob(p,4)),p);}}
-      else{for(i=1;i<4;i++){p=y0+step*i;c.lineTo(amp*(.5+.5*wob(p,4)),p);}fringe(y1,hairs,1);for(i=3;i>0;i--){p=y0+step*i;c.lineTo(T-amp*(.5+.5*wob(p,2)),p);}}
-      c.closePath();c.translate((seed*37)%GRAIN,(seed*53)%GRAIN);c.scale(z,z);c.fillStyle=leaf.fill;c.fill();c.restore();}
+      c.save();c.beginPath();
+      if(j){c.moveTo(0,y0);fringe(y0,hairs,1);for(i=1;i<cuts;i++){q=y0+step*i;c.lineTo(T-amp*(.5+.5*wob(q,2)),q);}if(end<bands-1)fringe(y1,hairs,-1);else for(n=6;n>=0;n--)c.lineTo(T*n/6,L-3-5*wob(T*n/6,1));for(i=cuts-1;i>0;i--){q=y0+step*i;c.lineTo(amp*(.5+.5*wob(q,4)),q);}}
+      else{for(n=12;n>=0;n--)c[n<12?'lineTo':'moveTo'](T*n/12,8+Math.min(26,L*.12)*(.5+.5*wob(T*n/12*2.3,7))*(.4+e)); // 먼저 댄 쪽의 끝은 붓털마다 다르게 걷힌다
+        for(i=1;i<cuts;i++){q=y0+step*i;c.lineTo(amp*(.5+.5*wob(q,4)),q);}if(end<bands-1)fringe(y1,hairs,1);else for(n=0;n<7;n++)c.lineTo(T*n/6,L-3-5*wob(T*n/6,1));for(i=cuts-1;i>0;i--){q=y0+step*i;c.lineTo(T-amp*(.5+.5*wob(q,2)),q);}}
+      c.closePath();c.translate((seed*37)%GRAIN,(seed*53)%GRAIN);c.scale(z,z);c.fillStyle=leaf.fill;c.fill();c.restore();p=end;}
     // 붓이 지나간 차례대로 걷히고, 막 마른 자리에는 방울이 몇 점 남는다
     var front=L*Math.max(0,Math.min(1.1,e*2-.35)),d;c.fillStyle='rgb('+dryInk+')';
     for(j=0;j<14&&e<.92;j++){p=Math.sin(j*78.233+seed)*43758.5453;p-=Math.floor(p);q=Math.sin(j*37.719+seed*3)*24634.6345;q-=Math.floor(q);d=front-(8+70*q);if(d<4||d>L-4)continue;k=(1.1+4.6*Math.pow(1-p,3))*(1-q*.5);c.beginPath();c.ellipse(T*(.06+.88*p),d,k,k*(1.1+1.5*q),0,0,Math.PI*2);c.fill();}
@@ -190,7 +202,7 @@
     try{g=dressCut.getContext('2d');g.globalCompositeOperation='copy';g.globalAlpha=1;g.drawImage(slabCut,0,0);
       if(rub){g.globalCompositeOperation='source-over';g.globalAlpha=.5;g.fillStyle='#0d0b10';g.fillRect(0,0,SLAB_SIZE,SLAB_SIZE);if(dye){g.globalAlpha=.26;g.fillStyle='rgb('+dye+')';g.fillRect(0,0,SLAB_SIZE,SLAB_SIZE);}g.globalCompositeOperation='screen';g.globalAlpha=DRESS;g.drawImage(rub,0,0,SLAB_SIZE,SLAB_SIZE);}
       g.globalAlpha=1;g.globalCompositeOperation='source-over';}finally{raw(-1);}
-    slabFill=g.createPattern(dressCut,'repeat');dressed=key;warmed=0;for(var old in parched)if(+old!==way%3)delete parched[old];dryInk=rub&&dye?dye.split(',').map(function(v){return Math.round(v*.4+15);}).join():'30,27,33';return true;
+    slabFill=g.createPattern(dressCut,'repeat');dressed=key;warmed=0;for(var old in parched)if(+old!==way%3)delete parched[old];dryInk=rub&&dye?dye.split(',').map(function(v){return Math.round(v*.27+19);}).join():'30,27,33';return true;
   }
   function rubbing(im,tone){ // 풍경 한 장(위 480×400, 아래 160×200 세 칸) → 이어 붙는 탁본 한 칸
     var N=SLAB_SIZE,c=canvas(N,N),g=c.getContext('2d'),i,q;raw(1);

@@ -370,9 +370,15 @@
     }
     c.beginPath();c.rect(x-5,y-15+fall*1.5,10,5);ed(c,K,K.ink,1.2);
   }
+  /* 들어갈 칸은 먼저 한지 빛으로 갠다: 방금 금화가 쏟아져 먹으로 덮인 칸에 안전 고리만 뜨니 피할 곳이 검은 칸이었다(1-2 21차 심사 UX) */
+  function lit(c,K,x,y,T,f,seed){
+    var a=Math.min(1,f*5)*Math.min(1,(1-f)*6),n,u,z;if(!(a>.02)||!K.paper)return;c.save();c.globalAlpha=.84*a;c.fillStyle=K.paper;c.beginPath();
+    for(n=0;n<24;n++){u=(n%6)/6*(T-12);z=6+3.5*S.chance(n*7+seed*3);if(n<6)c.lineTo(x+6+u,y+z);else if(n<12)c.lineTo(x+T-z,y+6+u);else if(n<18)c.lineTo(x+T-6-u,y+T-z);else c.lineTo(x+z,y+T-6-u);}
+    c.closePath();c.fill();c.restore();
+  }
   function coinScene(c,q,T,K){
     var o=q.strokes.origin;if(!o)return;
-    for(var b=0;b<o.beats;b++){var t=T-b*o.gap;if(t>=0&&t<o.w){var odd=(b&1)===0;S.hint(c,K,o.x+(odd?o.dir*o.T:0)+o.T/2,o.y+o.T/2,o.T/2-9,t/o.w);}}
+    for(var b=0;b<o.beats;b++){var t=T-b*o.gap;if(t>=0&&t<o.w){var odd=(b&1)===0;lit(c,K,o.x+(odd?o.dir*o.T:0),o.y,o.T,t/o.w,b);S.hint(c,K,o.x+(odd?o.dir*o.T:0)+o.T/2,o.y+o.T/2,o.T/2-9,t/o.w);}}
   }
   S.define(16,'p2_mammon',{props:['p2_goldcoin'],scene:coinScene,cueWarn:'grooveAccent',cueLive:'seal',pose:[W/2,118],art:coinArt,build:function(p,k,act){
     var out=[],T=92,w=k.w(86),gap=k.pick([64,58,52]),ox=p.x-T/2,oy=clamp(p.y,TOP+T,H-T)-T/2,beats=act>0?4:3;

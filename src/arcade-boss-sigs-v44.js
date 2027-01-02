@@ -250,8 +250,8 @@
     else if(st.kind==='bar'){l=barAt(st,k);x0=l[0];y0=l[1];L=Math.hypot(l[2]-x0,l[3]-y0)||1;ux=(l[2]-x0)/L;uy=(l[3]-y0)/L;w=st.w;}else return;
     if(w<22)return;gap=w>60?7:6;c.save();c.strokeStyle=K.paper;c.lineCap='round';
     for(side=-1;side<=1;side+=2){c.beginPath();c.lineWidth=side<0?1:.8;c.globalAlpha*=side<0?.34:.6;
-      for(d=6,n=0;d<L-8;d+=gap*(side<0?1:1.5),n++){z=chance(n*3.1+seed%97+side);if(z<.2)continue;ins=w*.5-3-3*chance(n+seed%31);var len=Math.min(w*.3,26)*(.35+.65*z)*(side<0?1:.6),px=x0+ux*d-uy*side*ins,py=y0+uy*d+ux*side*ins;
-        if(px<-20||px>W+20||py<HIGH-20||py>LOW+20)continue;c.moveTo(px,py);c.lineTo(px+uy*side*len+ux*len*.55,py-ux*side*len+uy*len*.55);}
+      for(d=6,n=0;d<L-8;d+=gap*(side<0?1:1.5)*(.55+.9*chance(n*1.7+seed%43)),n++){z=chance(n*3.1+seed%97+side);var tuft=chance(Math.floor(d/58)*5.7+seed%61+side*3);if(z<.16||tuft<.44)continue;ins=w*.5-2-5*chance(n+seed%31);var len=Math.min(w*.34,30)*(.2+.8*z)*(.45+.75*tuft)*(side<0?1:.6),px=x0+ux*d-uy*side*ins,py=y0+uy*d+ux*side*ins; // 칼금은 몇 군데 뭉쳐서만 새긴다: 변마다 고른 빗금이 자로 그은 눈금처럼 보였다(1-2 21차 심사 미술)
+        if(px<-20||px>W+20||py<HIGH-20||py>LOW+20)continue;var lean=.3+.75*chance(n*2.3+seed%19);c.moveTo(px,py);c.lineTo(px+uy*side*len+ux*len*lean,py-ux*side*len+uy*len*lean);}
       c.stroke();}
     c.restore();
   }
@@ -270,16 +270,22 @@
     var u=k/9,r,l,dx,dy,L,a=c.globalAlpha;if(u>=1)return;c.save();c.fillStyle='#17141a';c.globalAlpha=a*.62*(1-u*u);
     if(st.kind==='rect'){r=rectAt(st,k);c.fillRect(r[0]+2,r[1]+2,r[2]-r[0]-4,r[3]-r[1]-4);}
     else{l=barAt(st,k);dx=l[2]-l[0];dy=l[3]-l[1];L=Math.hypot(dx,dy)||1;c.translate(l[0],l[1]);c.rotate(Math.atan2(dy,dx));c.fillRect(-st.w/2+2,-st.w/2+2,L+st.w-4,st.w-4);}
-    c.restore();rim(c,st,k,B,seed+21,2+5*(1-u),false,a*(1-u),'paper');
+    c.restore();
+    /* 번쩍임은 먹이 밀려난 두 긴 변에만, 붓끝이 갈라진 채로 선다: 네 변을 두른 흰 테는 첫 칸이 네모 상자로 보였다(1-2 21차 심사 VFX) */
+    if(st.kind==='rect'){r=rectAt(st,k);if(r[3]-r[1]>=r[2]-r[0])l=[r[0],r[1],r[0],r[3],r[2],r[1],r[2],r[3]];else l=[r[0],r[1],r[2],r[1],r[0],r[3],r[2],r[3]];}
+    else{var w=st.w/2;dx/=L;dy/=L;l=[l[0]-dy*w,l[1]+dx*w,l[2]-dy*w,l[3]+dx*w,l[0]+dy*w,l[1]-dx*w,l[2]+dy*w,l[3]-dx*w];}
+    for(var i=0;i<2;i++){dx=l[i*4+2]-l[i*4];dy=l[i*4+3]-l[i*4+1];var h0=.05+.16*chance(seed%23+i*7),h1=1-.22*chance(seed%37+i*3);B.seg(c,l[i*4]+dx*h0,l[i*4+1]+dy*h0,l[i*4]+dx*h1,l[i*4+1]+dy*h1,(2+6*(1-u))*(i?.8:1),{one:true,seed:seed+21+i,alpha:a*(1-u),tone:'paper',under:.3});}
   }
   /* 꽂히는 힘(1-2 20차 심사 VFX: 예고와 여운은 큰데 맞는 순간이 약했다): 첫 열두 틱 동안 두 긴 변에서 먹이 바깥으로 튀고, 밀어낸 자리가 한지빛으로 번쩍인다 */
   function spray(c,st,k,seed){
     var u=k/12,out=1-Math.pow(1-u,3),r,l,x0,y0,dx,dy,L,T,n,i,s,t,d,z,a=c.globalAlpha;if(u>=1||st.kind!=='rect'&&st.kind!=='bar')return;
     if(st.kind==='rect'){r=rectAt(st,k);if(r[3]-r[1]>=r[2]-r[0]){x0=(r[0]+r[2])/2;y0=r[1];dx=0;dy=1;L=r[3]-r[1];T=r[2]-r[0];}else{x0=r[0];y0=(r[1]+r[3])/2;dx=1;dy=0;L=r[2]-r[0];T=r[3]-r[1];}}
     else{l=barAt(st,k);dx=l[2]-l[0];dy=l[3]-l[1];L=Math.hypot(dx,dy)||1;dx/=L;dy/=L;x0=l[0];y0=l[1];T=st.w;}
-    n=Math.max(8,Math.min(26,Math.round(L/24)));c.save();c.fillStyle='#17141a';
-    for(i=0;i<n;i++){s=i%2?1:-1;t=L*(i+.9*chance(i*3.3+seed%41))/n;d=T/2+(5+30*chance(i*7.1+seed%37))*out;z=(1.6+4.2*chance(i*5.9+seed%53))*(1-.7*u);
-      var px=x0+dx*t-dy*s*d,py=y0+dy*t+dx*s*d;if(px<-6||px>W+6)continue;c.globalAlpha=a*(1-u*u);c.beginPath();c.ellipse(px,py,z*(1.9-.9*u),z*.72,Math.atan2(dx*s,-dy*s),0,TAU);c.fill();}
+    /* 튄 먹은 둥근 머리에 꼬리가 달린 물방울이다: 획이 달린 쪽으로 비스듬히 날아가며 꼬리가 짧아지고, 끝에는 떨어진다. 옆으로 누운 타원이 고르게 박혀 점선으로 보였다(1-2 21차 심사 VFX) */
+    n=Math.max(7,Math.min(22,Math.round(L/30)));c.save();c.fillStyle='#17141a';
+    for(i=0;i<n;i++){s=chance(i*9.7+seed%29)<.5?1:-1;t=L*(i+1.6*chance(i*3.3+seed%41)-.3)/n;z=1+3.6*Math.pow(chance(i*5.9+seed%53),2);d=T/2-2+(8+34*chance(i*7.1+seed%37))*out*(1.25-z*.12);
+      var run=(.15+.95*chance(i*4.3+seed%31))*(d-T/2+2),px=x0+dx*(t+run)-dy*s*d,py=y0+dy*(t+run)+dx*s*d+9*u*u,ux=-dy*s*.8+dx*.5,uy=dx*s*.8+dy*.5+.9*u,ul=Math.hypot(ux,uy)||1,tail=z*(4.6*(1-u)+1.2);if(px<-6||px>W+6)continue;ux/=ul;uy/=ul;
+      c.globalAlpha=a*(1-u*u*u);c.beginPath();c.moveTo(px-ux*tail,py-uy*tail);c.quadraticCurveTo(px-ux*z-uy*z*.5,py-uy*z+ux*z*.5,px-uy*z,py+ux*z);c.arc(px,py,z,Math.atan2(ux,-uy),Math.atan2(-ux,uy),true);c.quadraticCurveTo(px-ux*z+uy*z*.5,py-uy*z-ux*z*.5,px-ux*tail,py-uy*tail);c.fill();}
     c.restore();
   }
   function rim(c,st,k,B,seed,width,broken,a,tone){
