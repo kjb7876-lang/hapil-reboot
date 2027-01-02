@@ -54,13 +54,21 @@
       if(o.font)seal(c,side?from+s*19:r.x,side?r.y:from+s*19,{font:o.font,scale:o.scale,alpha:a*(.8+.2*Math.sin(r.age*.42))});
     });
   }
+  /* 걷히는 쪽 끝(1-2 27차 준비: 초승달이나 주사기처럼 길보다 좁은 그림 뒤로 붉은 길의 윗변이 상자처럼 곧게 잘려 보였다): 결마다 다른 자리에서 붓이 들린 것처럼 들쭉날쭉하게 연다 */
+  function raggedRoad(c,p,at){
+    var a=(p.side?p.y0:p.x0)-24,b=(p.side?p.y1:p.x1)+24,end=p.to+p.s*24,room=Math.min(46,Math.abs(p.to-at)*.5),n=Math.round((b-a)/3.4),k,u,v,
+      rnd=function(q){q=Math.sin((q+p.seed*17)*12.9898)*43758.5453;return q-Math.floor(q);},put=function(across,along,first){if(p.side)c[first?'moveTo':'lineTo'](along,across);else c[first?'moveTo':'lineTo'](across,along);};
+    c.beginPath();put(a,end,true);
+    for(k=0;k<n;k++){v=at+p.s*room*(.62*rnd(Math.floor(k/3))+.38*rnd(k+90));u=a+(b-a)*k/n;put(u,v);put(u+(b-a)/n,v+p.s*3);}
+    put(b,end);c.closePath();
+  }
   /* 들어온 뒤: 앞으로 지나갈 길에는 붉은 물이 남고 지나간 자리는 걷힌다(보스 고유 공격의 길과 같은 말).
      켜지는 순간 붉은색이 통째로 사라져 어디까지 오는지 알 수 없었다(12-25 심사). */
   function riserRoad(c,B,r,o){
     if(r.dir==='spit')return;
     var p=riserPath(r,o),at=p.side?r.x:r.y,left=(p.to-at)*p.s;if(left<16)return;
     inked(c,function(){
-      c.beginPath();if(p.side)c.rect(p.s>0?at:p.to-24,p.y0-24,left+24,p.y1-p.y0+48);else c.rect(p.x0-24,p.s>0?at:p.to-24,p.x1-p.x0+48,left+24);c.clip();
+      raggedRoad(c,p,at);c.clip();
       c.globalAlpha=.9*clamp(left/90)*(o.duck===undefined?1:o.duck);
       B.lane(c,p.x0,p.y0,p.x1,p.y1,{along:p.side?'x':'y',t:1,from:p.s,seed:p.seed,wash:true});
     });
@@ -158,8 +166,8 @@
     }
     q.restore();
   }
-  function cliff(c,B,p,top,C,S){
-    if(!(B&&B.wet&&B.wet(c)!==INK)&&!stoneReady()||!root.document)return false;var N=p.length,key=S+'|',i,k,y0=H-top-10,g=c,lit=false;for(i=0;i<N;i++)key+=(p[i][2]*2|0)+',';
+  function cliff(c,B,p,top,C,S,tone){
+    if(!(B&&B.wet&&B.wet(c)!==INK)&&!stoneReady()||!root.document)return false;var N=p.length,key=S+'|'+(tone||'')+'|',i,k,y0=H-top-10,g=c,lit=false;for(i=0;i<N;i++)key+=(p[i][2]*2|0)+',';
     if(bluff.key===key)bluff.seen++;else{bluff.key=key;bluff.seen=0;}
     function face_(q){
       var pts=[[-9,H+9]],px=-9,py=p[0][1];pts.push([px,py]);
@@ -171,6 +179,9 @@
       pts.push([W+9,py],[W+9,H+9]);q.lineJoin='round';q.lineCap='round';
       ring(q,[pts],0,0);q.strokeStyle=PAPER;q.globalAlpha=.6;q.lineWidth=4.8;q.stroke();if(B&&B.wet)mass(q,B,pts,p,C,top);else slab(q,[pts],{seed:7,bevel:1.5});
       q.save();ring(q,[pts],0,0);q.clip();var m=q.createLinearGradient(0,H-top,0,H);m.addColorStop(0,'rgba(196,184,166,0)');m.addColorStop(.5,'rgba(196,184,166,.05)');m.addColorStop(1,'rgba(196,184,166,.02)');q.globalAlpha=1;q.fillStyle=m;q.fillRect(-9,H-top-9,W+18,top+18); // 밑동은 안개에 잠긴다
+      /* 같은 땅에서 솟은 바위(1-2 27차 심사 공간 "절벽이 바닥과 따로 논다"): 그 부의 땅빛이 몸에 비치고, 능선을 따라 흙의 켜가 가로지르고, 밑으로 갈수록 바닥 빛에 잠긴다 */
+      if(tone){q.globalAlpha=1;m=q.createLinearGradient(0,H-top,0,H);m.addColorStop(0,'rgba('+tone+',.1)');m.addColorStop(.45,'rgba('+tone+',.2)');m.addColorStop(1,'rgba('+tone+',.46)');q.fillStyle=m;q.fillRect(-9,H-top-9,W+18,top+18);
+        q.strokeStyle='rgb('+tone+')';q.lineCap='round';for(k=0;k<7;k++){var d=13+k*19+5*noise(k*3.3);for(i=0;i<N;i++){if(p[i][2]<d+5||noise(i*2.1+k*7)<.22)continue;q.globalAlpha=.2+.2*noise(i+k*5);q.lineWidth=.8+1.3*noise(i*1.3+k);q.beginPath();q.moveTo(i*C+1,p[i][1]+d+3*noise(i+k*2));q.quadraticCurveTo((i+.5)*C,p[i][1]+d+3+4*noise(i*3+k),(i+1)*C-1,p[i][1]+d+3*noise(i+1+k*2));q.stroke();}}}
       q.restore();ring(q,[pts],0,0);q.globalAlpha=1;q.strokeStyle=STONE_EDGE;q.lineWidth=2.6;q.stroke();
     }
     c.save();raw(1);
@@ -217,7 +228,7 @@
   function hill(c,B,F,o){
     var C=o.cell,N=o.cols,p=[],top=0,i,k,h;
     for(i=0;i<N;i++){h=F.hill[i];top=Math.max(top,h);p.push([(i+.5)*C,H-h+(h>4?((i*37)%7-3)*1.6:0),h]);}
-    if(top<.5)return;if(cliff(c,B,p,top,C,o.scale||2))return;
+    if(top<.5)return;if(cliff(c,B,p,top,C,o.scale||2,o.tone))return;
     function ridge(){c.beginPath();c.moveTo(-6,p[0][1]);for(i=0;i<N;i++){var q=p[Math.min(N-1,i+1)];c.lineTo(p[i][0]-6,p[i][1]+1.5);c.quadraticCurveTo(p[i][0],p[i][1]-2,(p[i][0]+q[0])/2,(p[i][1]+q[1])/2);}c.lineTo(W+6,p[N-1][1]);}
     function fibres(tone,from,reach,every,wide,seed){ // 비탈을 따라 흘러내리는 붓결. 가파를수록 옆으로 눕고, 길이와 굵기는 가닥마다 다르다
       for(i=0;i<N;i++){if(p[i][2]<7)continue;

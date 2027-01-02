@@ -181,7 +181,7 @@
   /* 지금 맞는 먹이 보스 몸 위를 덮고 있나(0~1): 덮은 만큼 탄 위에 비추는 보스를 또렷하게 한다. 깃털·차·벽이 몸을 통째로 가려 누가 공격하는지 사라졌다(1-1 10차 심사 구도·UX) */
   function covered(s){
     var g=state(s),q=g&&g.sig,b=s.boss,i,st,k,m,out=0;if(!q||q.phase!=='run'||!b||!Sigs||!Sigs.margin)return 0;
-    for(i=0;i<q.strokes.length;i++){st=q.strokes[i];if(st.fake||st.kind==='safe'||st.kind==='hold'||Sigs.stateOf(st,q.age)!==2)continue;k=q.age-st.t0-st.warn;m=Sigs.margin(st,k,b.x,b.y,0);out=Math.max(out,clamp01(1-(m-20)/50)*Math.min(1,k/5));}
+    for(i=0;i<q.strokes.length;i++){st=q.strokes[i];if(st.fake||st.kind==='hold'||Sigs.stateOf(st,q.age)!==2)continue;k=q.age-st.t0-st.warn;if(st.kind==='safe'){out=Math.max(out,.8*Math.min(1,k/6));continue;} /* 원 바깥을 쓸어 내는 먹은 보스도 덮는다(1-2 27차 심사 세 명: 44·49스테이지 보스가 먹 속에 가라앉았다) */m=Sigs.margin(st,k,b.x,b.y,0);out=Math.max(out,clamp01(1-(m-20)/50)*Math.min(1,k/5));}
     return out;
   }
   function clamp01(v){return v<0?0:v>1?1:v;}

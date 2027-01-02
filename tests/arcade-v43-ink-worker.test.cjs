@@ -102,3 +102,8 @@ test('the pictures of the stage on screen are baked before older and later ones 
   assert.deepEqual(sent.map(m=>m.url.match(/([a-z]+)\.webp/)[1]),['first','boss','shared','mob','prop','next','old']);
   assert.equal(I.queue().waiting,0);
 });
+test('길을 이은 바닥 사본도 배경으로 알아본다(인물처럼 구우면 바닥이 새까매진다)',()=>{
+  const fs=require('node:fs'),path=require('node:path'),root=path.join(__dirname,'..'),app=fs.readFileSync(path.join(root,'src/arcade-app-v43.js'),'utf8'),ink=fs.readFileSync(path.join(root,'src/ink-v43.js'),'utf8');
+  const scenes=Object.keys(Function('return '+app.match(/var OPEN_FLOORS=(\{[^}]+\})/)[1])()),part=app.match(/'(media\/arcade-v43-ink\/floors\/[^']*)'\+key\.slice\(8\)\+'\.webp'/)[1],rule=new RegExp(ink.match(/var bg=\/(.+?)\/\.test\(img\.src\)/)[1]);
+  assert.ok(scenes.length>=4);for(const n of scenes){const file=part+n+'.webp';assert.ok(fs.existsSync(path.join(root,file)),file);assert.match('https://x/'+file,rule);}
+});

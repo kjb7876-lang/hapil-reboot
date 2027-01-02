@@ -5,6 +5,7 @@
 칸·프레임·자리는 그대로다. 그 부의 물감은 화면에서 얹는다(앱의 wornArt). 컴퓨터 안에서만 돈다(비용 없음). 두 번 새기지 않도록 원본은 git 의 BASE 판에서 읽는다.
 
   python3 tools/ink-mob-art-v43.py --install <키> …     (예: m0_b02_m1 m0_b02_m1@attack)
+  python3 tools/ink-mob-art-v43.py --prop <키> …        (큰 공격 소품 한 장짜리: p7_sedan. 두 배로 키워 새기고 제 크기로 줄인다)
 """
 import importlib.util, io, json, multiprocessing, os, subprocess, sys
 import numpy as np
@@ -50,8 +51,21 @@ def sheet(job):
     return name, buf.tell(), quality
 
 
+def prop(key):
+    name = key + '.webp'; im = Image.open(io.BytesIO(subprocess.check_output(['git', 'show', BASE + ':media/arcade-v43/' + name], cwd=ROOT))).convert('RGBA')
+    big = im.resize((im.width * 2, im.height * 2), Image.LANCZOS); a = np.asarray(big).astype(np.float32) / 255; L = (a[..., :3] @ np.array([.3, .59, .11], np.float32))[a[..., 3] > .6]
+    lo, hi = np.percentile(L, (2, 97)); cut = np.asarray(carve(big, (lo, hi, np.sort(np.clip((L - lo) / max(.12, hi - lo), 0, 1))))).astype(np.float32) / 255
+    cut[..., :3] = cut[..., :3] * (.42 + .58 * np.clip(G(a[..., :3].mean(2), 3)[..., None] * 2.2, 0, 1))  # 본디 어두운 면(지붕, 보닛)은 먹 바탕에 결만 남긴다
+    out = Image.fromarray((cut * 255 + .5).astype(np.uint8), 'RGBA').resize(im.size, Image.LANCZOS); buf = io.BytesIO(); out.save(buf, 'WEBP', quality=86, method=6, alpha_quality=90)
+    with open(os.path.join(ROOT, 'media/arcade-v43', name), 'wb') as f: f.write(buf.getvalue())
+    return name, buf.tell()
+
+
 if __name__ == '__main__':
     path = os.path.join(ROOT, 'media/arcade-v43/manifest.json'); man = json.load(open(path)); keys = [v for v in sys.argv[1:] if not v.startswith('--')]
+    if '--prop' in sys.argv:
+        for name, size in map(prop, keys): man[name]['bytes'] = size; print(name, size)
+        json.dump(man, open(path, 'w'), indent=1, ensure_ascii=False, sort_keys=True); sys.exit()
     if '--install' not in sys.argv: sys.exit(__doc__)
     jobs = [(k, *man[k + '.webp']['cell'], man[k + '.webp']['frames']) for k in keys]
     with multiprocessing.Pool(3) as pool:

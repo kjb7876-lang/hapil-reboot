@@ -193,7 +193,7 @@
     var H=hue(),l=pops;n=0;if(H&&H.ready&&H.ready()&&H.stamp)for(i=0;i<l.length;i++){q=l[i];q.t+=dt;if(q.t<0){l[n++]=q;continue;}if(q.t>1.15)continue;var o=ease(q.t/.22);H.stamp(c,view.part,q.x,q.y+q.t*5,q.x*.7+q.t*.5,q.z*(.3+.75*o-.05*clamp(q.t*4-1)),clamp((1.15-q.t)/.45));l[n++]=q;}
     l.length=n;if(flights.length&&H&&H.petal&&H.ready&&H.ready())drawFlights(c,H,view.part,dt);c.globalAlpha=1;raw(-1);
   }
-  /* 얻은 점수: 획이 끝난 자리에서 붓글씨로 떠오른다. 몹 위, 탄 아래(몹에 가려 '+2,0' 만 보였다) */
+  /* 얻은 점수: 획이 끝난 자리에서 붓글씨로 떠오른다. 몹과 탄 위(탄에 가려 완성 점수가 읽히지 않았다, 1-2 27차 심사 연출). 글자는 판 윗부분에만 서고 1초 안에 사라진다 */
   function scores(c,dt){
     if(!sums.length)return;var i,q,n=0;c.save();raw(1);
     if(sums.length){c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';for(i=0;i<sums.length;i++){q=sums[i];q.t+=dt;if(q.t<0){sums[n++]=q;continue;}var life=q.big?1.2:.8;if(q.t>life)continue;

@@ -95,7 +95,10 @@
     var tone=opt(o,'tone','ink'),vertical=opt(o,'along',h>=w?'y':'x')==='y',short=vertical?w:h,long=vertical?h:w;
     var a=c.globalAlpha*opt(o,'alpha',1),base=opt(o,'base',.42),reveal=opt(o,'reveal',1),seed=opt(o,'seed',0)|0,back=opt(o,'from',1)<0;
     c.save();c.beginPath();c.rect(x0-.5,y0-.5,w+1,h+1);c.clip();
-    if(base>0){c.globalAlpha=a*base;c.fillStyle=pattern(c,tone,'wash')||TONES[tone];c.fillRect(x0,y0,w,h);}
+    if(base>0){c.globalAlpha=a*base;c.fillStyle=pattern(c,tone,'wash')||TONES[tone];
+      var soft=Math.min(opt(o,'soft',0),h*.5),k; // 시작하는 윗변을 안개처럼 연다(곧게 잘린 안개는 상자로 보인다)
+      for(k=0;k<soft;k+=4){c.globalAlpha=a*base*Math.pow((k+2)/(soft+2),1.4);c.fillRect(x0,y0+k,w,Math.min(4,soft-k));}
+      c.globalAlpha=a*base;c.fillRect(x0,y0+soft,w,h-soft);}
     if(reveal>0){
       var n=Math.max(1,Math.round(short/opt(o,'brush',56))),L=reveal<1?long*reveal+4:long*1.1+10;
       c.globalAlpha=a;
@@ -459,7 +462,7 @@
       if(short>110&&hot==='red'){c.globalAlpha=a*(.4+.1*t);stain(c,'ink',short,long,seed+1,head);}else{if(hot==='red'&&short>24&&warm>.2){c.globalAlpha=a*(.16+.5*(warm-.2))*(.75+.25*t);stain(c,'ink',short,long,seed+1,head);}c.globalAlpha=a*.64*(1-.6*warm)*(broad+(1-broad)*.6);stain(c,'frost',short,long,seed+1,head);} // 살구빛 바닥에서는 먼저 먹으로 한 겹 눌러 안전한 길보다 어둡게 한다(1-2 19차 심사 조명: 12스테이지의 위험한 칸과 안전한 칸이 같은 밝기였다)
       var dry=hot==='red'&&short>22&&long>50&&dryTiles();
       c.globalAlpha=Math.min(.86,a*(.4+.2*t)*(dry?.42:1)*(broad+(1-broad)*.3*late)*(1+.65*warm));stain(c,hot,short,long,seed,head);
-      if(dry){dryBed(c,short,long,full*(1-.8*hush)*(.74+.26*t)*(1+.15*warm),{seed:seed,head:head,core:.7+.3*late});
+      if(dry){dryBed(c,short,long,full*(1-.8*hush)*(.74+.26*t)*(1+.15*warm),{seed:seed,head:head,core:(.7+.3*late)*(short>80?Math.max(.5,80/short):1)});
         if(warm>.2&&short>24){c.globalAlpha=full*(.3+.4*t)*(1-.7*hush);seg(c,-.8,head?3:-6,-.8,long-3,1.5,{tone:'ink',under:0,seed:seed+8,one:long<420});seg(c,short+.8,long-3,short+.8,head?3:-6,1.5,{tone:'ink',under:0,seed:seed+9,one:long<420});} // 갈색·금빛 바닥에서는 붉은 물이 바탕에 녹아 경계가 사라진다(1-2 26차 심사 조명): 맞을 자리의 바깥에 가는 먹줄을 댄다
         if(hush>.12){c.globalAlpha=full*.62*Math.min(1,hush*1.6);seg(c,1.6,head?3:-6,1.6,long-3,1.7,{tone:hot,under:0,seed:seed+2,one:long<420});seg(c,short-1.6,long-3,short-1.6,head?3:-6,1.7,{tone:hot,under:0,seed:seed+5,one:long<420});}} // 나중 차례인 자리는 가는 테두리만
       else{
@@ -470,7 +473,7 @@
       }
     }
     if(t>.02&&!opt(o,'wash',false)){
-      c.globalAlpha=a*(.4+.24*t)*(calm+(1-calm)*.45*late); // 넓은 띠는 옅게 자라다가 맞기 직전에만 한 번 짙어진다(12-31 2차 심사: 붉은 판이 화면의 넷 중 하나를 내내 덮었다)
+      c.globalAlpha=a*(.4+.24*t)*(calm+(1-calm)*(short>90?.16:.45)*late); // 넓은 띠는 옅게 자라다가 맞기 직전에만 한 번 짙어진다(12-31 2차 심사: 붉은 판이 화면의 넷 중 하나를 내내 덮었다)
       var n=Math.max(1,Math.round(short/opt(o,'brush',54)));combs(c,hot,short,n,{seed:seed,y:-4,h:Math.min(long,long*t+6)+4,join:opt(o,'join',null),ragged:n>1?.05:0});
     }
     c.restore();
