@@ -62,7 +62,7 @@
   function earlyBundle(){
     if(!early&&bindEarly&&earlyArt&&native()?.SEGMENTS){
       p1Bundle();
-      early=bindEarly(native(),{source:Source,soak,pour,looseEnds,more:[late,far,last,rest].filter(Boolean)});
+      early=bindEarly(native(),{source:Source,soak,pour,looseEnds,hushed:()=>hushed,bank:(doc,mask,seed,old)=>bank(doc,mask,globalThis.HapilInkBrush,globalThis.HapilInkBrush.omen(),seed,old),more:[late,far,last,rest].filter(Boolean)});
       earlySlots=Object.values(early.specs).filter(e=>panels[e.theme]).map(e=>Object.freeze({...e,segment:e.seg,role:e.role==='mid'?'midboss':e.role,mid:e.role==='mid',themes:Object.freeze([e.theme]),p1:true,early:true}));
       // 새로 그린 구간에서는 옛 공격(26스테이지 문짝·좌표, 1스테이지 잔뿌리)이 물러난다
       extraSlots=(extraSlots||[]).filter(e=>!earlySlots.some(n=>n.segment===e.segment));
@@ -404,7 +404,20 @@
     const W=mask.width,H=mask.height,at=n=>{const c=doc.createElement('canvas');c.width=Math.max(2,Math.round(W/n));c.height=Math.max(2,Math.round(H/n));return c;},far=at(30),mid=at(8),f=far.getContext('2d'),m=mid.getContext('2d');if(!f||!m)return;
     f.drawImage(mask,0,0,far.width,far.height);f.globalCompositeOperation='destination-in';f.drawImage(far,0,0);
     m.drawImage(far,0,0,mid.width,mid.height);
-    for(const c of sheets){const g=c.getContext('2d');g.save();g.globalAlpha=.56;g.globalCompositeOperation='destination-out';g.drawImage(mid,0,0,W,H);g.restore();}
+    const gut=.56+.2*Math.min(1,Math.max(0,(coverOf(far)-.22)/.33)); // 판을 많이 덮는 물일수록 속을 비운다: 화면이 통째로 살구색이 되어 배경도 필살도 묻혔다(29차 심사 다섯 분야). 어디까지인지는 가장자리 결(bank)과 선이 말한다
+    for(const c of sheets){const g=c.getContext('2d');g.save();g.globalAlpha=gut;g.globalCompositeOperation='destination-out';g.drawImage(mid,0,0,W,H);g.restore();}
+  }
+  // 줄인 모양에서 판을 얼마나 덮는지 어림한다. 못 읽으면(검사·보안) 좁은 것으로 본다
+  function coverOf(c){try{const q=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let n=0;for(let i=3;i<q.length;i+=4)n+=q[i];return n/(q.length/4)/255;}catch(e){return 0;}}
+  // 가장자리 안쪽 한 뼘에 마른 붓결을 두른다: 속을 비운 만큼 위험한 쪽이 어느 쪽인지 여기서 읽힌다
+  function bank(doc,mask,brush,tone,seed,old){
+    const W=mask.width,H=mask.height,w=Math.round(W/20),h=Math.round(H/20),mk=(a,b)=>{const q=doc.createElement('canvas');q.width=a;q.height=b;return q;},c=old?.c||mk(W,H),t=old?.t||mk(w+2,h+2),g=c.getContext('2d'),q=t.getContext('2d');if(!g||!q)return null;
+    // 한 줄 넓은 작은 판에 옮겨 판 끝의 줄을 밖으로 이어 둔다: 판의 끝은 물가가 아니다
+    q.globalCompositeOperation='source-over';q.globalAlpha=1;q.clearRect(0,0,w+2,h+2);q.drawImage(mask,0,0,W,H,1,1,w,h);
+    q.drawImage(mask,0,0,2,H,0,1,1,h);q.drawImage(mask,W-2,0,2,H,w+1,1,1,h);q.drawImage(mask,0,0,W,2,1,0,w,1);q.drawImage(mask,0,H-2,W,2,1,h+1,w,1);
+    q.globalCompositeOperation='destination-in';for(let i=0;i<4;i++)q.drawImage(t,[1,-1,0,0][i],[0,0,1,-1][i]);
+    g.globalAlpha=1;g.globalCompositeOperation='copy';g.drawImage(mask,0,0);g.globalCompositeOperation='destination-out';g.imageSmoothingEnabled=true;for(let i=0;i<2;i++)g.drawImage(t,1,1,w,h,0,0,W,H);
+    g.globalCompositeOperation='source-in';g.fillStyle=brush.TONES[tone];g.fillRect(0,0,W,H);g.globalCompositeOperation='source-over';comb(brush,[c],seed+3);return {c,t};
   }
   // 고른 물감 면에 마른 붓이 지나간 결을 낸다(1-3: 39스테이지의 넓은 띠가 붉은 색지 한 장처럼 보였다). 가장자리의 줄은 그대로라 어디까지인지는 또렷하다
   function comb(brush,sheets,seed){
@@ -460,19 +473,22 @@
         c.globalCompositeOperation='source-in';c.fillStyle=brush.TONES[hot];c.fillRect(0,0,W,H);
         c.globalCompositeOperation='source-over';
         if(d.beats===dangerBeats.length){looseTop(c,rec);looseEnds(c);melt(doc,d.image,c);}
-        if(d.beats===dangerBeats.length)d.wet=soak(doc,d.image,e.start%7,d.wet);
+        if(d.beats===dangerBeats.length){d.wet=soak(doc,d.image,e.start%7,d.wet);d.bank=null;}
       }finally{ink.raw(-1);}
     }
-    else if(d.beats===dangerBeats.length&&d.lined!==e&&d.tick!==s.tick){d.lined=e;ink.raw(1);try{d.rim=brink(doc,d.image,brush.TONES[hot],d.rim);}finally{ink.raw(-1);}} // 물을 먹인 다음 프레임에
+    else if(d.beats===dangerBeats.length&&d.lined!==e&&d.tick!==s.tick){d.lined=e;ink.raw(1);try{d.rim=brink(doc,d.image,brush.TONES[hot],d.rim);d.bank=bank(doc,d.image,brush,hot,e.start%7);}finally{ink.raw(-1);}} // 물을 먹인 다음 프레임에
     if(d.blank)return false;
     ink.raw(1);ctx.save();
     try{
       const a=ctx.globalAlpha*Math.min(1,(age+1)/8);
-      if(d.wet&&d.beats===dangerBeats.length){pour(ctx,d.wet,age/Math.max(1,warn-1),a);if(d.rim&&d.lined===e){ctx.globalAlpha=a*.9;ctx.drawImage(d.rim,0,0);}}
+      if(d.wet&&d.beats===dangerBeats.length){pour(ctx,d.wet,age/Math.max(1,warn-1),a*(1-.6*hushed));if(d.rim&&d.lined===e){if(d.bank){ctx.globalAlpha=a*(.62+.3*age/warn);ctx.drawImage(d.bank.c,0,0);}ctx.globalAlpha=a*.9;ctx.drawImage(d.rim,0,0);}}
       else{ctx.globalAlpha=a*.27;ctx.drawImage(d.image,0,0);}
     }finally{ctx.restore();ink.raw(-1);}
     return true;
   }
+  // 필살이 도는 동안 예고의 속은 물러나고 가장자리만 남는다: 가장 큰 한 수가 붉은 면에 묻혔다(29차 심사)
+  let hushed=0;
+  function hush(v){hushed=v>0?Math.min(1,v):0;}
   /* only: 'floor' 는 붉은 예고만 먼저(보스 뒤 바닥에), 'over' 는 나머지. 비우면 한 번에 모두. */
   function paint(ctx,s,only){
     const rec=encounters.get(s),e=rec?.event;
@@ -626,7 +642,7 @@
   }
   function fixtureAtlas(s,get){overrides.set(s,get);} // test-only injection, not a browser hook.
   const pieces=s=>!!encounters.get(s)?.event?.earlySource; // 낱낱의 조각으로 그리는 공격인가(앱이 여백을 잇는 법이 다르다)
-  const api={around,pieces,slots,slotFor,preload,step,holding,pending,owes,left,active,hit,paint,inspect,firstContactAt,touch,landed,cue};
+  const api={around,pieces,slots,slotFor,preload,step,holding,pending,owes,left,active,hit,paint,hush,inspect,firstContactAt,touch,landed,cue};
   if(typeof module==='object'&&module.exports){api.fixtureAtlas=fixtureAtlas;}
   return Object.freeze(api);
 });

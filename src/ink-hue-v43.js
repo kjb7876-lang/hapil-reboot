@@ -41,6 +41,13 @@
     var c=rgb(hex),a=Math.max(c[0],c[1],c[2]),b=Math.min(c[0],c[1],c[2]);return '#'+c.map(function(v){var k=(v-b)/Math.max(1,a-b);return ('0'+Math.round(44+k*84).toString(16)).slice(-2);}).join('');
   }
   /* 잡몹이 입는 물감: 그곳의 곁색을 짙게. 바닥의 주색과 섞이지 않는다. 붉은 기가 돌면(위험 표시의 색) 주색을 쓴다 */
+  /* 잡몹의 옷: 비취색은 '들어가야 할 자리'의 색이다. 그 언저리 빛을 입게 될 스테이지에서는 두 물감 모두에서 먼 빛을 고른다(29차 심사 조명: 1·9·12·22·31·34·39·52스테이지 몹이 안전 고리와 같은 청록이었다) */
+  var COATS=[{deep:'#a8701c',pale:'#f4dfae',h:36,cost:35},{deep:'#7f2f80',pale:'#ecd3ea',h:299,cost:0},{deep:'#34459c',pale:'#d3daf4',h:230,cost:0}];
+  function tintOf(c){var q=rgb(c),M=Math.max(q[0],q[1],q[2]),m=Math.min(q[0],q[1],q[2]),d=M-m||1;return ((M===q[0]?(q[1]-q[2])/d+6:M===q[1]?(q[2]-q[0])/d+2:(q[0]-q[1])/d+4)*60)%360;}
+  function coat(s,stages){
+    var P=PARTS[partOf(s,stages)],w=wear(s,stages),h=tintOf(w.deep);if(P.coat)return P.coat;if(!w.gold&&(h<108||h>206))return P.coat=w;
+    return P.coat=COATS.map(function(o){return {o:o,v:Math.min.apply(null,P.c.slice(0,2).map(function(c){var d=Math.abs(tintOf(c)-o.h)%360;return d>180?360-d:d;}))-o.cost};}).sort(function(a,b){return b.v-a.v;})[0].o;
+  }
   function wear(s,stages){var P=PARTS[partOf(s,stages)];if(!P.w){var c=rgb(P.c[1]),warm=c[0]>c[2]&&c[0]-c[1]>(c[0]-c[2])*.34;P.w=deep(P.c[warm?0:1]);c=rgb(P.w);P.gold=c[0]>c[2]+24&&c[1]>c[2];if(P.gold)P.w='#a87a1c';}return {deep:P.w,pale:P.gold?'#f0d27a':P.l,gold:!!P.gold};} // 누런 물감은 먹 위에서 흙빛으로 죽는다 → 치자빛으로 밝힌다(24차 심사 조명: 34·39스테이지 몹에 색이 없다)
   /* 스테이지의 색 짝 번호. 0~7 은 부의 색, 그 뒤는 자리의 색 */
   function lookOf(g){var part=Math.max(0,Math.min(7,(g&&g.part||1)-1)),k=g&&g.theme&&g.theme.bg,L=LOOKS[k],P=PARTS[part];if(!L)return part;if(lookAt[k]===undefined)lookAt[k]=PARTS.push({k:P.k,m:P.m,c:[L[0],L[1]],l:L[2],b:deep(L[0])})-1;return lookAt[k];}
@@ -277,15 +284,17 @@
       var out=side?-1:1,rot=pose===2?out*(.75+r()*.75):pose===1?out*(.1+r()*.6)-(r()<.3?.5:0):r()*TAU; // 옆모습: 고개가 길 쪽으로 기운다(줄기는 벽 쪽)
       list.push({g:g,side:side,x:side?W-x:x,y:((y%(tall*2))+tall*2)%(tall*2),z:z,n:i++,bonus:bonus,k:k,pose:pose,rot:rot,flip:r()<.5,o:0,ph:r()*TAU,far:far});
     }
+    /* 피는 버릇은 스테이지마다 다르다(1-3, 28차 심사 공간 "꽃이 어디나 같다"): 0 무더기, 1 한쪽 벽으로 기운 무더기, 2 벽을 타고 내리는 잔꽃 넝쿨, 3 크게 홀로 핀 송이와 봉오리 */
+    var habit=index%4,lean=(index>>2)&1,big=habit===3?1.24:habit===2?.66:1,small=habit===3?.66:habit===2?1.08:1,tight=habit===2?.5:1,sides=[];
     for(g=0;g<groups;g++){
-      var side=g%2,y=(g*.618034%1)*tall*2+r()*40,lush=g%3!==2;
-      put(side,-2+r()*14,y,lush?64+r()*18:46+r()*10,r()<.5?0:1,P.k,1,false);
-      put(side,18+r()*16,y+(r()<.5?-1:1)*(34+r()*12),34+r()*9,2,P.k,1,false);
-      if(lush)put(side,2+r()*10,y+54+r()*22,40+r()*10,1,r()<.6?P.m:P.k,.92,false);
-      put(side,36+r()*16,y-6+r()*30,23+r()*7,2,r()<.3?P.m:P.k,.78,g%2===0);
-      put(side,26+r()*20,y-58-r()*20,20+r()*8,r()<.5?0:2,P.m,.62,true);
+      var side=habit===1?(g%4===3?1-lean:lean):g%2,y=(g*.618034%1)*tall*2+r()*40,lush=g%3!==2;sides[g]=side;
+      put(side,-2+r()*14,y,(lush?64+r()*18:46+r()*10)*big,r()<.5?0:1,P.k,1,false);
+      put(side,(18+r()*16)*tight,y+(r()<.5?-1:1)*(34+r()*12)*(habit===3?1.2:1),(34+r()*9)*small,2,P.k,1,false);
+      if(lush)put(side,2+r()*10,y+54+r()*22,(40+r()*10)*small,1,r()<.6?P.m:P.k,.92,false);
+      put(side,(36+r()*16)*tight,y-6+r()*30+(habit===2?74:0),(23+r()*7)*(habit===2?1.25:1),2,r()<.3?P.m:P.k,.78,g%2===0);
+      put(side,(26+r()*20)*tight,y-58-r()*20,20+r()*8,r()<.5?0:2,P.m,.62,true);
     }
-    for(g=0;g<groups;g++)st.twigs.push({side:g%2,seed:index*31+g*7+1,l:list.filter(function(f){return f.g===g;}),cv:null});list.forEach(function(f){if(!f.bonus)total++;});var seen=0;list.forEach(function(f){f.th=f.bonus?1.01:.05+.93*((seen++*7)%total)/total;});
+    for(g=0;g<groups;g++)st.twigs.push({side:sides[g],seed:index*31+g*7+1,l:list.filter(function(f){return f.g===g;}),cv:null});list.forEach(function(f){if(!f.bonus)total++;});var seen=0;list.forEach(function(f){f.th=f.bonus?1.01:.05+.93*((seen++*7)%total)/total;});
     list.sort(function(a,b){return b.z-a.z;}); // 큰 송이가 먼저, 작은 송이가 앞에
   }
   function shed(x,y,k,n,burst){ // 떨어지는 꽃잎(그림만)
@@ -446,5 +455,5 @@
     var c=B[key]=make(N,N),h=c.getContext('2d');raw(1);h.drawImage(mask,0,0);h.globalCompositeOperation='source-in';h.fillStyle=color;h.fillRect(0,0,N,N);raw(-1);return c;
   }
   function stamp(g,part,x,y,rot,z,a){faceAt(g,PARTS[part].k,x,y,rot,z,a);} // 붓길 편대가 쓰는 꽃 도장
-  global.HapilInkHue={wear:wear,shadeColor:shadeColor,glintColor:glintColor,stamp:stamp,petal:function(g,part,f,x,y,rot,z,a){petalAt(g,PARTS[part].k,f,x,y,rot,z,a,true);},shed:shed,easel:easel,start:start,ready:ready,reset:reset,ground:ground,groundOn:groundOn,flowersOn:flowersOn,lamp:lamp,keepClear:keepClear,under:under,foot:foot,shots:shots,mid:mid,count:count,tick:tick,onEvent:onEvent,partOf:partOf,lookOf:lookOf,tintSeam:tintSeam,margin:margin,strength:strength,hush:hush,flare:flare,mist:mist,mistColor:mistColor,PARTS:PARTS,images:img,state:st};
+  global.HapilInkHue={wear:wear,coat:coat,shadeColor:shadeColor,glintColor:glintColor,stamp:stamp,petal:function(g,part,f,x,y,rot,z,a){petalAt(g,PARTS[part].k,f,x,y,rot,z,a,true);},shed:shed,easel:easel,start:start,ready:ready,reset:reset,ground:ground,groundOn:groundOn,flowersOn:flowersOn,lamp:lamp,keepClear:keepClear,under:under,foot:foot,shots:shots,mid:mid,count:count,tick:tick,onEvent:onEvent,partOf:partOf,lookOf:lookOf,tintSeam:tintSeam,margin:margin,strength:strength,hush:hush,flare:flare,mist:mist,mistColor:mistColor,PARTS:PARTS,images:img,state:st};
 })(typeof window!=='undefined'?window:globalThis);

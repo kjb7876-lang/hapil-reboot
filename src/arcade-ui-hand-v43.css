@@ -523,6 +523,7 @@ html.ink #arcade-hud-low[data-at="side"] .hud-life b{width:27px;height:27px}
 #arcade-tip[data-at="side"]::before{content:"";position:absolute;inset:0;z-index:-1;background:rgba(246,238,220,.92);-webkit-mask:url("../media/arcade-v43-ink/hud/paper.webp") 50%/100% 100% no-repeat;mask:url("../media/arcade-v43-ink/hud/paper.webp") 50%/100% 100% no-repeat}
 #arcade-tip[data-at="mobile"]{padding:7px 8px 8px;text-shadow:none;isolation:isolate}
 #arcade-tip[data-at="mobile"]::before{content:"";position:absolute;inset:0 -4px;z-index:-1;background:rgba(246,238,220,.9);-webkit-mask:url("../media/arcade-v43-ink/hud/paper.webp") 50%/100% 100% no-repeat;mask:url("../media/arcade-v43-ink/hud/paper.webp") 50%/100% 100% no-repeat} /* 휴대폰 안내 글도 쪽지에 적는다: 먹이 흘러내린 자리 위에서 글이 지워졌다 */
+#arcade-tip[data-at="mobile"][data-tight="1"]{padding:7px 2px 8px;font-size:13px;line-height:1.28;letter-spacing:-.02em}#arcade-tip[data-at="mobile"][data-tight="1"]::before{inset:0 -2px}
 @media(prefers-reduced-motion:reduce){#arcade-tip{transition:none;transform:none}}
 /* 멈춤: 돌에 새긴 네모 도장. 뒤에 찢은 종이 한 조각을 깔아 어두운 맵에서도 읽힌다 */
 html.ink #arcade-stage[data-mode="playing"] #arcade-pause-button{background:none;border:0;box-shadow:none;color:transparent;isolation:isolate}

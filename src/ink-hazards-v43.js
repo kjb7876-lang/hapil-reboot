@@ -257,7 +257,7 @@
   /* 먹돌: 떨어지는 블록과 쌓인 더미의 겉(tools/build-stone-v43.py 가 비석 원화에서 구운 돌 겉면).
      칸 묶음을 한 바퀴 도는 윤곽을 정으로 쪼은 듯 깎는다. 깎는 쪽은 늘 안쪽이라 그림이 판정 밖으로 나가지 않는다. */
   var STONE_W=172,STONE_EDGE='#14110f',face=null; // 돌 겉면 한 장이 덮는 넓이(화면 단위)
-  function stoneReady(){if(!face&&root.Image){face=new root.Image();face.decoding='async';face.src='media/arcade-v43-ink/stone.webp?v=20261225';}return !!(face&&face.naturalWidth);}
+  function stoneReady(){if(!face&&root.Image){face=new root.Image();face.decoding='async';face.src='media/arcade-v43-ink/stone.webp?v=20270103';}return !!(face&&face.naturalWidth);}
   function rough(cells,C,out){ // out: 판 가장자리에 붙은 변을 화면 밖으로 밀어 테가 보이지 않게 한다
     var from={},loops=[],list=[],key=function(x,y){return Math.round(x)+','+Math.round(y);};
     function edge(x0,y0,x1,y1){var e=[x0,y0,x1,y1],k=key(x0,y0);list.push(e);(from[k]=from[k]||[]).push(e);}
@@ -285,8 +285,19 @@
     c.save();ring(c,loops,0,0);c.clip();c.globalAlpha=1;
     for(y=0;y*STONE_W-oy<y1-y0;y++)for(x=0;x*STONE_W-ox<x1-x0;x++){c.save();c.translate(x0-ox+(x+(x&1))*STONE_W,y0-oy+(y+(y&1))*STONE_W);c.scale(x&1?-1:1,y&1?-1:1);c.drawImage(face,0,0,STONE_W,STONE_W);c.restore();} // 뒤집어 이어 붙인다
     if(o.pale){c.globalAlpha=o.pale;c.fillStyle='#8f857a';c.fillRect(x0,y0,x1-x0,y1-y0);}
-    [10,8.4,7,5.6,4.4,3.2].forEach(function(w,i){w*=z;ring(c,loops,w*.46,w*.54);c.strokeStyle=PAPER;c.globalAlpha=.055+.012*i;c.lineWidth=w;c.stroke();ring(c,loops,-w*.6,-w*.72);c.strokeStyle='#120f0d';c.globalAlpha=.11+.02*i;c.lineWidth=w*1.4;c.stroke();});
+    /* 모서리는 물감을 뿜은 듯한 그러데이션이 아니라 칼자국으로 깎는다(1-3, 28차 심사 미술 "네모 조각의 재질이 사진·3D"): 왼쪽 위를 보는 변에서는 종이빛 칼자국이, 오른쪽 아래 변에서는 먹 칼자국이 안으로 빗겨 들어온다 */
+    [6.4,3.4].forEach(function(w,i){w*=z;ring(c,loops,w*.46,w*.54);c.strokeStyle=PAPER;c.globalAlpha=.1+.05*i;c.lineWidth=w;c.stroke();ring(c,loops,-w*.6,-w*.72);c.strokeStyle='#120f0d';c.globalAlpha=.24+.06*i;c.lineWidth=w*1.4;c.stroke();});
+    loops.forEach(function(p){hatch(c,p,z,seed);});
     ring(c,loops,1.7*z,1.9*z);c.strokeStyle=PAPER;c.globalAlpha=.5;c.lineWidth=1.3*z;c.stroke();c.restore();
+  }
+  function hatch(c,p,z,seed){
+    for(var i=0,n=0;i<p.length;i++){
+      var a=p[i],b=p[(i+1)%p.length],dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy);if(L<1)continue;dx/=L;dy/=L;
+      var nx=-dy,ny=dx,lit=nx*.62+ny*.78,t; // 안쪽을 보는 쪽(윤곽은 시계 방향으로 돈다)
+      for(t=.6;t<L;t+=1.9*z){n++;
+        var r=noise(seed*7+n*1.37),k=noise(seed+n*3.1),len=(lit>0?4.5:6.5)*z*(.45+1.1*r)*Math.min(1,.35+Math.abs(lit)),w=(.45+.9*k)*z,x=a[0]+dx*t,y=a[1]+dy*t,ex=x+(nx*.86+.5*dx)*len,ey=y+(ny*.86+.5*dy)*len;
+        c.globalAlpha=lit>0?.5:.62;c.fillStyle=lit>0?PAPER:'#120f0d';c.beginPath();c.moveTo(x-dx*w,y-dy*w);c.lineTo(x+dx*w,y+dy*w);c.lineTo(ex,ey);c.closePath();c.fill();}
+    }
   }
   function rock(c,cells,C,o){
     var loops=rough(cells,C,o.out);c.lineJoin='round';c.lineCap='round';
@@ -314,7 +325,7 @@
   }
   // 떨어지는 조각: 쌓일 돌과 같은 재질이되 더 짙다. 구워 두는 그림이라 칸 자리로만 정해지는 무늬를 쓴다. 돌 겉면이 왔으면 true(이제 구운 그림을 남겨도 된다).
   function block(c,B,cells,C){
-    if(stoneReady()){inked(c,function(){rock(c,cells,C,{pale:.52,seed:cells.length+cells.reduce(function(n,q){return n+q[0]*.13+q[1]*.07;},0)});});return true;} // 속은 잿빛으로 눌러 탄(먹빛)과 명도를 가른다: 셋이 다 검어 무엇이 탄인지 늦게 읽혔다(1-2 18차 심사 미술·구도). 흑백은 그대로다
+    if(stoneReady()){inked(c,function(){rock(c,cells,C,{pale:.3,seed:cells.length+cells.reduce(function(n,q){return n+q[0]*.13+q[1]*.07;},0)});});return true;} // 속은 잿빛으로 눌러 탄(먹빛)과 명도를 가른다: 셋이 다 검어 무엇이 탄인지 늦게 읽혔다(1-2 18차 심사 미술·구도). 흑백은 그대로다
 
     inked(c,function(){
       c.lineJoin='round';c.lineCap='round';outline(c,cells,C,0);c.strokeStyle=PAPER;c.globalAlpha=.95;c.lineWidth=5.4;c.stroke();
