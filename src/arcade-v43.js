@@ -1606,10 +1606,12 @@
   function lastAt(s){return LAST_AT[s.difficulty]||LAST_AT.normal;}
   function lastFlight(s){var v=(LAST_MAX[s.difficulty]||LAST_MAX.normal)*.94*mobileSpeed(s);return (Math.min(H-70,s.player.y+12)-s.boss.y)/v*60;} // 물결이 영웅 높이까지 내려가는 틱
   function lastLeft(s){if(s.boss.mid||bossStays(s)||!s.bossV44||!s.paced||!s.entranceAll)return 0;var a=lastAt(s),e=s.cardEnding;return e&&!e.defeated?0:Math.max(0,a[a.length-1]+lastFlight(s)-(e?s.tick-e.tick:0));}
+  /* 마지막 두 겹의 모양은 보스마다 다르다(1-2 21차 심사 연출 "어느 보스나 같은 다섯 발 부채로 끝난다"): 화살촉, 초승달(두 끝이 앞선다), 한쪽부터 쓸어 내리는 빗금, 들쭉날쭉한 톱니. 각도와 수는 그대로이고 빠르기만 다르니 빠져나갈 틈의 너비는 같다 */
+  function lastForm(form,i,n,k){var c=(n-1)/2,u=Math.abs(i-c)/Math.max(1,c),w=i/Math.max(1,n-1);return form===1?.76+.32*u:form===2?1.08-.34*(k%2?w:1-w):form===3?(i+k)%2?1.06:.8:1.08-.34*u;}
   function lastWave(s,k,keep){
     var q=LAST_WAVES[s.difficulty]||LAST_WAVES.normal,n=q[1]-(s.compact?2:0),turn=(s.seg%2?1:-1)*LAST_TURN*(keep?2*Math.sin(k*1.1):k-(q[0]-1)/2),b=s.boss,a=ACTORS[b.actor]||{},i,v=(LAST_MAX[s.difficulty]||LAST_MAX.normal)*.86*mobileSpeed(s)*(keep?1:1+LAST_PUSH*k);
     if(k>=q[0]&&!keep||s.calm||b.y>BOSS_REST+BOSS_SWAY+CALM_BELOW)return; // 탄은 보스가 위에 있을 때만 난다(사용자 11-19)
-    var tip=!keep&&k===q[0]-1;for(i=0;i<n;i++)spawn(s,b.x,b.y,Math.PI/2+(i-(n-1)/2)*LAST_FAN+(tip?0:turn),v*(tip?1.08-.34*Math.abs(i-(n-1)/2)/Math.max(1,(n-1)/2):1),{color:a.c2===undefined?a.c1||0:a.c2,size:0,sure:true});note(s,'lastWave');
+    var tip=!keep&&k>=q[0]-2,form=(s.stageIndex|0)%4;for(i=0;i<n;i++)spawn(s,b.x,b.y,Math.PI/2+(i-(n-1)/2)*LAST_FAN+(tip&&k===q[0]-1?0:turn),v*(tip?lastForm(form,i,n,k):1),{color:a.c2===undefined?a.c1||0:a.c2,size:0,sure:true});note(s,'lastWave');if(!keep&&k===q[0]-1)note(s,'lastPeak');
   }
   function cardEndingStep(s){var since=s.tick-s.cardEnding.tick;s.boss.hp=Math.max(0,s.boss.hp);if(s.bossV44&&s.paced&&s.entranceAll&&!s.boss.mid){if(s.cardEnding.defeated&&!s.cardEnding.stays&&lastAt(s).indexOf(since)>=0)lastWave(s,lastAt(s).indexOf(since));if(!s.cardEnding.stays&&s.tick-s.cardEnding.tick>=LAST_WAIT)lastRush(s);tailHurry(s,s.cardEnding.stays);}}
   /* 마지막 몰아치기: 정말 쓰러지는 보스가 더 쏠 것 없이 느린 탄이 나가기만 기다리면 '마지막 공격'이 6~12초 늘어졌다(1-1 7차 심사, 52명 가운데 16명). 체력이 다하고 LAST_WAIT 틱 뒤부터 남은 탄이 모두 제 방향 그대로 서서히 빨라져

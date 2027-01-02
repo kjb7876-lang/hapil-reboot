@@ -40,12 +40,14 @@
   function deep(hex){ // 단추·게이지의 짙은 색: 같은 색을 글자가 읽히는 짙기로
     var c=rgb(hex),a=Math.max(c[0],c[1],c[2]),b=Math.min(c[0],c[1],c[2]);return '#'+c.map(function(v){var k=(v-b)/Math.max(1,a-b);return ('0'+Math.round(44+k*84).toString(16)).slice(-2);}).join('');
   }
+  /* 잡몹이 입는 물감: 그곳의 곁색을 짙게. 바닥의 주색과 섞이지 않는다. 붉은 기가 돌면(위험 표시의 색) 주색을 쓴다 */
+  function wear(s,stages){var P=PARTS[partOf(s,stages)];if(!P.w){var c=rgb(P.c[1]),warm=c[0]>c[2]&&c[0]-c[1]>(c[0]-c[2])*.34;P.w=deep(P.c[warm?0:1]);}return {deep:P.w,pale:P.l};}
   /* 스테이지의 색 짝 번호. 0~7 은 부의 색, 그 뒤는 자리의 색 */
   function lookOf(g){var part=Math.max(0,Math.min(7,(g&&g.part||1)-1)),k=g&&g.theme&&g.theme.bg,L=LOOKS[k],P=PARTS[part];if(!L)return part;if(lookAt[k]===undefined)lookAt[k]=PARTS.push({k:P.k,m:P.m,c:[L[0],L[1]],l:L[2],b:deep(L[0])})-1;return lookAt[k];}
   var img={},want=0,got=0;
   function start(done){ // 그림 다섯 장. 없으면 조용히 아무것도 그리지 않는다(규칙은 그대로 돈다)
     if(want||typeof Image==='undefined')return;
-    ['flowers','petals','dabs','wash','bloom'].forEach(function(k){want++;var im=new Image();im.onload=function(){img[k]=im;got++;if(k==='petals')rimmed(im);if(k==='wash')wet();if(done)done();};im.src=BASE+k+'.webp?v=20270130-crack';});
+    ['flowers','petals','dabs','wash','bloom'].forEach(function(k){want++;var im=new Image();im.onload=function(){img[k]=im;got++;if(k==='petals')rimmed(im);if(k==='wash')wet();if(done)done();};im.src=BASE+k+'.webp?v=20270131-woodcut';});
   }
   function ready(){return want>0&&got===want;}
   function rimmed(im){ // 적에게 날아가는 꽃잎은 한지빛 테를 둘러 탄·배경과 떼어 놓는다
@@ -122,12 +124,18 @@
     }
     var map=lv?mapOf(st.stage,st.part,lv):null,c=into;for(var i=0;i<BAKE_STEPS;i++)c=bakeStep(bg,lv,c,map,i);return c;
   }
-  var BAKE_STEPS=5,PAPER_DYE=.16;
+  var BAKE_STEPS=6,PAPER_DYE=.16;
+  /* 뿌연 배경은 밝고 어두운 폭을 넓힌다(21차 심사 조명: 평상시가 중간 밝기로 뿌옇다). 그림마다 가장 밝은 쪽과 어두운 쪽의 사이를 재서, 좁은 그림만 스스로를 겹쳐 빛과 그늘을 벌린다. 이미 또렷한 그림은 그대로다 */
+  function depth(c){
+    try{var q=make(24,48),g=q.getContext('2d',{willReadFrequently:true}),d,l=[],i;g.drawImage(c,0,0,24,48);d=g.getImageData(0,0,24,48).data;for(i=0;i<d.length;i+=4)l.push((d[i]*.3+d[i+1]*.59+d[i+2]*.11)/255);l.sort(function(a,b){return a-b;});
+      return clamp((.62-(l[l.length*.92|0]-l[l.length*.08|0]))/.3)*.8;}catch(e){return 0;}
+  }
   function bakeStep(bg,lv,into,map,step){
     var c=into&&into.width===bg.width&&into.height===bg.height?into:make(bg.width,bg.height),g=c.getContext('2d'),w=c.width,h=c.height;
     raw(1);g.save();g.globalAlpha=1;g.globalCompositeOperation='source-over';g.imageSmoothingQuality='high';
     if(step===0){g.clearRect(0,0,w,h);g.drawImage(bg,0,0);}
     else if(step===1){if(SPREAD[lv][3]){g.globalCompositeOperation='saturation';g.globalAlpha=SPREAD[lv][3];g.fillStyle='#808080';g.fillRect(0,0,w,h);g.globalCompositeOperation='color';g.globalAlpha=PAPER_DYE;g.fillStyle=PARTS[st.part].c[0];g.fillRect(0,0,w,h);}} // 아직 물들지 않은 자리는 먹빛. 다만 종이 자체에 그곳의 색이 옅게 배어 있다(12-31 4차 심사: 색이 차기 전에는 어느 스테이지나 같은 베이지였다)
+    else if(step===5){var dk=depth(c);if(dk>.04){g.globalCompositeOperation='overlay';g.globalAlpha=dk;g.drawImage(c,0,0);}}
     else if(map){ // 색만 입힌 뒤(밝기 그대로) 곱해서 고인 테를 남기고, 종이를 조금 밝혀 맑은 담채로. 탄은 더 또렷해진다
       if(step===2){g.globalCompositeOperation='color';g.globalAlpha=.8;g.drawImage(map,0,0,w,h);}
       else if(step===3){g.globalCompositeOperation='multiply';g.globalAlpha=lv===5?.4:.46;g.drawImage(map,0,0,w,h);}
@@ -223,8 +231,36 @@
   function keepClear(mid,half){st.clear=half>0?[mid,half]:null;}
   function shy(y,z){var c=st.clear;if(!c)return 1;var k=clamp((Math.abs(y-c[0])-c[1]-z*.34)/30);return .1+.9*k*k*(3-2*k);}
   function lamp(v){st.lamp=v;} // 어두운 스테이지에서는 꽃도 어둠에 잠긴다(만개 중에는 그대로 밝다)
+  /* 꽃은 가지에서 핀다(21차 심사 미술: 줄기 없이 벽에 붙은 스티커 같았다). 무더기마다 벽을 타고 내려오는 먹 가지 한 줄기를 한 번 굽고, 송이마다 잔가지가 나간다. 꽃보다 한 박 먼저 자란다 */
+  function limb(c,p,w0,w1,r){ // p: 이어진 점들. 굵기는 뿌리에서 끝으로 가늘어지고 마디에서 조금 부푼다
+    var n=p.length-1,i,k,t,a,b,x,y,w;c.beginPath();
+    for(i=0;i<n;i++){a=p[i];b=p[i+1];var z=p[i-1]||a,q=p[i+2]||b,m=Math.max(4,Math.hypot(b[0]-a[0],b[1]-a[1])/1.1|0);
+      for(k=0;k<m;k++){t=k/m;var f=function(j){return .5*(2*a[j]+(b[j]-z[j])*t+(2*z[j]-5*a[j]+4*b[j]-q[j])*t*t+(3*a[j]-z[j]-3*b[j]+q[j])*t*t*t);};
+        x=f(0);y=f(1);w=(w0+(w1-w0)*(i+t)/n)*(.82+.36*r())*(i&&t<.12?1.28:1);c.moveTo(x+w,y);c.arc(x+(r()-.5)*.7,y,Math.max(.4,w),0,TAU);}}
+    c.fill();
+  }
+  function growTwig(q,tall){
+    var P=tall*2,l=q.l,y0=l[0].y,r=seeded(q.seed),pts=l.map(function(f){var d=f.y-y0;if(d>tall)d-=P;if(d<-tall)d+=P;return {x:q.side?W-f.x:f.x,y:d,z:f.z};}).sort(function(a,b){return a.y-b.y;}); // 벽에서 잰 자리
+    var top=pts[0].y-46,end=pts[pts.length-1].y+12,K=2,c=make(92*K,Math.ceil(end-top+12)*K),g=c.getContext('2d'),main=[[-12,top+4]],i,y;
+    raw(1);g.scale(K,K);g.translate(14,-top);g.fillStyle='#231d22';
+    for(y=top+26,i=0;y<end-16;y+=26+r()*14,i++)main.push([(i%2?3:11)+r()*5,y]);main.push([8+r()*6,end]);limb(g,main,3.5,1,r);
+    pts.forEach(function(p){ // 잔가지: 꽃보다 조금 위의 줄기에서 나와 꽃 밑으로 든다
+      var from=main[0],k;for(k=0;k<main.length;k++)if(main[k][1]<p.y-8)from=main[k];if(Math.hypot(p.x-from[0],p.y-from[1])<12)return;
+      var mx=from[0]+(p.x-from[0])*.55,my=from[1]+(p.y-from[1])*.3-5;limb(g,[from,[mx,my],[p.x,p.y]],1.9,.9,r);
+      if(r()<.7){var a=(r()-.7)*1.6,d=9+r()*9;limb(g,[[mx,my],[mx+Math.cos(a)*d*.5,my+Math.sin(a)*d*.5-1],[mx+Math.cos(a)*d,my+Math.sin(a)*d]],1.2,.5,r);g.beginPath();g.arc(mx+Math.cos(a)*d,my+Math.sin(a)*d,1.9,0,TAU);g.fill();} // 아직 맺힌 눈
+    });
+    g.globalCompositeOperation='destination-out';for(i=0;i<70;i++){g.globalAlpha=.25+.5*r();g.beginPath();g.ellipse(-12+r()*70,top+(end-top)*r(),.5+r()*.7,2+r()*4,(r()-.5)*.8,0,TAU);g.fill();} // 마른 붓결
+    raw(-1);q.cv=c;q.y=y0;q.top=top;q.h=c.height/K;
+  }
+  function twigs(g,y0,y1,open){
+    var l=st.twigs,P=st.tall*2,off=st.off%P,i,j,k,q,y,o;if(!l)return;
+    for(i=0;i<l.length;i++){q=l[i];for(o=0,j=0;j<q.l.length;j++)o=Math.max(o,q.l[j].o);if(o<=.02)continue;if(!q.cv)growTwig(q,st.tall);
+      var grow=Math.min(1,o*1.7);for(k=0;k<2;k++){y=(q.y+off)%P-60-k*P+q.top;if(y>y1||y+q.h*grow<y0)continue;
+        g.globalAlpha=.86*(open?1:st.lamp)*(1-.94*(st.bank?st.bank[q.side]:0))*shy(y+q.h*.5,q.h*1.3);g.save();if(q.side){g.translate(W,0);g.scale(-1,1);}g.drawImage(q.cv,0,0,q.cv.width,Math.max(1,q.cv.height*grow),-14,y,q.cv.width/2,q.h*grow);g.restore();}}
+    g.globalAlpha=1;
+  }
   function flowersOn(g,now,y0,y1){ // 판 끝에 걸친 꽃송이가 잘리지 않게 같은 꽃을 이어 그린다
-    if(!ready()||!st.cur||!st.tall)return;var open=st.bloom>0||st.floor===5,P=st.tall*2,off=st.off%P,l=st.flowers,i,q,f,y,fr,z;
+    if(!ready()||!st.cur||!st.tall)return;var open=st.bloom>0||st.floor===5,P=st.tall*2,off=st.off%P,l=st.flowers,i,q,f,y,fr,z;twigs(g,y0,y1,open);
     for(i=0;i<l.length;i++){f=l[i];if(f.o<=0)continue;for(q=0;q<2;q++){y=(f.y+off)%P-60-q*P;z=f.z*(.62+.38*f.o)*(open?1.08:1);if(y<y0-z*.64||y>y1+z*.64)continue;
       fr=Math.min(FRAMES-1,Math.floor(f.o*(FRAMES-.01)));g.globalAlpha=Math.min(1,f.o*2.4)*.96*(open?1:st.lamp)*f.far*(1-.94*(st.bank?st.bank[f.side]:0))*shy(y,z);g.save();g.translate(f.x,y);g.rotate(f.rot+Math.sin(now*.9+f.ph)*.05);if(f.flip)g.scale(-1,1);g.drawImage(img.flowers,(f.pose*FRAMES+fr)*CELL,f.k*CELL,CELL,CELL,-z*.64,-z*.64,z*1.28,z*1.28);g.restore();}}
     g.globalAlpha=1;
@@ -233,10 +269,10 @@
   /* ── 길가의 꽃: 배경과 함께 흘러내린다. 큰 송이 하나에 중간·작은 송이가 붙은 무더기로 핀다. 옆모습은 줄기가 벽 쪽을 향한다 ── */
   var POSES=3;
   function plant(index,part,tall){
-    var r=seeded(index*17+3),list=st.flowers=[],P=PARTS[part],groups=9,g,i=0,total=0;
+    var r=seeded(index*17+3),list=st.flowers=[],P=PARTS[part],groups=9,g,i=0,total=0;st.twigs=[];
     function put(side,x,y,z,pose,k,far,bonus){
       var out=side?-1:1,rot=pose===2?out*(.75+r()*.75):pose===1?out*(.1+r()*.6)-(r()<.3?.5:0):r()*TAU; // 옆모습: 고개가 길 쪽으로 기운다(줄기는 벽 쪽)
-      list.push({side:side,x:side?W-x:x,y:((y%(tall*2))+tall*2)%(tall*2),z:z,n:i++,bonus:bonus,k:k,pose:pose,rot:rot,flip:r()<.5,o:0,ph:r()*TAU,far:far});
+      list.push({g:g,side:side,x:side?W-x:x,y:((y%(tall*2))+tall*2)%(tall*2),z:z,n:i++,bonus:bonus,k:k,pose:pose,rot:rot,flip:r()<.5,o:0,ph:r()*TAU,far:far});
     }
     for(g=0;g<groups;g++){
       var side=g%2,y=(g*.618034%1)*tall*2+r()*40,lush=g%3!==2;
@@ -246,7 +282,7 @@
       put(side,36+r()*16,y-6+r()*30,23+r()*7,2,r()<.3?P.m:P.k,.78,g%2===0);
       put(side,26+r()*20,y-58-r()*20,20+r()*8,r()<.5?0:2,P.m,.62,true);
     }
-    list.forEach(function(f){if(!f.bonus)total++;});var seen=0;list.forEach(function(f){f.th=f.bonus?1.01:.05+.93*((seen++*7)%total)/total;});
+    for(g=0;g<groups;g++)st.twigs.push({side:g%2,seed:index*31+g*7+1,l:list.filter(function(f){return f.g===g;}),cv:null});list.forEach(function(f){if(!f.bonus)total++;});var seen=0;list.forEach(function(f){f.th=f.bonus?1.01:.05+.93*((seen++*7)%total)/total;});
     list.sort(function(a,b){return b.z-a.z;}); // 큰 송이가 먼저, 작은 송이가 앞에
   }
   function shed(x,y,k,n,burst){ // 떨어지는 꽃잎(그림만)
@@ -254,7 +290,7 @@
       st.loose.push({x:x+(Math.random()-.5)*14,y:y+(Math.random()-.5)*14,vx:Math.cos(a)*v,vy:Math.sin(a)*v-(burst?20:0),k:k,r:Math.random()*TAU,w:(Math.random()-.5)*5,f:Math.random()*6,z:10+Math.random()*9,t:0,life:1.5+Math.random()*1.6});}
   }
   function flowers(g,s,now,dt,lite){
-    var w=st.wave&&st.wave.won?st.wave:null,edge=w?front(w,now):0,open=!w&&(st.bloom>0||st.floor===5),dry=levelShown(s)===0&&s.hue.lv>0,v=dry||w?0:Math.max(s.hue.v/100,FLOOR_V[st.floor]),tall=st.tall,P=tall*2,off=st.off%P,list=st.flowers,sheet=img.flowers,i;
+    var w=st.wave&&st.wave.won?st.wave:null,edge=w?front(w,now):0,open=!w&&(st.bloom>0||st.floor===5),dry=levelShown(s)===0&&s.hue.lv>0,v=dry||w?0:Math.max(s.hue.v/100,FLOOR_V[st.floor]),tall=st.tall,P=tall*2,off=st.off%P,list=st.flowers,sheet=img.flowers,i;if(!lite)twigs(g,-60,H+60,open);
     for(i=0;i<list.length;i++){
       var f=list[i],was=f.o,want=w?(Math.hypot(f.x-w.x,(f.y+off)%P-60-w.y)<edge?1:0):open||v>=f.th?1:0;
       f.o+=(want-f.o)*Math.min(1,dt*(want?open||w?9:4.2:dry||w?8:5));if(want&&f.o>.985)f.o=1;if(!want&&f.o<.015)f.o=0;
@@ -407,5 +443,5 @@
     var c=B[key]=make(N,N),h=c.getContext('2d');raw(1);h.drawImage(mask,0,0);h.globalCompositeOperation='source-in';h.fillStyle=color;h.fillRect(0,0,N,N);raw(-1);return c;
   }
   function stamp(g,part,x,y,rot,z,a){faceAt(g,PARTS[part].k,x,y,rot,z,a);} // 붓길 편대가 쓰는 꽃 도장
-  global.HapilInkHue={stamp:stamp,petal:function(g,part,f,x,y,rot,z,a){petalAt(g,PARTS[part].k,f,x,y,rot,z,a,true);},shed:shed,easel:easel,start:start,ready:ready,reset:reset,ground:ground,groundOn:groundOn,flowersOn:flowersOn,lamp:lamp,keepClear:keepClear,under:under,foot:foot,shots:shots,mid:mid,count:count,tick:tick,onEvent:onEvent,partOf:partOf,lookOf:lookOf,tintSeam:tintSeam,margin:margin,strength:strength,hush:hush,flare:flare,mist:mist,mistColor:mistColor,PARTS:PARTS,images:img,state:st};
+  global.HapilInkHue={wear:wear,stamp:stamp,petal:function(g,part,f,x,y,rot,z,a){petalAt(g,PARTS[part].k,f,x,y,rot,z,a,true);},shed:shed,easel:easel,start:start,ready:ready,reset:reset,ground:ground,groundOn:groundOn,flowersOn:flowersOn,lamp:lamp,keepClear:keepClear,under:under,foot:foot,shots:shots,mid:mid,count:count,tick:tick,onEvent:onEvent,partOf:partOf,lookOf:lookOf,tintSeam:tintSeam,margin:margin,strength:strength,hush:hush,flare:flare,mist:mist,mistColor:mistColor,PARTS:PARTS,images:img,state:st};
 })(typeof window!=='undefined'?window:globalThis);

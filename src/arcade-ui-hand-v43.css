@@ -469,7 +469,7 @@ html.ink .minimal-hud .hud-boss-meter i{background:#1d1a20}
 html.ink #arcade-hud-high[data-at="mobile"]{filter:drop-shadow(1px 1px 0 rgba(246,238,220,.9)) drop-shadow(-1px -1px 0 rgba(246,238,220,.9))} /* 막대가 검은 공격 위를 지날 때도 또렷한 한지 테로 떨어져 보인다 */
 html.ink #arcade-hud-high[data-at="mobile"]{isolation:isolate}
 html.ink #arcade-hud-high[data-at="mobile"]::before{content:"";position:absolute;inset:-7px -19px -7px -14px;z-index:-1;opacity:0;transition:opacity .2s;background:rgba(246,238,220,.94);-webkit-mask:url("../media/arcade-v43-ink/hud/paper.webp") 50%/100% 100% no-repeat;mask:url("../media/arcade-v43-ink/hud/paper.webp") 50%/100% 100% no-repeat}
-html.ink #arcade-hud-high[data-at="mobile"][data-dark="1"]::before{opacity:.84;inset:0 -9px 0 -6px}html.ink #arcade-hud-high[data-at="mobile"][data-dark="2"]::before{opacity:.8}html.ink #arcade-hud-high[data-at="mobile"]:has(.hud-last)::before{bottom:-17px} /* 막대 밑의 찢은 한지: 검은 깃털이나 돌담이 위 여백을 지나가도 남은 체력이 읽힌다(1-1 8차 심사). 바탕이 한지일 때는 보이지 않는다 */
+html.ink #arcade-hud-high[data-at="mobile"][data-dark="1"]::before{opacity:.9;inset:0 -12px 0 -11px;transition:none}html.ink #arcade-hud-high[data-at="mobile"][data-dark="2"]::before{opacity:.8}html.ink #arcade-hud-high[data-at="mobile"]:has(.hud-last)::before{bottom:-17px} /* 막대 밑의 찢은 한지: 검은 깃털이나 돌담이 위 여백을 지나가도 남은 체력이 읽힌다(1-1 8차 심사). 바탕이 한지일 때는 보이지 않는다 */
 html.ink #arcade-hud-high{transition:opacity .16s}html.ink #arcade-hud-high[data-under="1"]{opacity:.62}
 html.ink .minimal-hud .hud-phases{display:inline-flex;flex:none;align-items:center;gap:5px;margin-left:8px}
 html.ink .minimal-hud .hud-phases i{width:9px;height:9px;border-radius:52% 48% 55% 45%;background:#1d1a20}
@@ -484,7 +484,7 @@ html.ink .minimal-hud .hud-life{display:inline-flex;align-items:center}
 html.ink .minimal-hud .hud-life>span{display:inline-flex;align-items:center;gap:4px}
 html.ink .minimal-hud .hud-life b{display:inline-block;width:23px;height:23px;overflow:hidden;text-indent:-99px;background:#b8392d;
   -webkit-mask:url("../media/arcade-v43-ink/hud/heart.webp") 50%/100% 100% no-repeat;mask:url("../media/arcade-v43-ink/hud/heart.webp") 50%/100% 100% no-repeat}
-html.ink .minimal-hud .hud-bomb{margin-left:10px;padding-left:10px;border-left:1.5px solid rgba(29,26,32,.4);color:#1d4d3b}
+html.ink .minimal-hud .hud-bomb{margin-left:10px;padding-left:10px;border-left:1.5px solid rgba(29,26,32,.4);color:#1d4d3b}html.ink .minimal-hud .hud-bomb.empty{color:#857b70}
 html.ink .minimal-hud .hud-focus{margin-left:10px;padding-left:10px;border-left:1.5px solid rgba(29,26,32,.4);color:#4a423c;font-weight:600}
 html.ink .minimal-hud.tight .hud-focus{margin-left:6px;padding-left:6px;font-size:16px}html.ink .minimal-hud.tiny .hud-focus{display:none}html.ink #arcade-hud-low.tight[data-at="side"]{font-size:20px;padding:0 8px 0 16px}html.ink .minimal-hud.tight .hud-bomb{margin-left:6px;padding-left:6px}html.ink .minimal-hud.tight .hud-hue{margin-left:0}html.ink .minimal-hud.tight .hud-hue b{padding-left:58px;font-size:16px}
 html.ink .minimal-hud .hud-focus.on{color:#1d1a20;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
@@ -670,3 +670,21 @@ span.leaf.blank{aspect-ratio:2/3;background:none!important;box-shadow:none!impor
 #arcade-result:has(#result-art:not([hidden]))>#result-scroll{grid-column:2/-1}.album{grid-template-columns:repeat(8,1fr);max-width:640px}
 }
 html.ink .score{font:700 34px/1 "Noto Serif KR","Nanum Myeongjo",serif;font-variant-numeric:lining-nums tabular-nums;letter-spacing:.04em}
+/* 표지의 단추를 붓으로 그은 것으로(1-2 21차 심사 미술 "표지 단추가 웹 양식 같다"): 상자와 실선을 걷어 내고, 시작은 한 번 그은 굵은 획, 고른 난이도는 짧은 획, 차림은 아래에 붓 밑줄만 남는다 */
+html.ink #arcade-title :is(#arcade-start,#arcade-continue).primary{position:relative;isolation:isolate;background:none!important;border-color:transparent!important;box-shadow:none!important;color:#f6eedc;overflow:visible}
+html.ink #arcade-title :is(#arcade-start,#arcade-continue).primary::before{content:"";position:absolute;inset:-7px -58px -8px -26px;z-index:-1;background:linear-gradient(90deg,#1b1715,#2a231f 70%,#3b322b);-webkit-mask:url("../media/arcade-v43-ink/hud/swash-b.webp") 0 0/100% 100% no-repeat;mask:url("../media/arcade-v43-ink/hud/swash-b.webp") 0 0/100% 100% no-repeat;transition:transform .12s}
+html.ink #arcade-title :is(#arcade-start,#arcade-continue).primary:active{transform:none;box-shadow:none}
+html.ink #arcade-title :is(#arcade-start,#arcade-continue).primary:active::before{transform:scale(.985,.94)}
+html.ink #arcade-title .row.diff{border-color:transparent;background:none;overflow:visible}
+html.ink #arcade-title .row.diff button{position:relative;isolation:isolate}
+html.ink #arcade-title .row.diff button+button{border-inline-start:0}
+html.ink #arcade-title .row.diff button[aria-pressed="true"]{background:none}
+html.ink #arcade-title .row.diff button::before{content:"";position:absolute;inset:auto 14% 5px 14%;height:3px;z-index:-1;background:rgba(58,49,42,.42);-webkit-mask:url("../media/arcade-v43-ink/hud/bar.webp") 0 0/100% 100% no-repeat;mask:url("../media/arcade-v43-ink/hud/bar.webp") 0 0/100% 100% no-repeat}
+html.ink #arcade-title .row.diff button[aria-pressed="true"]::before{inset:2px -11px 2px -7px;height:auto;background:#2a2420;-webkit-mask-image:url("../media/arcade-v43-ink/hud/swash-a.webp");mask-image:url("../media/arcade-v43-ink/hud/swash-a.webp")}
+html.ink #arcade-title #arcade-start:not(.primary){position:relative;background:none;border-color:transparent;box-shadow:none;color:#1e1a18}
+html.ink #arcade-title #arcade-start:not(.primary)::before{content:"";position:absolute;inset:auto 16% 7px 16%;height:5px;background:rgba(40,32,26,.7);-webkit-mask:url("../media/arcade-v43-ink/hud/bar.webp") 0 0/100% 100% no-repeat;mask:url("../media/arcade-v43-ink/hud/bar.webp") 0 0/100% 100% no-repeat}
+html.ink.fit #arcade-title .title-grid{position:relative;isolation:isolate;background:none!important;border:0!important;column-gap:18px!important}
+html.ink.fit #arcade-title .title-grid::before{content:"";position:absolute;inset:-13px -27px -13px;z-index:-1;background:rgba(246,238,220,.84);-webkit-mask:url("../media/arcade-v43-ink/hud/paper.webp") 0 0/100% 100% no-repeat;mask:url("../media/arcade-v43-ink/hud/paper.webp") 0 0/100% 100% no-repeat}
+html.ink.fit #arcade-title .title-grid button,html.ink.fit #arcade-title .title-grid button:nth-child(odd){position:relative;border:0!important}
+html.ink.fit #arcade-title .title-grid button::after{content:"";position:absolute;inset:auto 2px 0 2px;height:4px;background:rgba(58,49,42,.5);-webkit-mask:url("../media/arcade-v43-ink/hud/bar.webp") 0 0/100% 100% no-repeat;mask:url("../media/arcade-v43-ink/hud/bar.webp") 0 0/100% 100% no-repeat}
+html.ink.fit #arcade-title .title-grid button:nth-child(even)::after{transform:scaleX(-1)}

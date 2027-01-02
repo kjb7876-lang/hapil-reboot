@@ -95,8 +95,10 @@
       for(i=0;i<256;i++){ac+=hs[i];if(lo<0&&ac>=tot*.06)lo=i;if(mi<0&&ac>=tot*.5)mi=i;if(ac<=tot*.97)hi=i;}
       var span=Math.max(26,hi-lo),gm=Math.max(.35,Math.min(1.6,Math.log(.28)/Math.log(Math.max(.05,Math.min(.95,(mi-lo)/span)))));
       tone=function(at){var u=Math.pow(Math.max(0,Math.min(1,(Q[at]-lo)/span)),gm)*4,f=Math.floor(u),z=Math.max(0,Math.min(1,(u-f-.25)*2));return Math.max(0,Math.min(.97,(f+z)/4*.87+(Y[at]-Q[at])/span*.4));};}
+    /* 보스도 원화가 어두우면 아래 곡선에서 몸 안쪽이 통째로 먹이 됐다(1-2): 시트마다 살의 밝기를 재서, 어두운 그림만 그만큼 들어 올린 뒤 먹을 나눈다. 밝은 그림은 그대로다 */
+    var up=1;if(!mob&&!hero){var hb=new Uint32Array(256),hn=0,hc=0;for(i=0;i<n;i++)if(A[i]>110){hb[Math.min(255,(p[i*4]*.299+p[i*4+1]*.587+p[i*4+2]*.114)|0)]++;hn++;}for(i=0;i<256&&hc<hn*.7;i++)hc+=hb[i];if(hn)up=Math.max(.7,Math.min(1,Math.log(.38)/Math.log(Math.max(.04,Math.min(.95,i/255)))));}
     for(i=0;i<p.length;i+=4){if(!p[i+3])continue;r=p[i];gg=p[i+1];b=p[i+2];y=r*.299+gg*.587+b*.114;
-      v=y/255;if(tone)v=tone(i>>2);else{v=v<.5?2*v*v:1-2*(1-v)*(1-v);v=Math.pow(v,hero?1.05:.78);var qb=v*5,qf=Math.floor(qb),qr=qb-qf;qr=qr<.25?0:qr>.75?1:(qr-.25)*2;v=(qf+qr)/5;} // 농담을 다섯 단으로 묶는다(붓으로 겹쳐 칠한 면)
+      v=y/255;if(tone)v=tone(i>>2);else{if(up<1)v=Math.pow(v,up);v=v<.5?2*v*v:1-2*(1-v)*(1-v);v=Math.pow(v,hero?1.05:.78);var qb=v*5,qf=Math.floor(qb),qr=qb-qf;qr=qr<.25?0:qr>.75?1:(qr-.25)*2;v=(qf+qr)/5;} // 농담을 다섯 단으로 묶는다(붓으로 겹쳐 칠한 면)
       if(!tone&&v>.72){k=Math.imul(i>>2^i>>13,2654435761);k=Math.imul(k^k>>>15,1597334677);if((k^k>>>14)>>>0<429496730)v=1;} // 밝은 면의 비백(마른 붓이 남긴 흰 자리). 규칙적인 점 격자로 보이지 않게 섞는다
       var ir=INK[0]+(PAPER[0]-INK[0])*v,ig=INK[1]+(PAPER[1]-INK[1])*v,ib=INK[2]+(PAPER[2]-INK[2])*v,lift=y?v*255/y:1;
       p[i]=Math.min(255,ir*(1-keep)+r*lift*keep);p[i+1]=Math.min(255,ig*(1-keep)+gg*lift*keep);p[i+2]=Math.min(255,ib*(1-keep)+b*lift*keep);}

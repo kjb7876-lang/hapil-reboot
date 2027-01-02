@@ -8,7 +8,7 @@
   'use strict';
   var INK='#1e1a18',G=global.HapilGlyph,W=360,X0=0,Y0=22,LW=360,LH=372,HAIR=30,WIDE=15.5,INK_A=.4,WON_A=.8,GUIDE_A=.1,TAU=Math.PI*2,FINE=1;
   var INKS=[INK,'#1c3a2a','#4a221c','#1a3458','#242c5a','#46331f','#401f50','#183660','#371b56']; // 마른 먹에도 그 부의 깊은 색을 섞는다: 순한 먹을 옅게 깔면 회색 판지로 보였다(1-2 13차 심사)
-  var pages=[],seg=-1,clock=0,pops=[],sums=[],flights=[],puddles={};
+  var pages=[],seg=-1,clock=0,pops=[],sums=[],flights=[],puddles={},splashes={};
   function raw(k){var I=global.HapilInk;if(I&&I.raw)I.raw(k);}
   function clamp(v){return v<0?0:v>1?1:v;}
   function ease(t){t=clamp(t);return 1-(1-t)*(1-t)*(1-t);}
@@ -125,6 +125,15 @@
       [[0,.3],[.66,.26],[.86,.34],[.94,.2],[1,0]].forEach(function(e){q.addColorStop(e[0],'rgba('+A.join(',')+','+e[1]+')');});g.fillStyle=q;g.fillRect(0,0,224,224);} // 물감이 마른 가장자리에 짙게 고인다
     raw(-1);return puddles[part]=c;
   }
+  /* 도장이 꽂히는 그 순간: 글자에서 물감 붓자국이 사방으로 튄다(1-2 21차 심사 연출 "글자 완성에 정점이 없다"). 번짐은 느리게 퍼지고 이것은 여섯 프레임 만에 뻗었다 걷힌다 */
+  function splash(part){
+    if(splashes[part])return splashes[part];var c=document.createElement('canvas'),g,T=tint(part),i,j,a,r0,r1,w,A;c.width=c.height=360;g=c.getContext('2d');raw(1);g.translate(180,180);
+    for(i=0;i<26;i++){a=i/26*Math.PI*2+(noise(i*7+part)-.5)*.2;r0=58+22*noise(i*3+part);r1=r0+34+78*Math.pow(noise(i*5+part),1.6);w=3.2+6.5*noise(i*11+part);A=rgb(T[i%2]);
+      g.save();g.rotate(a);g.fillStyle='rgba('+A.map(function(v){return Math.round(v*.74);}).join(',')+',.94)';g.beginPath();g.moveTo(r0,-w*.18);g.quadraticCurveTo(r0+(r1-r0)*.62,-w,r1,-w*.3);g.quadraticCurveTo(r1+w*.8,0,r1,w*.42);g.quadraticCurveTo(r0+(r1-r0)*.5,w*.72,r0,w*.18);g.closePath();g.fill();
+      for(j=0;j<2;j++){var d=r1+w+6+16*noise(i*13+j),z=w*(.5-.18*j)*(.5+noise(i*17+j));g.beginPath();g.ellipse(d+j*9,(noise(i*19+j)-.5)*9,z*1.35,z*.8,0,0,Math.PI*2);g.fill();}
+      g.globalCompositeOperation='destination-out';g.strokeStyle='rgba(0,0,0,.7)';g.lineWidth=.9;for(j=0;j<2;j++){var yy=(noise(i*23+j)-.5)*w;g.beginPath();g.moveTo(r0+(r1-r0)*(.1+.3*noise(i*29+j)),yy*.5);g.lineTo(r1*.985,yy);g.stroke();}g.restore();} // 붓털이 갈라진 결
+    raw(-1);return splashes[part]=c;
+  }
   function fly(x,y,goal,delay,k){if(flights.length<46)flights.push({x:x,y:y,gx:goal.x,gy:goal.y,t:-delay,life:.72+.3*noise(k*3.3),k:k,z:21+13*noise(k*1.7)});}
   function drawFlights(c,H,part,dt){
     var i,q,n=0,u,v,x,y,bx,by;for(i=0;i<flights.length;i++){q=flights[i];q.t+=dt;if(q.t>q.life)continue;flights[n++]=q;if(q.t<0)continue;
@@ -167,6 +176,7 @@
     if(s.stage!=='wave')for(i=0;i<pages.length;i++)if(pages[i].gone<0&&pages[i].bloom<0)pages[i].gone=clock;
     raw(1);var n=0;
     if(!view.lite)for(i=0;i<pages.length;i++){p=pages[i];if(!(p.bloom>=0))continue;var w=clock-p.bloom,wz=150+190*ease(w/.5)+46*w,cx=(p.box[0]+p.box[2])/2,cy=(p.box[1]+p.box[3])/2;if(w<1.55){c.globalAlpha=.8*clamp(w/.05)*clamp((1.5-w)/.95);c.save();c.translate(cx,cy);c.rotate(p.c*1.3+.16*w);c.drawImage(puddle(view.part),-wz*.5,-wz*.5,wz,wz);c.restore();}}
+    if(!view.lite)for(i=0;i<pages.length;i++){p=pages[i];if(!(p.bloom>=0))continue;var y1=clock-p.bloom;if(y1>.62)continue;var z1=(.62+.72*ease(y1/.2)+.16*y1)*360,x1=(p.box[0]+p.box[2])/2,h1=(p.box[1]+p.box[3])/2;c.globalAlpha=clamp(y1/.03)*clamp((.62-y1)/.36);c.drawImage(splash(view.part),x1-z1*.5,h1-z1*.5,z1,z1);}
     for(i=0;i<pages.length;i++){
       p=pages[i];var a=1,sc=1,lift=0,lit=0;
       if(p.bloom>=0){var t=clock-p.bloom;if(t>1.55){drop(p);continue;}lit=t<.06?t/.06:clamp(1-(t-.4)/.4);a=clamp((1.55-t)/.85);sc=t<.14?1.26-.26*ease(t/.14):1+.1*Math.pow(clamp((t-.7)/.85),1.4);} // 도장처럼 한 번 쿵 찍혀 온 글자가 물든 채 머물다가, 커지며 풀린다

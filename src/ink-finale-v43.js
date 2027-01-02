@@ -122,9 +122,16 @@
     c.save();c.globalAlpha=1;
     for(i=0;i<blooms.length;i++)if(blooms[i].last&&blooms[i].t>=0)relics(c,blooms[i]);
     for(i=0;i<blooms.length;i++){b=blooms[i];if(b.t<0)continue;g=b.t/b.life;
-      c.globalAlpha=1;K[b.kind](c,b.x,b.y+b.size*.05*g*g,b.size*(.34+.62*out(b.t/.17)+(b.kind==='bloom'?.2:.12)*g),{rot:b.rot,flip:b.flip,dry:clamp((g-.14)/.36),alpha:1-ease((g-.42)/.58)});
-      if(b.last)flecks(c,K,b);}
+      c.globalAlpha=1;K[b.kind](c,b.x,b.y+b.size*.05*g*g,b.size*(.34+.62*out(b.t/.17)+(b.kind==='bloom'?.2:.12)*g),{rot:b.rot,flip:b.flip,dry:clamp((g-.14)/.36),alpha:1-ease((g-(b.last?.34:.42))/(b.last?.46:.58))});
+      if(b.last){tatters(c,K,b,g);flecks(c,K,b);}}
     c.restore();
+  }
+  /* 활짝 핀 불꽃은 제자리에서 옅어지지 않고 갈래로 찢겨 흩어진다(1-2 21차 심사 VFX "큰 폭발이 옅어지기만 한다"): 저마다 다른 빠르기로 밀려 나가다 처져 내리며 마른다 */
+  var TATTERS=9,TORN_AT=.17;
+  function tatters(c,K,b,g){
+    var u=(g-TORN_AT)/(1-TORN_AT),i,a,z,d,h=show.tall;if(!(u>0&&u<1)||show.calm)return;
+    for(i=0;i<TATTERS;i++){a=show.turn+TAU*(i+.4*Math.sin(i*5.3+show.turn))/TATTERS;z=out(u/(.62+.3*((i*5)%7)/7));d=b.size*(.26+(.2+.14*((i*3)%5)/4)*z);
+      c.globalAlpha=1;K[i%3?'clump':'splash'](c,b.x+Math.cos(a)*d,b.y+Math.sin(a)*d*.92+h*(.1+.16*((i*2)%3))*u*u,h*(.66+.24*((i*4)%5)/4)*(1-.28*u),{rot:a+Math.PI/2+(i%2?.9:-.7)*u,flip:i%2>0,dry:clamp(.1+u*1.15),alpha:clamp(u/.1)*(1-ease((u-.45)/(.35+.2*((i*7)%4)/3)))});}
   }
   /* 보스가 다루던 물건의 그림자가 불꽃 뒤에서 튕겨 나와 돌며 떨어진다: 끝 모습의 윤곽이 보스마다 달라진다 */
   function relics(c,b){
