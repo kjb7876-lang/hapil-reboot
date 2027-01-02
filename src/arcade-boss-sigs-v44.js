@@ -287,6 +287,8 @@
       c.clip();r=rectAt(st,0);
       if(vert){y0=clamp(fwd?r[3]:r[1],HIGH-10,LOW+10);y1=away(fwd?q[3]:q[1]);x0=r[0];x1=r[2];}else{x0=clamp(fwd?r[2]:r[0],-10,W+10);x1=clamp(fwd?q[2]:q[0],-10,W+10);y0=r[1];y1=r[3];}
       B.omenArea(c,Math.min(x0,x1),Math.min(y0,y1),Math.max(x0,x1),Math.max(y0,y1),1,{along:vert?'y':'x',from:fwd?1:-1,seed:seed,wash:true});
+      /* 획이 멈출 금: 여기까지 밀려온다. 그 너머가 안전한 길이다 */
+      if(vert){if(y1>HIGH+20&&y1<LOW-20)B.seg(c,x0,y1,x1,y1,3,{tone:B.omen(),under:.5,alpha:.95,seed:seed+9});}else if(x1>12&&x1<W-12)B.seg(c,x1,Math.max(y0,HIGH-8),x1,Math.min(y1,LOW+8),3,{tone:B.omen(),under:.5,alpha:.95,seed:seed+9});
     }else{
       x0=st.x+dx*k;y0=st.y+dy*k;dx/=D;dy/=D;x1=900;
       c.moveTo(x0-dy*x1,y0+dx*x1);c.lineTo(x0+dy*x1,y0-dx*x1);c.lineTo(x0+dy*x1+dx*x1,y0-dx*x1+dy*x1);c.lineTo(x0-dy*x1+dx*x1,y0+dx*x1+dy*x1);c.closePath();c.clip();
@@ -354,7 +356,7 @@
     var st=shown(real),state=stateOf(st,T),seed=Math.abs(Math.round(real.t0*7+(real.x0||real.x||0)*3+(real.y0||0)));
     if(state===3){
       var past=T-st.t0-st.warn-st.active,gone=past/14;if(st.kind==='safe'||past>=DRY)return;
-      if(!(st.trail||def.trail)&&dryAway(c,st,past,Math.min(DRY,K.end-st.t0-st.warn-st.active),seed,B,(+K.stage||0)%3))return;if(!(st.trail||def.trail)&&st.kind==='disc'&&B.disc)return dryDisc(c,st,past,Math.min(DRY,K.end-st.t0-st.warn-st.active),seed,B);if(gone>=1)return;
+      if(!(st.trail||def.trail)&&dryAway(c,st,past,Math.min(DRY,K.end-st.t0-st.warn-st.active),seed,B,(+K.stage||0)%3))return;if(!(st.trail||def.trail)&&st.kind==='disc'&&B.disc)return dryDisc(c,st,past,Math.min(DRY,K.end-st.t0-st.warn-st.active),seed,B,K);if(gone>=1)return;
       // trail: 그림이 몸인 대응은 자국도 그 그림이 마르며 남는다(먹 띠로 바뀌면 다른 공격처럼 보였다)
       if((st.trail||def.trail)&&def.art){c.save();try{def.art(c,st,{live:true,fade:.5*(1-gone)*(1-gone),f:1,k:st.active,T:T,rect:st.kind==='rect'?rectAt(st,st.active):null,bar:st.kind==='bar'?barAt(st,st.active):null,span:st.kind==='bar'?barAt(real,st.active):null},K);}finally{c.restore();}return;}
       if(!soak(c,st,st.active,B,seed,.55*(1-gone)*(1-gone),0))fill(c,st,st.active,B,seed,.5*(1-gone)*(1-gone),1,.3,K.hz);return;
@@ -402,9 +404,12 @@
     for(i=0;i<n;i++){a=(i+.6*chance(i*3.1+seed%31))*TAU/n;d=R*(.9+(.5+.5*chance(i*5.3+seed%17))*out);z=Math.min(13,R*.24)*(1-.75*u)*(.6+.7*chance(i*7.7));K.brush.disc(c,x+Math.cos(a)*d,y+Math.sin(a)*d,z/2,{alpha:.9*(1-u*u),seed:i});}
   }
   // 원이 걷힌다: 가운데부터 말라 둥근 물 자국만 남았다가 스러진다
-  function dryDisc(c,st,past,life,seed,B){
+  function dryDisc(c,st,past,life,seed,B,K){
     var k=st.active,e=past/life,x=st.x+(st.vx||0)*k,y=st.y+(st.vy||0)*k,R=st.r+(st.dr||0)*k,a=c.globalAlpha;if(e>=1)return;
-    if(past<4&&B.disc)B.disc(c,x,y,R,{alpha:a*.6*(1-past/4),seed:seed,spin:seed});a*=Math.max(fade(past),traceOf(past,life));if(!(a>0))return;
+    var F=K&&!K.mono&&K.fx,u,i,t,d;if(F&&F.put){ // 둥근 판이 아니라 튄 먹 자국으로 걷힌다: 매끈하거나 나이테 진 원은 나무토막이나 갈색 공으로 보였다(1-2 18차 심사 VFX)
+      u=Math.min(1,past/SINK);if(u>=1)return;F.put(c,'splat',x,y,R*(2.15+.3*u),{mid:true,rot:seed*.7,alpha:a*.8*Math.pow(1-u,1.5)});
+      for(i=0;i<7;i++){t=(i+.5*chance(i*3.7+seed%29))*TAU/7;d=R*(.5+.55*chance(i*5.9+seed%23)+.16*u);B.disc(c,x+Math.cos(t)*d,y+Math.sin(t)*d,(1.6+R*.05*chance(i*2.3+seed%13))*(1-.5*u),{alpha:a*.85*(1-u),seed:i});}return;}
+    a*=Math.max(fade(past),traceOf(past,life));if(!(a>0))return;
     c.save();c.globalAlpha=Math.min(1,a*1.25);if(!B.dryRound||!B.dryRound(c,x,y,R*(1+.05*e),crackOf(past),{seed:seed%97})){c.globalAlpha=1;B.disc(c,x,y,R,{alpha:a,seed:seed,spin:seed});}c.restore();
   }
   /* 보스의 표식은 고리 밖에 작은 쪽지로 건다(1-1 7차 심사: 고리 안 그림이 보스마다 달라 무엇이 안전한 자리인지 다시 읽어야 했다). 고리 안은 늘 빈 한지다. 거짓 자리만 안에 빗금이 그어진다 */

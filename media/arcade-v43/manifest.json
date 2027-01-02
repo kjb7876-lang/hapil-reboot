@@ -2577,15 +2577,15 @@
   "table": "tools/arcade-art-v43/base.json"
  },
  "gear.webp": {
-  "bytes": 18096,
+  "bytes": 24546,
   "group": "props",
   "size": [
-   200,
-   184
+   198,
+   200
   ],
-  "source": "media/story-v19/chrono-engine.webp",
-  "sourceSha256": "a26168c1e967c99212579add17627cea06c85de11e1627408cbcd0e7fb304269",
-  "stamp": "2b85baf0d400099f",
+  "source": "media/weapon-v13/cog.webp",
+  "sourceSha256": "2d782a166caad78bdb2ad4b4a569c0d7f7fff07e9e05962679f035ddc1390826",
+  "stamp": "2e6edc89810f4ad0",
   "table": "tools/arcade-art-v43/base.json"
  },
  "goblin.webp": {

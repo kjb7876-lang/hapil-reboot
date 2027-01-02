@@ -156,12 +156,14 @@
         var v=1-(rank[Math.min(255,D[i]|0)]*.62+rank[Math.min(255,W6[i]|0)]*.38)+wv*.16;
         Q[i]=.24*wash1(v,.34,.2)+.26*wash1(v,.55,.12)+.27*wash1(v,.74,.09)+.23*wash1(v,.9,.07);}}
     blur(Q,QB,Math.round(3*u));var QS=new Float32Array(n);blur(QB,QS,Math.round(8*u)); // 가운데 길에서는 겹의 계단을 풀어 쓴다: 물 고인 테가 등고선 지도처럼 보였다(1-2 17차 심사 공간)
+    /* 바닥 결이 옅은 원화는 가운데 길의 선을 그만큼 더 눌러 긋는다(1-2 18차 심사 공간: 스테이지마다 바닥이 있다가 없다가 했다). 결이 이미 많은 그림은 그대로 둔다 */
+    var thinSum=0,thinN=0;for(y=0;y<h;y+=3)for(x=Math.round(w*.3);x<w*.7;x+=3){i=y*w+x;thinSum+=Math.max(0,(D[i]-L[i])/(D[i]+22));thinN++;}var press=.62*Math.max(1,Math.min(2.4,.042/Math.max(.001,thinSum/Math.max(1,thinN))));
     for(y=0;y<h;y++){var gy0=y/h*ch-.5,cy=Math.floor(gy0),fy=gy0-cy,r0=((cy+ch)%ch)*cw,r1=((cy+1+ch)%ch)*cw;
       for(x=0;x<w;x++){i=y*w+x;
         var side=Math.abs(x/w-.5)*2,wob=x<w/2?EL[y]:ER[y],lane=Math.max(0,Math.min(1,(side-.40-wob*.5)/.46));lane=lane*lane*(3-2*lane); // 0 가운데 통로 → 1 양옆
         var deep=Math.max(0,Math.min(1,(side-.62-wob)/.38));deep*=deep; // 맨 가장자리로 갈수록 농묵
         var ink=QS[i]+(Q[i]-QS[i])*(.12+.88*lane),pool=Math.max(0,Q[i]-QB[i]),dry=Math.max(0,(D[i]-L[i])/(D[i]+22)); // pool: 겹 안쪽에 고인 물 · dry: 원화의 잔결은 짙은 곳에서만 옅게
-        var tone=1-ink*(.34+.39*lane)-pool*(.06+.78*lane)-dry*(.47*(.35+.65*ink)+.62*(1-lane))-.15*deep*(.25+.75*ink);
+        var tone=1-ink*(.34+.39*lane)-pool*(.06+.78*lane)-dry*(.47*(.35+.65*ink)+press*(1-lane))-.15*deep*(.25+.75*ink);
         tone+=(rnd()-.5)*.018;                        // 먹 입자
         tone=Math.max(.1,Math.min(1,tone));
         var gx0=x/w*cw-.5,cx=Math.floor(gx0),fx=gx0-cx,c0=Math.max(0,cx),c1=Math.min(cw-1,cx+1),w00=(1-fx)*(1-fy),w10=fx*(1-fy),w01=(1-fx)*fy,w11=fx*fy;

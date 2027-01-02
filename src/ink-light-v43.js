@@ -5,7 +5,7 @@
  *  - 두 장을 한 번만 구워 두고 작은 판에서 섞어 프레임마다 한 번 얹는다. 가벼운 그림(lite)에서는 그리지 않는다. 판정·수치는 모른다. */
 (function(root,factory){var api=factory(root);if(typeof module==='object'&&module.exports)module.exports=api;if(root)root.HapilInkLight=api;})(typeof globalThis!=='undefined'?globalThis:this,function(global){
   'use strict';
-  var W=360,H=640,K=.5,PAD=160,TALL=H+PAD*2,TAU=Math.PI*2,baked={},level=0,focus=0,quiet=1;
+  var GROUND_LIT=.56,W=360,H=640,K=.5,PAD=160,TALL=H+PAD*2,TAU=Math.PI*2,baked={},level=0,focus=0,quiet=1;
   /* lit: 빛의 색(한지보다 밝게, 온도만 다르게) · dim: 그늘의 색 · a: [빛, 그늘] 세기 · sway: 흔들리는 폭 */
   var PARTS=[null,
     {name:'숲의 빗살',lit:'255,250,212',dim:'38,58,40',a:[.95,.48],sway:9,slow:.21},
@@ -61,7 +61,10 @@ function(g,t,v){ // 골목 사이로 드는 새벽빛: 줄이 고르면 창살 �
   var SHIFT=[[0,0,1],[64,-24,1.12],[-46,58,.9]]; // 같은 부 안에서도 자리마다 빛이 드는 곳과 크기가 다르다. 창과 골목은 모양부터 다르다
   function bake(part,v){
     var key=part+'-'+v;if(baked[key])return baked[key];for(var k in baked)if(k.charAt(0)!==String(part))delete baked[k];
-    var p=PARTS[part],own=part===5||part===7,out=[LIT,DIM].map(function(set,i){var c=canvas(),g=c.getContext('2d'),q=own||i?SHIFT[0]:SHIFT[v];g.scale(K,K);g.translate(0,PAD);g.translate(180+q[0],300+q[1]);g.scale(q[2],q[2]);g.translate(-180,-300);set[part](g,i?p.dim:p.lit,v);return c;});
+    var p=PARTS[part],own=part===5||part===7,out=[LIT,DIM].map(function(set,i){var c=canvas(),g=c.getContext('2d'),q=own||i?SHIFT[0]:SHIFT[v];g.scale(K,K);g.translate(0,PAD);g.translate(180+q[0],300+q[1]);g.scale(q[2],q[2]);g.translate(-180,-300);set[part](g,i?p.dim:p.lit,v);
+      /* 빛은 하늘 쪽에서 진하고 땅에 닿으면 바닥의 금과 포석을 비춰 준다(1-2 18차 심사 공간·구도: 가운데 바닥이 비었다). 종이빛으로 덮어 버리면 그려 둔 바닥이 절반 넘게 지워졌다 */
+      if(!i){g.setTransform(K,0,0,K,0,PAD*K);g.globalCompositeOperation='destination-out';q=g.createLinearGradient(0,170,0,400);q.addColorStop(0,'rgba(0,0,0,0)');q.addColorStop(1,'rgba(0,0,0,'+GROUND_LIT+')');g.fillStyle=q;g.fillRect(0,-PAD,W,TALL);}
+      return c;});
     if(own){var small=document.createElement('canvas'),sg;small.width=W*K/3|0;small.height=TALL*K/3|0;sg=small.getContext('2d');sg.imageSmoothingQuality='high';sg.drawImage(out[0],0,0,small.width,small.height);sg=out[0].getContext('2d');sg.setTransform(1,0,0,1,0,0);sg.clearRect(0,0,W*K,TALL*K);sg.imageSmoothingQuality='high';sg.drawImage(small,0,0,W*K,TALL*K);} // 가장자리를 물에 푼다: 곧은 금은 빛이 아니라 띠로 읽혔다
     var c=canvas(),g=c.getContext('2d');g.scale(K,K);g.translate(0,PAD);var q=g.createRadialGradient(180,230,120,180,300,430);q.addColorStop(0,'rgba('+p.dim+',0)');q.addColorStop(.5,'rgba('+p.dim+',.2)');q.addColorStop(1,'rgba('+p.dim+',.95)');g.fillStyle=q;g.fillRect(0,-PAD,W,TALL);out.push(c);
     out.push(part===4?dusk():dusk(p.dim));return baked[key]=out;

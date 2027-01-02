@@ -526,6 +526,7 @@
       var a=-Math.PI/2+S.ease*TAU+still,b=-Math.PI/2-S.ease*TAU-still,d=Math.PI/2+S.ease*TAU*1.5+still,v=Math.min(1.25,S.speed);
       if(lv>=7&&Brush&&Brush.ready()){g.save();g.globalAlpha*=.6*S.end;for(i=0;i<12;i++){var u=TAU*i/12-Math.PI/2-S.ease*.5,q0=i%3?190:178,q1=i%3?214:236;Brush.seg(g,cx+Math.cos(u)*q0,cy+Math.sin(u)*q0,cx+Math.cos(u)*q1,cy+Math.sin(u)*q1,i%3?5:9,{tone:'red',seed:i,under:0,one:true});}g.restore();} // 7단계: 전장을 두른 큰 시각 눈금(붓으로 찍은 열두 획)
       trailOf(g,cx,cy,430,a-v,a,.62*S.end,1);
+      if(rayLater&&giveWay>.3)rayLater.push(function(u){K.hand(u,cx,cy,a,430,{fat:1.25+lv*.05,alpha:S.end*Math.min(1,giveWay*1.6)});}); // 예고에 길을 비켜도 큰 바늘 하나는 짙은 먹으로 남는다: 컷인과 마지막 한 획 사이가 빈 판으로 보였다(1-2 18차 심사 연출)
       K.hand(g,cx,cy,a,430,{fat:1.25+lv*.05,tone:tone,alpha:.95*S.end});
       if(lv>=4)K.hand(g,cx,cy,b,300,{fat:1.05+lv*.04,tone:washTone(),alpha:.9*S.end});
       if(lv>=7&&!o.duo)K.hand(g,cx,cy,d,205,{fat:.95,tone:tone,alpha:.9*S.end});
@@ -540,6 +541,7 @@
           K.put(g,k%2?'shard'+((k+i)%5):'hour',jx,jy,k%2?9+c.r*.16:12+c.r*.3,{mid:true,rot:ja+out*5*(k%2?1:-1),alpha:left,tone:k%2?washTone():tone});}
         continue;}
       if(lv>=3&&c.r>30)K.put(g,'gear',c.x,c.y,r*2.36,{rot:-spin*.18,alpha:al*.5,tone:washTone()}); // 큰 시계 뒤에서 거꾸로 도는 톱니
+      if(!i&&rayLater&&giveWay>.3)(function(c,r,spin,al){rayLater.push(function(u){K.clock(u,c.x,c.y,r,spin,spin*.25,{alpha:al*Math.min(1,giveWay*1.4),plate:.5});});})(c,r,spin,al); // 가장 큰 시계 하나도
       K.clock(g,c.x,c.y,r,spin,stop?spin:spin*.25,{alpha:al,tone:washTone(),blur:stop?0:.2*c.dir,plate:.5,turn:stop?0:-spin*.03});K.put(g,'minute',c.x,c.y,r*.93,{tone:tone,rot:spin+Math.PI/2,alpha:al}); // 도는 긴 바늘 하나만 인주색
     }
     if(lv>=2&&age>.3&&age<STORM_LIFE-.3)for(i=0;i<(o.duo?2:3)+lv*(o.duo?.4:.8);i++){var rx=20+hash01(i*3.3+lv)*(W-40),rt=(age*(.55+hash01(i+.2)*.4)+hash01(i*1.7))%1,ry=-20+rt*(H*.78); // 2단계부터 시곗바늘 비
@@ -873,7 +875,7 @@
   function cool(u){if(giveWay<.02)return;u.save();u.setTransform(1,0,0,1,0,0);u.globalCompositeOperation='source-atop';u.globalAlpha=COOL*giveWay;u.fillStyle=WASH;u.fillRect(0,0,u.canvas.width,u.canvas.height);u.restore();}
   var last=null; // 방금 그린 필살 한 장: 판 위아래 여백과 끝자락 띠가 같은 장을 이어 쓴다(beyond)
   function drawUnder(g,s,t,room,hold){underAt=t;last=null;strikeShown=0;strikeAtNow=null;if(!bombs.length&&!pulseBursts.length)return;bombing=true;
-    var cv=g.canvas,ok=false;try{if(cv&&cv.width&&typeof document!=='undefined'){if(!under)under=document.createElement('canvas');var tr=g.getTransform(),up=Math.ceil((room?room[0]:0)*tr.a),high=cv.height+up+Math.ceil((room?room[1]:0)*tr.a);if(under.width!==cv.width||under.height!==high){under.width=cv.width;under.height=high;}var u=under.getContext('2d');u.setTransform(1,0,0,1,0,0);u.clearRect(0,0,under.width,under.height);u.setTransform(tr.a,tr.b,tr.c,tr.d,tr.e,tr.f+up);glyphLater=[];strikeLater=[];rayLater=[];try{drawBombs(u,t,360,640,s);drawPulses(u,t);}finally{var gl=glyphLater,sl=strikeLater,rl=rayLater;glyphLater=strikeLater=rayLater=null;}cool(u);u.globalAlpha=1;rl.forEach(function(q){rayThin=q[9];rayBeam(u,q[0],q[1],q[2],q[3],q[4],q[5],q[6],q[7],q[8]);});thin(u,s);g.save();g.setTransform(1,0,0,1,0,0);g.globalAlpha=stormCap(t);g.globalCompositeOperation='source-over';g.drawImage(under,0,-up);g.restore();last={t:t,up:up,cap:stormCap(t),strikes:sl,held:!!hold};for(var gi=0;gi<gl.length;gi++)drawMemoryGlyph(g,gl[gi][0],360,640,gl[gi][1]);if(!hold)for(gi=0;gi<sl.length;gi++)sl[gi](g);ok=true;}}catch(e){}
+    var cv=g.canvas,ok=false;try{if(cv&&cv.width&&typeof document!=='undefined'){if(!under)under=document.createElement('canvas');var tr=g.getTransform(),up=Math.ceil((room?room[0]:0)*tr.a),high=cv.height+up+Math.ceil((room?room[1]:0)*tr.a);if(under.width!==cv.width||under.height!==high){under.width=cv.width;under.height=high;}var u=under.getContext('2d');u.setTransform(1,0,0,1,0,0);u.clearRect(0,0,under.width,under.height);u.setTransform(tr.a,tr.b,tr.c,tr.d,tr.e,tr.f+up);glyphLater=[];strikeLater=[];rayLater=[];try{drawBombs(u,t,360,640,s);drawPulses(u,t);}finally{var gl=glyphLater,sl=strikeLater,rl=rayLater;glyphLater=strikeLater=rayLater=null;}cool(u);u.globalAlpha=1;rl.forEach(function(q){if(typeof q==='function'){q(u);return;}rayThin=q[9];rayBeam(u,q[0],q[1],q[2],q[3],q[4],q[5],q[6],q[7],q[8]);});thin(u,s);g.save();g.setTransform(1,0,0,1,0,0);g.globalAlpha=stormCap(t);g.globalCompositeOperation='source-over';g.drawImage(under,0,-up);g.restore();last={t:t,up:up,cap:stormCap(t),strikes:sl,held:!!hold};for(var gi=0;gi<gl.length;gi++)drawMemoryGlyph(g,gl[gi][0],360,640,gl[gi][1]);if(!hold)for(gi=0;gi<sl.length;gi++)sl[gi](g);ok=true;}}catch(e){}
     if(!ok){drawBombs(g,t,360,640,s);drawPulses(g,t);} // 겹친 레이저가 불투명한 붉은 판이 되지 않게 한 장으로 모아 .72 로 한 번 얹는다(심사 1차: 붉은 덮개 상한)
     bombing=false;}
   function beyond(g,e,f,t){ // 판 밖으로 나간 광선과 시곗바늘이 판 끝에서 뭉툭하게 끊기지 않게 같은 장을 이어 얹는다(1-1 7차 심사). e, f 는 이 그림판에서 판의 왼쪽 위 자리(픽셀)

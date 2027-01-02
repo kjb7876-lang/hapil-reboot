@@ -105,13 +105,28 @@
     c.moveTo(x,y-h);c.bezierCurveTo(x+h*.55,y-h*.35,x+h*.5,y+h*.45,x,y+h*.5);
     c.bezierCurveTo(x-h*.5,y+h*.45,x-h*.55,y-h*.2,x-h*.12,y-h*.42);c.quadraticCurveTo(x+h*.05,y-h*.6,x,y-h);
   }
+  /* 바닥이 갈라지는 금(1-2 18차 심사 연출·VFX "7스테이지 공격이 작은 돌 하나 놓이는 것 같다"): 가운데에서 밖으로 뾰족하게 꺾여 나가고, 곁가지가 하나씩 돋는다 */
+  function rift(c,x,y,a,len,w,seed){
+    var n,m=6,L=[],R=[],co=Math.cos(a),si=Math.sin(a),off=0,h=function(z){z=Math.sin(z*12.9898+seed)*43758.5453;return z-Math.floor(z);};
+    for(n=0;n<=m;n++){var d=len*n/m,t=w*Math.pow(1-n/m,.8)*(.7+.6*h(n));off+=n?(h(n*3)-.5)*len*.17:0;L.push([x+co*d-si*(off+t),y+si*d+co*(off+t)]);R.push([x+co*d-si*(off-t),y+si*d+co*(off-t)]);}
+    c.beginPath();c.moveTo(L[0][0],L[0][1]);for(n=1;n<=m;n++)c.lineTo(L[n][0],L[n][1]);for(n=m;n>=0;n--)c.lineTo(R[n][0],R[n][1]);c.closePath();
+    n=2+(h(9)*2|0);var b=a+(h(5)<.5?-.75:.75),z=len*.3;c.moveTo(L[n][0],L[n][1]);c.lineTo(L[n][0]+Math.cos(b)*z,L[n][1]+Math.sin(b)*z);c.lineTo(R[n][0],R[n][1]);c.closePath();c.fill();
+  }
+  function erupt(c,K,st,i){ // 땅을 뚫고 결정 셋이 솟는다: 금이 먼저 벌어지고, 가운데가 제 키를 넘어 솟구쳤다 가라앉고, 부스러기가 튄다
+    var R=st.r,n,k=i.live?i.k:0,pop=i.live?1+.75*Math.exp(-k/4)*Math.cos(k*.38):0,grow=i.live?1:Math.max(0,(i.f-.25)/.75),a0=c.globalAlpha,reach=i.live?R*(1.5+1.5*Math.min(1,k/4)):R*.95*grow,sd=st.x*.37+st.y*.11,ok=false;
+    c.fillStyle=K.ink;c.globalAlpha=a0*(i.live?.9:.5);for(n=0;n<7;n++)if(reach>8)rift(c,st.x,st.y+R*.3,n*TAU/7+.4+sd,reach*(.7+.5*Math.abs(Math.sin(sd+n*2.3))),i.live?3.4:1.5,sd+n);c.globalAlpha=a0;
+    if(i.live)for(n=-1;n<=1;n+=2)ok=S.stamp(c,K,'p2_flame',st.x+n*R*.72,st.y+R*.12,R*2.5*(.55+.45*Math.min(1,k/5))*(1+.3*(pop-1)),n*.42)||ok;
+    ok=S.stamp(c,K,'p2_flame',st.x,st.y-(i.live?R*.5:4),i.live?R*3.3*pop:R*(.7+1.1*grow),.03*Math.sin(i.T*.4))||ok;
+    if(i.live&&k<16&&K.fx&&K.fx.put){var u=k/16;for(n=0;n<8;n++){var t=-Math.PI/2+(n-3.5)*.36+.2*Math.sin(sd+n),d=R*(1+2.6*(1-Math.pow(1-u,2)));K.fx.put(c,'shard'+n%5,st.x+Math.cos(t)*d,st.y+Math.sin(t)*d+R*2.2*u*u,11+n%3*5,{rot:n*1.7+u*7,alpha:a0*(1-u*u)});}}
+    return ok;
+  }
   function emberArt(c,st,i,K){
     c.globalAlpha=alpha(i);
     if(K.brush&&K.prop){
       var ok=false,q0;
       if(st.kind==='ring'){var R0=st.r+st.dr*i.k,m0=clamp(Math.round(R0*(TAU-2*st.half)/44),6,26);for(q0=0;q0<m0;q0++){var a0=st.gap+st.half+(TAU-2*st.half)*(q0+.5)/m0;ok=blaze(c,K,i,st.x+Math.cos(a0)*R0,st.y+Math.sin(a0)*R0-6,i.live?40:26,q0)||ok;}}
-      else if(st.r>60){for(q0=0;q0<7;q0++){var t0=q0*TAU/7-Math.PI/2;ok=blaze(c,K,i,st.x+Math.cos(t0)*st.r*.62,st.y+Math.sin(t0)*st.r*.62-4,i.live?70:22+22*i.f,q0)||ok;}blaze(c,K,i,st.x,st.y-6,i.live?96:34+26*i.f,9);}
-      else ok=blaze(c,K,i,st.x,st.y-5,i.live?st.r*(2.9+1.5*Math.exp(-i.k/5)):st.r*(1+.6*i.f),0); // 터지는 순간 불기둥이 크게 솟았다가 제 크기로 가라앉는다
+      else if(st.r>60){for(q0=0;q0<7;q0++){var t0=q0*TAU/7-Math.PI/2;ok=blaze(c,K,i,st.x+Math.cos(t0)*st.r*.62,st.y+Math.sin(t0)*st.r*.62-4,i.live?70:22+22*i.f,q0)||ok;}blaze(c,K,i,st.x,st.y-6,i.live?118*(1+.5*Math.exp(-i.k/5)):34+26*i.f,9);if(i.live){c.fillStyle=K.ink;c.globalAlpha=.85*alpha(i);for(q0=0;q0<9;q0++)rift(c,st.x,st.y,q0*TAU/9+.3,st.r*(.9+.75*Math.min(1,i.k/5))*(.8+.3*Math.abs(Math.sin(q0*2.1))),4.2,q0*3+1);c.globalAlpha=alpha(i);}}
+      else ok=erupt(c,K,st,i);
       if(ok)return;
     }
     if(st.kind==='ring'){
