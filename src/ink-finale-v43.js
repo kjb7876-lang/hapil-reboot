@@ -29,9 +29,15 @@
   function on(){return !!show;}
   function isMid(){return !!show&&show.mid;}
   /* o: x,y 쓰러진 자리 · tall 그림 키 · dir 넘어지는 쪽(1 오른쪽) · from 꿰뚫는 획이 시작되는 총구(없으면 비스듬히 벤다) · mid 중간보스(작고 짧게) · hero 비스듬히 베는 영웅이 선 자리 · seed 보스마다 다른 수(불꽃의 윤곽) · calm 화면 흔들림을 껐으면 판을 비우는 섬광 없이 */
+  /* 큰 불꽃의 생김새(1-3 28차 심사 VFX "어느 보스나 같은 둥근 폭발이다"): [벤 방향으로 늘리기, 그 가로 방향, 위로 솟기]. 벤 쪽으로 길게 찢기거나, 둥글게 피거나, 위로 솟구치거나, 옆으로 눌려 퍼진다 */
+  var FORMS=[[1.32,.86,0],[1,1,0],[.9,1.08,.34],[1.18,.94,0],[1.06,.84,-.5]];
+  function shape(c,b){ // 불꽃 한가운데를 축으로 판을 늘인다. [2]가 있으면 벤 방향 대신 곧추선 축(양수: 위로, 음수: 옆으로)
+    var f=show.form,g,a;if(!f||f[0]===1&&f[1]===1)return;g=line();a=f[2]?(f[2]>0?-Math.PI/2:0):Math.atan2(g.uy,g.ux);
+    c.translate(b.x,b.y-(f[2]>0?b.size*.05:0));c.rotate(a);if(f[2]>0)c.scale(f[1]*(1+f[2]*.5),f[0]);else if(f[2])c.scale(1-f[2]*.5,f[1]);else c.scale(f[0],f[1]);c.rotate(-a);c.translate(-b.x,-b.y);
+  }
   function start(o){
     stop();if(!kit()||!o||!(o.tall>0))return false;
-    show={x:o.x,y:o.y,w:o.w||360,tall:o.tall,dir:o.dir<0?-1:1,from:o.from&&o.from.y>o.y+o.tall*.5?o.from:null,mid:!!o.mid,calm:!!o.calm,make:o.make||'hard',piece:o.piece||null,relic:o.relic||null,k:KIND[o.mid?'mid':'boss'],t:0,beat:0,hitch:0,hero:o.hero||null,turn:(o.x*.013+o.tall*.07+(o.seed||0)*1.7)%6.28};return true;
+    show={x:o.x,y:o.y,w:o.w||360,tall:o.tall,dir:o.dir<0?-1:1,from:o.from&&o.from.y>o.y+o.tall*.5?o.from:null,mid:!!o.mid,calm:!!o.calm,make:o.make||'hard',piece:o.piece||null,relic:o.relic||null,k:KIND[o.mid?'mid':'boss'],t:0,beat:0,hitch:0,hero:o.hero||null,turn:(o.x*.013+o.tall*.07+(o.seed||0)*1.7)%6.28,form:FORMS[(o.seed||0)%FORMS.length]};return true;
   }
   function tick(dt){
     if(!show)return;if(show.hitch>0){var wait=Math.min(dt,show.hitch);show.hitch-=wait;dt-=wait;if(!(dt>0))return;}show.t+=dt;
@@ -45,7 +51,7 @@
   /* q 가 없으면 마지막 하나: 몸 전체를 덮는 크기로 두 겹 */
   function burst(x,y,step,q){
     var h=show.tall,k=show.k,g,out;due.push({x:x,y:y,step:step,last:!q,size:q?h*q[2]:h*k.last});
-    if(q){g=line();out=step>2?-1:1;blooms.push({kind:q[3],x:x,y:y,size:h*q[2],rot:q[3]==='splash'?Math.atan2(g.uy*out+.15,g.ux*out)+Math.PI/2:step*2.39,flip:step%2===1,t:0,life:LIFE});return;}
+    if(q){g=line();out=step>2?-1:1;blooms.push({kind:q[3],x:x,y:y,size:h*q[2],rot:q[3]==='splash'?Math.atan2(g.uy*out+.15,g.ux*out)+Math.PI/2:step*2.39,flip:step%2===1,t:0,life:LIFE,small:true});return;}
     /* 보스의 재질마다 다르게 터진다(12-31 4차 심사: 서른 몇 보스가 다 같은 검은 가시 다발로 터졌다). hard 쇠·뼈는 사방으로 곧게 쪼개지고, wet 살·풀은 물먹은 덩이로 철썩 튀고, soft 불·깃·종이는 한쪽으로 휩쓸려 흩날린다 */
     var make=show.make,a=show.turn*1.9;
     if(make==='wet'){
@@ -131,9 +137,11 @@
     var K=kit(),i,b,g=0,big=null,L=null,R,u;if(!K||!show)return;
     c.save();c.globalAlpha=1;
     for(i=0;i<blooms.length;i++)if(blooms[i].last&&blooms[i].t>=0){big=blooms[i];relics(c,big);}
-    if(big){g=big.t/big.life;if(g>HOLLOW_AT&&!show.calm){R=show.tall*show.k.last*.8;L=pool(R);}}
-    if(L){L.setTransform(LAYER_K,0,0,LAYER_K,(R-big.x)*LAYER_K,(R-big.y)*LAYER_K);}
-    for(i=0;i<blooms.length;i++)if(blooms[i].t>=0)spread(L||c,K,blooms[i],!!L);
+    if(big){g=big.t/big.life;if(g>HOLLOW_AT&&!show.calm){R=show.tall*show.k.last*(show.form&&show.form[1]!==1?1.02:.8);L=pool(R);}}
+    if(big)for(i=0;i<blooms.length;i++)if(blooms[i].small&&blooms[i].t>=0)spread(c,K,blooms[i],false);
+    if(L){L.setTransform(LAYER_K,0,0,LAYER_K,(R-big.x)*LAYER_K,(R-big.y)*LAYER_K);shape(L,big);}else if(big){c.save();shape(c,big);}
+    for(i=0;i<blooms.length;i++)if(blooms[i].t>=0&&!(big&&blooms[i].small))spread(L||c,K,blooms[i],!!L);
+    if(big&&!L)c.restore();
     if(L){
       u=clamp((g-HOLLOW_AT)/(HOLLOW_TO-HOLLOW_AT));L.globalCompositeOperation='destination-out';
       for(i=0;i<3;i++){L.globalAlpha=1;K[i===1?'clump':'bloom'](L,big.x,big.y,big.size*(.1+1.16*Math.pow(u,.72))*(i===2?.62:i?.8:1),{rot:show.turn*1.7+i*2.1+.25*u,flip:i%2>0,alpha:clamp(u/.1)});}

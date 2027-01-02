@@ -446,7 +446,7 @@
    c.globalAlpha=1;c.globalCompositeOperation='copy';c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';{const z=d.nap||(d.nap=d.page(W/2,H/2)),o=z.getContext('2d');o.globalAlpha=1;o.globalCompositeOperation='copy';o.imageSmoothingEnabled=true;o.imageSmoothingQuality='high';o.drawImage(even(d),0,0,W/2,H/2);steep(o,z);steep(o,z);c.drawImage(z,0,0,W,H);}
    steep(c,d.cup);if(d.edge){c.globalCompositeOperation='destination-in';c.drawImage(d.edge,0,0);}
    q.globalCompositeOperation='copy';q.drawImage(d.cup,0,0);q.globalCompositeOperation='destination-in';for(const [x,y] of [[RIM,RIM],[-RIM,RIM],[RIM,-RIM],[-RIM,-RIM]])q.drawImage(d.cup,x,y); // 네 쪽으로 밀어도 남는 속
-   c.globalCompositeOperation='destination-out';c.drawImage(k,0,0);c.clearRect(0,0,W,3);c.clearRect(0,H-3,W,3);
+   c.globalCompositeOperation='destination-out';c.drawImage(k,0,0);for(const [y,from] of [[0,4],[H-4,H-5]]){c.globalCompositeOperation='source-over';c.clearRect(0,y,W,4);c.drawImage(d.cup,0,from,W,1,0,y,W,4);} /* 판 끝은 물가가 아니다: 가로 테두리는 지우되, 판 밖으로 이어지는 세로 테두리는 안쪽 줄을 늘여 잇는다. 지우기만 하면 붉은 줄이 판 끝마다 끊겼다(1-3 28차 심사) */
    m.clearRect(0,0,w,h);for(const [p,soft] of on){m.globalAlpha=soft;m.drawImage(p,0,0);}m.globalAlpha=1;
    c.globalCompositeOperation='destination-in';c.drawImage(even(d),0,0,W,H);c.globalCompositeOperation='source-in';c.fillStyle=brush.TONES[brush.omen()];c.fillRect(0,0,W,H);c.globalCompositeOperation='source-over';
    g.globalAlpha=share;g.drawImage(d.cup,0,0);g.globalAlpha=share*.5;g.drawImage(d.cup,0,0);

@@ -466,10 +466,10 @@ html.ink .minimal-hud .hud-boss-meter{height:15px;border-radius:0;background:rgb
   -webkit-mask:url("../media/arcade-v43-ink/hud/bar.webp") 0 0/100% 100% no-repeat;mask:url("../media/arcade-v43-ink/hud/bar.webp") 0 0/100% 100% no-repeat}
 html.ink .minimal-hud .hud-boss-meter i{background:#1d1a20}
 .minimal-hud .hud-boss-meter b{position:absolute;top:0;bottom:0;background:#b8362a}
-html.ink #arcade-hud-high[data-at="mobile"]{filter:drop-shadow(1px 1px 0 rgba(246,238,220,.9)) drop-shadow(-1px -1px 0 rgba(246,238,220,.9))} /* 막대가 검은 공격 위를 지날 때도 또렷한 한지 테로 떨어져 보인다 */
-html.ink #arcade-hud-high[data-at="mobile"]{isolation:isolate}
-html.ink #arcade-hud-high[data-at="mobile"]::before{content:"";position:absolute;inset:-7px -19px -7px -14px;z-index:-1;opacity:0;transition:opacity .2s;background:rgba(246,238,220,.94);-webkit-mask:url("../media/arcade-v43-ink/hud/paper.webp") 50%/100% 100% no-repeat;mask:url("../media/arcade-v43-ink/hud/paper.webp") 50%/100% 100% no-repeat}
-html.ink #arcade-hud-high[data-at="mobile"][data-dark="1"]::before{opacity:.9;inset:0 -12px 0 -11px;transition:none}html.ink #arcade-hud-high[data-at="mobile"][data-dark="2"]::before{opacity:.8}html.ink #arcade-hud-high[data-at="mobile"]:has(.hud-last)::before{bottom:-17px} /* 막대 밑의 찢은 한지: 검은 깃털이나 돌담이 위 여백을 지나가도 남은 체력이 읽힌다(1-1 8차 심사). 바탕이 한지일 때는 보이지 않는다 */
+html.ink #arcade-hud-high:is([data-at="mobile"],[data-at="side"],[data-at="inline"]){filter:drop-shadow(1px 1px 0 rgba(246,238,220,.9)) drop-shadow(-1px -1px 0 rgba(246,238,220,.9))} /* 막대가 검은 공격 위를 지날 때도 또렷한 한지 테로 떨어져 보인다 */
+html.ink #arcade-hud-high:is([data-at="mobile"],[data-at="side"],[data-at="inline"]){isolation:isolate}
+html.ink #arcade-hud-high:is([data-at="mobile"],[data-at="side"],[data-at="inline"])::before{content:"";position:absolute;inset:-7px -19px -7px -14px;z-index:-1;opacity:0;transition:opacity .2s;background:rgba(246,238,220,.94);-webkit-mask:url("../media/arcade-v43-ink/hud/paper.webp") 50%/100% 100% no-repeat;mask:url("../media/arcade-v43-ink/hud/paper.webp") 50%/100% 100% no-repeat}
+html.ink #arcade-hud-high:is([data-at="mobile"],[data-at="side"],[data-at="inline"])[data-dark="1"]::before{opacity:.9;inset:0 -12px 0 -11px;transition:none}html.ink #arcade-hud-high:is([data-at="mobile"],[data-at="side"],[data-at="inline"])[data-dark="2"]::before{opacity:.8}html.ink #arcade-hud-high:is([data-at="mobile"],[data-at="side"],[data-at="inline"]):has(.hud-last)::before{bottom:-17px} /* 막대 밑의 찢은 한지: 검은 깃털이나 돌담이 위 여백을 지나가도 남은 체력이 읽힌다(1-1 8차 심사). 바탕이 한지일 때는 보이지 않는다 */
 html.ink #arcade-hud-high{transition:opacity .16s}html.ink #arcade-hud-high[data-under="1"]{opacity:.62}
 html.ink .minimal-hud .hud-phases{display:inline-flex;flex:none;align-items:center;gap:5px;margin-left:8px}
 html.ink .minimal-hud .hud-phases i{width:9px;height:9px;border-radius:52% 48% 55% 45%;background:#1d1a20}
@@ -553,10 +553,10 @@ html.ink #arcade-stage.compact-combat #arcade-bomb .hue-bud i:first-child{filter
 html.ink #arcade-stage.compact-combat #arcade-bomb .hue-bud i:last-child{clip-path:inset(calc(90% - var(--hue-fill,0%)*.82) 0 0 0)}
 html.ink #arcade-stage.compact-combat #arcade-bomb:is(.hue-ready,.hue-none) .hue-bud{display:none}
 #arcade-stage:not(.compact-combat) #arcade-bloom,#arcade-stage:not([data-mode="playing"]) #arcade-bloom,#arcade-bloom[hidden]{display:none!important}
-html.ink #arcade-stage.compact-combat #arcade-bloom{display:block;width:84px;height:80px;padding:0;border:0;background:none;box-shadow:none;animation:hueRise .38s cubic-bezier(.2,1.5,.5,1) both}
-html.ink #arcade-stage.compact-combat #arcade-bloom i{inset:0 9px 14px;filter:drop-shadow(0 0 1px #fff7e4) drop-shadow(0 0 6px #fff3d2);animation:hueBreath .62s ease-in-out infinite alternate;pointer-events:none}
+html.ink #arcade-stage.compact-combat #arcade-bloom{display:block;width:88px;height:88px;padding:0;border:0;background:none;box-shadow:none;animation:hueRise .38s cubic-bezier(.2,1.5,.5,1) both}
+html.ink #arcade-stage.compact-combat #arcade-bloom i{inset:-6px 0 8px -4px;filter:drop-shadow(0 0 1px #fff7e4) drop-shadow(0 0 6px #fff3d2);animation:hueBreath .62s ease-in-out infinite alternate;pointer-events:none}
 html.ink #arcade-stage.compact-combat #arcade-bloom{transition:opacity .16s}html.ink #arcade-stage.compact-combat #arcade-bloom[data-under="1"]{opacity:.42!important}
-html.ink #arcade-stage.compact-combat #arcade-bloom .pad-label{position:absolute;left:11px;bottom:0;min-width:62px;height:25px;padding:0;justify-content:center;text-align:center;font:800 16px/25px "HapilSerif","Noto Serif KR","Nanum Myeongjo","AppleMyungjo","Batang",serif;color:#fffaf0}
+html.ink #arcade-stage.compact-combat #arcade-bloom .pad-label{position:absolute;left:13px;bottom:0;min-width:62px;height:25px;padding:0;justify-content:center;text-align:center;font:800 16px/25px "HapilSerif","Noto Serif KR","Nanum Myeongjo","AppleMyungjo","Batang",serif;color:#fffaf0}
 html.ink #arcade-stage.compact-combat #arcade-bloom .pad-label::before{background:var(--hue-ink,#184031);opacity:.94}
 @keyframes hueRise{from{transform:translateY(44px) scale(.4);opacity:.2}to{transform:none;opacity:1}}
 @keyframes hueBreath{from{transform:scale(.98)}to{transform:scale(1.12)}}

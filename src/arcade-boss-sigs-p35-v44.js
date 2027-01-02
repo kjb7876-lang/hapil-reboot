@@ -39,14 +39,14 @@
   function lanceArt(c,st,i,K){
     c.globalAlpha=alpha(i);
     if(st.kind==='bar'){var l=i.span,go=i.live?Math.min(1,i.k/9):0,at=.16+.1*i.f+.58*go;if(S.stamp(c,K,'p3_lance',l[0]+(l[2]-l[0])*at,l[1]+(l[3]-l[1])*at,190,Math.atan2(l[3]-l[1],l[2]-l[0])))return;c.beginPath();c.moveTo(l[0],l[1]);c.lineTo(l[2],l[3]);ed(c,K,K.paper,i.live?3:1.4,K.ink);return;}
-    var r=i.rect,x=(r[0]+r[2])/2,fall=i.live?Math.min(1,(i.k+1)/6):0;
-    if(i.live&&fall===1)S.impact(c,K,x,H-18,i.k-5,30,x|0);
-    if(S.stamp(c,K,'p3_lance',x,r[1]+44+22*i.f*(i.live?0:1)+fall*(H-r[1]-130),168,Math.PI/2))return;
+    var r=i.rect,x=(r[0]+r[2])/2,z=Math.round(x/30),deep=-34+40*S.chance(z*2.9); // 창마다 박히는 깊이·기울기·크기가 조금씩 다르고, 끝까지 내려가 박힌 뒤 잠깐 떤다
+    if(i.live&&i.k>=5)S.impact(c,K,x,H-18+deep*.3,i.k-5,30+8*S.chance(z),x|0);
+    if(S.stampV(c,K,'p3_lance',x,i.live?S.lunge(st,i.k,6)-78+(i.k>=5?deep*Math.min(1,(i.k-4)/2)+5*Math.exp(-(i.k-5)/3)*Math.cos((i.k-5)*2.2):0):r[1]+44+22*i.f+10*S.chance(z*4.3),168,Math.PI/2,z,true))return;
     var tip=i.live?H-14:r[1]+(H-r[1])*(.15+.4*i.f);
     c.beginPath();c.moveTo(x,r[1]);c.lineTo(x,tip-22);ed(c,K,K.ink,i.live?3.2:1.8);
     c.beginPath();c.moveTo(x-11,tip-26);c.lineTo(x,tip);c.lineTo(x+11,tip-26);c.closePath();c.fillStyle=K.ink;c.fill();ed(c,K,K.paper,1.2,K.ink);
   }
-  S.define(23,'controller',{cueWarn:'countdown',cueLive:'boltRelease',pose:POSE,art:lanceArt,build:function(p,k,act){
+  S.define(23,'controller',{plunge:6,cueWarn:'countdown',cueLive:'boltRelease',pose:POSE,art:lanceArt,build:function(p,k,act){
     var out=[],w=k.w(84),gap=k.pick([50,46,42]),first=Math.floor(clamp(p.x,0,W-1)/60)&1,beats=act>0?4:3;
     for(var b=0;b<beats;b++)for(var col=0;col<6;col++)if((col&1)===((first+b)&1))
       out.push(k.rect(b*gap,w,16,col*60+1,TOP,col*60+59,H,col<2?{}:{mute:true,quiet:true}));
@@ -225,7 +225,8 @@
   function obeliskArt(c,st,i,K){
     c.globalAlpha=alpha(i);var x=st.x,y=st.y,r=st.r;
     if(st.core){c.beginPath();for(var n=0;n<5;n++){var a=n*1.3+.4;c.moveTo(x,y);c.lineTo(x+Math.cos(a)*r*.9,y+Math.sin(a)*r*.9);}ed(c,K,K.ink,i.live?2:1.3);return;}
-    var h=i.live?1:.3+.5*i.f;if(S.stamp(c,K,'obelisk',x,y+r*.7-r*1.7*h,r*3.4*h,0))return;
+    var z=Math.round(x*.13+y*.07),late=S.chance(z*3.3)*3,h=i.live?1:.3+.5*i.f;if(i.live&&K.brush){h=i.k<late?.8:1+.34*Math.exp(-(i.k-late)/4)*Math.cos((i.k-late)*.5);if(i.k>=late)S.impact(c,K,x,y+r*.55,i.k-late,r*.9,z);} // 돌기둥이 하나씩 땅을 뚫고 제 키를 넘어 솟았다 내려앉는다
+    if(K.brush?S.stampV(c,K,'obelisk',x,y+r*.7-r*1.7*h,r*3.4*h,0,z,false):S.stamp(c,K,'obelisk',x,y+r*.7-r*1.7*h,r*3.4*h,0))return;
     c.beginPath();c.moveTo(x-r*.42,y+r*.55);c.lineTo(x-r*.3,y+r*.55-r*1.5*h);c.lineTo(x,y+r*.55-r*1.9*h);c.lineTo(x+r*.3,y+r*.55-r*1.5*h);c.lineTo(x+r*.42,y+r*.55);c.closePath();
     c.fillStyle=K.paper;c.fill();ed(c,K,K.ink,1.8);c.beginPath();c.moveTo(x,y+r*.4);c.lineTo(x,y+r*.55-r*1.4*h);ed(c,K,K.gray,1);
   }
