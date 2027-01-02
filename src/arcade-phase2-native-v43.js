@@ -62,7 +62,7 @@
   function earlyBundle(){
     if(!early&&bindEarly&&earlyArt&&native()?.SEGMENTS){
       p1Bundle();
-      early=bindEarly(native(),{source:Source,soak,pour,looseEnds,hushed:()=>hushed,bank:(doc,mask,seed,old)=>bank(doc,mask,globalThis.HapilInkBrush,globalThis.HapilInkBrush.omen(),seed,old),more:[late,far,last,rest].filter(Boolean)});
+      early=bindEarly(native(),{source:Source,soak,pour,looseEnds,hushed:()=>hushed,bank:(doc,mask,seed,old)=>bank(doc,mask,globalThis.HapilInkBrush,globalThis.HapilInkBrush.omen(),seed,old,.5),more:[late,far,last,rest].filter(Boolean)});
       earlySlots=Object.values(early.specs).filter(e=>panels[e.theme]).map(e=>Object.freeze({...e,segment:e.seg,role:e.role==='mid'?'midboss':e.role,mid:e.role==='mid',themes:Object.freeze([e.theme]),p1:true,early:true}));
       // 새로 그린 구간에서는 옛 공격(26스테이지 문짝·좌표, 1스테이지 잔뿌리)이 물러난다
       extraSlots=(extraSlots||[]).filter(e=>!earlySlots.some(n=>n.segment===e.segment));
@@ -410,14 +410,19 @@
   // 줄인 모양에서 판을 얼마나 덮는지 어림한다. 못 읽으면(검사·보안) 좁은 것으로 본다
   function coverOf(c){try{const q=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let n=0;for(let i=3;i<q.length;i+=4)n+=q[i];return n/(q.length/4)/255;}catch(e){return 0;}}
   // 가장자리 안쪽 한 뼘에 마른 붓결을 두른다: 속을 비운 만큼 위험한 쪽이 어느 쪽인지 여기서 읽힌다
-  function bank(doc,mask,brush,tone,seed,old){
-    const W=mask.width,H=mask.height,w=Math.round(W/20),h=Math.round(H/20),mk=(a,b)=>{const q=doc.createElement('canvas');q.width=a;q.height=b;return q;},c=old?.c||mk(W,H),t=old?.t||mk(w+2,h+2),g=c.getContext('2d'),q=t.getContext('2d');if(!g||!q)return null;
+  // z: 붓결 판의 크기. 프레임마다 다시 두르는 움직이는 앞머리(early)는 반으로 줄여 칠한다
+  function bank(doc,mask,brush,tone,seed,old,z=1){
+    const W=mask.width,H=mask.height,w=Math.round(W/20),h=Math.round(H/20),mk=(a,b)=>{const q=doc.createElement('canvas');q.width=a;q.height=b;return q;},cw=Math.round(W*z),ch=Math.round(H*z),c=old?.c||mk(cw,ch),t=old?.t||mk(w+2,h+2),g=c.getContext('2d'),q=t.getContext('2d');if(!g||!q)return null;
     // 한 줄 넓은 작은 판에 옮겨 판 끝의 줄을 밖으로 이어 둔다: 판의 끝은 물가가 아니다
     q.globalCompositeOperation='source-over';q.globalAlpha=1;q.clearRect(0,0,w+2,h+2);q.drawImage(mask,0,0,W,H,1,1,w,h);
     q.drawImage(mask,0,0,2,H,0,1,1,h);q.drawImage(mask,W-2,0,2,H,w+1,1,1,h);q.drawImage(mask,0,0,W,2,1,0,w,1);q.drawImage(mask,0,H-2,W,2,1,h+1,w,1);
     q.globalCompositeOperation='destination-in';for(let i=0;i<4;i++)q.drawImage(t,[1,-1,0,0][i],[0,0,1,-1][i]);
-    g.globalAlpha=1;g.globalCompositeOperation='copy';g.drawImage(mask,0,0);g.globalCompositeOperation='destination-out';g.imageSmoothingEnabled=true;for(let i=0;i<2;i++)g.drawImage(t,1,1,w,h,0,0,W,H);
-    g.globalCompositeOperation='source-in';g.fillStyle=brush.TONES[tone];g.fillRect(0,0,W,H);g.globalCompositeOperation='source-over';comb(brush,[c],seed+3);return {c,t};
+    g.globalAlpha=1;g.imageSmoothingEnabled=true;g.globalCompositeOperation='copy';if(z===1)g.drawImage(mask,0,0);else g.drawImage(mask,0,0,cw,ch);g.globalCompositeOperation='destination-out';for(let i=0;i<2;i++)g.drawImage(t,1,1,w,h,0,0,cw,ch);
+    g.globalCompositeOperation='source-in';g.fillStyle=brush.TONES[tone];g.fillRect(0,0,cw,ch);g.globalCompositeOperation='source-over';if(z===1){comb(brush,[c],seed+3);return {c,t};}
+    // 프레임마다 두르는 판의 붓결은 한 번만 구워 두고 덜어 낸다
+    let nap=old?.nap;
+    if(!nap){const f=mk(W,H),a=f.getContext('2d');a.fillRect(0,0,W,H);comb(brush,[f],seed+3);nap=mk(cw,ch);const b=nap.getContext('2d');b.fillRect(0,0,cw,ch);b.globalCompositeOperation='destination-out';b.drawImage(f,0,0,cw,ch);}
+    g.globalCompositeOperation='destination-out';g.drawImage(nap,0,0);g.globalCompositeOperation='source-over';return {c,t,nap};
   }
   // 고른 물감 면에 마른 붓이 지나간 결을 낸다(1-3: 39스테이지의 넓은 띠가 붉은 색지 한 장처럼 보였다). 가장자리의 줄은 그대로라 어디까지인지는 또렷하다
   function comb(brush,sheets,seed){
