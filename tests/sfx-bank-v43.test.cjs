@@ -35,3 +35,8 @@ test('loudness follows weight: a boss falling > a bomb > a hit > a warning > a k
  const db=n=>Audio.CLIPS[n][1];
  assert(db('bossDown')>db('kill'));assert(db('bomb')>db('kill'));assert(db('hurt')>db('warning'));assert(db('warning')>db('graze'));assert(db('kill')>db('graze'));assert(db('crush')>db('kill'));
 });
+
+test('the time bomb pops with a recorded ember, smaller than a falling mob',()=>{
+ const [clips,db]=Audio.CLIPS.tbBoom;assert.deepEqual(clips,Audio.CLIPS.bossBurst[0]);
+ assert(db<Audio.CLIPS.kill[1]&&db<Audio.CLIPS.bossBurst[1]&&db>Audio.CLIPS.graze[1]);
+});

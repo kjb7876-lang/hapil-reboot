@@ -99,7 +99,7 @@
     weaponThrow:[['throw1','throw2'],-23.6,.04],warning:[['horn'],-26.6,0],charge:[['charge'],-28.2,.02],laserWarn:[['laserWarn'],-28.8,.02],
     gateClang:[['gate'],-19.6,.04],inkSwell:[['swell1','swell2'],-29.2,.05],summon:[['summon'],-29.7,.02],heartbeat:[['heart'],-27.7,0],
     kill:[['kill1','kill2','kill3'],-25.8,.05],grooveAccent:[['wood'],-22.3,0],groove:[['wood'],-27.3,0],brushStroke:[['page'],-34.9,.06],
-    uiTap:[['tap'],-26.6,.03],uiPage:[['page'],-37.9,.04],graze:[['flick'],-35.3,.12]
+    tbBoom:[['burst1','burst2'],-28.5,.06],uiTap:[['tap'],-26.6,.03],uiPage:[['page'],-37.9,.04],graze:[['flick'],-35.3,.12]
   };
   // 가야금 다섯 음(MIDI): 배경음 곡마다 음계가 다르다(boss 미, boss2 라, boss3·final 레 계면조. 도중 곡 field 라 계면조, field2 미 메나리, field3 레 경토리, field4 솔 평조)
   var STRINGS={field:[60,62,64,67,69],field2:[60,62,64,67,69],field3:[62,64,66,69,71],field4:[60,62,64,67,69],boss:[62,64,67,69,71],boss2:[62,64,67,69,72],boss3:[62,65,67,69,72],final:[62,65,67,69,72]};
@@ -267,6 +267,8 @@
       laserFire:function(d,l,c){clips(d,'laserFire',1,Math.min(2,((c.count||1)-1)*.4));},
       // 보스가 터져 나갈 때 먹 불꽃 하나마다 장구 채편을 한 번씩, 한 음씩 높여 친다(타닥닥 몰아치는 북). 마지막 큰 불꽃은 두 가죽을 함께 친다.
       bossBurst:function(d,l){clips(d,'bossBurst');var now=clock();rollStep=now-rollAt<400?Math.min(6,rollStep+1):0;rollAt=now;janggu(d,'deok',l*1.2,Math.pow(2,rollStep/12));},
+      // 시간폭탄: 보스 먹 불꽃 조각을 짧고 높게 틀어 작은 터짐으로 쓰고, 째깍 하나를 잇는다. 합성음보다 목소리도 적게 쓴다.
+      tbBoom:function(d,l){clips(d,'tbBoom',1.2);clockTick(d,l*.5,.9,.06);},
       bossBloom:function(d,l){clips(d,'bossBloom');janggu(d,'kung',l*.8);janggu(d,'deok',l*.9);}
     };
     var jitter=0;function vary(){jitter=(jitter+1)%5;return 1+(jitter-2)*.035;}
