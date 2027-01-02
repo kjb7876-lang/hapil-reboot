@@ -19,7 +19,8 @@
       if(!i.live){ex=d>0?st.x1+st.vx*st.active:st.x0+st.vx*st.active;c.beginPath();c.moveTo(d>0?6:W-6,TOP+40);c.lineTo(ex,TOP+40);c.moveTo(ex-d*10,TOP+32);c.lineTo(ex,TOP+40);c.lineTo(ex-d*10,TOP+48);c.setLineDash([5,6]);ed(c,K,K.ink,1.6);c.setLineDash([]);return;}
       // 장막: 천의 주름이 가장자리로 갈수록 촘촘하고, 앞선 끝단이 두껍게 접힌다
       for(var fx=ex-d*20,fn=0;d>0?fx>r0[0]:fx<r0[2];fx-=d*(17+fn*6),fn++)S.taper(c,K,S.path(fx,TOP-6,fx-d*6,K.low+6,34,d*(6+S.chance(fn)*8)),function(t,q){return (.9+1.5*S.chance(fn+2))*(.45+.75*S.chance(q*3+fn));},{rim:0,dry:0,col:K.paper,fade:.62-.05*Math.min(8,fn)});
-      S.taper(c,K,S.path(ex-d*7,TOP-6,ex-d*7,K.low+6,22),function(t,q){return 6.6+(S.chance(q*7)-.5)*2.6;},{rim:4.4,dry:.6,flat:true,seed:3});return;}
+      var hem=[],hy;for(hy=TOP-6;hy<=K.low+20;hy+=15)hem.push([ex-d*(8+4.2*Math.sin(hy/43+i.k*.16)+2.6*Math.sin(hy/17-i.k*.11)),hy]); // 끝단은 밀려오며 물결친다: 곧은 띠는 널빤지로 보였다(1-2 22차 심사 미술)
+      S.taper(c,K,hem,function(t,q){return (5+2.4*Math.sin(t*13+i.k*.13)+1.2*Math.sin(t*37))*Math.min(1,t*9+.05);},{rim:3.4,dry:0,flat:true,seed:3});return;}
     var r=i.rect,n=Math.max(1,Math.round((r[2]-r[0])/40)),tip=i.live?H-12:r[1]+(H-r[1])*(.18+.4*i.f);c.globalAlpha=alpha(i);
     var plunge=i.live?Math.min(1,(i.k+1)/7):0,ly=r[1]+34+22*i.f*(i.live?0:1)+plunge*(H-r[1]-120);
     if(i.live&&plunge===1)S.impact(c,K,(r[0]+r[2])/2,ly+104,i.k-6,46,5);

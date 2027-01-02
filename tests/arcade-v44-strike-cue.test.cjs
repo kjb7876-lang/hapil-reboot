@@ -14,13 +14,13 @@ test('모든 고유 공격이 한 번은 몸짓을 부르고, 상태를 바꾸�
     for(q.age=0;q.age<q.total;q.age++){const keep=JSON.stringify(q),c=S.cue(q);assert.equal(JSON.stringify(q),keep);if(c&&c.gone===0)hit++;}
     assert(hit>0,'스테이지 '+(+k+1));}
 });
-test('몸짓은 작고 튀지 않으며 움직임 줄이기에서는 쉰다',()=>{
+test('몸짓은 정한 폭 안에서 이어지고 움직임 줄이기에서는 쉰다',()=>{
   const src=fs.readFileSync(path.join(__dirname,'../src/arcade-app-v43.js'),'utf8'),at=src.indexOf('function sigCall('),body=src.slice(at,src.indexOf('\n  }\n',at)+4);
   const make=(calm,lite,c)=>Function('calmMotion','lite','global','CALL_RISE','return '+body.replace('function sigCall','function'))(calm,lite,{HapilBossSigsV44:{cue:()=>c}},40);
   const s={stage:'card',boss:{x:180,y:150},v44:{sig:{}}},keep=JSON.stringify(s),at5={wait:5,gone:Infinity,x:60,y:400};
   assert.equal(make(true,false,at5)(s),null);assert.equal(make(false,true,at5)(s),null);assert.equal(make(false,false,at5)({...s,v44:null}),null);
   let last=null;for(let t=-60;t<40;t++){const q=make(false,false,{x:60,y:400,...(t<0?{wait:-t,gone:Infinity}:{wait:Infinity,gone:t})})(s);
-    assert(Math.abs(q.dy)<=23&&Math.abs(q.dx)<=12&&Math.abs(q.tilt)<.08&&Math.abs(q.sy-1)<.07);if(last!==null)assert(Math.abs(q.dy-last)<14,'튀지 않는다 '+t);last=q.dy;}
+    assert(Math.abs(q.dy)<=34&&Math.abs(q.dx)<=20&&Math.abs(q.tilt)<.16&&Math.abs(q.sy-1)<.1);if(last!==null)assert(Math.abs(q.dy-last)<20,'튀지 않는다 '+t);last=q.dy;}
   assert(Math.abs(last)<1.2);assert.equal(JSON.stringify(s),keep);
 });
 

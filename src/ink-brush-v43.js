@@ -33,7 +33,7 @@
     img=new root.Image();img.decoding='async';img.src=SRC;
     slabImg=new root.Image();slabImg.decoding='async';slabImg.src=SLAB;
   }
-  var SLAB='media/arcade-v43-ink/slab.webp?v=20270131-woodcut',SLAB_SIZE=640,slabImg=null,slabCut=null,slabFill=null;
+  var SLAB='media/arcade-v43-ink/slab.webp?v=20270203-strike',SLAB_SIZE=640,slabImg=null,slabCut=null,slabFill=null;
   function ready(){return !!(img&&img.complete&&img.naturalHeight>=SIZE[1]);} // 예전 판(높이 896)이 캐시에 남아 있으면 번진 띠 칸이 없다
   function canvas(w,h){var c=root.document.createElement('canvas');c.width=w;c.height=h;return c;}
   // 색을 입힌 판. 색마다 한 번만 만든다.
@@ -262,7 +262,7 @@
   function slab(c,x0,y0,x1,y1,o){
     var w=x1-x0,h=y1-y0;if(!(w>4&&h>4)||!ready())return false;
     if(!slabFill&&!(soaked()&&(slabFill=c.createPattern(slabCut,'repeat'))))return false;
-    var seed=opt(o,'seed',0)|0,a=c.globalAlpha*opt(o,'alpha',1),free=opt(o,'free',false),amp=opt(o,'wave',Math.min(3.2,Math.min(w,h)*.05)),n=0,i,j,m,e,t;
+    var seed=opt(o,'seed',0)|0,a=c.globalAlpha*opt(o,'alpha',1),free=opt(o,'free',false),amp=opt(o,'wave',Math.min(3.2,Math.min(w,h)*.05)),n=0,i,j,m,e,t,swell=0;
     // 네 변: 시작점, 가는 쪽, 바깥쪽
     var side=[[x0,y0,1,0,w,0,-1,!free&&y0<=1],[x1,y0,0,1,h,1,0,!free&&x1>=W-1],[x1,y1,-1,0,w,0,1,!free&&y1>=H-1],[x0,y1,0,-1,h,-1,0,!free&&x0<=1]];
     /* 기필과 수필(1-1 9차 심사 두 분야: 넓은 먹 면이 네모난 검은 판으로 보였다): 길과 나란한 두 변은 맞는 자리의 경계라 또렷하게 두고, 붓을 대고 뗀 쪽(위와 아래 끝)은 선을 두르지 않는다.
@@ -271,19 +271,19 @@
     function walk(skip){ // skip: 붓 자국이 대신하는 변은 건너뛴다
       c.beginPath();n=0;
       for(i=0;i<4;i++){var q=side[i];if(skip&&(i===0&&up||i===2&&down)){n=0;continue;}m=q[7]?1:Math.max(2,Math.min(60,Math.round(q[4]/11)));
-        for(j=0;j<(skip?m+1:m);j++,n++){t=j/m*q[4];e=q[7]?1:i===0&&up||i===2&&down?0:amp*(Math.sin(t*.043+seed+i*2.1)*.55+Math.sin(t*.117+seed*1.7+i)*.3+Math.sin(t*.41+seed*.3+i*5)*.25)*(j?1:.3);c[n?'lineTo':'moveTo'](q[0]+q[2]*t+q[5]*e,q[1]+q[3]*t+q[6]*e);}}
+        for(j=0;j<(skip?m+1:m);j++,n++){t=j/m*q[4];e=q[7]?1:i===0&&up||i===2&&down?0:amp*(Math.sin(t*.043+seed+i*2.1)*.55+Math.sin(t*.117+seed*1.7+i)*.3+Math.sin(t*.41+seed*.3+i*5)*.25)*(j?1:.3);if(swell&&!q[7])e+=Math.max(0,1.5+2.1*Math.sin(t*.071+seed*2.3+i*1.9)+1.5*Math.sin(t*.19+seed+i)+.8*Math.sin(t*.53+i*3));c[n?'lineTo':'moveTo'](q[0]+q[2]*t+q[5]*e,q[1]+q[3]*t+q[6]*e);}}
       if(!skip)c.closePath();
     }
     c.save();c.lineJoin='round';
-    if(up||down)walk(true);else walk();
-    c.globalAlpha=a*opt(o,'halo',.85);c.strokeStyle=TONES.paper;c.lineWidth=5.5;c.stroke();
+    // 먹 둘레에 비친 한지: 굵기가 한결같은 크림색 줄은 벡터 도형의 테두리로 보였다 → 변을 따라 두꺼워졌다 사라졌다 한다(1-2 22차 심사 미술)
+    swell=1;if(up||down)walk(true);else walk();swell=0;c.globalAlpha=a*opt(o,'halo',.85);c.strokeStyle=c.fillStyle=TONES.paper;if(!(up||down))c.fill();c.lineWidth=up||down?3.4:1.6;c.stroke();
     walk();
     c.save();c.clip();c.globalAlpha=a;c.translate(x0-(seed*97%320),y0-(seed*61%320));c.scale(.5,.5);c.fillStyle=slabFill;c.fillRect((x0-1-(x0-(seed*97%320)))*2-12,(seed*61%320)*2-12,w*2+24,h*2+24);c.restore();
     if(opt(o,'grain',true)&&Math.min(w,h)>=40)bristle(c,x0,y0,x1,y1,w,h,a,seed,h>w?up?-1:down?1:0:0);
     if(up||down){c.save();c.clip();c.globalAlpha=a;for(i=0;i<2;i++)if(i?down:up){e=Math.min(150,h*.5);t=c.createLinearGradient(0,i?y1:y0,0,i?y1-e:y0+e);t.addColorStop(0,'rgba(33,30,36,.9)');t.addColorStop(.35,'rgba(33,30,36,.5)');t.addColorStop(1,'rgba(33,30,36,0)');c.fillStyle=t;c.fillRect(x0-5,i?y1-e:y0-5,w+10,e+5);}c.restore();} // 붓을 댄 자리에는 먹이 가장 많다: 가닥과 면이 한 획으로 이어진다
     // 가장자리에 고인 먹: 안쪽으로 옅게 풀린다
     c.strokeStyle='#120f14';c.save();c.clip();if(up||down)walk(true);c.globalAlpha=a*.26;c.lineWidth=24;c.stroke();c.globalAlpha=a*.42;c.lineWidth=9;c.stroke();c.restore();
-    if(up||down)walk(true);c.globalAlpha=a*.95;c.lineWidth=2.6;c.stroke();
+    if(up||down)walk(true);c.strokeStyle='#120f14';c.globalAlpha=a*.95;c.lineWidth=2.2;c.stroke();
     if(up)crown(c,x0,x1,y0,-1,a,seed);if(down)crown(c,x0,x1,y1,1,a,seed+5);
     c.restore();return true;
   }
@@ -415,13 +415,14 @@
     if(vertical)c.transform(1,0,0,back?-1:1,x0,back?y1:y0);else c.transform(0,1,back?-1:1,0,back?x1:x0,y0);
     if(!opt(o,'brushOnly',false)){
       /* 12-31 심사("붉은 판이 화면을 덮는다, 정작 맞을 때 옅어진다"): 속은 배경이 비치게 옅은 물, 맞을 자리의 끝은 양쪽에 진한 붓 획. 다 차오를수록 획이 굵고 진해진다 */
-      var broad=short>48?Math.max(.46+.2*warm,48/short):1,rimW=Math.min(3.1,1.2+short*.022)*(.85+.4*t);
+      var broad=short>48?Math.max(.46+.2*warm,48/short):1,rimW=Math.min(3.1,1.7+short*.022)*(.85+.4*t);
       /* 아주 넓은 자리는 흰 서리 대신 옅은 먹을 먼저 깔아 바닥을 어둡게 누른다(1-2 18차 심사 구도·UX: 40스테이지 양옆의 위험한 바닥이 가운데 안전한 길과 같은 밝기였다). 위험은 어둡고 안전은 밝다 */
       if(short>110&&hot==='red'){c.globalAlpha=a*(.4+.1*t);stain(c,'ink',short,long,seed+1,head);}else{if(hot==='red'&&short>24&&warm>.2){c.globalAlpha=a*(.16+.5*(warm-.2))*(.75+.25*t);stain(c,'ink',short,long,seed+1,head);}c.globalAlpha=a*.64*(1-.6*warm)*(broad+(1-broad)*.6);stain(c,'frost',short,long,seed+1,head);} // 살구빛 바닥에서는 먼저 먹으로 한 겹 눌러 안전한 길보다 어둡게 한다(1-2 19차 심사 조명: 12스테이지의 위험한 칸과 안전한 칸이 같은 밝기였다)
-      c.globalAlpha=a*(.4+.2*t)*(broad+(1-broad)*.3*late);stain(c,hot,short,long,seed,head);
+      c.globalAlpha=Math.min(.86,a*(.4+.2*t)*(broad+(1-broad)*.3*late)*(1+.65*warm));stain(c,hot,short,long,seed,head);
       /* 넓은 자리는 두 긴 변에서 안으로 인주가 번진다(1-1 15차 심사 조명 "예고의 세기가 들쭉날쭉하고 살구색 바탕에서 묻힌다"): 면 전체를 짙게 덮지 않고도 어디까지가 맞을 자리인지 변이 먼저 읽힌다. 바탕이 따뜻한 색이면(warm) 더 짙다 */
       if(short>44&&hot==='red'){var soft=edgeOf(),in1=Math.min(46,short*.34);c.globalAlpha=Math.min(1,a*(.34+.2*t+.2*warm));c.drawImage(soft,0,0,32,8,0,head?4:-8,in1,long-(head?6:-6));c.save();c.translate(short,0);c.scale(-1,1);c.drawImage(soft,0,0,32,8,0,head?4:-8,in1,long-(head?6:-6));c.restore();}
       c.globalAlpha=full*(.66+.3*t)*(1-.25*hush);seg(c,1.2,head?3:-6,1.2,long-3,rimW,{tone:hot,under:0,seed:seed+2,one:long<420});seg(c,short-1.2,long-3,short-1.2,head?3:-6,rimW,{tone:hot,under:0,seed:seed+5,one:long<420});
+      if(short>30&&long>110){var e0=c.globalAlpha,u=function(n){n=Math.sin((seed+n)*12.9898)*43758.5453;return n-Math.floor(n);};for(var ei=0;ei<4;ei++){var far=long*(.08+.5*u(ei)),run=long*(.16+.3*u(ei+4)),ex=ei%2?short-3.4-2.6*u(ei+8):3.4+2.6*u(ei+8);c.globalAlpha=e0*(.3+.35*u(ei+12));seg(c,ex,far,ex+(u(ei+16)-.5)*4,Math.min(long-4,far+run),rimW*(.8+1.3*u(ei+20)),{tone:hot,under:0,seed:seed+ei,one:true});}c.globalAlpha=e0;} // 덧댄 붓 자국: 자로 그은 두 줄은 판정 상자로 보였다(1-2 22차 심사 미술)
     }
     if(t>.02&&!opt(o,'wash',false)){
       c.globalAlpha=a*(.4+.24*t)*(calm+(1-calm)*.45*late); // 넓은 띠는 옅게 자라다가 맞기 직전에만 한 번 짙어진다(12-31 2차 심사: 붉은 판이 화면의 넷 중 하나를 내내 덮었다)

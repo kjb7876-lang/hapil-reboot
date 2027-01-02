@@ -380,7 +380,8 @@
   }
   function coinScene(c,q,T,K){
     var o=q.strokes.origin;if(!o)return;
-    for(var b=0;b<o.beats;b++){var t=T-b*o.gap;if(t>=0&&t<o.w){var odd=(b&1)===0;lit(c,K,o.x+(odd?o.dir*o.T:0),o.y,o.T,t/o.w,b);S.hint(c,K,o.x+(odd?o.dir*o.T:0)+o.T/2,o.y+o.T/2,o.T/2-9,t/o.w);}}
+    for(var b=0;b<o.beats;b++){var t=T-b*o.gap,late=b?o.w-o.gap+20:0;if(t>=late&&t<o.w){var odd=(b&1)===0,f=(t-late)/Math.max(1,o.w-late);lit(c,K,o.x+(odd?o.dir*o.T:0),o.y,o.T,f,b);S.hint(c,K,o.x+(odd?o.dir*o.T:0)+o.T/2,o.y+o.T/2,o.T/2-9,f);}}
+    K.hinted=true; // 앞 박의 금화가 다 쏟아진 뒤에야 다음 칸을 짚는다: 지금 맞는 검은 칸 위에 초록 고리가 떠 있었다(1-2 22차 심사 UX)
   }
   S.define(16,'p2_mammon',{props:['p2_goldcoin'],scene:coinScene,cueWarn:'grooveAccent',cueLive:'seal',pose:[W/2,118],art:coinArt,build:function(p,k,act){
     var out=[],T=92,w=k.w(86),gap=k.pick([64,58,52]),ox=p.x-T/2,oy=clamp(p.y,TOP+T,H-T)-T/2,beats=act>0?4:3;
