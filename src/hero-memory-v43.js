@@ -518,6 +518,9 @@
     }
     g.restore();
   }
+  /* 서하의 마지막 한 획이 가르는 쪽(1-2 20차 심사 연출: 필살을 몇 번 써도 늘 같은 각도였다): 쓸 때마다 가파르게, 누워서, 반대쪽에서 벤다. 같은 필살 안에서는 바뀌지 않는다 */
+  var CUTS=[[-.608,.794],[.66,.751],[-.86,.51],[.37,.929],[-.33,.944],[.84,.543]],cutTurn=-1;
+  function cutWay(o){if(!o.cutWay)o.cutWay=CUTS[(cutTurn=(cutTurn+1)%CUTS.length)];return o.cutWay;}
   function paintStorm(g,K,o,age,W,H,t,S){
     var lv=o.lv,cx=W/2,cy=H*.4,tone=kitTone(false),deep=inkRed?RED_DARK:null,i,k,c,out=Math.max(0,Math.min(1,(S.hit-.14)/.6)),still=S.hit>0?Math.sin(S.hit*62)*.045*Math.exp(-S.hit*8):0; // 열두 시를 친 바늘이 부르르 떨다 멈춘다
     if(lv>=3)for(i=0;i<Math.min(o.duo?1:2,lv-2);i++){ // 3단계부터 화면 가장자리에서 큰 톱니가 맞물려 돈다
@@ -550,8 +553,8 @@
       for(k=0;k<3;k++){var sr=st.r+k*2.09,sd=hit?9:9+(.09-sa)*520;K.put(g,'hour',st.x+Math.cos(sr)*sd,st.y+Math.sin(sr)*sd,30+lv*2.4,{rot:sr-Math.PI/2,alpha:(1-su)*1,tone:deep});}
       if(hit)K.put(g,'burst',st.x,st.y,(30+lv)*(.7+.5*Math.min(1,(sa-.09)*8)),{rot:st.r*1.7,alpha:(1-su)*.4,tone:washTone()});}
     if(S.hit>=-REACH&&S.hit<STRIKE_LIFE){ // 오른쪽 위에서 왼쪽 아래로, 마지막으로 바늘이 꽂힌 과녁을 지나 전장을 가르는 한 획
-      var su2=S.hit,aim=null,ux=-.608,uy=.794;for(i=o.strikes.length-1;i>=0;i--)if(!aim||o.strikes[i].t>=aim.t)aim=o.strikes[i];
-      aim=strikeAim(o,S.state,aim?aim.x:o.x,aim?aim.y:o.y);var ax=aim[0],ay=aim[1],t0=Math.max(96,Math.min((W-10-ax)/-ux,(ay-12)/uy)),t1=Math.min((ax+36)/-ux,(H+20-ay)/uy); // 붓을 누른 머리가 판 안에서 보이게(밖에서 시작하면 나란한 띠로만 보인다)
+      var su2=S.hit,aim=null,way=cutWay(o),ux=way[0],uy=way[1];for(i=o.strikes.length-1;i>=0;i--)if(!aim||o.strikes[i].t>=aim.t)aim=o.strikes[i];
+      aim=strikeAim(o,S.state,aim?aim.x:o.x,aim?aim.y:o.y);var ax=aim[0],ay=aim[1],t0=Math.max(96,Math.min(ux<0?(W-10-ax)/-ux:(ax-10)/ux,(ay-12)/uy)),t1=Math.min(ux<0?(ax+36)/-ux:(W+36-ax)/ux,(H+20-ay)/uy); // 붓을 누른 머리가 판 안에서 보이게(밖에서 시작하면 나란한 띠로만 보인다)
       if(su2>=0)burstOut(g,K,ax,ay,su2,200+lv*16,lv,tone,.7,'hour');strikeHit(g,ax,ay,Math.atan2(uy,ux),su2,170+lv*13,true);strikeCut(g,ax-ux*t0,ay-uy*t0,Math.atan2(uy,ux),t0+t1,72+lv*6,su2,3);}
   }
   function drawTimeBomb(g,o,age,W,H,t,s){

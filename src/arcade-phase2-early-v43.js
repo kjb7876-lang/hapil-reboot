@@ -391,6 +391,25 @@
  }
  // 흐린 끝을 세운다: 겹쳐 지우고 겹쳐 칠하기를 번갈면 가운데를 지키면서 끝만 가팔라진다(native 의 crisp 와 같다. 1-2 17차 심사 다섯 분야: 흐린 분홍 면이라 어디까지 맞는지 모른다)
  function steep(g,image){g.globalAlpha=1;for(const how of ['destination-in','source-over','source-over','destination-in']){g.globalCompositeOperation=how;g.drawImage(image,0,0);}g.globalCompositeOperation='source-over';}
+ /* 금이 가는 공격(52스테이지)의 예고. 사방으로 벌어진 금을 물로 이으면 지도처럼 생긴 붉은 면이 되어 어디가 금인지 몰랐다(20차 심사 UX·VFX).
+    터질 금과 같은 그림을 붉게 한 장 구워 두고, 터질 점에서 바깥으로 자라게 드러낸다. 둘레의 물은 옅은 기운으로만 남는다. 맞을 자리는 그대로다 */
+ const veined=new WeakMap();
+ function veins(ctx,e,t,list){
+  const doc=ctx.canvas.ownerDocument,brush=root.HapilInkBrush;
+  for(const k of list){
+   const n=t-k.T;if(n<-k.lead||n>=10)continue;
+   let c=veined.get(k);
+   if(!c){
+    c=doc.createElement('canvas');c.width=W*2;c.height=H*2;const g=c.getContext('2d');if(!g)return;g.scale(2,2);
+    const on=k.parts(k.live-1).filter(a=>!a.pale);for(const a of on)part(g,e,whole(a),'ink');
+    g.globalCompositeOperation='source-in';g.fillStyle=brush.TONES[brush.omen()];g.fillRect(0,0,W,H);g.globalCompositeOperation='source-over';
+    c.at=[on[0].x,on[0].y];veined.set(k,c);
+   }
+   const u=fit01((n+k.lead+1)/k.lead),far=24+500*Math.pow(u,.62);
+   ctx.save();ctx.beginPath();ctx.arc(c.at[0],c.at[1],far,0,Math.PI*2);ctx.clip();
+   ctx.globalAlpha=(.5+.45*u)*fit01((n+k.lead+1)/6)*(n>0?1-n/10:1);ctx.drawImage(c,0,0,W,H);ctx.restore();
+  }
+ }
  function tide(ctx,e,t){
   const list=e.plan.strikes.filter(k=>k.how==='free');if(!list.length)return;
   const doc=ctx.canvas.ownerDocument,brush=root.HapilInkBrush;
@@ -400,7 +419,8 @@
   let d=tides.get(e);if(!d)tides.set(e,d=dam(doc,list,e.plan.timing[0]));
   if(t>=d.end+DRY)return;
   if(!d.wet&&d.built!==t){d.built=t;build(doc,e,d,t);}
-  if(d.wet&&d.settled&&t>=d.at&&t-d.at<STILL){ctx.globalAlpha=1;ctx.drawImage(d.sheet,0,0);return;} // 물빛은 천천히 바뀐다: 두 틱에 한 번만 새로 칠한다
+  const vein=attacks[e.seg].vein,show=()=>{ctx.globalAlpha=vein?.42:1;ctx.drawImage(d.sheet,0,0);if(vein)veins(ctx,e,t,list);ctx.globalAlpha=1;};
+  if(d.wet&&d.settled&&t>=d.at&&t-d.at<STILL){show();return;} // 물빛은 천천히 바뀐다: 두 틱에 한 번만 새로 칠한다
   const m=d.map.getContext('2d'),c=d.cup.getContext('2d'),g=d.sheet.getContext('2d'),w=d.map.width,h=d.map.height,mix=d.wet?fit01((t-d.since+1)/10):0;
   g.globalAlpha=1;g.clearRect(0,0,W,H);d.at=t;d.settled=mix===1;
   const dye=(image,share,deep,far=1)=>{ // deep(u): 맞기까지 u(0 첫 예고만큼 멀다 .. 1 지금) 인 자리의 진하기. 어느 한 방이든 같은 잣대라 진한 쪽이 먼저 맞는다. image 가 없으면 고른 붉은빛
@@ -431,10 +451,10 @@
    c.globalCompositeOperation='destination-in';c.drawImage(even(d),0,0,W,H);c.globalCompositeOperation='source-in';c.fillStyle=brush.TONES[brush.omen()];c.fillRect(0,0,W,H);c.globalCompositeOperation='source-over';
    g.globalAlpha=share;g.drawImage(d.cup,0,0);g.globalAlpha=share*.5;g.drawImage(d.cup,0,0);
   };
-  dye(null,1-mix,u=>.3+.3*u*u);if(mix<1)front(.8*(1-mix)); // 가장자리 그림을 굽는 동안에도 끝은 또렷하게 // 물이 다 구워지기 전에도 첫 순간부터 또렷하게: 옅으면 두 겹이 자리를 바꾸는 동안 붉은빛이 꺼진다
-  if(mix){dye(d.wet.pool,mix,u=>.5+.26*u);dye(d.wet.deep,mix,u=>.06+.7*Math.pow(u,2.2));if(!d.core)d.core=hollow(d);g.globalCompositeOperation='destination-out';g.globalAlpha=(d.clear||CORE)*mix;g.drawImage(d.core,0,0,W,H);g.globalCompositeOperation='source-over';dye(null,mix,u=>.5*Math.pow(u,3));dye(d.rim,mix,()=>.92,RIM_AHEAD);front(mix);} // 붓결(strokes)은 넓은 물에 겹치면 세로줄 커튼이 된다: 번진 물 두 겹과, 닥칠수록 짙어지는 한 겹
+  dye(null,1-mix,u=>.3+.3*u*u);if(mix<1&&!vein)front(.8*(1-mix)); // 가장자리 그림을 굽는 동안에도 끝은 또렷하게 // 물이 다 구워지기 전에도 첫 순간부터 또렷하게: 옅으면 두 겹이 자리를 바꾸는 동안 붉은빛이 꺼진다
+  if(mix){dye(d.wet.pool,mix,u=>.5+.26*u);dye(d.wet.deep,mix,u=>.06+.7*Math.pow(u,2.2));if(!d.core)d.core=hollow(d);g.globalCompositeOperation='destination-out';g.globalAlpha=(d.clear||CORE)*mix;g.drawImage(d.core,0,0,W,H);g.globalCompositeOperation='source-over';dye(null,mix,u=>.5*Math.pow(u,3));if(!vein){dye(d.rim,mix,()=>.92,RIM_AHEAD);front(mix);}} // 붓결(strokes)은 넓은 물에 겹치면 세로줄 커튼이 된다: 번진 물 두 겹과, 닥칠수록 짙어지는 한 겹
   if(looseEnds)looseEnds(g);
-  ctx.globalAlpha=1;ctx.drawImage(d.sheet,0,0);
+  show();
  }
  /* 붉은 예고: 맞을 자리 전체에 옅은 물, 그 위로 같은 붓이 차오른다. 다 차는 틱이 맞는 틱이다.
     자라거나 솟는 것은 그 틱에 지워지지 않는다: 먹이 다 닿을 때까지 붉게 남고(먹이 그 위를 덮는다), 다 닿으면 몇 틱에 걸쳐 마른다 */

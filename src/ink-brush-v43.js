@@ -33,7 +33,7 @@
     img=new root.Image();img.decoding='async';img.src=SRC;
     slabImg=new root.Image();slabImg.decoding='async';slabImg.src=SLAB;
   }
-  var SLAB='media/arcade-v43-ink/slab.webp?v=20270129-bloom',SLAB_SIZE=640,slabImg=null,slabCut=null,slabFill=null;
+  var SLAB='media/arcade-v43-ink/slab.webp?v=20270130-crack',SLAB_SIZE=640,slabImg=null,slabCut=null,slabFill=null;
   function ready(){return !!(img&&img.complete&&img.naturalHeight>=SIZE[1]);} // 예전 판(높이 896)이 캐시에 남아 있으면 번진 띠 칸이 없다
   function canvas(w,h){var c=root.document.createElement('canvas');c.width=w;c.height=h;return c;}
   // 색을 입힌 판. 색마다 한 번만 만든다.
@@ -391,9 +391,13 @@
     try{[[0,.95],[.18,.62],[.5,.24],[1,0]].forEach(function(q){l.addColorStop(q[0],'rgba(176,44,34,'+q[1]+')');});g.fillStyle=l;g.fillRect(0,0,32,8);}finally{raw(-1);}
     return edgeInk=c;
   }
+  /* 한꺼번에 여러 예고가 떠 있을 때(1-2 20차 심사 UX: 붉은 면 셋이 겹쳐 무엇부터 피할지 몰랐다): 지난 프레임에 가장 많이 차오른 예고를 기억해, 그보다 많이 뒤진 것은 테두리만 남긴다. 앱이 프레임마다 turn 을 부른다. 부르지 않으면 늘 제 모습이다 */
+  var leadWas=0,leadNow=0,turning=false;
+  function turn(){turning=true;leadWas=Math.max(leadNow,leadWas-.07);leadNow=0;}
+  function behind(t,o){if(!turning||omen()!=='red'||opt(o,'wash',false)||opt(o,'brushOnly',false)||opt(o,'solo',false))return 0;leadNow=Math.max(leadNow,t);return Math.max(0,Math.min(1,(leadWas-t-.16)/.16));}
   function lane(c,x0,y0,x1,y1,o){
     var w=x1-x0,h=y1-y0;if(!(w>1&&h>1)||!ready())return;
-    var vertical=opt(o,'along',h>=w?'y':'x')==='y',short=vertical?w:h,long=vertical?h:w,t=Math.max(0,Math.min(1,opt(o,'t',0))),seed=opt(o,'seed',0)|0,calm=short>40?Math.max(.5,40/short):1,late=t>.8?(t-.8)/.2:0,back=opt(o,'from',1)<0,head=opt(o,'head',false),hot=omen(),hush=opt(o,'hush',0);
+    var vertical=opt(o,'along',h>=w?'y':'x')==='y',short=vertical?w:h,long=vertical?h:w,t=Math.max(0,Math.min(1,opt(o,'t',0))),seed=opt(o,'seed',0)|0,calm=short>40?Math.max(.5,40/short):1,late=t>.8?(t-.8)/.2:0,back=opt(o,'from',1)<0,head=opt(o,'head',false),hot=omen(),hush=Math.max(opt(o,'hush',0),.86*behind(t,o));
     c.save();var full=c.globalAlpha*opt(o,'alpha',1),a=full*(1-.88*hush);
     if(head&&vertical&&!back&&short>=36&&y0>1&&y0<TUFT_LOW&&!opt(o,'brushOnly',false)){var thin=short>48?Math.max(.4,48/short):1;crown(c,x0,x1,y0+1,-1,a*.4*(thin+(1-thin)*.6),seed,'frost',34);crown(c,x0,x1,y0+1,-1,a*(.34+.2*t)*(thin+(1-thin)*.3*late),seed,hot,34);}
     if(vertical)c.transform(1,0,0,back?-1:1,x0,back?y1:y0);else c.transform(0,1,back?-1:1,0,back?x1:x0,y0);
@@ -401,7 +405,7 @@
       /* 12-31 심사("붉은 판이 화면을 덮는다, 정작 맞을 때 옅어진다"): 속은 배경이 비치게 옅은 물, 맞을 자리의 끝은 양쪽에 진한 붓 획. 다 차오를수록 획이 굵고 진해진다 */
       var broad=short>48?Math.max(.46+.2*warm,48/short):1,rimW=Math.min(3.1,1.2+short*.022)*(.85+.4*t);
       /* 아주 넓은 자리는 흰 서리 대신 옅은 먹을 먼저 깔아 바닥을 어둡게 누른다(1-2 18차 심사 구도·UX: 40스테이지 양옆의 위험한 바닥이 가운데 안전한 길과 같은 밝기였다). 위험은 어둡고 안전은 밝다 */
-      if(short>110&&hot==='red'){c.globalAlpha=a*(.4+.1*t);stain(c,'ink',short,long,seed+1,head);}else{if(hot==='red'&&short>44&&warm>.3){c.globalAlpha=a*.5*(warm-.3);stain(c,'ink',short,long,seed+1,head);}c.globalAlpha=a*.64*(broad+(1-broad)*.6);stain(c,'frost',short,long,seed+1,head);} // 살구빛 바닥에서는 먼저 먹으로 한 겹 눌러 안전한 길보다 어둡게 한다(1-2 19차 심사 조명: 12스테이지의 위험한 칸과 안전한 칸이 같은 밝기였다)
+      if(short>110&&hot==='red'){c.globalAlpha=a*(.4+.1*t);stain(c,'ink',short,long,seed+1,head);}else{if(hot==='red'&&short>24&&warm>.2){c.globalAlpha=a*(.16+.5*(warm-.2))*(.75+.25*t);stain(c,'ink',short,long,seed+1,head);}c.globalAlpha=a*.64*(1-.6*warm)*(broad+(1-broad)*.6);stain(c,'frost',short,long,seed+1,head);} // 살구빛 바닥에서는 먼저 먹으로 한 겹 눌러 안전한 길보다 어둡게 한다(1-2 19차 심사 조명: 12스테이지의 위험한 칸과 안전한 칸이 같은 밝기였다)
       c.globalAlpha=a*(.4+.2*t)*(broad+(1-broad)*.3*late);stain(c,hot,short,long,seed,head);
       /* 넓은 자리는 두 긴 변에서 안으로 인주가 번진다(1-1 15차 심사 조명 "예고의 세기가 들쭉날쭉하고 살구색 바탕에서 묻힌다"): 면 전체를 짙게 덮지 않고도 어디까지가 맞을 자리인지 변이 먼저 읽힌다. 바탕이 따뜻한 색이면(warm) 더 짙다 */
       if(short>44&&hot==='red'){var soft=edgeOf(),in1=Math.min(46,short*.34);c.globalAlpha=Math.min(1,a*(.34+.2*t+.2*warm));c.drawImage(soft,0,0,32,8,0,head?4:-8,in1,long-(head?6:-6));c.save();c.translate(short,0);c.scale(-1,1);c.drawImage(soft,0,0,32,8,0,head?4:-8,in1,long-(head?6:-6));c.restore();}
@@ -550,6 +554,6 @@
   }
   // 이미 놓인 길(path)을 마른 붓결로 긋는다.
   function stroke(c,tone,width){c.strokeStyle=pattern(c,tone,'grain')||TONES[tone]||tone;c.lineWidth=width;c.stroke();}
-  return {SRC:SRC,SIZE:SIZE,CELLS:CELLS,TONES:TONES,load:load,ready:ready,sheet:sheet,pattern:pattern,put:put,area:area,setWarm:setWarm,warmth:warmth,dry:dry,dryRound:dryRound,bar:bar,slab:slab,crown:crown,slabBar:slabBar,dress:dress,rubbing:rubbing,wet:wet,seg:seg,beam:beam,lane:lane,box:box,ring:ring,disc:disc,band:band,sweep:sweep,tip:tip,dab:dab,omen:omen,omenArea:omenArea,omenBar:omenBar,omenDisc:omenDisc,omenBand:omenBand,plate:plate,note:note,stroke:stroke,
+  return {SRC:SRC,SIZE:SIZE,CELLS:CELLS,TONES:TONES,load:load,ready:ready,sheet:sheet,pattern:pattern,put:put,area:area,setWarm:setWarm,warmth:warmth,turn:turn,dry:dry,dryRound:dryRound,bar:bar,slab:slab,crown:crown,slabBar:slabBar,dress:dress,rubbing:rubbing,wet:wet,seg:seg,beam:beam,lane:lane,box:box,ring:ring,disc:disc,band:band,sweep:sweep,tip:tip,dab:dab,omen:omen,omenArea:omenArea,omenBar:omenBar,omenDisc:omenDisc,omenBand:omenBand,plate:plate,note:note,stroke:stroke,
     _reset:function(fake){img=fake||null;sheets={};cuts={};patterns={};}};
 });
