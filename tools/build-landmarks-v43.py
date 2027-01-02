@@ -11,7 +11,7 @@
 
 사용: M0=../m0 python3 tools/build-landmarks-v43.py [--sheet 확인용그림.jpg] [--only 3,17]
 """
-import argparse, os
+import argparse, importlib.util, os
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
@@ -30,7 +30,7 @@ LAND = [
  'c a:bones-fallen@118,340,230,.8 b:spool-cut@352,330,190,.7 a:root-cut@250,110,120,.6',              # 2 거미동굴
  'm c:tree@372,336,270,.75 d:boat@250,318,70,.6 a:water-hands@120,352,240',                           # 3 늪지대의 뿔악마
  'ch-1/c c:arch@96,350,170,.55',                                                                    # 4 무너진성
- 'm r:moon@330,170,150,.5 c:statue@376,338,190,.8 a:coffin-shut@240,322,90,.6 a:tomb-broken@112,340,170', # 5 시체들이 되살아난 밤
+ 'm r:moon@112,234,112,.6 c:statue@376,338,190,.8 a:coffin-shut@240,322,90,.6 a:tomb-broken@96,352,150', # 5 시체들이 되살아난 밤
  'ch-2',                                                                                            # 6 일곱 기둥
  'm c:obelisk@112,322,250,.7 a:circle-broken@250,130,120,.5 b:shrine-out@352,352,280',                # 7 추락
  'pw a:monitor-on@372,330,190,.75 b:locker-dent@250,300,150,.45 c:bed@122,350,210',                    # 8 피로 물든 병원
@@ -64,7 +64,7 @@ LAND = [
  'm t:tree-joseon-10@250,290,140,.4 c:obelisk@110,344,300 a:tomb-broken@362,346,180,f,.85',          # 36 망각의 묘지
  'p r:candle@112,340,210,.8 a:seal-broken@250,300,90,.5 a:seal-cut@356,352,310',                    # 37 붕괴 의식장
  'm b:lamp-out@108,340,290,.8 b:chain-bound@350,352,300',                                          # 38 유예의 수문장
- 'w r:moon@340,220,200,.6 d:boat@116,326,110',                                                    # 39 세이렌 모르
+ 'w r:moon@366,292,160,.7 d:boat@116,326,110',                                                    # 39 세이렌 모르
  'ch-6',                                                                                          # 40 성 안에 소환된 의목사
  'pc e:prop-gothic-chair@116,350,290 e:prop-gogh-chair@364,350,270,f',                             # 41 두 주인의 각성
  'pb b:lotus@112,344,200,.8 a:turret-asleep@350,350,310',                                           # 42 함께 되찾은 코어
@@ -104,6 +104,39 @@ def path(name):
     return next(f for f in (os.path.join(M0, DIRS[q], n + '.webp') for q in ((k, 'a', 'b') if k in 'ab' else k)) if os.path.exists(f))
 
 
+spec = importlib.util.spec_from_file_location('engrave', os.path.join(ROOT, 'tools', 'engrave-boss-art-v43.py'))
+burin = importlib.util.module_from_spec(spec); spec.loader.exec_module(burin)
+
+
+def carve(d, a, k=.62):
+    '''매끈한 입체 그림을 붓과 칼의 결로 다시 새긴다(1-2 23차 심사 미술: 톱니·신호등·배기통이 먹 그림 사이에서 회색 입체 모형으로 떴다).
+    밝기가 흐르는 쪽을 따라 결을 흘리고, 어두울수록 촘촘히 밝을수록 성기게 긋는다. 윤곽에는 먹선이 선다. d 는 먹의 짙기, a 는 그림의 자리'''
+    on = a > .5
+    if on.sum() < 400: return d
+    w = burin.G(a, 3) + 1e-4; L = np.where(a > .05, 1 - d / np.maximum(a, .05), burin.G((1 - d / np.maximum(a, .05)) * a, 3) / w).astype(np.float32)
+    lo, hi = np.percentile(L[on], (3, 97)); T = np.clip((L - lo) / max(.12, hi - lo), 0, 1)
+    vx, vy = burin.flow(L, 2.); S = burin.streaks(L.shape, vx, vy, 7, 8)
+    cut = 1 / (1 + np.exp(-(T - .1 - .72 * S) * 8)); fine = np.clip(T + 1.1 * (burin.G(T, .6) - burin.G(T, 2.4)), 0, 1)
+    edge = burin.G(a.astype(np.float32), .7) - burin.G(a.astype(np.float32), 1.9); crease = burin.G(L, .7) - burin.G(L, 1.7); line = np.clip(np.clip(edge * 5, 0, 1) * .75 + np.clip(-crease * 11, 0, .8), 0, 1)
+    out = (1 - k) * fine + k * cut
+    return a * np.clip((1 - .86 * out) * (1 - line) + line, 0, 1)
+
+
+def moonlit(high):
+    '''달은 칠하지 않고 둘레의 하늘을 적셔서 드러낸다(홍운탁월). 짙은 먹으로 칠한 달은 하늘보다 어두워 그믐의 구멍처럼 보였다(1-2 23차 심사 조명)'''
+    im = Image.open(path('r:moon')).convert('RGBA'); im = im.crop((0, 0, im.width // 2, im.height)); im = im.crop(im.getchannel('A').point(lambda v: 255 if v > 24 else 0).getbbox())
+    k = high / im.height; pad = int(high * .75); im = im.resize((round(im.width * k), high), Image.LANCZOS); a = np.asarray(im, float) / 255
+    h, w = high + pad * 2, im.width + pad * 2; A = np.zeros((h, w)); A[pad:pad + high, pad:pad + im.width] = a[..., 3]
+    y, x = np.mgrid[0:h, 0:w].astype(float); x = (x - pad) / k; y = (y - pad) / k; far = np.hypot(x - 165, y - 107); disc = smooth((106.5 - far) * k / 1.6 + .5) * smooth((np.hypot(x - 232, y - 101) - 96) * k / 1.6 + .5)
+    sky = .5 * np.exp(-(np.clip(far - 88, 0, None) / 62.) ** 2) * (.82 + .36 * blur(np.random.RandomState(5).rand(h, w), 5.)); fade = smooth(np.minimum(np.minimum(np.arange(w)[None, :], w - 1 - np.arange(w)[None, :]), np.minimum(np.arange(h)[:, None], h - 1 - np.arange(h)[:, None])) / (pad * .8))
+    band = smooth((y - 62) / 8.) * smooth((190 - y) / 8.); cloud = A * np.where(disc > .2, band * smooth((blur(A * (a_dark(a, pad, h, w)), 1.2) - .5) * 5), 1)  # 달 위를 지나는 구름
+    return np.maximum(sky * fade * (1 - disc), cloud * .9), disc * (1 - .55 * np.clip(cloud * 1.5, 0, 1)) * (.9 + .1 * blur(np.random.RandomState(9).rand(h, w), 3.))
+
+
+def a_dark(a, pad, h, w):
+    m = np.zeros((h, w)); m[pad:h - pad, pad:w - pad] = 1 - a[..., :3].mean(2); return np.clip((m - .5) * 2.2, 0, 1)
+
+
 def ink(name, high, flip=False, wide=None):
     """그림 한 점을 먹의 짙기로: 어두운 곳이 짙고, 밝은 곳은 붓이 덜 닿은 자리"""
     im = Image.open(path(name)).convert('RGBA')
@@ -115,7 +148,7 @@ def ink(name, high, flip=False, wide=None):
     if flip: im = im.transpose(Image.FLIP_LEFT_RIGHT)
     a = np.asarray(im, float) / 255; A = a[..., 3]; L = a[..., :3].max(2) * .5 + a[..., :3].mean(2) * .5
     on = A > .5; lo, hi = np.percentile(L[on], (6, 94)); t = np.clip((L - lo) / max(.08, hi - lo), 0, 1)
-    return A * (1 - .74 * t)
+    return carve(A * (1 - .74 * t), A)
 
 
 def over(base, m, x, y):  # 앞의 것이 뒤의 것을 가린다: 겹친 자리가 뭉개지지 않게 뒤를 먼저 걷는다
@@ -210,30 +243,34 @@ def item(tok):
 
 
 def bake(i):
-    kind, *things = LAND[i].split(); m = backdrop(kind, i + 11)
+    kind, *things = LAND[i].split(); m = backdrop(kind, i + 11); shine = np.zeros_like(m)
     for tok in things:
-        n, x, y, high, flip, k = item(tok); t = ink(n, high, flip, 330); h, w = t.shape
+        n, x, y, high, flip, k = item(tok)
+        if n == 'r:moon':  # 산 뒤에서 뜬다. 빛은 종이색으로 따로 얹는다
+            t, lit = moonlit(high); h, w = t.shape; y += (h - high) // 2; back = m.copy(); over(m, t * k, x - w // 2, y - h); m = np.maximum(m * (1 - np.clip(back * 3, 0, 1)), back)
+            over(shine, lit, x - w // 2, y - h); shine *= 1 - np.clip(back * 3.2, 0, 1); continue
+        t = ink(n, high, flip, 330); h, w = t.shape
         yy = np.arange(h) / h; t = t * (1 - .9 * smooth((yy - .62) / .38))[:, None] * (.5 + .5 * k)  # 발치는 안개에 잠긴다
         if k < .75: t = t * .35 + blur(t, 1.2) * .65
-        over(m, t * k, x - w // 2, y - h)
+        over(m, t * k, x - w // 2, y - h); cover = np.zeros_like(m); over(cover, t, x - w // 2, y - h); shine *= 1 - np.clip(cover * 2, 0, 1)
     wob = 20 * np.sin(np.arange(W) / 47. + i) + 11 * np.sin(np.arange(W) / 19. + 1.3 * i); yy = np.arange(H)[:, None] + wob[None, :]
     side = np.minimum(smooth((np.arange(W) + 30) / 80.), smooth((W + 30 - np.arange(W)) / 80.))
-    m = m * (1 - smooth((yy - 262) / 100.)) * smooth((np.arange(H)[:, None] + 4) / 46.) * side[None, :]
+    m = m * (1 - smooth((yy - 262) / 100.)) * smooth((np.arange(H)[:, None] + 4) / 46.) * side[None, :]; shine = np.vstack([shine * side[None, :], np.zeros((CH, W))])
     cells = np.zeros((CH, W)); names = (MORE[i + 1].split() if i + 1 in MORE else [t.split('@')[0] for t in things][::-1])
     names = [n for n in names if n not in ('r:cloud', 'r:sun', 'r:moon')] or names
     names = list(dict.fromkeys(names)); assert len(names) >= 3, (i + 1, names)
     for c in range(3):
         n = names[c % len(names)]; t = ink(n, 178 if c < len(names) else 132, c >= len(names), 148); h, w = t.shape
         t = t * (1 - .8 * smooth((np.arange(h) / h - .74) / .26))[:, None]; over(cells, t, c * CW + (CW - w) // 2, CH - 6 - h)
-    return np.vstack([np.clip(m, 0, 1) ** .82, np.clip(cells, 0, 1)])  # 멀리 선 풍경은 화면에서 안개·빛에 한 번 더 묻힌다
+    return np.vstack([np.clip(m, 0, 1) ** .82, np.clip(cells, 0, 1)]), shine  # 멀리 선 풍경은 화면에서 안개·빛에 한 번 더 묻힌다
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__); ap.add_argument('--sheet'); ap.add_argument('--only'); o = ap.parse_args()
     assert len(LAND) == 52, len(LAND); os.makedirs(OUT, exist_ok=True); total = 0; seen = []
     for i in ([int(v) - 1 for v in o.only.split(',')] if o.only else range(52)):
-        m = bake(i); rgba = np.zeros(m.shape + (4,), np.uint8); rgba[..., :3] = (34, 30, 31); rgba[..., 3] = np.uint8(m * 255)
-        f = os.path.join(OUT, '%02d.webp' % (i + 1)); Image.fromarray(rgba, 'RGBA').save(f, 'WEBP', quality=50, alpha_quality=55, method=6); total += os.path.getsize(f); seen.append((i, m))
+        m, shine = bake(i); rgba = np.zeros(m.shape + (4,), np.uint8); z = shine[..., None]; rgba[..., :3] = np.uint8(np.array([34, 30, 31.]) * (1 - z) + np.array([255, 250, 234.]) * z); rgba[..., 3] = np.uint8(np.maximum(m * (1 - shine), shine) * 255)
+        f = os.path.join(OUT, '%02d.webp' % (i + 1)); Image.fromarray(rgba, 'RGBA').save(f, 'WEBP', quality=50, alpha_quality=72, method=6); total += os.path.getsize(f); seen.append((i, m))
     print(len(seen), '장', total // 1024, 'KB')
     if o.sheet:
         c = 9; w, h = 210, 274; sh = Image.new('RGB', (c * w, (len(seen) + c - 1) // c * h), (238, 229, 210)); d = ImageDraw.Draw(sh)
