@@ -15,7 +15,8 @@
     {name:'높은 창',lit:'255,241,200',dim:'62,48,22',a:[.95,.48],sway:7,slow:.13},
     {name:'촛불',lit:'255,232,198',dim:'70,32,38',a:[.92,.5],sway:4,slow:1.3},
     {name:'새벽 골목',lit:'228,241,255',dim:'20,40,68',a:[.95,.48],sway:6,slow:.12},
-    {name:'일식',lit:'244,234,250',dim:'40,22,60',a:[.92,.52],sway:3,slow:.18}];
+    {name:'일식',lit:'244,234,250',dim:'40,22,60',a:[.92,.52],sway:3,slow:.18},
+    {name:'절정',lit:'255,222,142',dim:'24,16,64',a:[1,.62],sway:5,slow:.4}]; // 마지막 스테이지 하나: 쪽빛 어둠 속에서 금빛 해무리가 터진다(1-2 20차 심사 조명: 52스테이지가 절정답지 않게 잿빛이었다)
   function canvas(){var c=document.createElement('canvas');c.width=W*K;c.height=TALL*K;return c;} // 판 위아래 여백(PAD)까지 한 장으로 굽는다: 거울처럼 접어 이었더니 비스듬한 빛줄기가 '>' 모양으로 꺾였다(1-1 8차 심사)
   function glow(g,x,y,rx,ry,tone,a,core){g.save();g.translate(x,y);g.scale(rx,ry);var q=g.createRadialGradient(0,0,0,0,0,1);q.addColorStop(0,'rgba('+tone+','+a+')');q.addColorStop(core||.35,'rgba('+tone+','+a*.62+')');q.addColorStop(1,'rgba('+tone+',0)');g.fillStyle=q;g.fillRect(-1,-1,2,2);g.restore();}
   /* 한 줄기 빛: 위(x0,w0)에서 아래(x1,w1)로 벌어지고 끝에서 스러진다. 옆 가장자리는 겹쳐 그어 부드럽다 */
@@ -48,7 +49,8 @@
 function(g,t,v){ // 골목 사이로 드는 새벽빛: 줄이 고르면 창살 무늬가 된다. 넓은 한 줄에 가는 줄 하나둘만, 간격도 기울기도 다르게
       [[[60,96,.8,-.2],[330,30,.4,-.14]],[[210,132,.75,-.12]],[[20,40,.6,-.26],[128,74,.8,-.2],[430,22,.34,-.1]]][v].forEach(function(p){g.save();g.translate(0,p[0]);g.transform(1,p[3],0,1,0,40);
         for(var k=0,n=9;k<n;k++){var q=g.createLinearGradient(W,0,0,0),in_=p[1]*.34*k/n;q.addColorStop(0,'rgba('+t+','+p[2]*.24+')');q.addColorStop(.6,'rgba('+t+','+p[2]*.13+')');q.addColorStop(1,'rgba('+t+',0)');g.fillStyle=q;g.fillRect(-20,in_,W+40,p[1]-in_*2);}g.restore();});glow(g,W+10,200,220,320,t,.6);},
-    function(g,t){glow(g,180,120,230,230,t,.95,.42);g.save();g.globalCompositeOperation='destination-out';disc(g,180,120,58,'0,0,0',.55);g.restore();for(var i=0;i<9;i++){var a=.35+i*.3+.08*Math.sin(i*5);shaft(g,180+Math.cos(a)*62,120+Math.sin(a)*62,6,180+Math.cos(a)*420,120+Math.sin(a)*420,64,t,.42);}}];
+    function(g,t){glow(g,180,120,230,230,t,.95,.42);g.save();g.globalCompositeOperation='destination-out';disc(g,180,120,58,'0,0,0',.55);g.restore();for(var i=0;i<9;i++){var a=.35+i*.3+.08*Math.sin(i*5);shaft(g,180+Math.cos(a)*62,120+Math.sin(a)*62,6,180+Math.cos(a)*420,120+Math.sin(a)*420,64,t,.42);}},
+    function(g,t){glow(g,180,130,300,290,t,1,.5);glow(g,180,130,120,120,'255,246,214',.95,.5);for(var i=0;i<13;i++){var a=.12+i*.243+.07*Math.sin(i*5),w=i%3?46:96;shaft(g,180+Math.cos(a)*44,130+Math.sin(a)*44,i%3?5:10,180+Math.cos(a)*520,130+Math.sin(a)*520,w,t,i%3?.5:.72);}glow(g,180,600,170,70,t,.6);}];
   var DIM=[null,
     function(g,t){fall(g,W,0,120,330,t,.9);fall(g,0,H,120,470,t,.5);},
     function(g,t){fall(g,180,0,180,330,t,.95);},
@@ -57,7 +59,8 @@ function(g,t,v){ // 골목 사이로 드는 새벽빛: 줄이 고르면 창살 �
     function(g,t){fall(g,W,0,190,220,t,.95);fall(g,W,H,260,520,t,.55);},
     function(g,t){fall(g,180,0,180,220,t,.8);fall(g,180,H,180,500,t,.55);},
     function(g,t){fall(g,0,0,190,200,t,.95);fall(g,0,H,130,540,t,.6);},
-    function(g,t){fall(g,0,0,150,170,t,1);fall(g,W,0,210,170,t,1);fall(g,180,H,180,470,t,.6);}];
+    function(g,t){fall(g,0,0,150,170,t,1);fall(g,W,0,210,170,t,1);fall(g,180,H,180,470,t,.6);},
+    function(g,t){fall(g,0,0,170,230,t,1);fall(g,W,0,190,230,t,1);fall(g,0,H,120,430,t,.85);fall(g,W,H,240,430,t,.85);}];
   var SHIFT=[[0,0,1],[64,-24,1.12],[-46,58,.9]]; // 같은 부 안에서도 자리마다 빛이 드는 곳과 크기가 다르다. 창과 골목은 모양부터 다르다
   function bake(part,v){
     var key=part+'-'+v;if(baked[key])return baked[key];for(var k in baked)if(k.charAt(0)!==String(part))delete baked[k];
@@ -82,7 +85,7 @@ function(g,t,v){ // 골목 사이로 드는 새벽빛: 줄이 고르면 창살 �
   /* 같은 부라도 스테이지가 바뀌면 빛이 반대쪽에서 온다(flip). o: part 부 · now 초 · boss 보스가 서 있나 · calm 장판이 깔렸나 · edge(판, 세기) 양옆 그늘을 같은 판에 그려 주는 함수 · raw 색 바꾸기를 끄는 함수. {image, alpha} 를 돌려준다 */
   function mixed(o){
     var p=PARTS[o.part],m;if(!p||typeof document==='undefined')return null;
-    focus+=((o.boss?1:0)-focus)*.03;quiet+=((o.calm?.25:1)-quiet)*.07;
+    focus+=((o.boss?1:0)-focus)*.03;quiet+=((o.calm?o.part===9?.68:.25:1)-quiet)*.07;
     if(o.raw)o.raw(1);var v=(o.spot|0)%3,art=bake(o.part,v);
     var side=o.flip?-1:1,key=o.part+':'+side+':'+v+':'+(o.night||0)+':'+(o.deep||0);if(!mix||mixFor!==key||!(turn++%(o.boss?8:4))){
       if(!mix)mix=canvas();mixFor=key;m=mix.getContext('2d');m.save();if(side<0)m.setTransform(-1,0,0,1,W*K,0);m.globalCompositeOperation='copy';m.globalAlpha=Math.min(1,p.a[1]*(1-.25*focus)*(1+.5*(o.deep||0)));m.drawImage(art[1],0,0);m.globalCompositeOperation='source-over';

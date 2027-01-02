@@ -35,7 +35,7 @@
     p5_graveyard:['#90ae6e','#9890bc','#d8e0c4'],p5_ritual:['#b078b8','#dab25c','#e2daee'],p5_corridor:['#66aedc','#b4bc74','#cbe4f2'],p5_core:['#5a7ac8','#e0c070','#c6d4f0'],
     p6_siege:['#6f8ce4','#d0a868','#cfdcf0'],p6_core:['#dfb856','#6f94dc','#f0e8c0'],
     p7_hotel:['#dfb45c','#8a86d0','#f0e6c4'],p7_villa:['#5eb09e','#d8a4c8','#c6e6dc'],p7_rooftop:['#b096e0','#dcb088','#dfd6f0'],
-    p8_collective:['#9480e0','#60bca6','#d2d0f4'],p8_castle:['#6484d4','#dcc27c','#ccd8f4'],p8_harvest:['#dabc62','#64a6d0','#f0eac4'],p8_approach:['#ae84d4','#6898d0','#dad2f0'],p8_core:['#68b2e8','#e6c266','#cbe6f8']
+    p8_collective:['#9480e0','#60bca6','#d2d0f4'],p8_castle:['#6484d4','#dcc27c','#ccd8f4'],p8_harvest:['#dabc62','#64a6d0','#f0eac4'],p8_approach:['#ae84d4','#6898d0','#dad2f0'],p8_core:['#5f58cc','#e6b748','#e8e0c6']
   },lookAt={};
   function deep(hex){ // 단추·게이지의 짙은 색: 같은 색을 글자가 읽히는 짙기로
     var c=rgb(hex),a=Math.max(c[0],c[1],c[2]),b=Math.min(c[0],c[1],c[2]);return '#'+c.map(function(v){var k=(v-b)/Math.max(1,a-b);return ('0'+Math.round(44+k*84).toString(16)).slice(-2);}).join('');
@@ -45,7 +45,7 @@
   var img={},want=0,got=0;
   function start(done){ // 그림 다섯 장. 없으면 조용히 아무것도 그리지 않는다(규칙은 그대로 돈다)
     if(want||typeof Image==='undefined')return;
-    ['flowers','petals','dabs','wash','bloom'].forEach(function(k){want++;var im=new Image();im.onload=function(){img[k]=im;got++;if(k==='petals')rimmed(im);if(k==='wash')wet();if(done)done();};im.src=BASE+k+'.webp?v=20270129-bloom';});
+    ['flowers','petals','dabs','wash','bloom'].forEach(function(k){want++;var im=new Image();im.onload=function(){img[k]=im;got++;if(k==='petals')rimmed(im);if(k==='wash')wet();if(done)done();};im.src=BASE+k+'.webp?v=20270130-crack';});
   }
   function ready(){return want>0&&got===want;}
   function rimmed(im){ // 적에게 날아가는 꽃잎은 한지빛 테를 둘러 탄·배경과 떼어 놓는다

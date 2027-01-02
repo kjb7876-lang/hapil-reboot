@@ -104,12 +104,12 @@
     c.beginPath();c.moveTo(l[0],l[1]);c.quadraticCurveTo(l[0]+ux*reach*.5-uy*h,l[1]+uy*reach*.5+ux*h,l[0]+ux*reach,l[1]+uy*reach);
     c.quadraticCurveTo(l[0]+ux*reach*.5+uy*h*.3,l[1]+uy*reach*.5-ux*h*.3,l[0],l[1]);c.fillStyle=K.paper;c.fill();ed(c,K,K.ink,1.6);
   }
-  // 감옥 안을 채우는 검기: 비스듬한 칼자국이 차례로 갈라진다. 먹 네모 한 장이면 뚜껑 덮인 상자로 보였다.
+  // 감옥 안을 채우는 검기: 먹 칼자국 일곱이 네 변을 넘어 엇갈려 그어진다. 검은 네모 위의 흰 초승달 둘은 상자와 달로 보였다(1-2 20차 심사 미술)
   function cutsArt(c,st,i,K){
-    if(!i.live||!K.brush)return;var r=i.rect,w=r[2]-r[0],h=r[3]-r[1],n;c.beginPath();c.rect(r[0],r[1],w,h);c.clip();c.globalAlpha=alpha(i);
-    // 칼 다섯 번: 굵은 두 획이 크게 엇갈리고 가는 세 획이 그 결을 따라 스친다(고른 굵기로 아홉 줄을 흩으면 깨진 유리 무늬였다, 1-1)
-    for(n=0;n<5;n++){var up=Math.min(1,(i.k-n*1.1+1)/3);if(!(up>0))continue;var big=n<2,a=(n%2?-.78:.66)+(S.chance(n+st.t0)-.5)*(big?.16:.3),cx=r[0]+w*(big?.5+(n?-.06:.06):.24+.5*S.chance(n*3+st.t0)),cy=r[1]+h*(big?.5:.2+.58*S.chance(n*5+st.t0+1)),L=w*(big?.78:.34+.16*S.chance(n*7)),z=big?7.5-n*1.5:2.2;
-      S.taper(c,K,S.path(cx-Math.cos(a)*L,cy-Math.sin(a)*L,cx+Math.cos(a)*L*(2*up-1),cy+Math.sin(a)*L*(2*up-1),18,(n%2?1:-1)*(big?24:12)),function(t){return Math.max(.3,z*Math.pow(Math.sin(Math.PI*Math.min(1,t*.98+.01)),1.6)*(1+.5*t));},{rim:0,dry:0,col:K.paper,fade:.92});}
+    if(!i.live||!K.brush)return;var r=i.rect,w=r[2]-r[0],h=r[3]-r[1],n,a0=c.globalAlpha,fx=K.fx;
+    if(fx&&fx.put&&!K.mono)fx.put(c,'splat',(r[0]+r[2])/2,(r[1]+r[3])/2,w*1.25,{mid:true,rot:st.t0*.3,alpha:.5*Math.min(1,(i.k+2)/4)});
+    for(n=0;n<7;n++){var up=Math.min(1,(i.k-n*.9+1.5)/2.6);if(!(up>0))continue;var z=S.chance(n*3+st.t0),a=(n%2?-.82:.7)+(z-.5)*.34,off=(n-3)/3.2*w*.5,cx=(r[0]+r[2])/2+off*Math.sin(a)*(n%2?-1:1),cy=(r[1]+r[3])/2+off*Math.cos(a),L=w*(.62+.14*S.chance(n*7+st.t0)),fat=n<2?11:5.5+4*z;
+      c.globalAlpha=a0;S.taper(c,K,S.path(cx-Math.cos(a)*L,cy-Math.sin(a)*L,cx+Math.cos(a)*L*(2*up-1),cy+Math.sin(a)*L*(2*up-1),20,(n%2?1:-1)*(10+12*z)),function(t){return Math.max(.4,fat*Math.pow(Math.sin(Math.PI*Math.min(1,t*.96+.02)),1.25)*(.55+.75*t));},{rim:2.6,dry:.5,seed:n+st.t0%31,fade:1});}
   }
   function cageScene(c,q,T,K){
     var o=q.strokes.origin;if(!o||T<o.t||T>o.t+o.w+o.a)return;
@@ -128,7 +128,7 @@
       }else out.push(k.bar(t,cw,life,ax,ay,bx,by,wd,n===(sideN+1)%4?{}:{mute:true,quiet:true}));
     }
     // 감옥 안은 문이 닫힐 무렵 검기로 찬다.
-    out.push(k.rect(t+cw+life-22-k.w(70),k.w(70),22,x-half+8,y-half+8,x+half-8,y+half-8,{art:cutsArt,cueLive:'gateClang'}));
+    out.push(k.rect(t+cw+life-22-k.w(70),k.w(70),22,x-half+8,y-half+8,x+half-8,y+half-8,{art:cutsArt,body:0,cueLive:'gateClang'}));
     return out;
   }});
 

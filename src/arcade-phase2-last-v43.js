@@ -179,6 +179,6 @@
  const A_=(gap,live,strikes,thud=1)=>({gap,live,thud,strikes});
  return {rows,attacks:{
   505:A_(52,26,ribs),519:A_(40,40,rakes),529:A_(44,60,slashes),544:A_(46,60,cars),551:A_(40,120,letters),560:A_(44,30,shutters,2),
-  583:A_(34,60,traces),596:A_(44,60,masks,2),603:A_(30,60,scrolls),621:A_(38,60,triangles),629:A_(40,38,legs),639:A_(42,34,cracks)
+  583:A_(34,60,traces),596:A_(44,60,masks,2),603:A_(30,60,scrolls),621:A_(38,60,triangles),629:A_(40,38,legs),639:{...A_(42,34,cracks),vein:true} // vein: 예고를 번진 붉은 면이 아니라 자라는 금으로 그린다
  }};
 });

@@ -526,7 +526,7 @@
   function mistTone(dark,light,much){ // much: 물드는 몫(0~1). 아직 색이 번지지 않은 판에서도 조금은 그 부의 빛을 띤다: 차가운 무대에서 갈색 구름으로 떠 보였다(1-2 17차 심사 조명)
     much=much===undefined?1:much;var key=dark?dark+'/'+light+'/'+much:'';if(key===mistKey||!mistInk)return;mistGrey=mistGrey||mistInk;mistKey=key;if(!key){mistInk=mistGrey;return;}
     var a=dark.split(','),b=light.split(','),c=canvasOf(mistGrey.width,mistGrey.height),g=c.getContext('2d',{willReadFrequently:true}),d,p,i,v,k;rawDraw.call(g,mistGrey,0,0);d=g.getImageData(0,0,c.width,c.height);p=d.data;
-    a=a.map(function(n,k){return INK[k]*(1-.55*much)+n*.55*much;});b=b.map(function(n,k){return PAPER[k]*(1-.7*much)+n*.7*much;});
+    a=a.map(function(n,k){return INK[k]*(1-.68*much)+n*.68*much;});b=b.map(function(n,k){return PAPER[k]*(1-.9*much)+n*.9*much;}); // 그늘은 그 부의 깊은 물빛, 윗면은 그 부의 빛: 초록·금빛·남색 무대 위에 늘 같은 회갈색 연기가 덮였다(1-2 20차 심사 조명)
     for(i=0;i<p.length;i+=4){if(!p[i+3])continue;v=(p[i]-INK[0])/(PAPER[0]-INK[0]);v=v<0?0:v>1?1:v;for(k=0;k<3;k++)p[i+k]=a[k]+(b[k]-a[k])*v;}
     g.putImageData(d,0,0);mistInk=c;
   }
@@ -564,7 +564,8 @@
     var TG=[],DR=[];for(i=0;i<9;i++)TG.push([rnd(),.006+rnd()*rnd()*.05,.12+rnd()*.42,rnd()*.012]);for(i=0;i<7;i++)DR.push([rnd(),.004+rnd()*rnd()*.03,.2+rnd()*.5]);
     function spikes(L,u,lean){var t=0,j;for(j=0;j<L.length;j++){var c=L[j],du=u-c[0]-(lean?c[3]*(lean):0);du-=Math.round(du);t=Math.max(t,c[2]*Math.exp(-du*du/(2*c[1]*c[1])));}return t;}
     for(x=0;x<Wd;x++){var u=x/Wd,tongue=spikes(TG,u,0),drip=spikes(DR,u,0), // tongue: 지움이 위로 치솟는 혀, drip: 몸이 아래로 늘어진 먹 가닥
-        edge=.1+.42*nz(A,u)+.2*nz(B,u)-tongue+drip*.35,soft=.16+.14*nz(B,u+.37);
+        /* 몸 한가운데(폭의 반의반)에서는 혀가 낮고 경계가 아래에 있으며, 옆으로 갈수록 일찍 풀린다: 가랑이만 세모로 뚫리고 양옆 옷자락은 또렷이 남아 지우개 자국으로 보였다(1-2 20차 심사 미술) */
+        mid=ss(.02,.17,Math.abs(u-.5)),edge=.3+.3*nz(A,u)+.16*nz(B,u)-tongue*(.16+.84*ss(.16,.3,Math.abs(u-.5)))+drip*.3-.3*mid,soft=.34+.16*nz(B,u+.37);
       for(y=0;y<Hd;y++){var v=y/Hd,m=nz2(u,v),e2=edge+(m-.5)*.22,a=ss(e2,e2+soft,v);a=Math.min(1,a*(.75+.5*m));if(v>.9)a=Math.max(a,ss(.9,1,v));a*=ss(0,.2+.16*m,v); // 맨 윗줄은 늘 0: 혀가 높이 솟은 자리에서 지움판의 윗변이 몸을 자로 자른 듯 끊었다(12-24, 7스테이지 보스의 팔)
         p[(y*Wd+x)*4+3]=Math.round(255*a);}}
     g.putImageData(d,0,0);hold--;return c;

@@ -14,15 +14,19 @@
     if(box)return box;var bleed=document.getElementById('arcade-bleed');if(!bleed||!bleed.parentNode)return null;
     box=document.createElement('div');box.id='arcade-wings';box.setAttribute('aria-hidden','true');bleed.parentNode.insertBefore(box,document.getElementById('arcade-mood')||bleed.nextSibling);return box;
   }
+  /* 근경 그림에 그려진 등의 자리 [가로, 세로(그림 폭과 높이에 대한 몫), 세기]. 판 안(fgTiles)과 판 밖의 벽이 같은 표를 본다 */
+  var LAMPS={'2l':[[.14,.275,.8],[.28,.245,.9]],'4l':[[.66,.41,.7]],'5r':[[.73,.23,.85]],'6l':[[.71,.417,1]],'7l':[[.71,.317,1],[.725,.65,1],[.26,.33,.5],[.24,.7,.5]]};
+  /* 등불 한 점: 흰 불씨에서 등황빛으로 번진다. 붉은 주색과 섞이지 않는 노란 쪽이다 */
+  function lamp(n){var c=make(n,n),g=c.getContext('2d'),q=g.createRadialGradient(n/2,n/2,0,n/2,n/2,n/2);raw(1);[[0,'255,250,228',.98],[.07,'255,240,196',.9],[.16,'255,222,150',.52],[.4,'250,204,126',.24],[.7,'246,196,120',.08],[1,'246,196,120',0]].forEach(function(e){q.addColorStop(e[0],'rgba('+e[1]+','+e[2]+')');});g.fillStyle=q;g.fillRect(0,0,n,n);raw(-1);return c;}
   /* 벽 한 짝. right: 판의 오른쪽 벽. 그림의 빽빽한 쪽이 판에 붙고, 바깥은 스러진다 */
-  function wall(im,dense,right,k,tall,dpr,seed){
-    var w=ART_W*ZOOM*k*1.18,h=ART_H*ZOOM*k,turn=(seed||0)%SIZES.length,lap=0,c,g,y,q,n,z,flip=(dense==='l')!==right; // 왼쪽 원화는 왼쪽이 빽빽하다. 오른쪽 벽은 왼쪽 끝이 판에 붙는다
+  function wall(im,dense,right,k,tall,dpr,seed,lamps){
+    var w=ART_W*ZOOM*k*1.18,h=ART_H*ZOOM*k,turn=(seed||0)%SIZES.length,lap=0,c,g,y,q,n,z,flip=(dense==='l')!==right,lit=[]; // 왼쪽 원화는 왼쪽이 빽빽하다. 오른쪽 벽은 왼쪽 끝이 판에 붙는다
     SIZES.forEach(function(z){lap+=h*LAP*z;});c=make(w*dpr,(tall+lap)*dpr);g=c.getContext('2d');
     raw(1);g.scale(dpr,dpr);g.imageSmoothingQuality='high';if(flip){g.translate(w,0);g.scale(-1,1);}
     /* 판 밖은 판보다 한 걸음 뒤다: 색을 반쯤 빼고 밝기 차이를 눌러 눈이 판에 머물게 한다. 세 토막의 크기와 자리를 달리해 같은 탑이 줄지어 서지 않는다 */
     g.filter='saturate(.6) contrast(1) brightness(.8)';
-    for(y=-lap,n=0;y<tall+lap;n++){z=SIZES[(n+turn)%SIZES.length];g.drawImage(im,dense==='l'?0:w-w/1.18*z,y,w/1.18*z,h*z);y+=h*LAP*z;}
-    g.filter='none';if(flip){g.scale(-1,1);g.translate(-w,0);}
+    for(y=-lap,n=0;y<tall+lap;n++){z=SIZES[(n+turn)%SIZES.length];g.drawImage(im,dense==='l'?0:w-w/1.18*z,y,w/1.18*z,h*z);if(lamps)lamps.forEach(function(e){lit.push([(dense==='l'?0:w-w/1.18*z)+e[0]*w/1.18*z,y+e[1]*h*z,e[2]*z]);});y+=h*LAP*z;}
+    g.filter='none';if(lit.length){var fire=lamp(256);lit.forEach(function(e){var R=w*.62*e[2];g.globalAlpha=Math.min(1,.95*e[2]);g.drawImage(fire,e[0]-R,e[1]-R,R*2,R*2);});g.globalAlpha=1;fire.width=fire.height=0;}if(flip){g.scale(-1,1);g.translate(-w,0);}
     q=g.createLinearGradient(right?0:w,0,right?w:0,0);[[0,.86],[.3,.74],[.62,.42],[.86,.12],[1,0]].forEach(function(p){q.addColorStop(p[0],'rgba(0,0,0,'+p[1]+')');});
     g.globalCompositeOperation='destination-in';g.fillStyle=q;g.fillRect(0,0,w,tall+lap);raw(-1);
     c.style.cssText='position:absolute;top:0;width:'+w.toFixed(1)+'px;height:'+(tall+lap).toFixed(1)+'px;will-change:transform';return {el:c,w:w,lap:lap,right:right};
@@ -103,7 +107,7 @@
     if(edgeKey!==place+shore){edgeKey=place+shore;edges.forEach(function(e){if(e.parentNode)e.parentNode.removeChild(e);e.width=e.height=0;});edges=[stroke(r.height,false,dpr,shore),stroke(r.height,true,dpr,shore)];edges[0].style.left=(r.left-EDGE).toFixed(1)+'px';edges[1].style.left=r.right.toFixed(1)+'px';edges.forEach(function(e){e.style.top=r.top.toFixed(1)+'px';e.style.zIndex=2;box.appendChild(e);});}
     if(!now||now.key!==key){
       drop(past);past=null;if(now&&o.ghost>0&&now.place===place)past=now;else drop(now);
-      now={key:key,place:place,walls:[wall(o.arts[0],o.dense[0],false,o.k,vh,dpr,o.seed),wall(o.arts[1],o.dense[1],true,o.k,vh,dpr,(o.seed||0)+1)]};
+      now={key:key,place:place,walls:[wall(o.arts[0],o.dense[0],false,o.k,vh,dpr,o.seed,o.lamps&&o.lamps[0]),wall(o.arts[1],o.dense[1],true,o.k,vh,dpr,(o.seed||0)+1,o.lamps&&o.lamps[1])]};
       now.walls[0].el.style.left=(r.left-now.walls[0].w).toFixed(1)+'px';now.walls[1].el.style.left=r.right.toFixed(1)+'px';now.walls.forEach(function(w){box.insertBefore(w.el,past?past.walls[0].el:edges[0]);});
     }
     feel(o);if(past&&!(o.ghost>0)){drop(past);past=null;}
@@ -111,5 +115,5 @@
       G.walls.forEach(function(w,j){off=(o.tick*DRIFT*o.k+j*w.lap*.47)%w.lap;w.el.style.transform='translate3d(0,'+(off-w.lap).toFixed(2)+'px,0)';if(w.a!==q){w.a=q;w.el.style.opacity=q;}});}
     return true;
   }
-  global.HapilInkWings={frame:frame,hide:hide,edge:edgeTone,deckle:deckle};
+  global.HapilInkWings={frame:frame,hide:hide,edge:edgeTone,deckle:deckle,LAMPS:LAMPS,lamp:lamp};
 })(window);

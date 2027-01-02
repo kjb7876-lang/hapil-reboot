@@ -82,8 +82,8 @@
     var g=line(),k=show.k,h=show.tall,j=out((show.t-CUT_AT)/.1),f=Math.pow(clamp((show.t-k.still)/(k.end-k.still)),1.5),i,s,nx,ny,up,run,gap,p;
     for(i=0;i<2;i++){
       s=i?1:-1;nx=-g.uy*s;ny=g.ux*s;up=ny<0;
-      if(show.from){run=-h*.03*(j+f)*(nx*show.dir<0?1:-1);gap=h*(.026*j+.1*f);p={x:nx*gap,y:g.uy*run+h*.05*f,turn:(nx<0?-1:1)*(.015*j+.13*f)};}
-      else{run=up?-h*(.13*j+.18*f):h*(.05*j+.05*f);gap=h*(.062*j+.085*f);p={x:g.ux*run+nx*gap,y:g.uy*run+ny*gap+(up?0:h*.05*f),turn:(up?-1:.35)*show.dir*(.045*j+.17*f)};} // 비스듬히 벤 몸도 획이 지나간 순간 눈에 띄게 어긋난다: 조금만 밀리니 한 덩어리로 남아 베인 줄 몰랐다(1-1 10차 심사)
+      if(show.from){run=-h*.03*(j+f)*(nx*show.dir<0?1:-1);gap=h*(.03*j+.155*f);p={x:nx*gap,y:g.uy*run+h*.08*f,turn:(nx<0?-1:1)*(.015*j+.24*f)};}
+      else{run=up?-h*(.13*j+.23*f):h*(.05*j+.05*f);gap=h*(.062*j+.08*f);p={x:g.ux*run+nx*gap,y:g.uy*run+ny*gap+(up?0:h*.05*f),turn:(up?-1:.35)*show.dir*(.045*j+.3*f)};} // 비스듬히 벤 몸도 획이 지나간 순간 눈에 띄게 어긋난다: 조금만 밀리니 한 덩어리로 남아 베인 줄 몰랐다(1-1 10차 심사)
       g[i?'b':'a']=p;
     }
     return g;

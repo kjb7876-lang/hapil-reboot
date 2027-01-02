@@ -362,7 +362,7 @@
     var progress=sg.cmd?sg.cmd.f:penalty?ratio(penalty.age,penalty.warn):
       live?1-ratio(sg.age-sg.warn,sg.active):ratio(sg.age,sg.warn);
     // 판 맨 아래 가운데(12-31 심사: 보스 가슴을 덮었다). 영웅이 그 자리에 있으면 옆으로 비킨다. 다가오는 탄의 길은 가리지 않는다.
-    var p=s.player,low=point(p)&&p.y>576&&Math.abs(p.x-W/2)<130,x=low?(p.x<W/2?W-92:92):W/2,y=618;
+    var p=s.player,here=point(p),x=here?Math.max(96,Math.min(W-96,p.x)):W/2,y=here?p.y>190?p.y-72:p.y+70:618; // 영웅 머리 위(1-2 20차 심사 UX: 판 맨 아래의 글은 조작하는 엄지가 가렸다). 맨 위에 올라가 있으면 발밑
     start(c);
     try{
       c.translate(x,y);

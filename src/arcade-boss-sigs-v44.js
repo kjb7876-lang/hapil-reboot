@@ -272,6 +272,16 @@
     else{l=barAt(st,k);dx=l[2]-l[0];dy=l[3]-l[1];L=Math.hypot(dx,dy)||1;c.translate(l[0],l[1]);c.rotate(Math.atan2(dy,dx));c.fillRect(-st.w/2+2,-st.w/2+2,L+st.w-4,st.w-4);}
     c.restore();rim(c,st,k,B,seed+21,2+5*(1-u),false,a*(1-u),'paper');
   }
+  /* 꽂히는 힘(1-2 20차 심사 VFX: 예고와 여운은 큰데 맞는 순간이 약했다): 첫 열두 틱 동안 두 긴 변에서 먹이 바깥으로 튀고, 밀어낸 자리가 한지빛으로 번쩍인다 */
+  function spray(c,st,k,seed){
+    var u=k/12,out=1-Math.pow(1-u,3),r,l,x0,y0,dx,dy,L,T,n,i,s,t,d,z,a=c.globalAlpha;if(u>=1||st.kind!=='rect'&&st.kind!=='bar')return;
+    if(st.kind==='rect'){r=rectAt(st,k);if(r[3]-r[1]>=r[2]-r[0]){x0=(r[0]+r[2])/2;y0=r[1];dx=0;dy=1;L=r[3]-r[1];T=r[2]-r[0];}else{x0=r[0];y0=(r[1]+r[3])/2;dx=1;dy=0;L=r[2]-r[0];T=r[3]-r[1];}}
+    else{l=barAt(st,k);dx=l[2]-l[0];dy=l[3]-l[1];L=Math.hypot(dx,dy)||1;dx/=L;dy/=L;x0=l[0];y0=l[1];T=st.w;}
+    n=Math.max(8,Math.min(26,Math.round(L/24)));c.save();c.fillStyle='#17141a';
+    for(i=0;i<n;i++){s=i%2?1:-1;t=L*(i+.9*chance(i*3.3+seed%41))/n;d=T/2+(5+30*chance(i*7.1+seed%37))*out;z=(1.6+4.2*chance(i*5.9+seed%53))*(1-.7*u);
+      var px=x0+dx*t-dy*s*d,py=y0+dy*t+dx*s*d;if(px<-6||px>W+6)continue;c.globalAlpha=a*(1-u*u);c.beginPath();c.ellipse(px,py,z*(1.9-.9*u),z*.72,Math.atan2(dx*s,-dy*s),0,TAU);c.fill();}
+    c.restore();
+  }
   function rim(c,st,k,B,seed,width,broken,a,tone){
     if(st.kind==='rect'){var r=rectAt(st,k);B.box(c,r[0],r[1],r[2],r[3],width,{broken:broken,seed:seed,alpha:a,tone:tone,under:tone==='red'?.4:.75});}
     else if(st.kind==='bar'){
@@ -307,8 +317,14 @@
   /* 밀려오는 획이 멈출 금: 그 너머가 살 자리라 비취색이다(1-2 19차 심사 UX: 40스테이지에서 붉은 두 줄이 한 번은 위험, 한 번은 안전을 뜻했다). 붉은색은 위험한 면에만 쓴다 */
   function stopLine(c,st,B,seed,a){
     var q=rectAt(st,st.active),vert=Math.abs(st.vy)>=Math.abs(st.vx),e,o={tone:B.omen()==='red'?'jade':'paper',under:.55,alpha:a,seed:seed+9,one:true};
-    if(vert){e=st.vy>0?q[3]+3:q[1]-3;if(e>HIGH+20&&e<LOW-20&&q[2]-q[0]>=W-4)B.seg(c,Math.max(6,q[0]),e,Math.min(W-6,q[2]),e,3.8,o);}
-    else{e=st.vx>0?q[2]+3:q[0]-3;if(e>12&&e<W-12)B.seg(c,e,Math.max(q[1]+10,HIGH+8),e,Math.min(q[3],LOW-8),3.8,o);}
+    if(vert){e=st.vy>0?q[3]+3:q[1]-3;if(e>HIGH+20&&e<LOW-20&&q[2]-q[0]>=W-4)guide(c,B,Math.max(6,q[0]),e,Math.min(W-6,q[2]),e,o);}
+    else{e=st.vx>0?q[2]+3:q[0]-3;if(e>12&&e<W-12)guide(c,B,e,Math.max(q[1]+10,HIGH+8),e,Math.min(q[3],LOW-8),o);}
+  }
+  /* 비취색 금은 자로 그은 줄이 아니라 붓 한 획이다: 눌러 시작해 가늘어졌다 다시 눌리고, 살짝 휘며, 끝에서 빠진다(1-2 20차 심사 미술: 곧은 초록 줄이 화면 위의 도형 같았다) */
+  function guide(c,B,x0,y0,x1,y1,o){
+    var tone=B.TONES&&B.TONES[o.tone],L=Math.hypot(x1-x0,y1-y0),n,s=o.seed||0;if(!tone||!(L>30)||!c.quadraticCurveTo)return B.seg(c,x0,y0,x1,y1,3.8,o);
+    n=Math.max(12,Math.min(44,Math.round(L/12)));c.save();c.globalAlpha*=o.alpha==null?1:o.alpha;
+    taper(c,{paper:B.TONES.paper,ink:'#1d1a20'},path(x0,y0,x1,y1,n,(s%2?1:-1)*Math.min(4,L*.012)),function(t){return Math.max(.5,(1.9+1.15*Math.sin(t*7.3+s)+.6*Math.sin(t*17.1+s*1.7))*Math.min(1,t*14+.35)*Math.min(1,(1-t)*6+.12));},{rim:1.5,dry:.55,seed:s,col:tone,fade:1});c.restore();
   }
   function preview(c,st,T,f,B,seed){
     var n=st.active,a=.2+.16*f,i;if(st.kind==='rect'&&(st.vx||st.vy))stopLine(c,st,B,seed,.35+.6*f);
@@ -399,6 +415,7 @@
         if(st.kind==='disc')burst(c,st,k,K,seed);
         var wet=soak(c,st,k,B,seed,.96*body);if(!wet)fill(c,st,k,B,seed,.92*body,1,.6,K.hz);
         if(wet&&body>.4)engrave(c,st,k,K,seed);
+        if(k<12&&c.ellipse)spray(c,st,k,seed);
         if(wet&&body>.4)slam(c,st,k,B,seed);else if(k<5&&!bare)ghost(c,st,k,B,seed,.6*(1-k/5),'paper');
         if(body&&!wet)rim(c,st,k,B,seed,4.4,false,.25+.75*body); // 0이면 그림이 판정 자리를 다 채운다(성벽 돌담)
       }else{
@@ -439,7 +456,9 @@
   /* 들어와야 하는 자리의 한 가지 모양(1-1 8차 심사: 피할 자리와 같은 붉은 고리라 헷갈렸다 → 안전한 자리는 보상과 같은 비취색, 붉은색은 피할 자리에만. 6차 심사 두 분야: 공격마다 고리가 달라 뜻을 다시 배워야 했다): 속은 밝은 한지, 붓 고리 하나, 네 쪽에서 안을 가리키는 붓 자국. live 면 남은 시간만큼 바깥 가는 고리가 줄어든다 */
   function haven(c,B,x,y,r,tone,f,live,left,seed){
     var a=c.globalAlpha,o={tone:tone,seed:2,alpha:live?1:.55+.45*f},d=r-8;
-    B.disc(c,x,y,r*1.02,{tone:'paper',alpha:live?.92:.6+.26*f,seed:seed||0});c.globalAlpha=a;
+    /* 오려 붙인 흰 종이가 아니라 바닥이 비치는 빛 웅덩이다(1-2 20차 심사 조명): 속은 반만 덮고, 가운데에서 번진 빛이 고리 밖까지 새어 나온다 */
+    B.disc(c,x,y,r*1.02,{tone:'paper',alpha:live?.5:.3+.18*f,seed:seed||0});c.globalAlpha=a;
+    if(c.createRadialGradient){var lit=c.createRadialGradient(x,y,r*.1,x,y,r*1.5);if(lit&&lit.addColorStop){lit.addColorStop(0,'rgba(255,251,238,'+(live?.62:.3+.2*f).toFixed(3)+')');lit.addColorStop(.62,'rgba(255,248,228,'+(live?.34:.18).toFixed(3)+')');lit.addColorStop(1,'rgba(255,248,228,0)');c.fillStyle=lit;c.fillRect(x-r*1.5,y-r*1.5,r*3,r*3);}}
     if(live){B.ring(c,x,y,r+2,{tone:tone});B.ring(c,x,y,r+9,{tone:tone,thin:true,alpha:.7,reveal:left,under:0});}
     else{B.ring(c,x,y,r+2,{tone:tone,alpha:.28,under:.4});B.ring(c,x,y,r+2,{tone:tone,reveal:Math.max(.08,f)});}
     if(r<20)return;

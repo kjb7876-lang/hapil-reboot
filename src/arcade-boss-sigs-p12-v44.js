@@ -153,6 +153,15 @@
   /* S08 가면: 눈을 뜨면 멈춘다. 그 사이사이 바닥에서 먹이 차오르니 눈 감은 동안 미리 올라가 둔다. */
   function maskScene(c,q,T,K){
     var cmd=S.command(q),open=cmd&&cmd.live,x=W/2,y=92;
+    /* 판화로 새긴 가면이 보스 얼굴 옆에 떠 있다(1-2 20차 심사 미술: 도형으로 그린 흰 가면이 보스 얼굴을 덮었다). 눈을 뜨면 커지며 두 눈이 켜지고, 감으면 눈구멍이 먹으로 잠긴다 */
+    var b=K.boss,mx=clamp((b?b.x:x)+(b&&b.x>W/2+20?-86:86),44,W-44),my=(b?b.y:y)+34+Math.sin(T*.05)*3,z=open?42:36,tilt=(mx<W/2?-.1:.1)+(open?0:Math.sin(T*.04)*.03);
+    if(S.riser(c,K,'mask',mx,my,z,{plate:true,rot:tilt,alpha:open?1:.9})){
+      c.translate(mx,my);c.rotate(tilt);
+      for(var e=-1;e<=1;e+=2){var ux=z*(e<0?-.425:.413),uy=-z*.19,f=cmd?cmd.f:0;c.beginPath();c.ellipse(ux,uy,z*.2,z*(open?.11:.1),e*.06,0,TAU);c.fillStyle=K.ink;c.fill();
+        if(open){c.fillStyle=K.mono?K.paper:K.red;c.globalAlpha=.3;c.beginPath();c.arc(ux,uy,z*.2,0,TAU);c.fill();c.globalAlpha=1;c.beginPath();c.arc(ux,uy,z*.085,0,TAU);c.fill();}
+        else if(f>.25){c.fillStyle=K.mono?K.paper:K.red;c.globalAlpha=(f-.25)*1.1;c.beginPath();c.ellipse(ux,uy,z*.16*f,z*.028,0,0,TAU);c.fill();c.globalAlpha=1;}}
+      return;
+    }
     c.globalAlpha=.92;c.beginPath();c.moveTo(x-50,y-30);c.quadraticCurveTo(x,y-52,x+50,y-30);c.quadraticCurveTo(x+56,y+22,x,y+44);c.quadraticCurveTo(x-56,y+22,x-50,y-30);c.closePath();
     c.fillStyle=K.paper;c.fill();ed(c,K,K.ink,2.4,K.paper);
     for(var n=-1;n<=1;n+=2){
@@ -168,7 +177,7 @@
     for(var x=0;x<=W;x+=24){c.moveTo(x,r[1]);c.quadraticCurveTo(x+6,r[1]-9,x+12,r[1]);c.quadraticCurveTo(x+18,r[1]+7,x+24,r[1]);}
     ed(c,K,K.ink,i.live?2.6:1.6);
   }
-  S.define(7,'mask',{cueWarn:'laserWarn',cueLive:'gateClang',pose:[W/2,96],scene:maskScene,art:tideArt,build:function(p,k,act,round){
+  S.define(7,'mask',{risers:['mask'],cueWarn:'laserWarn',cueLive:'gateClang',pose:[W/2,96],scene:maskScene,art:tideArt,build:function(p,k,act,round){
     var out=[],w=k.w(64),hold=k.pick([40,46,52]),rest=k.pick([70,62,56]),vy=-k.pick([.55,.62,.7]),gazes=act>0?3:2;
     var span=rest+gazes*(w+hold+rest),floor=clamp(p.y+86,430,H+8),t=rest-(round%2?10:0);
     out.push(k.rect(0,w,span-w,0,floor,W,H+200,{vy:vy,cueWarn:'inkSwell',cueLive:'brushStroke'}));

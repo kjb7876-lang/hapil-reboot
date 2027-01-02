@@ -555,7 +555,7 @@ html.ink #arcade-stage.compact-combat #arcade-bomb:is(.hue-ready,.hue-none) .hue
 #arcade-stage:not(.compact-combat) #arcade-bloom,#arcade-stage:not([data-mode="playing"]) #arcade-bloom,#arcade-bloom[hidden]{display:none!important}
 html.ink #arcade-stage.compact-combat #arcade-bloom{display:block;width:84px;height:80px;padding:0;border:0;background:none;box-shadow:none;animation:hueRise .38s cubic-bezier(.2,1.5,.5,1) both}
 html.ink #arcade-stage.compact-combat #arcade-bloom i{inset:0 9px 14px;filter:drop-shadow(0 0 1px #fff7e4) drop-shadow(0 0 6px #fff3d2);animation:hueBreath .62s ease-in-out infinite alternate;pointer-events:none}
-html.ink #arcade-stage.compact-combat #arcade-bloom{transition:opacity .16s}html.ink #arcade-stage.compact-combat #arcade-bloom[data-under="1"]{opacity:.74!important}
+html.ink #arcade-stage.compact-combat #arcade-bloom{transition:opacity .16s}html.ink #arcade-stage.compact-combat #arcade-bloom[data-under="1"]{opacity:.42!important}
 html.ink #arcade-stage.compact-combat #arcade-bloom .pad-label{position:absolute;left:11px;bottom:0;min-width:62px;height:25px;padding:0;justify-content:center;text-align:center;font:800 16px/25px "HapilSerif","Noto Serif KR","Nanum Myeongjo","AppleMyungjo","Batang",serif;color:#fffaf0}
 html.ink #arcade-stage.compact-combat #arcade-bloom .pad-label::before{background:var(--hue-ink,#184031);opacity:.94}
 @keyframes hueRise{from{transform:translateY(44px) scale(.4);opacity:.2}to{transform:none;opacity:1}}
