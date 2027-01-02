@@ -415,12 +415,12 @@
      u: 마지막 한 획이 꽂힌 때부터의 시간(그 전은 음수), kick: 마지막 박자 뒤 시간. 앱은 보스를 벨 때도 같은 몸짓을 쓴다 */
   var POSE={rot:0,dx:0,dy:0,sx:1,sy:1,lean:0,arc:0};
   function poseAt(seoha,u,kick,n){
-    var o=POSE,e,r;o.rot=o.dx=o.dy=o.lean=o.arc=0;o.sx=o.sy=1;
+    var o=POSE,e,r;o.rot=o.dx=o.dy=o.lean=o.arc=o.arm=0;o.sx=o.sy=1;
     function mix(a,b,k){return a+(b-a)*k;}
-    if(u<-.32||u===null){if(kick<.24){e=Math.pow(1-kick/.24,2);if(seoha){o.lean=n%2?1:-1;o.rot=o.lean*.15*e;o.dy=-4*e;if(e<.12)o.lean=0;}else{o.dy=6*e;o.sy=1-.06*e;o.sx=1+.04*e;}}return o;}
-    if(u<-.05){e=(u+.32)/.27;e=e*e*(3-2*e);if(seoha){o.rot=-.27*e;o.dx=-4*e;o.dy=6*e;o.sy=1-.06*e;o.lean=e>.25?-1:0;}else{o.dy=8*e;o.sy=1-.13*e;o.sx=1+.09*e;}return o;}
-    if(u<.2){e=Math.min(1,(u+.05)/.11);e=1-Math.pow(1-e,3);if(seoha){o.rot=mix(-.27,.34,e);o.dx=mix(-4,5,e);o.dy=mix(6,-11,e);o.sy=mix(.94,1.05,e);o.lean=e>.4?1:-1;o.arc=u;}else{o.dy=mix(8,17,e);o.sy=mix(.87,.93,e);o.sx=mix(1.09,1.04,e);o.rot=-.07*e;o.arc=u;}return o;}
-    r=(u-.2)/.42;if(r<1){e=Math.pow(1-r,2)*Math.cos(r*4.2);if(seoha){o.rot=.34*e;o.dx=5*e;o.dy=-11*e;o.lean=r<.3?1:0;}else{o.dy=17*e;o.sy=1-.07*e;o.rot=-.07*e;}}
+    if(u<-.32||u===null){if(kick<.24){e=Math.pow(1-kick/.24,2);if(seoha){o.lean=n%2?1:-1;o.rot=o.lean*.15*e;o.dy=-4*e;o.arm=(n%2?-2.5:-1.5)*e;if(e<.12)o.lean=0;}else{o.dy=6*e;o.sy=1-.06*e;o.sx=1+.04*e;}}return o;}
+    if(u<-.05){e=(u+.32)/.27;e=e*e*(3-2*e);if(seoha){o.rot=-.27*e;o.dx=-4*e;o.dy=6*e;o.sy=1-.06*e;o.arm=1.05*e;o.lean=e>.25?-1:0;}else{o.dy=8*e;o.sy=1-.13*e;o.sx=1+.09*e;}return o;}
+    if(u<.2){e=Math.min(1,(u+.05)/.11);e=1-Math.pow(1-e,3);if(seoha){o.rot=mix(-.27,.34,e);o.dx=mix(-4,5,e);o.dy=mix(6,-11,e);o.sy=mix(.94,1.05,e);o.arm=mix(1.05,-2.85,e);o.lean=e>.4?1:-1;o.arc=u;}else{o.dy=mix(8,17,e);o.sy=mix(.87,.93,e);o.sx=mix(1.09,1.04,e);o.rot=-.07*e;o.arc=u;}return o;}
+    r=(u-.2)/.42;if(seoha&&u<.95){e=(u-.2)/.75;o.arm=-2.85*(1-e*e*(3-2*e));}if(r<1){e=Math.pow(1-r,2)*Math.cos(r*4.2);if(seoha){o.rot=.34*e;o.dx=5*e;o.dy=-11*e;o.lean=r<.3?1:0;}else{o.dy=17*e;o.sy=1-.07*e;o.rot=-.07*e;}}
     return o;
   }
   function poseBeat(s,t){ // 지금 펼친 필살의 박자 {u, kick, n}. 없으면 null
@@ -807,10 +807,12 @@
     var l=x-w/2-8,r=x+w/2+9;g.save();g.fillStyle='rgba(246,239,222,.84)';g.beginPath();g.moveTo(l+2,y-8.5);g.lineTo(x-w*.1,y-9.6);g.lineTo(r-3,y-8.8);g.lineTo(r,y-2);g.lineTo(r-2.4,y+3);g.lineTo(r-.6,y+8.2);g.lineTo(x+w*.16,y+9.4);g.lineTo(l+1,y+8.4);g.lineTo(l-1.6,y+1.5);g.lineTo(l+1.4,y-3);g.closePath();g.fill();
     if(sub){g.globalAlpha*=.7;g.fillRect(x-w*.55,y+8,w*1.1,15);}g.restore();
   }
-  function wording(t){for(var i=0;i<texts.length;i++)if((texts[i].growth||texts[i].follow)&&t-texts[i].t0<1)return true;return false;} // 영웅 곁에 글이 떠 있나: 그동안 점수 글은 비켜 준다(1-2 16차 심사 UX)
-  function drawTexts(g,t,above){ // above: 판 아래에 보스 신호 띠가 떠 있으면 글을 영웅 머리 위로 옮긴다
+  function wording(t){for(var i=0;i<texts.length;i++)if((texts[i].shown||texts[i].follow)&&t-texts[i].t0<1)return true;return false;} // 영웅 곁에 글이 떠 있나: 그동안 점수 글은 비켜 준다(1-2 16차 심사 UX)
+  /* 글은 한 번에 하나만(1-2 23차 심사 UX "필살 Lv.4, 자동 필살 Lv.4, 무자비 낙하가 한꺼번에 뜬다"): 성장을 알리는 글은 급하지 않으니, 피할 것이나 다른 글이 있는 동안 기다렸다가 잠잠해지면 뜬다(길어야 6초) */
+  function waits(o,t,busy){if(!o.growth||o.shown)return false;if(o.born===undefined)o.born=t;if(t-o.born<6&&(busy||texts.some(function(q){return q!==o&&(!q.growth||q.shown);}))){o.t0=t;return true;}o.shown=true;o.t0=t;return false;}
+  function drawTexts(g,t,above,busy){ // above: 판 아래에 보스 신호 띠가 떠 있으면 글을 영웅 머리 위로 옮긴다
     drawCutin(g,t,360,640);
-    var rows=[];for(var i=texts.length-1;i>=0;i--){var o=texts[i],age=t-o.t0,life=o.big?1.6:1.1;if(age>life){texts.splice(i,1);continue;}
+    var rows=[];for(var i=texts.length-1;i>=0;i--){var o=texts[i];if(waits(o,t,busy))continue;var age=t-o.t0,life=o.big?1.6:1.1;if(age>life){texts.splice(i,1);continue;}
       var a=age<.12?age/.12:1-Math.max(0,age-life*.6)/(life*.4),y=o.y-age*16,x=Math.max(70,Math.min(290,o.x));if(o.follow&&heroAt){x=Math.max(70,Math.min(290,heroAt[0]));y=heroAt[1]<560&&!(above&&heroAt[1]>500)?heroAt[1]+62:heroAt[1]-78;}else if(o.growth&&heroAt){x=Math.max(70,Math.min(290,heroAt[0]));y=Math.max(96,heroAt[1]-72-age*10);} // 성장 글은 늘 머리 위에서 따라온다(15차: 글 조각이 영웅 머리를 덮었다). 자동 필살 글은 영웅을 따라다닌다(제자리에 두면 움직인 영웅이 덮었다)
       var up=o.big?19:13,down=o.sub?20:5;rows.forEach(function(r){if(Math.abs(r[0]-x)<150&&y+down>r[1]&&y-up<r[2])y=r[1]-down;});rows.push([x,y-up,y+down]); // 한꺼번에 뜬 글(필살과 공격이 같이 오를 때)은 겹치지 않게 위로 쌓는다. 새 글일수록 제자리다
       raw(1);g.save();g.globalAlpha=a;g.textAlign='center';g.font=(o.big?'700 20px ':'700 13px ')+SERIF;g.lineWidth=3;g.strokeStyle='rgba(255,253,246,.9)';g.fillStyle='rgba(30,26,24,1)';

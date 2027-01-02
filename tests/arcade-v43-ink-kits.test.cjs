@@ -204,6 +204,16 @@ test('보스 크기의 큰 불꽃: 자리 표가 굽는 도구와 같고, 마른
   F.load();F.bloom(g,0,0,300,{});F.bloom(g,0,0,60,{});F.pop(g,0,0,300,{});assert.deepEqual(srcs,['burst-ink.webp','finish-ink.webp','finish-ink.webp']);
 });
 
+test('화면을 가르는 큰 획: 배율이 굽는 도구와 같고, 받으면 작은 판 대신 쓰며, 그 자리에 작은 판과 같은 획이 있다',async()=>{
+  const js=read('src/ink-fx-v43.js'),py=read('tools/build-stroke-ink-v43.py'),K=+/STROKE_K=([\d.]+)/.exec(js)[1],size=plain(table(js,/STROKE_SIZE=(\[\d+,\d+\])/)),cells=plain(table(js,/FINISH=\/\* finish \*\/(\{[^}]*\})/)),p=await pixels(INK_DIR+'stroke-ink.webp');
+  assert.equal(K,+/\nK = ([\d.]+)/.exec(py)[1]);assert.deepEqual([p.w,p.h],size);assert.deepEqual(size,[1024*K,1000*K]);
+  const dark=([x,y,w,h])=>{let n=0;for(let j=y*K;j<(y+h)*K;j++)for(let i=x*K;i<(x+w)*K;i++){const k=(j*p.w+i)*4;if(p.d[k+3]>120&&p.d[k+1]<110)n++;}return n/(w*h*K*K);};
+  for(const n of ['bolt','slash']){const wet=dark(cells[n]),dry=dark(cells[n+'-dry']);assert(wet>.1,n+' 획이 비었다 '+wet);assert(dry>.015&&dry<wet*.8,n+' 마른 획이 젖은 획만큼 짙다 '+dry+'/'+wet);}
+  const used=[],root={Image:function(){let v='';Object.defineProperty(this,'src',{set(s){v=s;},get(){return v;}});this.complete=true;this.naturalWidth=this.naturalHeight=4096;},document:{}};
+  const F=vm.runInNewContext('(function(window,module){'+js+';return window.HapilInkFx;})')(root,undefined),g={globalAlpha:1,save(){},restore(){this.globalAlpha=1;},translate(){},rotate(){},scale(){},drawImage(im,...a){used.push([im.src.split('/').pop(),...a]);}};
+  F.load();F.finish(g,'slash',0,0,900,0,{});assert.deepEqual(used,[['stroke-ink.webp',...cells.slash.map(v=>v*K),0,0,cells.slash[2],cells.slash[3]]]);
+});
+
 test('탄 그림판: 차례가 굽는 도구와 같고, 모든 문양 탄이 판정점에 짙은 몸을 둔다',async()=>{
   const A=require('../src/arcade-v43.js'),K=require('../src/ink-bullets-v43.js').ART,py=read('tools/build-shot-art-v43.py');
   const order=plain(table(py,/\nORDER = (\[[^\]]*\])/)),app=read('src/arcade-app-v43.js');

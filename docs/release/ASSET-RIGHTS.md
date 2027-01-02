@@ -27,6 +27,7 @@
 | media/sfx-v43/sfx.mp3 (효과음 34조각을 한 파일로) | 1 | 12-24 ElevenLabs 효과음 생성(text-to-sound) 24종에서 골라 다듬음. 도구 tools/build-sfx-v43.py | 생성 도구 약관 확인 필요(아래 3) |
 | media/arcade-v43-ink/finish-ink.webp | 1 | 12-25 저장소의 붓 획 계산 코드로 그림(외부 그림·생성 도구 없음). 도구 tools/build-finish-ink-v43.py | 직접 제작 | 필요 없음 |
 | media/arcade-v43-ink/burst-ink.webp | 1 | 1-1 저장소의 붓 획 계산 코드로 그림(외부 그림·생성 도구 없음). 도구 tools/build-big-burst-v43.py | 직접 제작 | 필요 없음 |
+| media/arcade-v43-ink/stroke-ink.webp | 1 | 1-2 저장소의 붓 획 계산 코드로 그림(외부 그림·생성 도구 없음). 도구 tools/build-stroke-ink-v43.py |
 | media/arcade-v43-ink/side-peaks.webp | 1 | 1-1 저장소의 산수 계산 코드로 그림(외부 그림·생성 도구 없음). 도구 tools/build-side-peaks-v43.py | 직접 제작 | 필요 없음 |
 | media/arcade-v43-ink/slab.webp | 1 | 1-1 저장소의 계산 코드로 그린 젖은 먹 결(외부 그림·생성 도구 없음). 도구 tools/build-ink-slab-v43.py | 직접 제작 | 필요 없음 |
 | media/arcade-v43/p7_sedan.webp | 1 | 위 12-24 조각을 1-1 저장소의 계산 코드로 먹 덩이로 다시 칠함(외부 그림·생성 도구 없음). 도구 tools/ink-night-car-v43.py | 직접 제작 | 필요 없음 |

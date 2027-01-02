@@ -285,8 +285,8 @@
     var w,i,n;c.beginPath();
     if(kind==='thorn'){c.moveTo(z*1.5,0);c.quadraticCurveTo(-z*.2,-z*.55,-z*1.2,-z*.3*(1+e));c.lineTo(-z*.9,z*.34);c.quadraticCurveTo(0,z*.2,z*1.5,0);}
     else if(kind==='ember'){c.moveTo(z*1.7,0);c.quadraticCurveTo(z*.1,-z*.8,-z*.9,-z*.1);c.quadraticCurveTo(-z*.1,z*.9,z*1.7,0);}
-    else if(kind==='shard'){c.moveTo(z*1.25,-z*.2);c.lineTo(-z*.25,-z*(.5+.4*e));c.lineTo(-z*.95,z*.15);c.lineTo(-z*.1,z*(.4+.3*e));}
-    else if(kind==='brick'){w=.72+.5*e;c.moveTo(-z*w,-z*.5);c.lineTo(z*w*.8,-z*.6);c.lineTo(z*w,z*.35);c.lineTo(z*.1,z*.55);c.lineTo(-z*w*.9,z*.42);}
+    else if(kind==='shard'){c.moveTo(z*1.9,-z*.12);c.lineTo(z*.2,-z*(.3+.26*e));c.lineTo(-z*.7,-z*.22);c.lineTo(-z*1.5,z*.1);c.lineTo(-z*.3,z*(.16+.2*e));c.lineTo(z*.7,z*.2);} // 길쭉하게 쪼개진 조각
+    else if(kind==='brick'){for(i=0;i<9;i++){w=z*(.46+.52*Math.abs(Math.sin(i*2.63+e*9.1)));c.lineTo(Math.cos(i*TAU/9)*w*1.15,Math.sin(i*TAU/9)*w*.82);}} // 먹 묻은 돌 부스러기: 네모 상자로 보이지 않게 아홉 모를 들쭉날쭉(1-2 23차 심사 VFX)
     else if(kind==='scrap'){n=3+Math.floor(e*2);for(i=0;i<=n;i++){w=-1+2*i/n;c.lineTo(z*w,-z*(.35+.3*(i%2)));}c.quadraticCurveTo(z*.5,z*.42,0,z*.3);c.quadraticCurveTo(-z*.6,z*.42,-z,-z*.1);}
     else if(kind==='zig'){c.moveTo(-z*1.5,0);c.lineTo(-z*.35,-z*.52);c.lineTo(-z*.15,z*.02);c.lineTo(z*1.7,-z*(.2+.3*e));c.lineTo(z*.1,z*.5);c.lineTo(-z*.1,-z*.02);}
     else if(kind==='coin'){w=Math.max(.16,Math.abs(Math.cos(turn)));for(i=0;i<12;i++)c.lineTo(Math.cos(i*TAU/12)*z*w,Math.sin(i*TAU/12)*z);c.closePath();if(w>.45){c.rect(-z*w*.26,-z*.26,z*w*.52,z*.52);}}
@@ -303,7 +303,7 @@
     for(i=0;i<n;i++){s=chance(i*9.7+seed%29)<.5?1:-1;t=L*(i+1.6*chance(i*3.3+seed%41)-.3)/n;z=1+3.6*Math.pow(chance(i*5.9+seed%53),2);d=T/2-2+(8+34*chance(i*7.1+seed%37))*out*(1.25-z*.12)*b[2];
       var run=(.15+.95*chance(i*4.3+seed%31))*(d-T/2+2),px=x0+dx*(t+run)-dy*s*d,py=y0+dy*(t+run)+dx*s*d+b[3]*u*u,ux=-dy*s*.8+dx*.5,uy=dx*s*.8+dy*.5+(b[3]>0?.9*u:b[3]<0?-1.4*u:0),ul=Math.hypot(ux,uy)||1,tail=z*(4.6*(1-u)+1.2);if(px<-6||px>W+6)continue;ux/=ul;uy/=ul;
       c.globalAlpha=a*(1-u*u*u)*(kind==='drop'?1:.86)*(hero&&Math.hypot(px-hero.x,py-hero.y)<50?.3:1); // 영웅 곁에서는 옅게: 조각은 맞지 않는 그림이라 탄으로 읽히면 안 된다
-      if(kind!=='drop'){z=(1.1+.5*z)*b[1]*(kind==='ember'||kind==='zig'?1-.55*u:1);turn=b[4]*(u*3+chance(i*6.7)*6)*(s);c.save();if(kind==='feather')px+=7*Math.sin(u*5+i);c.translate(px,py);c.rotate(Math.atan2(uy,ux)+(kind==='coin'?0:turn*(kind==='thorn'||kind==='ember'||kind==='feather'?.3:1)));bitPath(c,kind,z,chance(i*8.9+seed%43),u*9+i*2);c.fill(kind==='coin'?'evenodd':'nonzero');if(z>3&&(kind==='brick'||kind==='shard'||kind==='scrap'||kind==='thorn')){c.globalAlpha*=.42;c.fillStyle='#efe6d2';c.scale(.62,.5);c.translate(-z*.1,-z*.34);bitPath(c,kind,z*.9,chance(i*8.9+seed%43),0);c.fill();c.fillStyle='#17141a';}c.restore();continue;}
+      if(kind!=='drop'){z=(1.1+.5*z)*b[1]*(kind==='ember'||kind==='zig'?1-.55*u:1);turn=b[4]*(u*3+chance(i*6.7)*6)*(s);c.save();if(kind==='feather')px+=7*Math.sin(u*5+i);c.translate(px,py);c.rotate(Math.atan2(uy,ux)+(kind==='coin'?0:turn*(kind==='thorn'||kind==='ember'||kind==='feather'||kind==='shard'?.3:1)));bitPath(c,kind,z,chance(i*8.9+seed%43),u*9+i*2);c.fill(kind==='coin'?'evenodd':'nonzero');if(z>3&&(kind==='scrap'||kind==='thorn')){c.globalAlpha*=.42;c.fillStyle='#efe6d2';c.scale(.62,.5);c.translate(-z*.1,-z*.34);bitPath(c,kind,z*.9,chance(i*8.9+seed%43),0);c.fill();c.fillStyle='#17141a';}c.restore();continue;}
       c.beginPath();c.moveTo(px-ux*tail,py-uy*tail);c.quadraticCurveTo(px-ux*z-uy*z*.5,py-uy*z+ux*z*.5,px-uy*z,py+ux*z);c.arc(px,py,z,Math.atan2(ux,-uy),Math.atan2(-ux,uy),true);c.quadraticCurveTo(px-ux*z+uy*z*.5,py-uy*z-ux*z*.5,px-ux*tail,py-uy*tail);c.fill();}
     c.restore();
   }
@@ -341,6 +341,7 @@
   }
   /* 밀려오는 획이 멈출 금: 그 너머가 살 자리라 비취색이다(1-2 19차 심사 UX: 40스테이지에서 붉은 두 줄이 한 번은 위험, 한 번은 안전을 뜻했다). 붉은색은 위험한 면에만 쓴다 */
   function stopLine(c,st,B,seed,a){
+    a*=1-Math.min(1,HUSH*1.5);if(a<.1)return; // 먼저 맞을 것이 남은 동안에는 다음 공격의 살 자리를 가리키지 않는다: 지금 떨어질 붉은 기둥 안에 초록 길이 그려져 그리로 들어가 맞았다(1-2 23차 심사 UX)
     var q=rectAt(st,st.active),vert=Math.abs(st.vy)>=Math.abs(st.vx),e,o={tone:B.omen()==='red'?'jade':'paper',under:.55,alpha:a,seed:seed+9,one:true};
     if(vert){e=st.vy>0?q[3]+3:q[1]-3;if(e>HIGH+20&&e<LOW-20&&q[2]-q[0]>=W-4)guide(c,B,Math.max(6,q[0]),e,Math.min(W-6,q[2]),e,o);}
     else{e=st.vx>0?q[2]+3:q[0]-3;if(e>12&&e<W-12)guide(c,B,e,Math.max(q[1]+10,HIGH+8),e,Math.min(q[3],LOW-8),o);}
@@ -421,7 +422,8 @@
     if(st.fake){if(live||f>.9)return;veil=f>.62?1-(f-.62)/.28:1;}
     else if(!live&&K.hot>0&&st.kind!=='safe')hush=Math.min(1,K.hot/7)*(1-Math.max(0,Math.min(1,(f-.7)/.22))); // 지금 맞는 먹이 깔려 있는 동안 다음 예고는 옅게 물러나 있다: 지금 안전한 자리가 붉게 덮여 어디로 가라는지 헷갈렸다(1-1 10차 심사)
     // 먼저 맞을 것이 남아 있으면 그다음 예고는 물러나 있고 그림도 아직 없다(1-1 12차 심사 UX·조명: 지금 비어 있는 길에 다음 창 그림이 떠 있어 막힌 길로 읽혔다). 먼저 것이 맞는 순간 제 모습으로 나온다
-    var late=!live&&!st.fake&&st.kind!=='safe'&&K.next<1e8?Math.max(0,Math.min(1,(st.t0+st.warn-K.next-14)/12)):0;hush=Math.max(hush,late);veil*=1-.3*hush;HUSH=hush;
+    var late=!live&&!st.fake&&st.kind!=='safe'&&K.next<1e8?Math.max(0,Math.min(1,(st.t0+st.warn-K.next-14)/12)):0;hush=Math.max(hush,late);var big=st.kind==='rect'&&Math.min(Math.abs(st.x1-st.x0),Math.abs(st.y1-st.y0))>150;veil*=1-.3*hush;HUSH=big?hush:hush*.68; // 좁은 예고는 물러나 있어도 속이 비지 않는다: 가는 줄 두 가닥만 남으면 줄 사이가 위험한지 줄이 위험한지 몰랐다(1-2 23차 심사 UX)
+    
     c.save();c.globalAlpha=veil;
     if(st.kind==='safe'){
       var sx=st.x+st.vx*k,sy=st.y+st.vy*k,help=st.fake||(!live&&st.veil&&f<st.veil)?'ink':K.mono?'paper':'jade';
@@ -448,7 +450,7 @@
       }
     }
     c.restore();
-    var art=late>.5?null:st.art||def.art;
+    var art=late>.5||!live&&!st.fake&&st.kind!=='safe'&&K.hot>3&&f<.6?null:st.art||def.art; // 지금 맞는 것이 걷히기 전에는 다음 것의 그림을 세우지 않는다: 안전한 칸마다 흐린 동전이 떠 모든 칸이 위험해 보였다(1-2 23차 심사 UX)
     if(art&&st.kind==='safe'&&def.crest!==false)return crest(c,B,art,st,sx,sy,{live:live,f:f,k:k,T:T,rect:null,bar:null,span:null},K,veil);
     if(art){c.save();try{art(c,st,{live:live,f:f,k:k,T:T,rect:st.kind==='rect'?rectAt(st,k):null,bar:st.kind==='bar'?barAt(st,k):null,span:st.kind==='bar'?barAt(real,k):null},K);}finally{c.restore();}}
     if(live&&k<4&&st.kind==='disc')B.disc(c,st.x+(st.vx||0)*k,st.y+(st.vy||0)*k,(st.r+(st.dr||0)*k)*(.8+.12*k),{tone:'paper',alpha:.9*(1-k/4),seed:seed}); // 터지는 첫 순간의 흰 섬광
