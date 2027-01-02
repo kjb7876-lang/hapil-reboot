@@ -217,7 +217,7 @@
          돕는 순간이라 인주색(사용자 11-16 규칙), 앞에 목숨 칸과 같은 하트를 붙여 같은 '목숨'으로 읽힌다(먹 화면이 아니면 ◆). 글씨는 화면의 다른 글처럼 명조다 */
       var lt=localText(({life:'목숨 +1',bomb:'목숨 가득 · 필살 +1',score:'목숨·필살 가득 · +10,000'})[lifePop.got]||'목숨 +1'),
         lk=la<5?1.25-.33*(la/5):la<11?.92:la<16?.92+.08*((la-11)/5):1,fly=Math.max(0,(la-(LIFE_POP_TICKS-LIFE_FLY))/LIFE_FLY),fe=fly*fly,
-        hx=Math.max(70,Math.min(W-70,p.x-16)),hy=Math.max(78,p.y-46),tx=s.compact?W-50:60,ty=s.compact?8:H-100,lx=hx+(tx-hx)*fe,ly=hy+(ty-hy)*fe,sc=lk*(1-.55*fe);
+        hx=Math.max(70,Math.min(W-70,p.x-16)),hy=Math.max(78,p.y-76),tx=s.compact?W-50:60,ty=s.compact?8:H-100,lx=hx+(tx-hx)*fe,ly=hy+(ty-hy)*fe,sc=lk*(1-.55*fe);
       ctx.save();ctx.translate(lx,ly);ctx.scale(sc,sc);ctx.globalAlpha=fly>.7?(1-fly)/.3:1;ctx.textAlign='center';ctx.textBaseline='middle';
       if(la>=5&&la<20&&fly===0){var sp=(la-5)/15;ctx.fillStyle='rgba(176,42,28,'+(.55*(1-sp)).toFixed(3)+')';for(var d=0;d<6;d++){var an=d*1.047+.4,rr=22+sp*18+(d%2)*6;ctx.beginPath();ctx.arc(Math.cos(an)*rr*1.6,Math.sin(an)*rr*.55,2.2-(d%3)*.5,0,Math.PI*2);ctx.fill();}} // 찍힐 때 튀는 인주 점(가로로 납작하게)
       var face=(Ink?'700 16px '+SERIF:'800 17px '+SANS),pip=Ink&&opt.heart;ctx.font=face;var tw=ctx.measureText(lt).width;ctx.lineJoin='round';ctx.lineWidth=3;ctx.strokeStyle='rgba(250,244,230,.92)';ctx.fillStyle='#b02a1c';

@@ -33,7 +33,7 @@
     img=new root.Image();img.decoding='async';img.src=SRC;
     slabImg=new root.Image();slabImg.decoding='async';slabImg.src=SLAB;
   }
-  var SLAB='media/arcade-v43-ink/slab.webp?v=20270204-road',SLAB_SIZE=640,slabImg=null,slabCut=null,slabFill=null;
+  var SLAB='media/arcade-v43-ink/slab.webp?v=20270205-strike',SLAB_SIZE=640,slabImg=null,slabCut=null,slabFill=null;
   function ready(){return !!(img&&img.complete&&img.naturalHeight>=SIZE[1]);} // 예전 판(높이 896)이 캐시에 남아 있으면 번진 띠 칸이 없다
   function canvas(w,h){var c=root.document.createElement('canvas');c.width=w;c.height=h;return c;}
   // 색을 입힌 판. 색마다 한 번만 만든다.
@@ -454,6 +454,7 @@
     var vertical=opt(o,'along',h>=w?'y':'x')==='y',short=vertical?w:h,long=vertical?h:w,t=Math.max(0,Math.min(1,opt(o,'t',0))),seed=opt(o,'seed',0)|0,calm=short>40?Math.max(.5,40/short):1,late=t>.8?(t-.8)/.2:0,back=opt(o,'from',1)<0,head=opt(o,'head',false),hot=omen(),hush=Math.max(opt(o,'hush',0),.86*behind(t,o));
     c.save();var full=c.globalAlpha*opt(o,'alpha',1),a=full*(1-.88*hush);
     if(head&&vertical&&!back&&short>=36&&y0>1&&y0<TUFT_LOW&&!opt(o,'brushOnly',false)){var thin=short>48?Math.max(.4,48/short):1;crown(c,x0,x1,y0+1,-1,a*.4*(thin+(1-thin)*.6),seed,'frost',34);crown(c,x0,x1,y0+1,-1,a*(.34+.2*t)*(thin+(1-thin)*.3*late),seed,hot,34);}
+    if(!vertical&&h>200&&w>=36&&y0>1&&y0<TUFT_LOW&&!opt(o,'brushOnly',false)){crown(c,x0,x1,y0+1,-1,a*.3,seed,'frost',34);crown(c,x0,x1,y0+1,-1,Math.max(a*.5,full*.12),seed,hot,34);} // 옆에서 밀려드는 벽의 윗변도 붓끝으로 풀린다: 40스테이지에서 붉은 면이 보스 허리에서 일자로 끊겼다(1-3)
     if(vertical)c.transform(1,0,0,back?-1:1,x0,back?y1:y0);else c.transform(0,1,back?-1:1,0,back?x1:x0,y0);
     if(!opt(o,'brushOnly',false)){
       /* 12-31 심사("붉은 판이 화면을 덮는다, 정작 맞을 때 옅어진다"): 속은 배경이 비치게 옅은 물, 맞을 자리의 끝은 양쪽에 진한 붓 획. 다 차오를수록 획이 굵고 진해진다 */

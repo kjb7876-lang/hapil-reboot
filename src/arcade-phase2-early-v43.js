@@ -7,7 +7,7 @@
  else root.HapilPhase2Early=factory;
 })(typeof globalThis!=='undefined'?globalThis:this,function bind(A,options){
  'use strict';
- const {source=null,soak=null,pour=null,looseEnds=null,more=[]}=options||{}; // more: 다른 스테이지의 공격표(src/arcade-phase2-late-v43.js)
+ const {source=null,soak=null,pour=null,looseEnds=null,hushed=null,bank=null,more=[]}=options||{}; // more: 다른 스테이지의 공격표(src/arcade-phase2-late-v43.js)
  const root=typeof globalThis!=='undefined'?globalThis:this,W=A.WIDTH,H=A.HEIGHT,RAD=Math.PI/180,DARK=140;
  const area=Object.freeze({x0:0,x1:W,y0:0,y1:H});
  // 예고 / 박자 사이. 이지는 길게, 헬은 노멀보다 조금 빠르게(난이도 규칙과 같다)
@@ -363,7 +363,7 @@
   d.wet=soak(doc,d.edge,e.seg%7);d.since=t;
  }
  /* 넓게 고인 붉은 물의 속: 가장자리에서 열여섯 픽셀 넘게 들어간 자리만 남긴 부드러운 탈. 그만큼 덜어 내면 물감이 테에 고이고 속은 맑다(12-26 심사: 넓은 면이 고른 색판으로 보였다) */
- const CORE=.34,CORE_VAST=.66;
+ const CORE=.4,CORE_VAST=.82;
  /* 맞을 자리의 가장자리 한 줄(1-2 14차 심사 UX·미술 "번진 붉은 면이 어디까지인지 모른다"): 물은 때가 온 자리부터 차오르지만, 선은 곧 올 자리까지 미리 두른다. 판의 위아래 끝에는 긋지 않는다 */
  const RIM=1.7,RIM_AHEAD=2.4;
  function brink(d){
@@ -419,12 +419,13 @@
   let d=tides.get(e);if(!d)tides.set(e,d=dam(doc,list,e.plan.timing[0]));
   if(t>=d.end+DRY)return;
   if(!d.wet&&d.built!==t){d.built=t;build(doc,e,d,t);}
-  const vein=attacks[e.seg].vein,show=()=>{ctx.globalAlpha=vein?.42:1;ctx.drawImage(d.sheet,0,0);if(vein)veins(ctx,e,t,list);ctx.globalAlpha=1;};
+  const vein=attacks[e.seg].vein,show=()=>{ctx.globalAlpha=(vein?.42:1)*(1-.4*(hushed?hushed():0));ctx.drawImage(d.sheet,0,0);if(vein)veins(ctx,e,t,list);ctx.globalAlpha=1;};
   if(d.wet&&d.settled&&t>=d.at&&t-d.at<STILL){show();return;} // 물빛은 천천히 바뀐다: 두 틱에 한 번만 새로 칠한다
   const m=d.map.getContext('2d'),c=d.cup.getContext('2d'),g=d.sheet.getContext('2d'),w=d.map.width,h=d.map.height,mix=d.wet?fit01((t-d.since+1)/10):0;
   g.globalAlpha=1;g.clearRect(0,0,W,H);d.at=t;d.settled=mix===1;
   const dye=(image,share,deep,far=1)=>{ // deep(u): 맞기까지 u(0 첫 예고만큼 멀다 .. 1 지금) 인 자리의 진하기. 어느 한 방이든 같은 잣대라 진한 쪽이 먼저 맞는다. image 가 없으면 고른 붉은빛
    if(!(share>0))return;
+   if(!image&&!d.bins.some(b=>{const wait=b.a-t;return wait<b.lead*far&&t<b.b+b.dry&&share*deep(fit01(1-wait/d.warn))>.02;}))return; // 아직 눈에 보이지 않는 겹은 칠하지 않는다
    m.globalCompositeOperation='source-over';m.globalAlpha=1;m.clearRect(0,0,w,h);
    for(let i=d.bins.length-1;i>=0;i--){
     const b=d.bins[i],wait=b.a-t,lead=b.lead*far;if(wait>=lead||t>=b.b+b.dry)continue;
@@ -445,14 +446,16 @@
    m.globalCompositeOperation='source-over';m.globalAlpha=1;m.clearRect(0,0,w,h);for(const [p] of on)m.drawImage(p,0,0);
    c.globalAlpha=1;c.globalCompositeOperation='copy';c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';{const z=d.nap||(d.nap=d.page(W/2,H/2)),o=z.getContext('2d');o.globalAlpha=1;o.globalCompositeOperation='copy';o.imageSmoothingEnabled=true;o.imageSmoothingQuality='high';o.drawImage(even(d),0,0,W/2,H/2);steep(o,z);steep(o,z);c.drawImage(z,0,0,W,H);}
    steep(c,d.cup);if(d.edge){c.globalCompositeOperation='destination-in';c.drawImage(d.edge,0,0);}
+   c.globalCompositeOperation='source-over';if(bank)d.bank=bank(doc,d.cup,e.seg%7,d.bank); // 물가 안쪽 한 뼘의 마른 붓결: 속을 비운 만큼 여기서 위험한 쪽이 읽힌다(29차 심사)
    q.globalCompositeOperation='copy';q.drawImage(d.cup,0,0);q.globalCompositeOperation='destination-in';for(const [x,y] of [[RIM,RIM],[-RIM,RIM],[RIM,-RIM],[-RIM,-RIM]])q.drawImage(d.cup,x,y); // 네 쪽으로 밀어도 남는 속
-   c.globalCompositeOperation='destination-out';c.drawImage(k,0,0);c.clearRect(0,0,W,3);c.clearRect(0,H-3,W,3);
-   m.clearRect(0,0,w,h);for(const [p,soft] of on){m.globalAlpha=soft;m.drawImage(p,0,0);}m.globalAlpha=1;
-   c.globalCompositeOperation='destination-in';c.drawImage(even(d),0,0,W,H);c.globalCompositeOperation='source-in';c.fillStyle=brush.TONES[brush.omen()];c.fillRect(0,0,W,H);c.globalCompositeOperation='source-over';
+   c.globalCompositeOperation='destination-out';c.drawImage(k,0,0);for(const [y,from] of [[0,4],[H-4,H-5]]){c.globalCompositeOperation='source-over';c.clearRect(0,y,W,4);c.drawImage(d.cup,0,from,W,1,0,y,W,4);} /* 판 끝은 물가가 아니다: 가로 테두리는 지우되, 판 밖으로 이어지는 세로 테두리는 안쪽 줄을 늘여 잇는다. 지우기만 하면 붉은 줄이 판 끝마다 끊겼다(1-3 28차 심사) */
+   m.clearRect(0,0,w,h);for(const [p,soft] of on){m.globalAlpha=soft;m.drawImage(p,0,0);}m.globalAlpha=1;const calm=even(d);
+   if(bank&&d.bank){const o=d.bank.c.getContext('2d');o.globalCompositeOperation='destination-in';o.drawImage(calm,0,0,d.bank.c.width,d.bank.c.height);o.globalCompositeOperation='source-over';g.globalAlpha=share*.72;g.drawImage(d.bank.c,0,0,W,H);}
+   c.globalCompositeOperation='destination-in';c.drawImage(calm,0,0,W,H);c.globalCompositeOperation='source-in';c.fillStyle=brush.TONES[brush.omen()];c.fillRect(0,0,W,H);c.globalCompositeOperation='source-over';
    g.globalAlpha=share;g.drawImage(d.cup,0,0);g.globalAlpha=share*.5;g.drawImage(d.cup,0,0);
   };
   dye(null,1-mix,u=>.3+.3*u*u);if(mix<1&&!vein)front(.8*(1-mix)); // 가장자리 그림을 굽는 동안에도 끝은 또렷하게 // 물이 다 구워지기 전에도 첫 순간부터 또렷하게: 옅으면 두 겹이 자리를 바꾸는 동안 붉은빛이 꺼진다
-  if(mix){dye(d.wet.pool,mix,u=>.5+.26*u);dye(d.wet.deep,mix,u=>.06+.7*Math.pow(u,2.2));if(!d.core)d.core=hollow(d);g.globalCompositeOperation='destination-out';g.globalAlpha=(d.clear||CORE)*mix;g.drawImage(d.core,0,0,W,H);g.globalCompositeOperation='source-over';dye(null,mix,u=>.5*Math.pow(u,3));if(!vein){dye(d.rim,mix,()=>.92,RIM_AHEAD);front(mix);}} // 붓결(strokes)은 넓은 물에 겹치면 세로줄 커튼이 된다: 번진 물 두 겹과, 닥칠수록 짙어지는 한 겹
+  if(mix){dye(d.wet.pool,mix,u=>.5+.26*u);dye(d.wet.deep,mix,u=>.06+.7*Math.pow(u,2.2));if(!d.core)d.core=hollow(d);g.globalCompositeOperation='destination-out';g.globalAlpha=(d.clear||CORE)*mix;g.drawImage(d.core,0,0,W,H);g.globalCompositeOperation='source-over';dye(null,mix,u=>.66*Math.pow(u,3.3));if(!vein){dye(d.rim,mix,()=>.92,RIM_AHEAD);front(mix);}} /* 속을 비워도 닥치기 직전에는 맞을 자리 전부에 옅은 붉은빛이 한 번 든다 */ // 붓결(strokes)은 넓은 물에 겹치면 세로줄 커튼이 된다: 번진 물 두 겹과, 닥칠수록 짙어지는 한 겹
   if(looseEnds)looseEnds(g);
   show();
  }

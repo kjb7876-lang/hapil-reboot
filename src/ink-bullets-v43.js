@@ -58,19 +58,21 @@
   var FORMS=[{tail:1.5,bend:.1,wide:.9},{tail:1.42,bend:.62,wide:.84},{tail:.72,bend:-.12,wide:.98,spray:1},{tail:1.42,bend:-.56,wide:.84}],REACH=2.55; // REACH: 꼬리 끝까지의 길이(몸 반지름 배). 앱이 그림판 크기를 여기에 맞춘다
   /* 부마다 다른 붓버릇(kin 0~7). 먹점이라는 말씨와 판정인 머리 크기는 그대로 두고 꼬리와 끝만 달라진다: 어느 부의 잡몹이나 같은 먹방울을 쏘던 것(1-1).
      0 그대로 · 1 제비 꼬리로 갈라짐 · 2 곡옥처럼 크게 휨 · 3 털 없이 길게 빠지는 눈물 · 4 사방으로 튄 점 · 5 앞이 뾰족한 가시 · 6 속이 빈 고리 방울 · 7 세 가닥으로 갈라진 갈퀴 */
-/* 꼬리만 다르면 작은 화면에서는 어디나 같은 검은 공이었다(1-2 23차 심사 미술). 머리 윤곽도 부마다 다르게 깎는다: 씨앗 · 뿔 두 개 · 눈 뚫린 곡옥 · 가는 눈물 · 튄 먹 얼룩 · 어깨 있는 화살촉 · 고리 · 앞이 벌어진 집게.
+/* 꼬리만 다르면 작은 화면에서는 어디나 같은 검은 공이었다(1-2 23차 심사 미술). 머리 윤곽도 부마다 다르게 깎는다: 씨앗 · 한쪽으로 갈고리 진 날 · 눈 뚫린 곡옥 · 가는 눈물 · 튄 먹 얼룩 · 어깨 있는 화살촉 · 고리 · 앞이 파인 초승달.
+     짝을 이룬 것(뿔 둘, 눈 둘)은 쓰지 않는다: 작은 얼굴로 읽혀 2부의 탄이 고양이 머리로 보였다(1-3 29차 심사 미술)
      몸의 평균 굵기는 그대로 두어 맞는 자리(가운데)와 눈에 보이는 몸이 어긋나지 않는다 */
-  var KIN=[{},{fork:.85,tail:1.62,horn:.46},{curl:1.75,tail:1.5,slim:.86,eye:.3},{smooth:1,tail:1.6,slim:.72,thin:1.34},{spray:1,tail:.5,burst:.34},{beak:.72,tail:1.5,spear:1,keel:1},{hollow:1,tail:1.15},{trident:.8,tail:1.6,claw:.74}];
+  var KIN=[{},{fork:.85,tail:1.62,hook:.78},{curl:1.75,tail:1.5,slim:.86,eye:.3},{smooth:1,tail:1.6,slim:.72,thin:1.34},{spray:1,tail:.5,burst:.34},{beak:.72,tail:1.5,spear:1,keel:1},{hollow:1,tail:1.15},{trident:.8,tail:1.6,moon:.66}];
   function pearl(p,w,h,R,big,shade,seed,form,kin){
     var t=TONES[shade&3],B=FORMS[(form|0)&3],Q=KIN[(kin|0)&7],F={tail:B.spray?Math.max(B.tail,(Q.tail||B.tail)*.62):Q.tail||B.tail,bend:B.bend*(Q.curl||1)+(Q.curl&&Math.abs(B.bend)<.2?.5:0),wide:B.wide*(Q.slim||1),spray:Q.spray||B.spray},cx=w/2,cy=h/2,s=(seed||1)+(form|0)*97,x,y,k,f=[],soft=1/R,drops=[];
     function rnd(){s=(s*16807+11)%2147483647;return s/2147483647;}
     for(k=0;k<9;k++)f.push(rnd()*6.283);
     if(F.spray)for(k=0;k<(Q.spray?6:4);k++)drops.push(Q.spray&&k>3?[.35-.9*(k-4)-rnd()*.3,(k&1?1:-1)*(1.3+rnd()*.14),.17-rnd()*.03]:[-1.28-.3*k-rnd()*.2,(rnd()-.5)*(1.3-.2*k),.2-.03*k-rnd()*.04]);
-    var far=1+F.tail*(1-.35*big);
+    var far=1+F.tail*(1-.35*big),side=(form|0)&1?1:-1;
     for(y=0;y<h;y++)for(x=0;x<w;x++){
       var u=(x+.5-cx)/R,v=(y+.5-cy)/R,r=Math.sqrt(u*u+v*v),rb=Q.thin?Math.sqrt(u*u*.8+v*v*Q.thin*Q.thin):r;k=(y*w+x)*4;
       if(r>REACH){p[k+3]=0;continue;}
-      var a=Math.atan2(v,u),edge=1+.03*Math.sin(2*a+f[0])+.024*Math.sin(3*a+f[1])+.014*Math.sin(5*a+f[2])+(Q.beak?(u>0?Q.beak*Math.pow(u/r,9):0)-.16*Math.pow(Math.abs(v/r),2)*(u>0?1:0):0)+(Q.horn?Q.horn*Math.exp(-Math.pow((Math.abs(a)-.62)/.2,2))-.12*Math.exp(-a*a*9):0)+(Q.burst?Q.burst*Math.pow(Math.max(0,Math.cos(3.5*a+f[3])),5)*(1+.5*Math.sin(2*a+f[4]))-.05:0)-(Q.claw?Q.claw*Math.exp(-Math.pow(a/.44,2))-.14*Math.exp(-Math.pow((Math.abs(a)-.85)/.3,2)):0),inside=edge-rb,cover=clamp(inside*R+.5),hairs=0,q=0;
+      var a=Math.atan2(v,u),edge=1+.03*Math.sin(2*a+f[0])+.024*Math.sin(3*a+f[1])+.014*Math.sin(5*a+f[2])+(Q.beak?(u>0?Q.beak*Math.pow(u/r,9):0)-.16*Math.pow(Math.abs(v/r),2)*(u>0?1:0):0)+(Q.hook?Q.hook*Math.exp(-Math.pow((a*side-.5)/(a*side>.5?.3:.17),2))-.2*Math.exp(-Math.pow((a*side+.5)/.5,2)):0)+(Q.burst?Q.burst*Math.pow(Math.max(0,Math.cos(3.5*a+f[3])),5)*(1+.5*Math.sin(2*a+f[4]))-.05:0),inside=edge-rb,cover=clamp(inside*R+.5),hairs=0,q=0;
+      if(Q.moon){var bite=Math.sqrt((u-.98)*(u-.98)+(v+.1*side)*(v+.1*side))-Q.moon;inside=Math.min(1.16-rb,bite);cover=clamp(inside*R+.5);}
       if(u<.3&&u>-far-.1){
         // 꼬리: 폭을 따라 털 한 올마다 길이가 다르고, 끝으로 갈수록 사이가 벌어진다
         q=clamp((.3-u)/(far+.3));var mid=F.bend*q*q*far*.62,half=Math.min(.93,F.wide+.06*(1-q))*(1-.7*Math.pow(q,1.25)),z=(v-mid)/half;
@@ -90,7 +92,7 @@
         // 큰 방울: 붓을 눌러 끌고 간 결. 털이 지나간 자리로 한지가 가늘게 비친다(1-1: 가운데를 고르게 옅게 했더니 흐린 볼링공처럼 보였다)
         if(big>.8){var bow=v*(1+.34*u)+.1*F.bend*u,ply=grain(bow*8.5+f[6],u*.5+f[7]),thin=grain(bow*24+f[8],u*.8+f[2]),rib=step(.55,.63,ply*.46+thin*.6-.03)*step(-.5,.12,-u+.42*(n1-.5)+.3*(thin-.5)),lip=step(.09,.2,deep);
           L=.042+.035*n1+rib*lip*(.3+.3*n3);}
-        if(Q.hollow)L=Math.max(L,(1-step(.4,.52,r+.05*(n2-.5)))*(.76+.14*n3));if(Q.eye)L=Math.max(L,(1-step(Q.eye-.07,Q.eye+.05,Math.sqrt((u-.22)*(u-.22)+v*v)))*.86);if(Q.horn)L=Math.max(L,(1-step(.1,.2,Math.sqrt((u-.3)*(u-.3)+(Math.abs(v)-.36)*(Math.abs(v)-.36)*1.9)))*.82);if(Q.keel)L=Math.max(L,(1-step(.03,.1,Math.abs(v)))*step(-.5,0,u)*.6); // 가운데가 비어 한지가 비친다
+        if(Q.hollow)L=Math.max(L,(1-step(.4,.52,r+.05*(n2-.5)))*(.76+.14*n3));if(Q.eye)L=Math.max(L,(1-step(Q.eye-.07,Q.eye+.05,Math.sqrt((u-.22)*(u-.22)+v*v)))*.86);if(Q.hook){var vein=v-side*(.1+.42*u+.12*u*u);L=Math.max(L,(1-step(.02,.1,Math.abs(vein)))*step(-.75,-.1,u)*(1-step(.72,1.2,u))*(.45+.35*n3));}if(Q.moon)L=Math.max(L,(1-step(.02,.09,Math.abs(Math.sqrt((u-.98)*(u-.98)+(v+.1*side)*(v+.1*side))-Q.moon-.2)))*step(.3,.6,n2+.2*n1)*.62);if(Q.keel)L=Math.max(L,(1-step(.03,.1,Math.abs(v)))*step(-.5,0,u)*.6); // 가운데가 비어 한지가 비친다
       }else L=.055+.12*q+.05*n3;
       var g=clamp(L)*255;for(var c=0;c<3;c++)p[k+c]=Math.min(255,g*t[c]);p[k+3]=(cover>=hairs?body:body*(1-.12*q))*255;
     }

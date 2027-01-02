@@ -115,8 +115,8 @@
   function erupt(c,K,st,i){ // 땅을 뚫고 결정 셋이 솟는다: 금이 먼저 벌어지고, 가운데가 제 키를 넘어 솟구쳤다 가라앉고, 부스러기가 튄다
     var R=st.r,n,k=i.live?i.k:0,pop=i.live?1+.75*Math.exp(-k/4)*Math.cos(k*.38):0,grow=i.live?1:Math.max(0,(i.f-.25)/.75),a0=c.globalAlpha,reach=i.live?R*(1.5+1.5*Math.min(1,k/4)):R*.95*grow,sd=st.x*.37+st.y*.11,ok=false;
     c.fillStyle=K.ink;c.globalAlpha=a0*(i.live?.9:.5);for(n=0;n<7;n++)if(reach>8)rift(c,st.x,st.y+R*.3,n*TAU/7+.4+sd,reach*(.7+.5*Math.abs(Math.sin(sd+n*2.3))),i.live?3.4:1.5,sd+n);c.globalAlpha=a0;
-    if(i.live)for(n=-1;n<=1;n+=2)ok=S.stamp(c,K,'p2_flame',st.x+n*R*.72,st.y+R*.12,R*2.5*(.55+.45*Math.min(1,k/5))*(1+.3*(pop-1)),n*.42)||ok;
-    ok=S.stamp(c,K,'p2_flame',st.x,st.y-(i.live?R*.5:4),i.live?R*3.3*pop:R*(.7+1.1*grow),.03*Math.sin(i.T*.4))||ok;
+    if(i.live)for(n=-1;n<=1;n+=2)ok=S.stampV(c,K,'p2_flame',st.x+n*R*(.62+.24*S.chance(sd+n)),st.y+R*(.02+.24*S.chance(sd*3+n)),R*(2.1+.8*S.chance(sd*5+n))*(.55+.45*Math.min(1,k/5))*(1+.3*(pop-1)),n*(.3+.3*S.chance(sd*7+n)),sd+n*2)||ok;
+    ok=S.stampV(c,K,'p2_flame',st.x,st.y-(i.live?R*.5:4),i.live?R*3.3*pop:R*(.7+1.1*grow),.03*Math.sin(i.T*.4),sd)||ok;
     if(i.live&&k<16&&K.fx&&K.fx.put){var u=k/16;for(n=0;n<8;n++){var t=-Math.PI/2+(n-3.5)*.36+.2*Math.sin(sd+n),d=R*(1+2.6*(1-Math.pow(1-u,2)));K.fx.put(c,'shard'+n%5,st.x+Math.cos(t)*d,st.y+Math.sin(t)*d+R*2.2*u*u,11+n%3*5,{rot:n*1.7+u*7,alpha:a0*(1-u*u)});}}
     return ok;
   }
@@ -380,7 +380,7 @@
   }
   function coinScene(c,q,T,K){
     var o=q.strokes.origin;if(!o)return;
-    for(var b=0;b<o.beats;b++){var t=T-b*o.gap,late=b?o.w-o.gap+20:0;if(t>=late&&t<o.w){var odd=(b&1)===0,f=(t-late)/Math.max(1,o.w-late);lit(c,K,o.x+(odd?o.dir*o.T:0),o.y,o.T,f,b);S.hint(c,K,o.x+(odd?o.dir*o.T:0)+o.T/2,o.y+o.T/2,o.T/2-9,f);}}
+    for(var b=0;b<o.beats;b++){var t=T-b*o.gap,late=b?o.w-o.gap+20:0,end=o.w+18;if(t>=late&&t<end){var odd=(b&1)===0,f=Math.min(1,(t-late)/Math.max(1,o.w-late)),cx=o.x+(odd?o.dir*o.T:0);lit(c,K,cx,o.y,o.T,(t-late)/(end-late),b);S.hint(c,K,cx+o.T/2,o.y+o.T/2,o.T/2-9,f);}} // 쏟아지는 동안에도 고리는 남는다(28차 심사 UX)
     K.hinted=true; // 앞 박의 금화가 다 쏟아진 뒤에야 다음 칸을 짚는다: 지금 맞는 검은 칸 위에 초록 고리가 떠 있었다(1-2 22차 심사 UX)
   }
   S.define(16,'p2_mammon',{props:['p2_goldcoin'],scene:coinScene,cueWarn:'grooveAccent',cueLive:'seal',pose:[W/2,118],art:coinArt,build:function(p,k,act){

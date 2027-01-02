@@ -22,13 +22,13 @@
       var hem=[],hy;for(hy=TOP-6;hy<=K.low+20;hy+=15)hem.push([ex-d*(8+4.2*Math.sin(hy/43+i.k*.16)+2.6*Math.sin(hy/17-i.k*.11)),hy]); // 끝단은 밀려오며 물결친다: 곧은 띠는 널빤지로 보였다(1-2 22차 심사 미술)
       S.taper(c,K,hem,function(t,q){return (5+2.4*Math.sin(t*13+i.k*.13)+1.2*Math.sin(t*37))*Math.min(1,t*9+.05);},{rim:3.4,dry:0,flat:true,seed:3});return;}
     var r=i.rect,n=Math.max(1,Math.round((r[2]-r[0])/40)),tip=i.live?H-12:r[1]+(H-r[1])*(.18+.4*i.f);c.globalAlpha=alpha(i);
-    var plunge=i.live?Math.min(1,(i.k+1)/7):0,ly=r[1]+34+22*i.f*(i.live?0:1)+plunge*(H-r[1]-120);
-    if(i.live&&plunge===1)S.impact(c,K,(r[0]+r[2])/2,ly+104,i.k-6,46,5);
-    if(S.stamp(c,K,'p6_lance',(r[0]+r[2])/2,ly+18,176,Math.PI/2)){for(var g=1;g<n;g++){var o=(g%2?-1:1)*Math.ceil(g/2)*34;S.stamp(c,K,'p6_lance',(r[0]+r[2])/2+o,ly-10*Math.ceil(g/2),150,Math.PI/2);}return;}
+    var ly=i.live?S.lunge(st,i.k,7)-84:r[1]+34+22*i.f,quake=i.live&&i.k>6?6*Math.exp(-(i.k-6)/3)*Math.cos((i.k-6)*2.2):0;
+    if(i.live&&i.k>=6)S.impact(c,K,(r[0]+r[2])/2,H-26,i.k-6,46,5);
+    if(S.stamp(c,K,'p6_lance',(r[0]+r[2])/2,ly+quake,176,Math.PI/2)){for(var g=1;g<n;g++){var o=(g%2?-1:1)*Math.ceil(g/2)*34,drop=i.live?S.lunge(st,Math.max(-1,i.k-1-g%3),7)-84:ly;S.stampV(c,K,'p6_lance',(r[0]+r[2])/2+o,drop-8*Math.ceil(g/2)-22*S.chance(g*4.1)+quake,150,Math.PI/2,g+2,true);}return;} // 앞선 창이 먼저 박히고 곁의 창이 한 박씩 늦게 따라온다
     for(var q=0;q<n;q++){var x=r[0]+(r[2]-r[0])*(q+.5)/n;c.beginPath();c.moveTo(x,r[1]);c.lineTo(x,tip-20);ed(c,K,K.ink,i.live?2.6:1.5);
       c.beginPath();c.moveTo(x-7,tip-22);c.lineTo(x,tip);c.lineTo(x+7,tip-22);c.closePath();c.fillStyle=st.charge?K.ink:K.paper;c.fill();ed(c,K,K.ink,1.3);}
   }
-  S.define(39,'chief',{props:['p6_lance'],cueWarn:'grooveAccent',cueLive:'charge',pose:POSE,art:spearArt,build:function(p,k,act,round){
+  S.define(39,'chief',{plunge:7,props:['p6_lance'],cueWarn:'grooveAccent',cueLive:'charge',pose:POSE,art:spearArt,build:function(p,k,act,round){
     var out=[],w=k.w(86),a=k.pick([20,22,24]),half=k.pick([54,58,62]),x=clamp(p.x,half+70,W-half-70),gap=k.pick([44,40,36]);
     out.push(k.rect(0,w,a,x-half,TOP,x+half,H,{charge:true}));
     // 돌진이 지나간 뒤 양옆 장막이 화면 끝에서 가운데로 밀려 든다 → 막 식은 돌진 자리로 들어간다.

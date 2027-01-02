@@ -340,11 +340,18 @@
     c.restore();
   }
   /* 밀려오는 획이 멈출 금: 그 너머가 살 자리라 비취색이다(1-2 19차 심사 UX: 40스테이지에서 붉은 두 줄이 한 번은 위험, 한 번은 안전을 뜻했다). 붉은색은 위험한 면에만 쓴다 */
+  var SHORED=false; // 이번 프레임에 멈출 금이 살 쪽을 이미 알려 주었다: 고리까지 겹쳐 세우지 않는다
   function stopLine(c,st,B,seed,a){
     a*=1-Math.min(1,HUSH*1.5);if(a<.1)return; // 먼저 맞을 것이 남은 동안에는 다음 공격의 살 자리를 가리키지 않는다: 지금 떨어질 붉은 기둥 안에 초록 길이 그려져 그리로 들어가 맞았다(1-2 23차 심사 UX)
     var q=rectAt(st,st.active),vert=Math.abs(st.vy)>=Math.abs(st.vx),e,o={tone:B.omen()==='red'?'jade':'paper',under:.55,alpha:a,seed:seed+9,one:true};
-    if(vert){e=st.vy>0?q[3]+3:q[1]-3;if(e>HIGH+20&&e<LOW-20&&q[2]-q[0]>=W-4)guide(c,B,Math.max(6,q[0]),e,Math.min(W-6,q[2]),e,o);}
-    else{e=st.vx>0?q[2]+3:q[0]-3;if(e>12&&e<W-12)guide(c,B,e,Math.max(q[1]+10,HIGH+8),e,Math.min(q[3],LOW-8),o);}
+    if(vert){e=st.vy>0?q[3]+3:q[1]-3;if(e>HIGH+20&&e<LOW-20&&q[2]-q[0]>=W-4)SHORED=true,shore(c,Math.max(0,q[0]),e,Math.min(W,q[2]),e,0,st.vy>0?1:-1,a,o.tone),guide(c,B,Math.max(6,q[0]),e,Math.min(W-6,q[2]),e,o);}
+    else{e=st.vx>0?q[2]+3:q[0]-3;if(e>12&&e<W-12)SHORED=true,shore(c,e,Math.max(q[1],HIGH),e,Math.min(q[3],LOW),st.vx>0?1:-1,0,a,o.tone),guide(c,B,e,Math.max(q[1]+10,HIGH+8),e,Math.min(q[3],LOW-8),o);}
+  }
+  /* 금에서 살 쪽으로 번지는 옅은 비취 물: 줄 한 가닥만으로는 어느 쪽이 안전한지 말해 주지 않았다(29차 심사 UX) */
+  function shore(c,x0,y0,x1,y1,dx,dy,a,tone){
+    var D=46,g=c.createLinearGradient&&c.createLinearGradient(x0,y0,x0+dx*D,y0+dy*D),rgb=tone==='jade'?'70,168,136':'255,243,220';if(!g||!g.addColorStop)return;
+    g.addColorStop(0,'rgba('+rgb+','+(.44*a).toFixed(3)+')');g.addColorStop(.4,'rgba('+rgb+','+(.2*a).toFixed(3)+')');g.addColorStop(1,'rgba('+rgb+',0)');
+    c.save();c.fillStyle=g;if(dx)c.fillRect(Math.min(x0,x0+dx*D),y0,D,y1-y0);else c.fillRect(x0,Math.min(y0,y0+dy*D),x1-x0,D);c.restore();
   }
   /* 비취색 금은 자로 그은 줄이 아니라 붓 한 획이다: 눌러 시작해 가늘어졌다 다시 눌리고, 살짝 휘며, 끝에서 빠진다(1-2 20차 심사 미술: 곧은 초록 줄이 화면 위의 도형 같았다) */
   function guide(c,B,x0,y0,x1,y1,o){
@@ -413,7 +420,15 @@
   /* '지금은 안, 곧 밖'인 공격: 들어와 있어야 하는 동안에는 같은 자리의 다음 붉은 예고가 비켜 있다가, 나갈 때가 되면 선다(1-2 25차 심사 UX·조명 "초록 고리 안이 분홍이다"). 고리가 걷히고도 피할 시간은 40틱 넘게 남는다 */
   function yieldTo(st,T,K){for(var L=K.strokes||[],i=0,z,left;i<L.length;i++){z=L[i];if(z.kind!=='safe'||z.fake||stateOf(z,T)!==2||Math.hypot(z.x-st.x,z.y-st.y)>z.r)continue;left=z.t0+z.warn+z.active-T;return st.t0+st.warn-T-left<30?1:.12+.88*Math.max(0,Math.min(1,1-(left-2)/12));}return 1;}
   /* 안전 고리가 선 자리를 덮는 그다음 예고는 이번 한 방이 지나갈 때까지 물러나 있는다(1-2 27차 심사 UX "고리 위에 붉은 예고가 겹친다"). 고리가 걷히고도 피할 시간이 34틱 넘게 남을 때만 */
-  function offHome(st,T,h){var at=st.t0+st.warn,k=(T-h.hit)/8;if(at<=h.hit+5||at-h.hit<34||k>=1||margin(st,0,h.spot[0],h.spot[1],h.r)>0)return 1;return .1+.9*Math.max(0,k);}
+  function offHome(st,T,h){var at=st.t0+st.warn,near=at-h.hit<34,k=(T-(near?at-34:h.hit))/8,low=near?.5:.1;if(at<=h.hit+5||k>=1||margin(st,0,h.spot[0],h.spot[1],h.r)>0)return 1;return low+(1-low)*Math.max(0,k);}
+  // 갈라진 끝: 창끝이 앞서고 양옆이 뒤따르는 들쭉날쭉한 쐐기. far 쪽(아래 또는 위)만 남기고 자른다
+  function tear(c,st,y,far,seed){
+    var x0=st.x0-44,x1=st.x1+44,m=(x0+x1)/2,half=(st.x1-st.x0)/2,n,x;c.beginPath();c.moveTo(-60,far);c.lineTo(-60,y-half*1.5);
+    for(n=0;n<=12;n++){x=x0+(x1-x0)*n/12;c.lineTo(x,y-Math.min(half*1.5,Math.abs(x-m)*1.25)-(n===6?0:14*chance(n*3.7+seed%53)));}
+    c.lineTo(W+60,y-half*1.5);c.lineTo(W+60,far);c.closePath();c.clip();
+  }
+  // 내리꽂히는 것의 끝이 k 틱에 닿아 있는 높이. 그림(창)과 먹 자국이 같은 값을 쓴다
+  function lunge(st,k,n){return st.y0+70+(H-st.y0-70)*Math.pow(Math.min(1,(k+1)/n),1.6);}
   function paintBrush(c,real,T,K,def,B){
     var st=shown(real),state=stateOf(st,T),seed=Math.abs(Math.round(real.t0*7+(real.x0||real.x||0)*3+(real.y0||0)));
     if(state===3){
@@ -446,6 +461,9 @@
       var bare=live&&body<.2&&(st.kind==='rect'||st.kind==='bar');
       if(bare){if(k<8){c.save();c.globalAlpha*=1-k/8;omen(c,st,k,B,seed,1);c.restore();}}else if(live)ghost(c,st,k,B,seed+3,.5,'paper');
       if(live){
+        /* 내리꽂히는 창이 지나간 만큼만 갈라진다(28차 심사 VFX "창이 닿기 전에 틈이 이미 다 벌어져 있다"). 아직 안 갈라진 아래쪽은 붉은 예고가 그대로 남아 위험을 말한다 */
+        var cut=def.plunge&&st.kind==='rect'&&!st.vx&&!st.vy&&k+1<def.plunge?lunge(st,k,def.plunge):null;
+        if(cut!=null){c.save();tear(c,st,cut,LOW+80,seed);omen(c,st,k,B,seed,1);c.restore();tear(c,st,cut,HIGH-60,seed);}
         if(st.kind==='disc')burst(c,st,k,K,seed);
         var wet=soak(c,st,k,B,seed,.96*body);if(!wet)fill(c,st,k,B,seed,.92*body,1,.6,K.hz);
         if(wet&&body>.4)engrave(c,st,k,K,seed);
@@ -491,10 +509,10 @@
   function haven(c,B,x,y,r,tone,f,live,left,seed){
     var a=c.globalAlpha,o={tone:tone,seed:2,alpha:live?1:.55+.45*f},d=r-8;
     /* 오려 붙인 흰 종이가 아니라 바닥이 비치는 빛 웅덩이다(1-2 20차 심사 조명): 속은 반만 덮고, 가운데에서 번진 빛이 고리 밖까지 새어 나온다 */
-    B.disc(c,x,y,r*1.02,{tone:'frost',alpha:live?.66:.68+.16*f,seed:seed||0});c.globalAlpha=a; // 붉은 예고 위에 서도 속이 분홍으로 보이지 않게 푸른 기가 도는 맑은 빛으로(1-2 25차 심사 UX·조명: 23·31스테이지)
-    if(c.createRadialGradient){var lit=c.createRadialGradient(x,y,r*.1,x,y,r*1.5);if(lit&&lit.addColorStop){lit.addColorStop(0,'rgba(240,251,240,'+(live?.62:.3+.2*f).toFixed(3)+')');lit.addColorStop(.62,'rgba(226,244,230,'+(live?.34:.18).toFixed(3)+')');lit.addColorStop(1,'rgba(226,244,230,0)');c.fillStyle=lit;c.fillRect(x-r*1.5,y-r*1.5,r*3,r*3);}}
+    B.disc(c,x,y,r*1.02,{tone:'frost',alpha:live?.48:.56+.14*f,seed:seed||0});c.globalAlpha=a; // 붉은 예고 위에 서도 속이 분홍으로 보이지 않게 푸른 기가 도는 맑은 빛으로(1-2 25차 심사 UX·조명: 23·31스테이지)
+    if(c.createRadialGradient){var lit=c.createRadialGradient(x,y,r*.1,x,y,r*1.5);if(lit&&lit.addColorStop){lit.addColorStop(0,'rgba(232,248,234,'+(live?.42:.24+.16*f).toFixed(3)+')');lit.addColorStop(.62,'rgba(226,244,230,'+(live?.34:.18).toFixed(3)+')');lit.addColorStop(1,'rgba(226,244,230,0)');c.fillStyle=lit;c.fillRect(x-r*1.5,y-r*1.5,r*3,r*3);}}
     if(live){B.ring(c,x,y,r+2,{tone:tone});B.ring(c,x,y,r+9,{tone:tone,thin:true,alpha:.7,reveal:left,under:0});}
-    else{B.ring(c,x,y,r+2,{tone:tone,alpha:.28,under:.4});B.ring(c,x,y,r+2,{tone:tone,reveal:Math.max(.08,f)});}
+    else{B.ring(c,x,y,r+5,{tone:'paper',under:0,alpha:.8});B.ring(c,x,y,r+2,{tone:tone,alpha:.34,under:.5});B.ring(c,x,y,r+2,{tone:tone,under:.9,reveal:Math.max(.08,f)});} // 초록 바닥(8·30스테이지)에서도 갈리도록 한지빛 테를 먼저 두른다(28차 심사 조명)
     if(r<20)return;
     B.tip(c,Math.min(W-14,x+d),y,-1,0,7,2.6,o);B.tip(c,Math.max(14,x-d),y,1,0,7,2.6,o);B.tip(c,x,Math.min(H-14,y+d),0,-1,7,2.6,o);B.tip(c,x,Math.max(14,y-d),0,1,7,2.6,o);
   }
@@ -609,7 +627,7 @@
       if(on===2){if(!presses(st)){if(st.kind!=='rect'||st.vx||st.vy||st.om)return false;still=true;}hit=Math.min(hit,T);}else if(on===1)hit=Math.min(hit,st.t0+st.warn);else if(on===3)wet=Math.min(wet,T-st.t0-st.warn-st.active);}
     wet=Math.max(0,Math.min(1,(wet-3)/6));if(!wet)return true; // 방금 맞은 먹이 마르기 전에는 열린 길이라고 하지 않는다(1-2 17차 심사 UX: 덜 걷힌 먹에 초록 테두리가 둘렸다)
     for(i=0;i<q.strokes.length;i++){st=q.strokes[i];at=st.t0+st.warn;on=stateOf(st,T);if(st.fake||on!==1&&on!==2||on===1&&at>hit+5&&!still)continue;if(still&&on===1&&(st.kind!=='rect'||st.vx||st.vy)){later=Math.min(later,at-T);if(st.kind==='rect')next.push(rectAt(st,0));else if(st.kind==='bar')next.push([Math.min(st.x0,st.x1),Math.min(st.y0,st.y1),Math.max(st.x0,st.x1),Math.max(st.y0,st.y1)]);else if(later<46)return false;continue;}if(st.kind!=='rect'||(st.vx||st.vy||st.om)&&!presses(st))return false;r=sweepOf(st);
-      var tall=r[3]>=H-44&&r[1]<=H*.6,broad=r[0]<=3&&r[2]>=W-3;if(tall===broad||flat!=null&&flat!==broad)return false;flat=broad;f=Math.max(f,on===2?1:(T-st.t0)/Math.max(1,st.warn));if(tall)top=Math.max(top,r[1]);a.push(broad?[r[1],r[3]]:[Math.max(0,r[0]),Math.min(W,r[2])]);}
+      var broad=r[0]<=3&&r[2]>=W-3,tall=!broad&&r[3]>=H-44&&r[1]<=H*.6;if(tall===broad||flat!=null&&flat!==broad)return false;flat=broad;f=Math.max(f,on===2?1:(T-st.t0)/Math.max(1,st.warn));if(tall)top=Math.max(top,r[1]);a.push(broad?[r[1],r[3]]:[Math.max(0,r[0]),Math.min(W,r[2])]);}
     if(!a.length)return false;far=flat?H:W;edge=flat?Math.min.apply(null,a.map(function(z){return z[0];})):0;a.sort(function(m,n){return m[0]-n[0];});
     for(i=0;i<a.length;i++){if(a[i][0]-edge>=30)gap.push([edge,a[i][0]]);cov+=Math.max(0,Math.min(far,a[i][1])-Math.max(edge,a[i][0]));edge=Math.max(edge,a[i][1]);}
     if(far-edge>=30)gap.push([edge,far]);if(cov<far*.42||!gap.length||gap.length>3)return false;
@@ -622,8 +640,8 @@
     c.restore();return true;
   }
   /* 피할 자리 표시 하나로(1-2 22차 심사 UX "초록 표시가 있는 공격과 없는 공격이 섞여 규칙으로 배우지 못한다"): 제 표시도 빈 길도 없는 큰 공격이면, 영웅에게서 가장 가까운 안전한 자리에 같은 비취색 고리를 세운다.
-     한 방마다 한 번만 고르고 그 자리를 지킨다. 다음 한 방에도 살 자리면 옮기지 않는다. 영웅 둘레가 별로 덮이지 않는 작은 공격에는 세우지 않는다 */
-  var ROOM_R=25,ROOM_MIN=15,AROUND=126,NEED=.3,homes=typeof WeakMap==='function'?new WeakMap():null;
+     한 방마다 한 번만 고르고 그 자리를 지킨다. 다음 한 방에도 살 자리면 옮기지 않는다. 영웅 둘레가 별로 덮이지 않는 작은 공격에는 세우지 않는다(서 있는 자리가 맞을 자리면 아무리 가는 공격이라도 세운다. 둘레에 없으면 더 멀리까지 찾는다: 1-3 29차 심사 UX "20·26·27·43 스테이지에는 표시가 없다") */
+  var ROOM_R=25,ROOM_MIN=15,AROUND=126,FAR=198,NEED=.3,homes=typeof WeakMap==='function'?new WeakMap():null;
   function livesAt(q,x,y,pr,from,to){ // from~to 틱 사이에 이 자리가 얼마나 여유로운가(가장 좁을 때의 거리)
     var m=1e9,i,st,a,b,t;for(i=0;i<q.strokes.length;i++){st=q.strokes[i];if(st.fake||st.kind==='hold')continue;a=Math.max(from,st.t0+st.warn);b=st.t0+st.warn+st.active-1;if(a>to||a>b)continue;if(!(st.vx||st.vy||st.om||st.dr))b=Math.min(b,to); // 움직이는 획은 지나갈 길 전부를 본다
       
@@ -635,19 +653,24 @@
     var d=Math.hypot(x-p.x,y-p.y),n=Math.ceil(d/20),i,k,st,t,at,bad=0;for(k=1;k<n;k++){t=T+d*k/n/2.2;for(i=0;i<q.strokes.length;i++){st=q.strokes[i];if(st.fake||st.kind==='hold'||st.kind==='safe')continue;at=st.t0+st.warn;if(at>t+6||at+st.active<=t||margin(st,Math.max(0,t-at),p.x+(x-p.x)*k/n,p.y+(y-p.y)*k/n,3)>0){if(stateOf(st,T)===1&&margin(st,0,p.x+(x-p.x)*k/n,p.y+(y-p.y)*k/n,0)<=0)bad=margin(st,0,p.x,p.y,0)<=0?Math.max(bad,.15):.5;continue;}return 1;}}
     return bad;
   }
+  /* 고리는 그 한 방의 먹이 다 걷힐 때까지 선다(1-3 28차 심사 UX "떨어지는 순간 고리가 흐려진다"): 맞고 20틱이면 스러져, 먹이 아직 아픈 동안 어디가 안전한지 사라졌다. 그사이 다른 것이 이 자리로 오면 그 앞에서 멈춘다 */
+  function stay(q,h,T){
+    var end=0,i,st,at;for(i=0;i<q.strokes.length;i++){st=q.strokes[i];at=st.t0+st.warn;if(!st.fake&&st.kind!=='hold'&&at<=h.hit+6&&at+st.active>h.hit)end=Math.max(end,at+st.active);}
+    end=Math.min(end,h.hit+90);while(h.until<end&&livesAt(q,h.spot[0],h.spot[1],Math.max(3,h.r-8),T,h.until+6)>0)h.until+=6;return h;
+  }
   function homeOf(q,p){
     var T=q.age,hit=1e9,end=0,i,st,at,on,h=homes&&homes.get(q),n=0,bad=0,a,r,x,y,m,v,best=null,top=-1e9,until,way,tight=null,low=-1e9,key,was;if(!homes)return null;
     for(i=0;i<q.strokes.length;i++){st=q.strokes[i];if(st.fake||st.kind==='hold')continue;on=stateOf(st,T);at=st.t0+st.warn;if(on===1)hit=Math.min(hit,at);else if(on===2)end=Math.max(end,at+st.active);}
     if(h&&h.spot&&T<h.until&&livesAt(q,h.spot[0],h.spot[1],3,T,h.until)>0&&(hit>1e8||h.hit===hit))return h; // 한번 짚은 자리는 제 몫이 끝날 때까지 지킨다
     if(hit>1e8&&!end)return null;key=hit>1e8?-end:hit;
     if(h&&h.key===key&&(T<h.until||!h.kept))return h.spot?h:null;
-    if(hit<1e8&&h&&h.spot&&livesAt(q,h.spot[0],h.spot[1],h.r-6,T,hit+20)>0){h.hit=hit;h.key=key;h.until=hit+20;h.kept=false;return h;}
+    if(hit<1e8&&h&&h.spot&&livesAt(q,h.spot[0],h.spot[1],h.r-6,T,hit+20)>0){h.hit=hit;h.key=key;h.until=hit+20;h.kept=false;return stay(q,h,T);}
     until=hit>1e8?end:hit+20;was=h&&h.spot&&T<h.until?h:null;h={key:key,hit:hit>1e8?until:hit,from:T,until:until,spot:null,r:ROOM_R};homes.set(q,h);function none(){if(was){was.key=key;was.kept=true;homes.set(q,was);}return was;} // 새 자리를 못 찾으면 짚어 둔 자리를 마저 지킨다
     if(until-T<(hit>1e8?24:38))return none();
-    for(r=0;r<=AROUND;r+=18)for(i=0,a=r?Math.round(r*.36):1;i<a;i++){x=p.x+Math.cos(i*TAU/a+.4)*r;y=p.y+Math.sin(i*TAU/a+.4)*r;if(x<ROOM_R+6||x>W-ROOM_R-6||y<250||y>H-46)continue;
+    for(r=0;r<=AROUND||r<=FAR&&!best&&!tight;r+=18)for(i=0,a=r?Math.round(r*.36):1;i<a;i++){x=p.x+Math.cos(i*TAU/a+.4)*r;y=p.y+Math.sin(i*TAU/a+.4)*r;if(x<ROOM_R+6||x>W-ROOM_R-6||y<250||y>H-46)continue;
       n++;m=livesAt(q,x,y,4,T,until);if(m<=0||hit<1e8&&livesAt(q,x,y,4,hit+21,hit+44)<=0)bad++;if(m<ROOM_MIN)continue;way=wayBad(q,p,x,y,T);v=Math.min(m,46)*.9-r*.55-way*70;if(livesAt(q,x,y,ROOM_R-6,until+1,until+50)>0)v+=26;if(m<ROOM_R){if(v>low){low=v;tight=[x,y,m];}}else if(v>top){top=v;best=[x,y];}}
     if(!best&&tight){best=tight;h.r=Math.max(ROOM_MIN,Math.floor(tight[2]));} // 틈이 좁은 공격은 고리도 작게: 없는 것보다 작은 고리가 낫다
-    if(best&&n&&bad/n>=NEED)h.spot=best;return h.spot?h:none();
+    if(best&&n&&(livesAt(q,p.x,p.y,4,T,until)<=0||bad/n>=NEED))h.spot=best;return h.spot?stay(q,h,T):none();
   }
   /* 멈춰 서서는 피할 수 없는 공격의 고리(1-2 27차 심사 UX "안전 표시가 없는 공격이 있다"): 조여 오거나 번지는 먹 고리는 열린 틈과 만날 자리에, 여러 팔이 도는 공격은 두 팔 사이에서 함께 도는 고리를 세운다 */
   var guides=typeof WeakMap==='function'?new WeakMap():null,GATE_R=22;
@@ -657,6 +680,9 @@
     for(i=0;i<L.length;i++){st=L[i];if(st.fake)continue;on=stateOf(st,T);if(on!==1&&on!==2)continue;at=st.t0+st.warn;
       if(st.kind==='ring'&&st.half&&st.dr){if(g.d[i]===undefined){d=Math.hypot(p.x-st.x,p.y-st.y);g.d[i]=keepIn(st.x,st.y,st.dr<0?Math.max(70,Math.min(130,d)):Math.max(st.r+44,Math.min(st.r+150,d)),st.gap);}d=g.d[i];if(!d||st.dr>0&&d<st.r+18)continue;
         left=at+(d-st.r)/st.dr+16/Math.abs(st.dr)-T;if(left<=0||left>=near)continue;near=left;best={x:st.x+Math.cos(st.gap)*d,y:st.y+Math.sin(st.gap)*d,r:Math.min(GATE_R,Math.round(d*Math.sin(Math.min(1.5,st.half))-5),st.dr>0?Math.round(d-st.r-st.w/2+4):99),f:Math.min(1,(T-st.t0)/40),left:left};}
+      else if(st.slot!=null&&st.kind==='rect'&&st.vy>0){ // 내려오는 벽은 접힌 틈이 펴지고 나서, 그 틈이 영웅 높이를 지나갈 자리에(28차 심사 UX: 12스테이지 두 번째 벽)
+        if(g.d[i]===undefined)g.d[i]=Math.max(300,Math.min(H-60,p.y));y=g.d[i];a=on===2?1:Math.min(1,((T-st.t0)/Math.max(1,st.warn)-.5)/.2);left=at+(y+GATE_R-st.y0)/st.vy-T;
+        if(a<=0||left<=0||left>=near)continue;near=left;best={x:st.slot,y:y,r:Math.min(GATE_R,st.slotHalf-6),f:a,left:left};}
       else if(st.kind==='bar'&&st.om)arms.push(st);}
     if(best||arms.length<3)return best&&best.r>=12?best:null;
     st=arms[0];k=Math.max(0,T-st.t0-st.warn);for(i=1;i<arms.length;i++)if(arms[i].px!==st.px||arms[i].py!==st.py||arms[i].om!==st.om||arms[i].t0!==st.t0)return null;
@@ -664,10 +690,11 @@
     if(g.arm===null){d=Math.atan2(p.y-st.py,p.x-st.px);for(i=0;i<a.length;i++){at=(a[i]+(i+1<a.length?a[i+1]:a[0]+TAU))/2;x=Math.abs(Math.atan2(Math.sin(at-d),Math.cos(at-d)));if(x<near){near=x;g.arm=at;}}}
     left=st.t0+st.warn+st.active-T;if(left<=0)return null;at=g.arm+st.om*k;d=Math.max(64,keepIn(st.px,st.py,92,at));return {x:st.px+Math.cos(at)*d,y:st.py+Math.sin(at)*d,r:GATE_R,f:Math.min(1,(T-st.t0)/40),left:left};
   }
+  function safeNow(q){return q.strokes.some(function(z){var on=z.kind==='safe'&&stateOf(z,q.age);return on===1||on===2;});} // 대피 원이 서 있는 동안만 고리를 내린다: 원이 한 번이라도 나오는 공격이면 앞뒤 박에 아무 표시도 없었다(28차 심사 UX)
   function refuge(c,q,K){
-    var p=K.hero,h,f,a;if(!K.brush||K.mono||K.pad||!p||!(p.x>=0))return;h=guideOf(q,p);
+    var p=K.hero,h,f,a;if(SHORED||!K.brush||K.mono||K.pad||!p||!(p.x>=0))return;h=guideOf(q,p);
     if(h){c.save();c.globalAlpha=Math.min(1,h.f*3)*Math.min(1,h.left/12);haven(c,K.brush,h.x,h.y,h.r,'jade',h.f,false,0,3);c.restore();return;}
-    h=homeOf(q,p);if(!h)return;f=(q.age-h.from)/Math.max(1,h.hit-h.from);a=Math.min(1,f*4)*(q.age>h.hit?Math.max(0,1-(q.age-h.hit)/20):1);if(!(a>.02))return;
+    h=homeOf(q,p);if(!h)return;if(q.strokes.some(function(z){var on=z.kind==='hold'&&stateOf(z,q.age);return on===1||on===2;})&&livesAt(q,p.x,p.y,4,q.age,h.until)>0)return; /* 멈추라는 공격에서 지금 선 자리가 살 자리면 고리는 없다: '곧 정지'와 비켜난 고리가 서로 엇갈렸다(29차 심사 UX) */f=(q.age-h.from)/Math.max(1,h.hit-h.from);a=Math.min(1,f*4)*(q.age>h.hit?Math.max(0,Math.min(1,(h.until-q.age)/12)):1);if(!(a>.02))return;
     c.save();c.globalAlpha=a;haven(c,K.brush,h.spot[0],h.spot[1],h.r,'jade',Math.min(1,f),false,0,3);c.restore();
   }
   // K.room [위, 아래]: 판 밖 여백의 크기. K.pad [y0, y1]: 여백 한쪽만 다시 그릴 때의 띠(걸치는 획만 그린다)
@@ -681,12 +708,12 @@
       if(def.scene){c.save();try{def.scene(c,q,q.age,K);}finally{c.restore();}}
       // 예고는 땅의 얼룩이라 먼저 깔고, 지금 맞는 먹은 그 위에 그린다: 뒤차의 붉은 예고가 달리는 차를 덮어 붉게 묻혔다(12-31 심사). 대피 자리는 제 차례를 지킨다
       var under=function(st){return st.kind!=='safe'&&stateOf(st,q.age)===1;};
-      K.hot=0;K.next=1e9;K.strokes=q.strokes;q.strokes.forEach(function(z){if(z.fake||z.kind==='safe'||z.kind==='hold')return;var now=stateOf(z,q.age);if(now===1)K.next=Math.min(K.next,z.t0+z.warn);else if(now===2)K.hot=Math.max(K.hot,z.t0+z.warn+z.active-q.age);});
-      K.home=K.brush&&!K.mono&&K.hero&&K.hero.x>=0&&!q.strokes.some(function(z){return z.kind==='safe';})&&!guideOf(q,K.hero)?homeOf(q,K.hero):null;
+      SHORED=false;K.hot=0;K.next=1e9;K.strokes=q.strokes;q.strokes.forEach(function(z){if(z.fake||z.kind==='safe'||z.kind==='hold')return;var now=stateOf(z,q.age);if(now===1)K.next=Math.min(K.next,z.t0+z.warn);else if(now===2)K.hot=Math.max(K.hot,z.t0+z.warn+z.active-q.age);});
+      K.home=K.brush&&!K.mono&&K.hero&&K.hero.x>=0&&!safeNow(q)&&!guideOf(q,K.hero)?homeOf(q,K.hero):null;
       for(var pass=0;pass<2;pass++)for(var i=0;i<q.strokes.length;i++){var st=q.strokes[i];if(under(st)!==!pass)continue;
         if(pad){if(st.kind==='safe'){gloomAt(c,st,q.age,K,1);c.globalAlpha=1;if(stateOf(st,q.age)===2&&!st.fake){var in_=q.age-st.t0-st.warn;storm(c,st,st.x+st.vx*in_,st.y+st.vy*in_,in_,K);}continue;}if(!reaches(shown(st),pad[0],pad[1]))continue;}
         paintStroke(c,st,q.age,K,def);}
-      if(!K.hinted&&!openings(c,q,K)&&!q.strokes.some(function(z){return z.kind==='safe';}))refuge(c,q,K); // 휴대폰 아래 여백에서도 빈 길은 이어진다
+      if(!K.hinted&&!openings(c,q,K)&&!safeNow(q))refuge(c,q,K); // 휴대폰 아래 여백에서도 빈 길은 이어진다
       // 나갈 문 고리는 모든 먹 위에 놓는다(1-2 17차 심사 UX: 상자 틀과 육각 벽이 고리를 절반 넘게 덮었다)
       K.calls.forEach(function(z){c.globalAlpha=1;haven(c,K.brush,z[0],z[1],z[2],K.mono?'paper':'jade',z[3],false,0,3);});
     }finally{K.calls=null;c.restore();LOW=H;HIGH=0;}
@@ -702,6 +729,10 @@
   }
   // 그 보스가 던지는 무기 그림을 대응 도형 위에 찍는다. 수묵 화면이 아니거나 그림을 아직 못 받았으면 false → 부르는 쪽이 선 그림을 쓴다.
   function stamp(c,K,key,x,y,long,rot,alpha){return !!(K.brush&&K.prop&&K.prop(c,key,x,y,long,rot||0,alpha));}
+  /* 같은 그림이 여럿 늘어서면 하나하나 다른 것으로 보이게 한다(28차 심사 VFX "솟는 공격이 한 장 그림을 복사한 것 같다"): 자리(z)마다 좌우를 뒤집고 크기 ±8%, 기울기 ±4도. across=true 면 누운 그림이라 위아래로 뒤집는다 */
+  function stampV(c,K,key,x,y,long,rot,z,across,alpha){
+    var ok;if(!K.brush||!K.prop)return false;c.save();c.translate(x,y);c.rotate((rot||0)+(chance(z*7.1+4)-.5)*.14);if(chance(z*3.7+1)<.5)c.scale(across?1:-1,across?-1:1);ok=stamp(c,K,key,0,0,long*(.92+.16*chance(z*5.3+2)),0,alpha);c.restore();return ok;
+  }
   // 솟는 그림 원화를 빌려 찍는다. 아직 못 받았으면 false → 선 그림. 쓸 소재는 정의의 risers 에 적어 미리 받게 한다.
   function riser(c,K,kind,x,y,size,o){return !!(K.brush&&K.riser&&K.riser(c,kind,x,y,size,o));}
   /* 고유 공격의 몸을 그리는 붓 도구(1-1). 자로 그은 막대 대신 모양이 있는 먹 덩이를 놓는다. 색은 늘 먹과 한지뿐이고, 크기는 부르는 쪽이 판정 폭에 맞춘다. */
@@ -816,5 +847,5 @@
     return {wait:wait,gone:gone,x:x,y:y,since:since,live:live,rest:rest,lx:lx};
   }
   return {W:W,H:H,EXCLUSIVE:EXCLUSIVE,GRACE:GRACE,DEFS:DEFS,define:define,defOf:defOf,kit:kit,build:build,stateOf:stateOf,
-    margin:margin,danger:danger,holding:holding,admit:admit,owes:owes,step:step,pose:pose,spills:spills,roofed:roofed,paint:paint,command:command,cue:cue,hint:hint,stamp:stamp,riser:riser,taper:taper,path:path,sweepStroke:sweepStroke,links:links,feather:feather,bolt:bolt,impact:impact,chance:chance,rectAt:rectAt,barAt:barAt,edge:edge,clamp:clamp};
+    margin:margin,danger:danger,holding:holding,admit:admit,owes:owes,step:step,pose:pose,spills:spills,roofed:roofed,paint:paint,command:command,cue:cue,hint:hint,stamp:stamp,stampV:stampV,lunge:lunge,riser:riser,taper:taper,path:path,sweepStroke:sweepStroke,links:links,feather:feather,bolt:bolt,impact:impact,chance:chance,rectAt:rectAt,barAt:barAt,edge:edge,clamp:clamp};
 });
