@@ -45,7 +45,13 @@
         var gx=side?r.ax:r.x,gy=dir==='down'?r.size*.9:side?r.y:r.apex;
         c.globalAlpha=a*(.12+.26*t);c.globalCompositeOperation='multiply';c.drawImage(art.image,gx-art.half,gy-art.half,art.half*2,art.half*2);c.globalCompositeOperation='source-over';c.globalAlpha=a;
       }
-      for(k=0;k<2;k++){var p=from+s*(34+go+k*18);if(side)B.tip(c,p,r.y,s,0,12,3.4,{tone:'red',alpha:.95-.35*k,under:.22,seed:k});else B.tip(c,r.x,p,0,s,12,3.4,{tone:'red',alpha:.95-.35*k,under:.22,seed:k});} // 가는 쪽. 물과 같은 층이라 탄을 덮지 않는다
+      /* 오는 쪽 끝: 솟을 폭만큼 굵은 인주 획을 바닥에 긋고, 거기서 마른 붓 혀가 가는 쪽으로 일렁인다. 꺾쇠 둘은 '이리 가라'는 화살표로 읽혔다(24차 심사 UX).
+         가운데에 '危' 낙관을 찍어 그림이 선 뒤의 낙관과 같은 말로 잇는다. 물과 같은 층이라 탄을 덮지 않는다 */
+      var n=Math.max(3,Math.round(w/15)),at=from+s*5,tall=18+Math.min(w,46)*.5,lick,u,X0=(side?r.y:r.x)-w*.9,X1=(side?r.y:r.x)+w*.9;
+      if(side)B.seg(c,at,X0,at,X1,7,{tone:'red',alpha:.95,under:.5,seed:2});else B.seg(c,X0,at,X1,at,7,{tone:'red',alpha:.95,under:.5,seed:2});
+      for(k=0;k<n;k++){u=(k+.5)/n;lick=tall*(.55+.45*Math.sin(r.age*.21+k*2.3))*(1-.5*Math.abs(u*2-1))*(.6+.6*t);u=X0+(X1-X0)*u;
+        if(side)B.dab(c,at,u,at+s*lick,u,w*1.5/n,{tone:'red',alpha:.8,under:0,seed:k});else B.dab(c,u,at,u,at+s*lick,w*1.5/n,{tone:'red',alpha:.8,under:0,seed:k});}
+      if(o.font)seal(c,side?from+s*19:r.x,side?r.y:from+s*19,{font:o.font,scale:o.scale,alpha:a*(.8+.2*Math.sin(r.age*.42))});
     });
   }
   /* 들어온 뒤: 앞으로 지나갈 길에는 붉은 물이 남고 지나간 자리는 걷힌다(보스 고유 공격의 길과 같은 말).

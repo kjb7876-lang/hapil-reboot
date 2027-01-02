@@ -516,12 +516,13 @@
     g.restore();hold--;
   }
   // 사용자 11-15: 코드로 그린 검은 구름은 별로 → 드라이브 프레임 애니메이션(독안개 12칸 루프, media/arcade-v43-fx/fx-poison-mist.webp)을 먹빛으로 바꿔 쓴다.
-  var mist=null,mistInk=null,MIST={frames:12,cw:192,ch:147,fps:9};
+  // 1-3: 그 독안개에 유리알 물방울과 광택이 남아 3D 안개로 읽혔다 → 게임의 먹구름 붓 그림을 겹쳐 다시 지었다(tools/build-foot-mist-v43.py).
+  var mist=null,mistInk=null,MIST={frames:12,cw:288,ch:220,fps:8};
   (function(){try{mist=new Image();mist.onload=function(){try{
       var c=canvasOf(mist.naturalWidth,mist.naturalHeight),g=c.getContext('2d',{willReadFrequently:true});rawDraw.call(g,mist,0,0);var d=g.getImageData(0,0,c.width,c.height),p=d.data,i,y,v;
       for(i=0;i<p.length;i+=4){if(!p[i+3])continue;y=(p[i]*.299+p[i+1]*.587+p[i+2]*.114)/255;v=Math.min(1,y*1.5);v=.1+.62*v; // 짙은 속은 농묵, 밝은 결은 담묵
         p[i]=INK[0]+(PAPER[0]-INK[0])*v;p[i+1]=INK[1]+(PAPER[1]-INK[1])*v;p[i+2]=INK[2]+(PAPER[2]-INK[2])*v;p[i+3]=Math.min(255,p[i+3]*1.25);}
-      g.putImageData(d,0,0);mistInk=c;}catch(e){mistInk=null;}};mist.src='media/arcade-v43-fx/fx-poison-mist.webp';}catch(e){}})();
+      g.putImageData(d,0,0);mistInk=c;}catch(e){mistInk=null;}};mist.src='media/arcade-v43-ink/foot-mist.webp';}catch(e){}})();
   /* 보스 구름의 빛깔(1-1 12차 심사 조명: 어느 무대에서나 같은 회색 구름이라 보스만 다른 그림에서 오려 온 듯했다): 짙은 속은 그 부의 그늘색, 밝은 결은 그 부의 안개색. 부가 바뀔 때 한 번만 굽는다.
      dark·light = 'r,g,b', 없으면 먹빛 그대로 */
   var mistGrey=null,mistKey='';

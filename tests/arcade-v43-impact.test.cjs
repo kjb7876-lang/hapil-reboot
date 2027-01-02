@@ -50,8 +50,9 @@ test('on a wide screen the field zooms inside its own frame, and lifting a finge
 });
 
 /* 필살기 마지막 한 획: 판의 틱은 순간 멈춤으로 실제 시간보다 늦다. 획이 실제 시간으로 떨어지면 멈춤·진동보다 0.4초 먼저 떨어져 헛손질로 보인다 */
+// wake: 큰 시계 바늘이 쓸고 간 자리의 마른 자국. 마지막 한 획이 아니므로 세지 않는다(마지막 획을 재는 잣대는 그대로다)
 function strikes(hero,{lastPulse=true}={}){
- const seen=[],kit=new Proxy({ready:()=>true,finishReady:()=>true,finish:(g,name,x0,y0,x1,y1,o)=>{seen.push({name,head:o.head,x1,y1});return true;}},{get:(o,k)=>k in o?o[k]:()=>true});
+ const seen=[],kit=new Proxy({ready:()=>true,finishReady:()=>true,finish:(g,name,x0,y0,x1,y1,o)=>{if(!o.wake)seen.push({name,head:o.head,x1,y1});return true;}},{get:(o,k)=>k in o?o[k]:()=>true});
  const ctx=()=>new Proxy({},{get:(o,k)=>k in o?o[k]:k==='createRadialGradient'||k==='createLinearGradient'?()=>({addColorStop(){}}):k==='measureText'?()=>({width:10}):k==='getTransform'?()=>[1,0,0,1,0,0]:()=>{},set:(o,k,v)=>{o[k]=v;return true;}});
  const w={Image:class{constructor(){this.complete=true;this.naturalWidth=384;this.naturalHeight=512;}},document:{createElement:()=>({width:0,height:0,getContext:ctx})},HapilInk:{on:true,mono:2,raw(){}},HapilInkFx:kit,HapilArcadeHeroes:require('../src/arcade-heroes-v43.js'),HapilArcade:{clockState:()=>'normal',slowField:()=>[55,.3]}};w.window=w;
  vm.runInNewContext(read('src/hero-memory-v43.js'),w);const fx=w.HapilHeroFx,g=ctx();

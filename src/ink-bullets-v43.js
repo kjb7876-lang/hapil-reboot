@@ -105,10 +105,9 @@
       var q=r/edge,u=dx/R,v=dy/R,turn=a+2.3*Math.log(q+.16),core=Math.exp(-Math.pow(q/.3,2)),pool=step(.76,.98,q);
       // 굵은 붓결 세 가닥 위에 가는 털 자국을 얹는다. turn 이 같은 자리가 한 획이다
       var arm=.5+.5*Math.sin(turn*3+f[3]+.5*Math.sin(turn+f[4])),hair=.5+.5*Math.sin(turn*17+f[5]+1.4*Math.sin(q*9+f[6])),fine=.5+.5*Math.sin(turn*31+f[7]+2*Math.sin(q*14+f[8]));
-      var dry=step(.5,.95,arm)*(.45+.55*step(.35,.75,hair*.65+fine*.35))*step(.12,.4,q)*(1-step(.74,.93,q));
-      var lx=u-LIGHT[0],ly=v-LIGHT[1],lit=Math.pow(clamp(1-Math.sqrt(lx*lx+ly*ly)/1.15),1.3),L=(.1+.1*lit+.36*dry*(.72+.5*lit))*(1-.7*core)*(1-.7*pool);
-      var g=clamp(L)*255;
-      for(var c=0;c<3;c++)p[k+c]=Math.min(255,g*t[c]);p[k+3]=cover*(.94+.06*Math.max(core,pool))*255;}
+      // 납작한 먹 위에 마른 붓이 말려 들며 남긴 비백. 부드러운 빛 번짐으로 그리면 윤이 도는 유리구슬로 보였다(24차 심사 구도·미술)
+      var wide=step(.42,.78,arm),bristle=step(.5,.72,hair*.58+fine*.42+.2*(arm-.5)),spec=wide*bristle*step(.14,.34,q)*(1-step(.7,.93,q-.05*Math.sin(3*a+f[1])))*.78,L=.06+.035*fine+.03*wide;L*=1-.5*Math.max(core,pool);
+      for(var c=0;c<3;c++)p[k+c]=Math.min(255,clamp(L)*255*t[c])*(1-spec)+PAPER[c]*spec;p[k+3]=cover*255;}
     return p;
   }
   /* 쌀알 탄: 붓을 눌렀다 떼는 한 획. 머리(진행 방향 +x)가 둥글고 꼬리는 두 갈래로 마른다. R = 반폭, L = 반길이 */

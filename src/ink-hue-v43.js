@@ -41,13 +41,13 @@
     var c=rgb(hex),a=Math.max(c[0],c[1],c[2]),b=Math.min(c[0],c[1],c[2]);return '#'+c.map(function(v){var k=(v-b)/Math.max(1,a-b);return ('0'+Math.round(44+k*84).toString(16)).slice(-2);}).join('');
   }
   /* 잡몹이 입는 물감: 그곳의 곁색을 짙게. 바닥의 주색과 섞이지 않는다. 붉은 기가 돌면(위험 표시의 색) 주색을 쓴다 */
-  function wear(s,stages){var P=PARTS[partOf(s,stages)];if(!P.w){var c=rgb(P.c[1]),warm=c[0]>c[2]&&c[0]-c[1]>(c[0]-c[2])*.34;P.w=deep(P.c[warm?0:1]);}return {deep:P.w,pale:P.l};}
+  function wear(s,stages){var P=PARTS[partOf(s,stages)];if(!P.w){var c=rgb(P.c[1]),warm=c[0]>c[2]&&c[0]-c[1]>(c[0]-c[2])*.34;P.w=deep(P.c[warm?0:1]);c=rgb(P.w);P.gold=c[0]>c[2]+24&&c[1]>c[2];if(P.gold)P.w='#a87a1c';}return {deep:P.w,pale:P.gold?'#f0d27a':P.l,gold:!!P.gold};} // 누런 물감은 먹 위에서 흙빛으로 죽는다 → 치자빛으로 밝힌다(24차 심사 조명: 34·39스테이지 몹에 색이 없다)
   /* 스테이지의 색 짝 번호. 0~7 은 부의 색, 그 뒤는 자리의 색 */
   function lookOf(g){var part=Math.max(0,Math.min(7,(g&&g.part||1)-1)),k=g&&g.theme&&g.theme.bg,L=LOOKS[k],P=PARTS[part];if(!L)return part;if(lookAt[k]===undefined)lookAt[k]=PARTS.push({k:P.k,m:P.m,c:[L[0],L[1]],l:L[2],b:deep(L[0])})-1;return lookAt[k];}
   var img={},want=0,got=0;
   function start(done){ // 그림 다섯 장. 없으면 조용히 아무것도 그리지 않는다(규칙은 그대로 돈다)
     if(want||typeof Image==='undefined')return;
-    ['flowers','petals','dabs','wash','bloom'].forEach(function(k){want++;var im=new Image();im.onload=function(){img[k]=im;got++;if(k==='petals')rimmed(im);if(k==='wash')wet();if(done)done();};im.src=BASE+k+'.webp?v=20270203-strike';});
+    ['flowers','petals','dabs','wash','bloom'].forEach(function(k){want++;var im=new Image();im.onload=function(){img[k]=im;got++;if(k==='petals')rimmed(im);if(k==='wash')wet();if(done)done();};im.src=BASE+k+'.webp?v=20270204-road';});
   }
   function ready(){return want>0&&got===want;}
   function rimmed(im){ // 적에게 날아가는 꽃잎은 한지빛 테를 둘러 탄·배경과 떼어 놓는다

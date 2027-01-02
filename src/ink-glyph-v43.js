@@ -198,5 +198,7 @@
       sums.length=n;}
     raw(-1);c.restore();
   }
-  global.HapilInkGlyph={load:load,nib:function(i){return strip('tip',i&1,INK,INK);},scribe:scribe,draw:draw,scores:scores,reset:reset,pages:pages,pops:pops};
+  /* 글자가 막 피어난 순간(0~1). 이 동안은 다른 예고와 점수 글이 물러나 글자만 남는다(1-2 24차 심사 연출·카메라) */
+  function hush(){var v=0,i,t;for(i=0;i<pages.length;i++)if(pages[i].bloom>=0){t=clock-pages[i].bloom;v=Math.max(v,clamp(t/.05)*clamp((1.2-t)/.35));}return v;}
+  global.HapilInkGlyph={hush:hush,load:load,nib:function(i){return strip('tip',i&1,INK,INK);},scribe:scribe,draw:draw,scores:scores,reset:reset,pages:pages,pops:pops};
 })(typeof window!=='undefined'?window:globalThis);

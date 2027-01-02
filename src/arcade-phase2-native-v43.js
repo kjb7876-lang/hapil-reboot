@@ -398,12 +398,13 @@
     thin(doc,mask,[pool,deep]);
     return {pool,strokes,deep};
   }
+  // (1-3, 24차 심사 미술·조명 "붉은 예고가 색지 같다": .46 → .56(.74 는 어느 쪽이 위험한지 안 읽혔다). 가운데는 바닥이 비치고 어디까지인지는 가장자리가 말한다)
   // 넓은 물은 가운데가 묽고 가장자리에 색이 모인다. 좁은 물은 그대로다. 아주 작게 줄였다가 두 번에 늘린 그림이 곧 안쪽의 깊이다
   function thin(doc,mask,sheets){
     const W=mask.width,H=mask.height,at=n=>{const c=doc.createElement('canvas');c.width=Math.max(2,Math.round(W/n));c.height=Math.max(2,Math.round(H/n));return c;},far=at(30),mid=at(8),f=far.getContext('2d'),m=mid.getContext('2d');if(!f||!m)return;
     f.drawImage(mask,0,0,far.width,far.height);f.globalCompositeOperation='destination-in';f.drawImage(far,0,0);
     m.drawImage(far,0,0,mid.width,mid.height);
-    for(const c of sheets){const g=c.getContext('2d');g.save();g.globalAlpha=.46;g.globalCompositeOperation='destination-out';g.drawImage(mid,0,0,W,H);g.restore();}
+    for(const c of sheets){const g=c.getContext('2d');g.save();g.globalAlpha=.56;g.globalCompositeOperation='destination-out';g.drawImage(mid,0,0,W,H);g.restore();}
   }
   // u 만큼 차 내려온 붉은 물을 붓는다. top 위쪽은 이미 지나간 자리라 비운다. 두 끝은 SOFT 픽셀씩 풀어 곧은 금이 보이지 않게
   const HAIR=20; // 앞머리에서 붓결이 남는 길이(SOFT 단위)
